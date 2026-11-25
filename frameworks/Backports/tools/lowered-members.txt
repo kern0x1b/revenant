@@ -1822,6 +1822,7 @@ class RevenantImageModeKeeper
 class RevenantImageTemplate
 class RevenantImmediateAnimator
 class RevenantInflectedRun
+class RevenantInputPriorityInstaller
 class RevenantInputViewController8
 class RevenantIntentsUIHostedViewController
 class RevenantItemProxy
@@ -12759,6 +12760,7 @@ member AVCaptureDeviceFormat -isAutoVideoFrameRateSupported
 member AVCaptureDeviceFormat -isBackgroundReplacementSupported
 member AVCaptureDeviceFormat -isCameraLensSmudgeDetectionSupported
 member AVCaptureDeviceFormat -isCinematicVideoCaptureSupported
+member AVCaptureDeviceFormat -isPhotoFormat
 member AVCaptureDeviceFormat -isSpatialVideoCaptureSupported
 member AVCaptureDeviceFormat -isVideoBinned
 member AVCaptureDeviceFormat -isVideoStabilizationModeSupported:
@@ -12771,6 +12773,7 @@ member AVCaptureDeviceFormat -supportedDynamicAspectRatios
 member AVCaptureDeviceFormat -supportedVideoZoomRangesForDepthDataDelivery
 member AVCaptureDeviceFormat -systemRecommendedExposureBiasRange
 member AVCaptureDeviceFormat -systemRecommendedVideoZoomRange
+member AVCaptureDeviceFormat -videoFieldOfView
 member AVCaptureDeviceFormat -videoFrameRateRangeForBackgroundReplacement
 member AVCaptureDeviceFormat -videoFrameRateRangeForCinematicVideo
 member AVCaptureDeviceFormat -videoFrameRateRangeForReactionEffectsInProgress
@@ -27867,6 +27870,7 @@ member RevenantImmediateAnimator -animateTransition:
 member RevenantImmediateAnimator -transitionDuration:
 member RevenantInflectedRun -range
 member RevenantInflectedRun -text
+member RevenantInputPriorityInstaller +load
 member RevenantInputViewController8 +load
 member RevenantIntentsUIHostedViewController -configureViewForParameters:ofInteraction:interactiveBehavior:context:completion:
 member RevenantIntentsUIHostedViewController -configureWithInteraction:context:completion:
