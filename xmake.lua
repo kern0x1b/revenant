@@ -83,11 +83,10 @@ if whole or component == "emulator" then
     target_end()
 end
 
-if is_plat("macosx") and (whole or component == "emulator") then
-    target("tree_clone")
-        set_kind("binary")
-        set_default(false)
-        set_languages("c++20")
-        add_files("toolchain/tools/tree_clone/main.cpp")
-    target_end()
-end
+target("tree_clone")
+    set_kind("binary")
+    set_default(false)
+    set_plat("macosx")
+    set_arch("arm64")
+    set_languages("c++20")
+    add_files("toolchain/tools/tree_clone/main.cpp")

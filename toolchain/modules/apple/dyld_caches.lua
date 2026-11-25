@@ -84,17 +84,20 @@ end
 
 local function clone_tool()
     local root = os.projectdir()
-    local tool = path.join(root, "build", "macosx", "arm64", "release", "tree_clone")
-    if not os.isexec(tool) then
-        local log = path.join(root, "build", "tree_clone-build.log")
-        os.mkdir(path.directory(log))
-        local status = os.execv(os.programfile(), {"build", "-P", root, "tree_clone"}, {try = true, stdout = log, stderr = log})
-        if status ~= 0 then
-            raise("cannot build the tree clone tool %s: %s", tool, (io.readfile(log) or ""):trim())
-        end
+    local configdir = workspace.run("tree-clone-host")
+    local envs = {XMAKE_CONFIGDIR = configdir}
+    local log = path.join(configdir, "tree-clone-build.log")
+    local configured = os.execv(os.programfile(), {"f", "-P", root, "-p", "macosx", "-a", "arm64", "-m", "release", "--component=tree-clone", "-y", "-o", path.join(configdir, "build")}, {try = true, stdout = log, stderr = log, envs = envs})
+    if configured ~= 0 then
+        raise("cannot configure the host build of the tree clone tool: %s", (io.readfile(log) or ""):trim())
     end
-    if not os.isexec(tool) then
-        raise("the tree clone tool %s is not executable", tool)
+    local built = os.execv(os.programfile(), {"build", "-P", root, "tree_clone"}, {try = true, stdout = log, stderr = log, envs = envs})
+    if built ~= 0 then
+        raise("cannot build the tree clone tool: %s", (io.readfile(log) or ""):trim())
+    end
+    local tool = os.iorunv(os.programfile(), {"l", "-P", root, "toolchain/tools/tree_clone/target.lua"}, {envs = envs}):trim():match("[^\n]+")
+    if not tool or not os.isexec(tool) then
+        raise("the tree clone tool is not executable: %s", tostring(tool))
     end
     return tool
 end
