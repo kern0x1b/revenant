@@ -98,6 +98,34 @@ std::int64_t physical_offset(int descriptor, off_t file_offset)
 }
 #endif
 
+std::filesystem::path foreign_regular_file(const std::filesystem::path& scratch)
+{
+    struct stat scratch_stat { };
+    if (::stat(scratch.c_str(), &scratch_stat) != 0)
+        return { };
+    std::error_code error;
+    for (const auto& entry :
+        std::filesystem::directory_iterator("/Volumes", error)) {
+        if (error)
+            return { };
+        struct stat volume_stat { };
+        if (::stat(entry.path().c_str(), &volume_stat) != 0 ||
+            !S_ISDIR(volume_stat.st_mode) ||
+            volume_stat.st_dev == scratch_stat.st_dev) {
+            continue;
+        }
+        const auto file = entry.path() /
+            ("revenant-clone-test-" + std::to_string(::getpid()));
+        std::vector<std::byte> bytes(4096U);
+        for (std::size_t index = 0; index < bytes.size(); ++index) {
+            bytes[index] = static_cast<std::byte>(index & 0xffU);
+        }
+        if (write_source(file, bytes, 0600))
+            return file;
+    }
+    return { };
+}
+
 }
 
 int main(int argc, char** argv)
@@ -173,8 +201,14 @@ int main(int argc, char** argv)
             error.clear();
         }
     }
-    CHECK(!shared_file_source_is_clonable(
-        "/dev/null", shared_immutable_artifact_root()));
+    const auto foreign = foreign_regular_file(folder);
+    CHECK(!foreign.empty());
+    if (!foreign.empty()) {
+        CHECK(!shared_file_source_is_clonable(
+            foreign, shared_immutable_artifact_root()));
+        std::filesystem::remove(foreign, error);
+        error.clear();
+    }
 
     const auto tree_source = folder / "tree-source";
     const auto tree_destination = folder / "tree-clone";
