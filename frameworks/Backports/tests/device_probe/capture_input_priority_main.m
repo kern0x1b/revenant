@@ -77,7 +77,7 @@ static AVCaptureDeviceFormat *revenant_describe_formats(AVCaptureDevice *camera)
     return wanted;
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
     @autoreleasepool {
         AVCaptureDevice *camera = [AVCaptureDevice defaultDeviceWithMediaType:AVMediaTypeVideo];
@@ -111,6 +111,8 @@ int main(void)
                 printf("chosen before the start: active=%dx%d\n", chosen.width, chosen.height);
             }
             fflush(stdout);
+            if (argc > 1 && !strcmp(argv[1], "formats"))
+                return 0;
 
             [session startRunning];
             [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:1.0]];

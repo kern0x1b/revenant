@@ -134,6 +134,19 @@ Measured on the iPhone 4S, iOS 6.1.3, 2026-11-25, with `CaptureInputPriorityProb
 a run, the frames counted and not kept): `canSetSessionPreset:` 1, the preset reads High, the input is added, 30 or 31 frames of 1920 by 1080 at 30 a second.
 Checked on the emulator (iPhone4,1, 6.1.3) by the runtime case `avfoundation_capture_format`: 10 of 10, and its negative run fails 10 of 10.
 
+## Which formats are photo formats
+
+`isPhotoFormat` of `AVCaptureDeviceFormat` is a private member of later releases that an application reads through key-value coding to leave the formats of still
+photographs out of the ones it films with. On iOS 6 `valueForKey:@"isPhotoFormat"` raised `NSUnknownKeyException` on each of the 16 formats of the back camera of
+the iPhone 4S, whose dictionary holds the size and the frame rates alone. `frameworks/Backports/src/AVFoundation/AVCaptureDeviceFormat+PhotoFormat7.m` answers YES
+for the two formats the photo preset takes and no video preset does, from the table measured on the device
+(`frameworks/Backports/tests/device_probe/capture_formats.device`, 2026-11-25): 420f 3264x2448, the capture of the preset, and 420f 2048x1536, the active format of
+a running session under it. Every other format answers NO, among them 2592x1936 and the 420v forms of the large sizes, which no preset takes.
+
+The table is of the back camera of the iPhone 4S. No other camera is measured, and a format of another size answers NO there.
+
+The runtime case `avfoundation_capture_format` reads the member through key-value coding on formats made as iOS 6 makes them.
+
 ## The field of view of a format
 
 `frameworks/Backports/src/AVFoundation/AVCaptureDeviceFormat+FieldOfView7.m` answers 0 for `videoFieldOfView`, which the SDK documents as the value of an unknown

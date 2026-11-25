@@ -732,7 +732,8 @@ if is_plat("iphoneos") and not SELECTED then
         set_kind("binary")
         set_default(false)
         add_rules("@addon/revenant/daemon")
-        add_files("tests/device_probe/capture_input_priority_main.m", "src/AVFoundation/AVCaptureSession+InputPriority7.m")
+        add_files("tests/device_probe/capture_input_priority_main.m", "src/AVFoundation/AVCaptureSession+InputPriority7.m",
+                  "src/AVFoundation/AVCaptureDeviceFormat+PhotoFormat7.m")
         add_mflags("-fobjc-arc", "-Wno-unguarded-availability-new", "-Wno-unguarded-availability")
         add_frameworks("Foundation", "AVFoundation", "CoreMedia", "CoreVideo")
         add_syslinks("objc")

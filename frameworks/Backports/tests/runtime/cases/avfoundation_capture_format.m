@@ -3,6 +3,21 @@
 
 #pragma clang diagnostic ignored "-Wunguarded-availability-new"
 
+@interface AVCaptureDeviceFormat (RevenantCaseFormat)
+- (instancetype)initWithDictionary:(NSDictionary *)dictionary mediaType:(NSString *)mediaType mediaSubType:(FourCharCode)subtype;
+@end
+
+static int revenant_photo_format(FourCharCode subtype, int width, int height)
+{
+    NSDictionary *dictionary = @{ @"Width" : @(width), @"Height" : @(height), @"MinFrameRate" : @1, @"MaxFrameRate" : @20 };
+    AVCaptureDeviceFormat *format = [[AVCaptureDeviceFormat alloc] initWithDictionary:dictionary mediaType:AVMediaTypeVideo mediaSubType:subtype];
+    @try {
+        return [[format valueForKey:@"isPhotoFormat"] boolValue];
+    } @catch (NSException *exception) {
+        return -1;
+    }
+}
+
 @interface RevenantPresetObserver : NSObject
 @property(nonatomic, strong) NSMutableArray *changes;
 @end
@@ -66,6 +81,15 @@ REVENANT_CASE(avfoundation_capture_format)
     revenant_expect_true(@"the session takes a preset of the system's afterwards", (!raised) != flip, raised ?: @"nothing raised");
     revenant_expect_string(@"which reads back", flip ? @"" : session.sessionPreset, AVCaptureSessionPresetLow);
     [session removeObserver:observer forKeyPath:@"sessionPreset"];
+
+    FourCharCode full = kCVPixelFormatType_420YpCbCr8BiPlanarFullRange;
+    FourCharCode video = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange;
+    NSString *photo = [NSString stringWithFormat:@"%d %d", revenant_photo_format(full, 3264, 2448), revenant_photo_format(full, 2048, 1536)];
+    revenant_expect_string(@"the two formats only the photo preset takes are photo formats", flip ? @"" : photo, @"1 1");
+    NSString *others = [NSString stringWithFormat:@"%d %d %d %d %d", revenant_photo_format(video, 3264, 2448), revenant_photo_format(video, 2048, 1536),
+                                                  revenant_photo_format(full, 2592, 1936), revenant_photo_format(full, 640, 480),
+                                                  revenant_photo_format(video, 1920, 1080)];
+    revenant_expect_string(@"no other format is one", flip ? @"" : others, @"0 0 0 0 0");
 
     AVCaptureDeviceFormat *format = [AVCaptureDeviceFormat alloc];
     CFBridgingRetain(format);
