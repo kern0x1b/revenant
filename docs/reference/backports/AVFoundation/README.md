@@ -136,8 +136,9 @@ Setting InputPriority puts the session at `AVCaptureSessionPresetHigh` and marks
 | 1280x720 | `AVCaptureSessionPreset1280x720` |
 | 1920x1080 | `AVCaptureSessionPreset1920x1080` |
 
-The system/s `dealloc` of a session calls `removeInput:` (20 of 20 releases on the iPhone 4S), so the mark is taken away first. A session with no camera, a camera with no active format, another size, or a size whose preset the session cannot take is at High. The mark ends when the
-application sets another preset.
+A session with no camera, a camera with no active format, another size, or a size whose preset the session cannot take is at High. The mark
+ends when the application sets another preset. The system's `dealloc` of a session calls `removeInput:` (20 of 20 releases on the iPhone 4S), so the
+mark is taken away there first.
 
 What differs from iOS 7:
 
@@ -158,8 +159,9 @@ Measured on the iPhone 4S, iOS 6.1.3, 2026-11-25 (`frameworks/Backports/tests/de
 - a 420v 1280x720 chosen in the running session inside `beginConfiguration` and `commitConfiguration`: preset 1280x720, 30 frames of 1280 by 720 at 30 a second;
 - the camera taken away: the preset is High and the front camera can be added.
 
-Checked on the emulator (iPhone4,1, 6.1.3) by the runtime case `avfoundation_capture_format`, with a camera and an input made by the case: 19 of 19, and its
-negative run fails 19 of 19. Not checked: a capture of the front camera, and an application in a call or in its camera.
+Checked on the emulator (iPhone4,1, 6.1.3) by the runtime case `avfoundation_capture_format`, with a camera and an input made by the case: the case,
+which also covers the photo formats and the field of view, passes its 28 checks, and all 28 fail in its negative run. Not checked: an application in a
+call or in its camera.
 
 ## Which formats are photo formats
 
@@ -187,6 +189,10 @@ computes it for the cameras of the iPhone 4S from the focal length the system wr
 | back 16:9 (960x540, 1280x720, 1920x1080) | 49.22 |
 | front 320x240, 480x360, 640x480 | 56.19 |
 | front 352x288 | 52.41 |
+
+The pitch of the front sensor is not known, and its angle does not come from its size. Both cameras write an equivalent of 35 mm into their 4:3
+frames, the front one with a focal length of 1.85 mm, and equal equivalents of frames of one shape are equal angles: the front camera's 4:3 sizes are
+given the back camera's angle, and its 352x288 the measured part of it. This is an inference from the EXIF, the weakest of the values.
 
 The measurement, the source of the pitch, what is inferred and the uncertainty (about 1.7 degrees for the back camera, 3 for the front one) are in
 `frameworks/Backports/tests/device_probe/capture_field_of_view.device`. These are computed values, not the ones a later iOS reports for this phone, which were
