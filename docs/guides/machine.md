@@ -176,8 +176,10 @@ from there; each emulator image after that is a clone of it.
 
 Package installs clone too: the xmake patch in `packages/x/xmake/patches/` makes `os.cp` and `os.vcp` use
 `clonefile(2)` for each regular file whose two volumes are the same. A destination that must be writable, a
-same-content check, another volume or a symlink uses xmake's ordinary copy, so symlinks keep the handling they had
-before. The bytes written are unchanged, so the patch declares no build-output change and no package key moves.
+same-content check, another volume, a symlink source or an existing destination uses xmake's ordinary copy: a
+symlink destination is written through, not replaced. The two also differ on ACL: a clone inherits the ACL of
+the destination directory, while copyfile copies the ACL of the source. The bytes written are unchanged, so the
+patch declares no build-output change and no package key moves.
 
 ## The shared store
 
