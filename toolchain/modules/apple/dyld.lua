@@ -1161,8 +1161,12 @@ function check(cachefile, binaries, folder, opt)
     local unguarded = 0
     for _, entry in ipairs(ordering) do
         local guard = (runtime[entry[1]] or {})[entry[3]]
+        local by = tested[entry[3]:sub(2)]
         if exempt[entry[1]] then
             table.insert(warnings, entry[1] .. " " .. entry[2])
+        elseif by then
+            unguarded = unguarded + 1
+            table.insert(warnings, string.format("%s %s; it is called only behind a test for it, in %s", entry[1], entry[2], by))
         elseif guard then
             unguarded = unguarded + 1
             table.insert(warnings, string.format("%s %s; the runtime's guard table records the guard it is called behind (%s), so the release that lacks it never reaches the NULL",
