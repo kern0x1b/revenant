@@ -311,6 +311,9 @@ void seed_shared_file_identity(const std::filesystem::path& path,
     const ContentIdentity& content_identity,
     std::optional<std::uint64_t> generation_revision = std::nullopt);
 
+[[nodiscard]] bool shared_file_source_is_clonable(
+    const std::filesystem::path& source_path,
+    const std::filesystem::path& cache_root);
 [[nodiscard]] std::filesystem::path shared_immutable_artifact_root();
 [[nodiscard]] std::filesystem::path shared_immutable_artifact_named_path(
     std::string_view name);

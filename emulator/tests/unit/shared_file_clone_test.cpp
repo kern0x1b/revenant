@@ -43,8 +43,8 @@ void check(bool condition, const char* expression, int line)
 
 #define CHECK(expression) check((expression), #expression, __LINE__)
 
-bool write_source(
-    const std::filesystem::path& path, std::span<const std::byte> bytes)
+bool write_source(const std::filesystem::path& path,
+    std::span<const std::byte> bytes, mode_t mode)
 {
     const auto descriptor =
         ::open(path.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
@@ -67,7 +67,8 @@ bool write_source(
         }
         offset += static_cast<std::size_t>(count);
     }
-    return ::close(descriptor) == 0;
+    const bool permissions_set = ::fchmod(descriptor, mode) == 0;
+    return ::close(descriptor) == 0 && permissions_set;
 }
 
 GuestFileGeneration generation_of(const std::filesystem::path& path)
@@ -115,54 +116,64 @@ int main(int argc, char** argv)
         return 1;
     }
 
-    const auto source = folder / "source.bin";
-    constexpr std::uint64_t source_size = 1024U * 1024U;
-    std::vector<std::byte> bytes(source_size);
-    const auto seed = static_cast<std::uint64_t>(::getpid()) ^
-        static_cast<std::uint64_t>(
-            std::chrono::steady_clock::now().time_since_epoch().count());
-    for (std::size_t index = 0; index < bytes.size(); ++index) {
-        bytes[index] =
-            static_cast<std::byte>((index * 131U + seed) & 0xffU);
-    }
-    CHECK(write_source(source, bytes));
-    const auto generation = generation_of(source);
-    CHECK(generation.file_size == source_size);
-    const auto identity = sha256_file(source);
-    CHECK(identity.has_value());
-
-    auto view = identity ? ImmutableFileView::open(
-                               source, generation, *identity, source_size)
-                         : nullptr;
-    CHECK(view != nullptr);
-    if (view) {
-        CHECK(view->size() == source_size);
-        CHECK(std::equal(view->bytes().begin(), view->bytes().end(),
-            bytes.begin()));
-        CHECK(view->backing_path() != source);
-#if defined(F_LOG2PHYS)
-        const auto source_descriptor =
-            ::open(source.c_str(), O_RDONLY | O_CLOEXEC);
-        const auto backing_descriptor =
-            ::open(view->backing_path().c_str(), O_RDONLY | O_CLOEXEC);
-        CHECK(source_descriptor >= 0 && backing_descriptor >= 0);
-        if (source_descriptor >= 0 && backing_descriptor >= 0) {
-            for (const off_t offset : { off_t { 4096 }, off_t { 65536 },
-                     off_t { 524288 } }) {
-                const auto original = physical_offset(source_descriptor, offset);
-                const auto cloned = physical_offset(backing_descriptor, offset);
-                CHECK(original >= 0 && cloned >= 0);
-                CHECK(original == cloned);
-            }
-            static_cast<void>(::close(source_descriptor));
-            static_cast<void>(::close(backing_descriptor));
+    for (const mode_t mode : { mode_t { 0600 }, mode_t { 0444 } }) {
+        const auto source =
+            folder / ("source-" + std::to_string(mode) + ".bin");
+        constexpr std::uint64_t source_size = 1024U * 1024U;
+        std::vector<std::byte> bytes(source_size);
+        const auto seed = static_cast<std::uint64_t>(::getpid()) ^
+            static_cast<std::uint64_t>(
+                std::chrono::steady_clock::now().time_since_epoch().count()) ^
+            mode;
+        for (std::size_t index = 0; index < bytes.size(); ++index) {
+            bytes[index] =
+                static_cast<std::byte>((index * 131U + seed) & 0xffU);
         }
+        CHECK(write_source(source, bytes, mode));
+        CHECK(shared_file_source_is_clonable(
+            source, shared_immutable_artifact_root()));
+        const auto generation = generation_of(source);
+        CHECK(generation.file_size == source_size);
+        const auto identity = sha256_file(source);
+        CHECK(identity.has_value());
+
+        auto view = identity ? ImmutableFileView::open(
+                                   source, generation, *identity, source_size)
+                             : nullptr;
+        CHECK(view != nullptr);
+        if (view) {
+            CHECK(view->size() == source_size);
+            CHECK(std::equal(view->bytes().begin(), view->bytes().end(),
+                bytes.begin()));
+            CHECK(view->backing_path() != source);
+#if defined(F_LOG2PHYS)
+            const auto source_descriptor =
+                ::open(source.c_str(), O_RDONLY | O_CLOEXEC);
+            const auto backing_descriptor =
+                ::open(view->backing_path().c_str(), O_RDONLY | O_CLOEXEC);
+            CHECK(source_descriptor >= 0 && backing_descriptor >= 0);
+            if (source_descriptor >= 0 && backing_descriptor >= 0) {
+                for (const off_t offset : { off_t { 4096 }, off_t { 65536 },
+                         off_t { 524288 } }) {
+                    const auto original =
+                        physical_offset(source_descriptor, offset);
+                    const auto cloned =
+                        physical_offset(backing_descriptor, offset);
+                    CHECK(original >= 0 && cloned >= 0);
+                    CHECK(original == cloned);
+                }
+                static_cast<void>(::close(source_descriptor));
+                static_cast<void>(::close(backing_descriptor));
+            }
 #endif
-        const auto backing_path = view->backing_path();
-        view.reset();
-        std::filesystem::remove(backing_path, error);
-        error.clear();
+            const auto backing_path = view->backing_path();
+            view.reset();
+            std::filesystem::remove(backing_path, error);
+            error.clear();
+        }
     }
+    CHECK(!shared_file_source_is_clonable(
+        "/dev/null", shared_immutable_artifact_root()));
     std::filesystem::remove_all(folder, error);
 
     if (failures == 0)

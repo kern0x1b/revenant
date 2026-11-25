@@ -212,14 +212,12 @@ namespace {
     }
 
     [[nodiscard]] bool clone_whole_file(int source_descriptor,
-        const struct stat& source_stat, const std::filesystem::path& cache_root,
+        const std::filesystem::path& source_path,
+        const std::filesystem::path& cache_root,
         const std::filesystem::path& destination)
     {
-        struct stat root_stat { };
-        if (::stat(cache_root.c_str(), &root_stat) != 0 ||
-            source_stat.st_dev != root_stat.st_dev) {
+        if (!shared_file_source_is_clonable(source_path, cache_root))
             return false;
-        }
 #if defined(__APPLE__)
         return ::fclonefileat(source_descriptor, AT_FDCWD,
                    destination.c_str(), 0) == 0;
@@ -280,18 +278,22 @@ namespace {
             std::to_string(next_reservation_identity.fetch_add(
                 1, std::memory_order_relaxed));
         const auto temporary = std::filesystem::path { temporary_path };
+        errno = 0;
         const bool cloned = clone_whole_file(
-            source_descriptor, source_stat, root, temporary);
-        if (!cloned) {
+            source_descriptor, source_path, root, temporary);
+        if (!cloned && errno != EEXIST) {
             std::filesystem::remove(temporary, error);
             error.clear();
         }
-        int temporary_descriptor = ::open(temporary.c_str(),
-            cloned ? O_RDWR | O_CLOEXEC
-                   : O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC,
-            0600);
+        const int temporary_descriptor = cloned
+            ? ::open(temporary.c_str(), O_RDONLY | O_CLOEXEC)
+            : ::open(temporary.c_str(),
+                  O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
         if (temporary_descriptor < 0) {
             static_cast<void>(::close(source_descriptor));
+            if (cloned) {
+                std::filesystem::remove(temporary, error);
+            }
             return false;
         }
 
@@ -685,6 +687,18 @@ namespace {
         return 0;
     }
 
+}
+
+bool shared_file_source_is_clonable(
+    const std::filesystem::path& source_path,
+    const std::filesystem::path& cache_root)
+{
+    struct stat source_stat { };
+    struct stat root_stat { };
+    return ::stat(source_path.c_str(), &source_stat) == 0 &&
+           S_ISREG(source_stat.st_mode) &&
+           ::stat(cache_root.c_str(), &root_stat) == 0 &&
+           source_stat.st_dev == root_stat.st_dev;
 }
 
 ImmutableFileView::ImmutableFileView(int file_descriptor, void* mapping,
