@@ -56,6 +56,21 @@ local function test_suite()
     local function exists(folder, release, name)
         return os.isfile(path.join(base, folder, release, name))
     end
+    local function failure_of(action)
+        local reason
+        local done = try {
+            function ()
+                action()
+                return true
+            end,
+            catch {
+                function (errors)
+                    reason = tostring(errors)
+                end
+            }
+        }
+        return not done, reason
+    end
 
     check("a shared cache without its source note is not complete, the harvest has not finished", (function () cache("m", "6.0", {dyld_shared_cache_armv7 = "a"}) return caches.complete(path.join(base, "m", "6.0")) end)(), false)
     check("a folder with a shared cache and its source note is complete", (function () cache("m", "6.0", {["dyld_shared_cache_armv7.source"] = "iPhone a"}) return caches.complete(path.join(base, "m", "6.0")) end)(), true)
@@ -103,6 +118,15 @@ local function test_suite()
     check("a folder of this checkout that holds no cache is reported and left alone", skipped["7.0"] == path.join(here, "7.0") and exists("here", "7.0", "notes.txt"), true)
     check("a hidden folder is not a release", os.exists(path.join(here, ".hidden")), false)
     check("no staging folder is left behind", #os.dirs(path.join(base, ".dyld-clone-*")), 0)
+    local absent = path.join(base, "absent")
+    local refused, reason = failure_of(function () caches.clone(absent, path.join(here, "9.9"), here) end)
+    check("a missing source is refused", refused, true)
+    check("the refusal names the source and why", reason ~= nil and reason:find(absent, 1, true) ~= nil and reason:find("not a folder", 1, true) ~= nil, true)
+    local crossed, crossed_reason = failure_of(function () caches.clone("/dev", path.join(here, "9.9"), here) end)
+    check("a source on another volume is refused", crossed, true)
+    check("the refusal names the volume mismatch", crossed_reason ~= nil and crossed_reason:find("different volumes", 1, true) ~= nil, true)
+    check("a refused clone leaves no release behind", os.exists(path.join(here, "9.9")), false)
+    check("a refused clone leaves no staging folder or log", #os.dirs(path.join(base, ".dyld-clone-*")) == 0 and #os.files(path.join(base, ".dyld-clone-*")), 0)
     local again = caches.provision({here = here, sources = sources})
     check("a second run clones nothing", #again, 0)
     check("a release whose harvest has not finished is not cloned", os.exists(path.join(here, "8.0")), false)

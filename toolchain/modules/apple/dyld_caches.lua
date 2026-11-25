@@ -57,13 +57,32 @@ function sources(here, listing)
     return found
 end
 
-local function clone(folder, target, here)
-    local staging = path.join(path.directory(here), ".dyld-clone-" .. hash.uuid():sub(1, 8))
-    local cloned = try { function () os.vrunv("cp", {"-c", "-R", folder, staging}) return true end }
-    if not cloned then
-        os.tryrm(staging)
-        os.vrunv("cp", {"-R", folder, staging})
+function clone(folder, target, here)
+    local parent = path.directory(here)
+    if not os.isdir(folder) then
+        raise("cannot clone the device cache %s: it is not a folder", folder)
     end
+    if not os.isdir(parent) then
+        raise("cannot clone into %s: %s does not exist", here, parent)
+    end
+    local staging = path.join(parent, ".dyld-clone-" .. hash.uuid():sub(1, 8))
+    local log = staging .. ".log"
+    local source_volume = os.iorunv("stat", {"-f", "%d", folder}):trim()
+    local target_volume = os.iorunv("stat", {"-f", "%d", parent}):trim()
+    if source_volume == "" or target_volume == "" then
+        raise("cannot clone the device cache %s: stat gave no volume id", folder)
+    end
+    if source_volume ~= target_volume then
+        raise("cannot clone the device cache %s into %s: different volumes, and a real copy is too large", folder, here)
+    end
+    local status = os.execv("cp", {"-c", "-R", folder, staging}, {try = true, stdout = log, stderr = log})
+    if status ~= 0 then
+        local reason = (io.readfile(log) or ""):trim()
+        os.tryrm(staging)
+        os.tryrm(log)
+        raise("cannot clone the device cache %s into %s: cp -c -R failed: %s", folder, staging, reason == "" and "no reason given" or reason)
+    end
+    os.tryrm(log)
     return exclusive.run(path.join(path.directory(here), ".dyld-clone.lock"), "the device caches", function ()
         if os.exists(target) then
             os.tryrm(staging)
