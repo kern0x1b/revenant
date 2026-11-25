@@ -5,6 +5,8 @@ import("exclusive", {rootdir = path.join(os.scriptdir(), "..")})
 local SHARED_CACHE = "^dyld_shared_cache_[%w_]+$"
 local HASHED_BELOW = 32 * 1024 * 1024
 local STALE_AFTER = 3600
+local CLONE_SPACE_MINIMUM = 8 * 1024 * 1024
+local CLONE_SPACE_FRACTION = 2
 
 function root()
     return path.join(workspace.home(), "dyld")
@@ -72,6 +74,60 @@ function remove_staging(folder)
     end
 end
 
+local function remove_log(log)
+    if not os.exists(log) then
+        return true
+    end
+    if os.execv("rm", {"-f", "--", log}, {try = true}) ~= 0 then
+        return false
+    end
+    return not os.exists(log)
+end
+
+local function free_kib(folder)
+    for line in os.iorunv("df", {"-k", folder}):gmatch("[^\n]+") do
+        local available = line:match("^%S+%s+%d+%s+(%d+)")
+        if available then
+            return tonumber(available)
+        end
+    end
+    raise("cannot read the free space of %s", folder)
+end
+
+function check_clone_space(folder, parent, before, after)
+    local bytes = 0
+    for _, file in ipairs(os.files(path.join(folder, "**"))) do
+        bytes = bytes + os.filesize(file)
+    end
+    if bytes < CLONE_SPACE_MINIMUM then
+        return
+    end
+    local taken = (before - after) * 1024
+    if taken > bytes / CLONE_SPACE_FRACTION then
+        raise("cp -c did not clone %s into %s: %d KiB of free space disappeared for %d KiB of caches", folder, parent, before - after, bytes // 1024)
+    end
+end
+
+local function fail_clone(folder, staging, log, reason)
+    local log_gone = remove_log(log)
+    local removal_reason
+    local removed = try {
+        function ()
+            remove_staging(staging)
+            return true
+        end,
+        catch {
+            function (errors)
+                removal_reason = tostring(errors)
+            end
+        }
+    }
+    if not removed or not log_gone then
+        raise("cannot clone the device cache %s into %s: %s; staging %s; log %s", folder, staging, reason, removed and "removed" or removal_reason, log_gone and "removed" or "still there")
+    end
+    raise("cannot clone the device cache %s into %s: %s", folder, staging, reason)
+end
+
 function clone(folder, target, here)
     local parent = path.directory(here)
     if not os.isdir(folder) then
@@ -90,14 +146,31 @@ function clone(folder, target, here)
     if source_volume ~= target_volume then
         raise("cannot clone the device cache %s into %s: different volumes, and a real copy is too large", folder, here)
     end
+    local before = free_kib(parent)
     local status = os.execv("cp", {"-c", "-R", folder, staging}, {try = true, stdout = log, stderr = log})
     if status ~= 0 then
         local reason = (io.readfile(log) or ""):trim()
-        remove_staging(staging)
-        os.tryrm(log)
-        raise("cannot clone the device cache %s into %s: cp -c -R failed: %s", folder, staging, reason == "" and "no reason given" or reason)
+        fail_clone(folder, staging, log, "cp -c -R failed: " .. (reason == "" and "no reason given" or reason))
     end
-    os.tryrm(log)
+    local space_reason
+    local space_ok = try {
+        function ()
+            check_clone_space(folder, parent, before, free_kib(parent))
+            return true
+        end,
+        catch {
+            function (errors)
+                space_reason = tostring(errors)
+            end
+        }
+    }
+    if not space_ok then
+        fail_clone(folder, staging, log, space_reason)
+    end
+    if not remove_log(log) then
+        remove_staging(staging)
+        raise("cannot remove the clone log %s", log)
+    end
     return exclusive.run(path.join(path.directory(here), ".dyld-clone.lock"), "the device caches", function ()
         if os.exists(target) then
             remove_staging(staging)
