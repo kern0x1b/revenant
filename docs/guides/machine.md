@@ -174,6 +174,11 @@ clone (`emulator.clone` is `cp -c -R`), and the files the emulator copies into i
 firmware's root filesystem is copied once per release out of its disk image, with `ditto`, and no clone can be made
 from there; each emulator image after that is a clone of it.
 
+Package installs clone too: the xmake patch in `packages/x/xmake/patches/` makes `os.cp` and `os.vcp` use
+`clonefile(2)` for each regular file whose two volumes are the same. A destination that must be writable, a
+same-content check, another volume or a symlink uses xmake's ordinary copy, so symlinks keep the handling they had
+before. The bytes written are unchanged, so the patch declares no build-output change and no package key moves.
+
 ## The shared store
 
 **There is one package store per machine, and a worktree needs no clone of it.** Until 2026-11-20 each worktree had a
