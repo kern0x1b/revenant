@@ -25,6 +25,7 @@
 #if defined(__linux__)
 #include <sys/sysinfo.h>
 #elif defined(__APPLE__)
+#include <sys/clonefile.h>
 #include <sys/sysctl.h>
 #endif
 #include <sys/types.h>
@@ -210,6 +211,38 @@ namespace {
         return true;
     }
 
+    [[nodiscard]] bool clone_whole_file(int source_descriptor,
+        const struct stat& source_stat, const std::filesystem::path& cache_root,
+        const std::filesystem::path& destination)
+    {
+        struct stat root_stat { };
+        if (::stat(cache_root.c_str(), &root_stat) != 0 ||
+            source_stat.st_dev != root_stat.st_dev) {
+            return false;
+        }
+#if defined(__APPLE__)
+        return ::fclonefileat(source_descriptor, AT_FDCWD,
+                   destination.c_str(), 0) == 0;
+#elif defined(FICLONE)
+        const auto descriptor = ::open(destination.c_str(),
+            O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
+        if (descriptor < 0)
+            return false;
+        const bool cloned =
+            ::ioctl(descriptor, FICLONE, source_descriptor) == 0;
+        static_cast<void>(::close(descriptor));
+        if (!cloned) {
+            std::error_code error;
+            std::filesystem::remove(destination, error);
+        }
+        return cloned;
+#else
+        static_cast<void>(source_descriptor);
+        static_cast<void>(destination);
+        return false;
+#endif
+    }
+
     [[nodiscard]] bool create_shared_immutable_file(
         const std::filesystem::path& source_path,
         const GuestFileGeneration& generation,
@@ -247,17 +280,22 @@ namespace {
             std::to_string(next_reservation_identity.fetch_add(
                 1, std::memory_order_relaxed));
         const auto temporary = std::filesystem::path { temporary_path };
-        int temporary_descriptor = ::open(
-            temporary.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
+        const bool cloned = clone_whole_file(
+            source_descriptor, source_stat, root, temporary);
+        if (!cloned) {
+            std::filesystem::remove(temporary, error);
+            error.clear();
+        }
+        int temporary_descriptor = ::open(temporary.c_str(),
+            cloned ? O_RDWR | O_CLOEXEC
+                   : O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC,
+            0600);
         if (temporary_descriptor < 0) {
             static_cast<void>(::close(source_descriptor));
             return false;
         }
 
-        bool copied = false;
-#if defined(FICLONE)
-        copied = ::ioctl(temporary_descriptor, FICLONE, source_descriptor) == 0;
-#endif
+        bool copied = cloned;
         if (!copied) {
             if (::ftruncate(temporary_descriptor, 0) != 0 ||
                 ::lseek(temporary_descriptor, 0, SEEK_SET) < 0) {

@@ -193,6 +193,17 @@ target("emulator_copy_on_write_detach_test")
     add_deps("emulator_foundation")
     add_tests("copy_on_write_detach")
 
+target("emulator_shared_file_clone_test")
+    set_kind("binary")
+    set_default(false)
+    add_files("tests/unit/shared_file_clone_test.cpp")
+    add_deps("emulator_foundation")
+    add_tests("shared_file_clone")
+    on_test(function (target, opt)
+        opt.runargs = {import("@addon.revenant.workspace", {anonymous = true}).fresh("shared-file-clone")}
+        return import("@addon.revenant.host_test", {anonymous = true}).run(target, opt)
+    end)
+
 target("emulator_fault_dump_test")
     set_kind("binary")
     set_default(false)
