@@ -73,7 +73,8 @@ static void revenant_describe_formats(AVCaptureDevice *camera)
         double rate = 0;
         for (AVFrameRateRange *range in format.videoSupportedFrameRateRanges)
             rate = MAX(rate, range.maxFrameRate);
-        printf("format: %s maxRate=%.0f isPhotoFormat=%s\n", revenant_name(format), rate, photo.UTF8String);
+        printf("format: %s maxRate=%.0f isPhotoFormat=%s videoFieldOfView=%.2f\n", revenant_name(format), rate, photo.UTF8String,
+               format.videoFieldOfView);
     }
 }
 
@@ -106,7 +107,10 @@ int main(int argc, char **argv)
             AVCaptureVideoDataOutput *output = [[AVCaptureVideoDataOutput alloc] init];
             [output setSampleBufferDelegate:counter queue:dispatch_queue_create("revenant.probe", NULL)];
             [session addOutput:output];
-            revenant_describe_formats(camera);
+            for (AVCaptureDevice *device in [AVCaptureDevice devicesWithMediaType:AVMediaTypeVideo]) {
+                printf("camera position %d\n", (int)device.position);
+                revenant_describe_formats(device);
+            }
             fflush(stdout);
             if (argc > 1 && !strcmp(argv[1], "formats"))
                 return 0;

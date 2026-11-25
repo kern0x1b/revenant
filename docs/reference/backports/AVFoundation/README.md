@@ -176,6 +176,24 @@ The runtime case `avfoundation_capture_format` reads the member through key-valu
 
 ## The field of view of a format
 
-`frameworks/Backports/src/AVFoundation/AVCaptureDeviceFormat+FieldOfView7.m` answers 0 for `videoFieldOfView`, which the SDK documents as the value of an unknown
-field of view. The formats of iOS 6 hold no angle: the dictionary of each has `Width`, `Height`, `MinFrameRate` and `MaxFrameRate` (iPhone 4S, the back camera,
-2026-11-25). The runtime case `avfoundation_capture_format` checks the 0.
+`videoFieldOfView` is the horizontal field of a format in degrees. The formats of iOS 6 hold no angle (the dictionary of each has `Width`, `Height`,
+`MinFrameRate` and `MaxFrameRate`) and the system gives its applications none, so `frameworks/Backports/src/AVFoundation/AVCaptureDeviceFormat+FieldOfView7.m`
+computes it for the cameras of the iPhone 4S from the focal length the system writes into every frame (4.28 mm), the published pixel pitch of its sensor
+(1.4 um) and the part of the width each size covers, measured on the device:
+
+| camera and size | degrees |
+|---|---|
+| back 4:3 (480x360 to 3264x2448) | 56.19 |
+| back 16:9 (960x540, 1280x720, 1920x1080) | 49.22 |
+| front 320x240, 480x360, 640x480 | 56.19 |
+| front 352x288 | 52.41 |
+
+The measurement, the source of the pitch, what is inferred and the uncertainty (about 1.7 degrees for the back camera, 3 for the front one) are in
+`frameworks/Backports/tests/device_probe/capture_field_of_view.device`. These are computed values, not the ones a later iOS reports for this phone, which were
+not found.
+
+The camera of a format is the one whose `formats` hold that object. The answer is 0, which the SDK documents as an unknown field of view, for a format no camera
+lists, for a size not in the table, and on every other model: no other camera is measured.
+
+Checked on the iPhone 4S, 2026-11-25, with `CaptureInputPriorityProbe formats`, without a capture: the 24 formats of both cameras give the values above. The
+runtime case `avfoundation_capture_format` checks the table with cameras made by the case.

@@ -1,5 +1,6 @@
 #import "../app/revenant_check.h"
 #import <AVFoundation/AVFoundation.h>
+#import <objc/runtime.h>
 
 #pragma clang diagnostic ignored "-Wunguarded-availability-new"
 
@@ -152,6 +153,51 @@ static void revenant_chosen_format(BOOL flip)
                            flip ? @"" : revenant_committed_preset(session, camera, video, 640, 480), AVCaptureSessionPresetLow);
 }
 
+@interface RevenantCaseLens : NSObject
+@property(nonatomic) AVCaptureDevicePosition position;
+@property(nonatomic, strong) NSArray *formats;
+@end
+
+@implementation RevenantCaseLens
+@end
+
+static RevenantCaseLens *revenant_case_lens(AVCaptureDevicePosition position, NSArray *formats)
+{
+    RevenantCaseLens *lens = [[RevenantCaseLens alloc] init];
+    lens.position = position;
+    lens.formats = formats;
+    return lens;
+}
+
+static void revenant_fields_of_view(BOOL flip)
+{
+    FourCharCode video = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange;
+    NSArray *back = @[ revenant_case_format(video, 640, 480), revenant_case_format(video, 1280, 720), revenant_case_format(video, 1920, 1080),
+                       revenant_case_format(video, 2592, 1936), revenant_case_format(video, 1024, 768), revenant_case_format(video, 352, 288) ];
+    NSArray *front = @[ revenant_case_format(video, 640, 480), revenant_case_format(video, 352, 288), revenant_case_format(video, 1280, 720) ];
+    NSArray *cameras = @[ revenant_case_lens(AVCaptureDevicePositionBack, back), revenant_case_lens(AVCaptureDevicePositionFront, front) ];
+
+    Method listed = class_getClassMethod([AVCaptureDevice class], @selector(devicesWithMediaType:));
+    IMP system = method_setImplementation(listed, imp_implementationWithBlock(^NSArray *(id receiver, NSString *kind) {
+        return [kind isEqualToString:AVMediaTypeVideo] ? cameras : @[];
+    }));
+    float angles[9];
+    NSUInteger n = 0;
+    for (AVCaptureDeviceFormat *format in [back arrayByAddingObjectsFromArray:front])
+        angles[n++] = format.videoFieldOfView;
+    method_setImplementation(listed, system);
+
+    revenant_expect_real(@"a 4:3 format of the back camera sees the whole width of its sensor", angles[0], flip ? 0 : 56.19, 0.01);
+    revenant_expect_real(@"a 16:9 format sees the measured part of it", angles[1], flip ? 0 : 49.22, 0.01);
+    revenant_expect_real(@"so does the largest one", angles[2], flip ? 0 : 49.22, 0.01);
+    revenant_expect_real(@"the size no preset takes is read as 4:3 of the whole width", angles[3], flip ? 0 : 56.19, 0.01);
+    revenant_expect_real(@"a size that camera was not measured with is unknown", angles[4], flip ? 56.19 : 0, 0.01);
+    revenant_expect_real(@"each camera answers for its own sizes: the back one has no 352x288", angles[5], flip ? 52.41 : 0, 0.01);
+    revenant_expect_real(@"a 4:3 format of the front camera", angles[6], flip ? 0 : 56.19, 0.01);
+    revenant_expect_real(@"its 352x288 is cut at the sides", angles[7], flip ? 0 : 52.41, 0.01);
+    revenant_expect_real(@"and it has no 1280x720", angles[8], flip ? 49.22 : 0, 0.01);
+}
+
 REVENANT_CASE(avfoundation_capture_format)
 {
     BOOL flip = (BOOL)negative;
@@ -205,7 +251,8 @@ REVENANT_CASE(avfoundation_capture_format)
     AVCaptureDeviceFormat *format = [AVCaptureDeviceFormat alloc];
     CFBridgingRetain(format);
     float angle = format.videoFieldOfView;
-    revenant_expect_real(@"a format of iOS 6 says its field of view is unknown, which the SDK writes as 0", angle, flip ? 60 : 0, 0.001);
+    revenant_expect_real(@"a format no camera lists says its field of view is unknown, which the SDK writes as 0", angle, flip ? 60 : 0, 0.001);
 
     revenant_chosen_format(flip);
+    revenant_fields_of_view(flip);
 }
