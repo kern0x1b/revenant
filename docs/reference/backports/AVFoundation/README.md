@@ -116,3 +116,26 @@ stretched to twice its length gives a thirtieth, and an audio composition track 
 track of an asset on the network, or a segment whose source file has moved.
 
 Not measured: the time of the first call on a clip longer than 30 s on the A5.
+
+## The capture preset InputPriority
+
+`AVCaptureSessionPresetInputPriority` (iOS 7) tells a session to leave the device's active format as the application chose it. iOS 6 has no such preset: on the
+iPhone 4S `canSetSessionPreset:` answers NO to it and `setSessionPreset:` raises "AVCaptureSessionPresetInputPriority is not a supported preset.".
+`frameworks/Backports/src/AVFoundation/AVCaptureSession+InputPriority7.m` replaces those two methods (C57) and hands the system `AVCaptureSessionPresetHigh` in
+its place. It does nothing where the system exports the constant.
+
+- `sessionPreset` stays the system's method. It reads High after InputPriority is set, and an observer hears High once. The system's own code reads this getter
+  while it adds an input (`-[AVCaptureSession _canAddInput:failureReason:]`) and builds the capture (`-_rebuildInternalCaptureOptions`) and knows no other value:
+  with a getter that answered InputPriority, `canAddInput:` answered NO for the back camera of the iPhone 4S while it answered YES under High (2026-11-25).
+- The format the application chooses is not kept. iOS 6 has `formats`, `activeFormat` and `setActiveFormat:`, and no session keeps the chosen one: on the iPhone
+  4S a format of 640 by 480 chosen before `startRunning` reads back so, then reads 1920 by 1080 while the session runs, and the frames are 1920 by 1080.
+
+Measured on the iPhone 4S, iOS 6.1.3, 2026-11-25, with `CaptureInputPriorityProbe` (`tests/device_probe/capture_input_priority_main.m`, the back camera, one second
+a run, the frames counted and not kept): `canSetSessionPreset:` 1, the preset reads High, the input is added, 30 or 31 frames of 1920 by 1080 at 30 a second.
+Checked on the emulator (iPhone4,1, 6.1.3) by the runtime case `avfoundation_capture_format`: 10 of 10, and its negative run fails 10 of 10.
+
+## The field of view of a format
+
+`frameworks/Backports/src/AVFoundation/AVCaptureDeviceFormat+FieldOfView7.m` answers 0 for `videoFieldOfView`, which the SDK documents as the value of an unknown
+field of view. The formats of iOS 6 hold no angle: the dictionary of each has `Width`, `Height`, `MinFrameRate` and `MaxFrameRate` (iPhone 4S, the back camera,
+2026-11-25). The runtime case `avfoundation_capture_format` checks the 0.
