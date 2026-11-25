@@ -57,6 +57,13 @@ local EXTRA = {
         "toolchain/tests/addon/ccache_test.lua",
         "toolchain/tests/addon/fixtures.lua",
     },
+    clone_copy_test = {
+        "toolchain/tests/light_suites.lua",
+        "toolchain/tests/xmake.lua",
+        "toolchain/tests/addon/clone_copy_test.lua",
+        "toolchain/tests/addon/clone_copy_probe.lua",
+        "toolchain/tests/addon/fixtures.lua",
+    },
     checkout_test = {
         "toolchain/modules/**",
         "toolchain/modules/apple/sdk.lua",
