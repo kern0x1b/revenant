@@ -16,6 +16,7 @@
 #include <vector>
 
 #include <fcntl.h>
+#include <sys/clonefile.h>
 #include <sys/fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -174,6 +175,42 @@ int main(int argc, char** argv)
     }
     CHECK(!shared_file_source_is_clonable(
         "/dev/null", shared_immutable_artifact_root()));
+
+    const auto tree_source = folder / "tree-source";
+    const auto tree_destination = folder / "tree-clone";
+    std::filesystem::create_directories(tree_source / "inner", error);
+    CHECK(!error);
+    std::vector<std::byte> tree_bytes(1024U * 1024U);
+    const auto tree_seed = static_cast<std::uint64_t>(::getpid()) ^
+        static_cast<std::uint64_t>(
+            std::chrono::steady_clock::now().time_since_epoch().count()) ^
+        0x54U;
+    for (std::size_t index = 0; index < tree_bytes.size(); ++index) {
+        tree_bytes[index] =
+            static_cast<std::byte>((index * 17U + tree_seed) & 0xffU);
+    }
+    CHECK(write_source(tree_source / "inner" / "payload.bin", tree_bytes, 0600));
+    CHECK(::clonefile(tree_source.c_str(), tree_destination.c_str(), 0) == 0);
+#if defined(F_LOG2PHYS)
+    const auto tree_original = ::open(
+        (tree_source / "inner" / "payload.bin").c_str(), O_RDONLY | O_CLOEXEC);
+    const auto tree_cloned = ::open(
+        (tree_destination / "inner" / "payload.bin").c_str(),
+        O_RDONLY | O_CLOEXEC);
+    CHECK(tree_original >= 0 && tree_cloned >= 0);
+    if (tree_original >= 0 && tree_cloned >= 0) {
+        for (const off_t offset : { off_t { 4096 }, off_t { 65536 },
+                 off_t { 524288 } }) {
+            const auto original = physical_offset(tree_original, offset);
+            const auto cloned = physical_offset(tree_cloned, offset);
+            CHECK(original >= 0 && cloned >= 0);
+            CHECK(original == cloned);
+        }
+        static_cast<void>(::close(tree_original));
+        static_cast<void>(::close(tree_cloned));
+    }
+#endif
+    CHECK(::clonefile("/dev", (folder / "foreign").c_str(), 0) != 0);
     std::filesystem::remove_all(folder, error);
 
     if (failures == 0)
