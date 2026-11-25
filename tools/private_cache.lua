@@ -135,8 +135,15 @@ local function remove_tree(folder)
     if not (os.exists(folder) or os.islink(folder)) then
         return
     end
-    os.vrunv("find", {"-P", folder, "-type", "d", "!", "-perm", "-u+w", "-exec", "chmod", "u+w", "{}", "+"})
-    os.vrunv("rm", {"-rf", "--", folder})
+    if os.execv("find", {"-P", folder, "-type", "d", "!", "-perm", "-u+w", "-exec", "chmod", "u+w", "{}", "+"}, {try = true}) ~= 0 then
+        raise("cannot make %s writable before removing it", folder)
+    end
+    if os.execv("rm", {"-rf", "--", folder}, {try = true}) ~= 0 then
+        raise("cannot remove %s", folder)
+    end
+    if os.exists(folder) or os.islink(folder) then
+        raise("cannot remove %s: it is still there", folder)
+    end
 end
 
 function clone(source, folder, only)
@@ -372,6 +379,32 @@ local function test_suite()
     check(not os.isdir(folder), "the private cache is removed")
     check(os.isfile(path.join(install, "lib", "libx.dylib")), "removing a clone that links into the source leaves the source's library in place")
     check(os.isdir(source), "removing a clone leaves the source in place")
+
+    local stuck_private = path.join(base, "stuck-private")
+    os.mkdir(stuck_private)
+    io.writefile(path.join(stuck_private, MARKER), "source " .. source .. "\n")
+    io.writefile(path.join(stuck_private, "held"), "held")
+    os.execv("chflags", {"uchg", path.join(stuck_private, "held")})
+    local removal_failed, removal_reason = (function ()
+        local reason
+        local done = try {
+            function ()
+                remove(stuck_private)
+                return true
+            end,
+            catch {
+                function (errors)
+                    reason = tostring(errors)
+                end
+            }
+        }
+        return not done, reason
+    end)()
+    check(removal_failed, "a private cache that cannot be removed is refused")
+    check(removal_reason ~= nil and removal_reason:find("cannot remove", 1, true) ~= nil, "the refusal names the folder")
+    check(os.isdir(stuck_private), "a refused removal leaves the private cache in place")
+    os.execv("chflags", {"nouchg", path.join(stuck_private, "held")})
+    remove_tree(stuck_private)
 
     remove_tree(base)
     print("private cache: %d tests passed", count)

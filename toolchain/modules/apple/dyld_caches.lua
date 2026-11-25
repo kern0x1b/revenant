@@ -57,6 +57,21 @@ function sources(here, listing)
     return found
 end
 
+function remove_staging(folder)
+    if not (os.exists(folder) or os.islink(folder)) then
+        return
+    end
+    if os.execv("find", {"-P", folder, "-type", "d", "!", "-perm", "-u+w", "-exec", "chmod", "u+w", "{}", "+"}, {try = true}) ~= 0 then
+        raise("cannot make the staging folder %s writable", folder)
+    end
+    if os.execv("rm", {"-rf", "--", folder}, {try = true}) ~= 0 then
+        raise("cannot remove the staging folder %s", folder)
+    end
+    if os.exists(folder) or os.islink(folder) then
+        raise("cannot remove the staging folder %s: it is still there", folder)
+    end
+end
+
 function clone(folder, target, here)
     local parent = path.directory(here)
     if not os.isdir(folder) then
@@ -78,14 +93,14 @@ function clone(folder, target, here)
     local status = os.execv("cp", {"-c", "-R", folder, staging}, {try = true, stdout = log, stderr = log})
     if status ~= 0 then
         local reason = (io.readfile(log) or ""):trim()
-        os.tryrm(staging)
+        remove_staging(staging)
         os.tryrm(log)
         raise("cannot clone the device cache %s into %s: cp -c -R failed: %s", folder, staging, reason == "" and "no reason given" or reason)
     end
     os.tryrm(log)
     return exclusive.run(path.join(path.directory(here), ".dyld-clone.lock"), "the device caches", function ()
         if os.exists(target) then
-            os.tryrm(staging)
+            remove_staging(staging)
             return false
         end
         os.mv(staging, target)
@@ -96,7 +111,7 @@ end
 local function sweep(here)
     for _, folder in ipairs(os.dirs(path.join(path.directory(here), ".dyld-clone-*"))) do
         if os.time() - os.mtime(folder) > STALE_AFTER then
-            os.tryrm(folder)
+            remove_staging(folder)
         end
     end
 end
