@@ -404,12 +404,12 @@ whose removal has not landed. A removed entry stays below, with the commit that 
 - Considered and not done: an `NSURL` subclass that keeps the written string and returns it from `absoluteString`. `UrlHoldProbe` shows the Objective-C accessors of such a subclass answer with the raw text and that an attribute keeps the subclass, but `CFURLGetString` and `CFURLCopyHostName` on the same object read the escaped base copy, so one URL would have two answers; the subclass would also have to carry the rest of `NSURL` (path methods, equality, bridging). It was not built.
 - Removed by: an iOS 6 `CFURL` that keeps these characters, which the system does not offer.
 
-### C57. AVCaptureSessionPresetInputPriority reaches iOS 6 as AVCaptureSessionPresetHigh by two replaced methods of AVCaptureSession
+### C57. AVCaptureSessionPresetInputPriority reaches iOS 6 as the video preset of the chosen format's size, by replaced methods of AVCaptureSession
 
 - Stands in for: the iOS 7 preset under which a session leaves the device's active format as the application chose it.
-- Why it cannot be avoided: iOS 6 refuses the value with an exception, and `canSetSessionPreset:` and `setSessionPreset:` exist in the system, so a category would not be defined to win. `+load` swaps their implementations (`method_setImplementation`), only where the system exports no `AVCaptureSessionPresetInputPriority`.
-- Widens: `sessionPreset` shows High where the application set InputPriority, and the active format the application chooses is replaced by the one of High when the session runs.
-- Measurement: iPhone 4S, iOS 6.1.3, 2026-11-25, `CaptureInputPriorityProbe`: the back camera delivers 1920 by 1080 at 30 frames a second under it; a chosen format of 640 by 480 becomes 1920 by 1080 once the session runs. Runtime case `avfoundation_capture_format`.
+- Why it cannot be avoided: iOS 6 refuses the value with an exception, its session replaces the active format by its preset's when it starts, and the methods exist in the system, so a category would not be defined to win. `+load` swaps `canSetSessionPreset:`, `setSessionPreset:`, `startRunning`, `commitConfiguration`, `removeInput:` and `dealloc` (`method_setImplementation`), only where the system exports no `AVCaptureSessionPresetInputPriority`.
+- Widens: `sessionPreset` shows the preset in use where the application set InputPriority; a 420f choice is captured as 420v; a size no video preset captures is captured as High captures; a change in a running session waits for the next commit or start.
+- Measurement: iPhone 4S, iOS 6.1.3, 2026-11-25, `tests/device_probe/capture_formats.device` and `CaptureInputPriorityProbe`. Runtime case `avfoundation_capture_format`.
 - Removed by: a session of iOS 6 that keeps the chosen format, which the system does not have.
 
 ## Removed

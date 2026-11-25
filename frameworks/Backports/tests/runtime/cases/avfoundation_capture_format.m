@@ -7,10 +7,15 @@
 - (instancetype)initWithDictionary:(NSDictionary *)dictionary mediaType:(NSString *)mediaType mediaSubType:(FourCharCode)subtype;
 @end
 
-static int revenant_photo_format(FourCharCode subtype, int width, int height)
+static AVCaptureDeviceFormat *revenant_case_format(FourCharCode subtype, int width, int height)
 {
     NSDictionary *dictionary = @{ @"Width" : @(width), @"Height" : @(height), @"MinFrameRate" : @1, @"MaxFrameRate" : @20 };
-    AVCaptureDeviceFormat *format = [[AVCaptureDeviceFormat alloc] initWithDictionary:dictionary mediaType:AVMediaTypeVideo mediaSubType:subtype];
+    return [[AVCaptureDeviceFormat alloc] initWithDictionary:dictionary mediaType:AVMediaTypeVideo mediaSubType:subtype];
+}
+
+static int revenant_photo_format(FourCharCode subtype, int width, int height)
+{
+    AVCaptureDeviceFormat *format = revenant_case_format(subtype, width, height);
     @try {
         return [[format valueForKey:@"isPhotoFormat"] boolValue];
     } @catch (NSException *exception) {
@@ -39,6 +44,112 @@ static NSString *revenant_set_session_preset(AVCaptureSession *session, NSString
         return exception.reason;
     }
     return nil;
+}
+
+@interface RevenantCaseCamera : NSObject
+@property(nonatomic, strong) AVCaptureDeviceFormat *activeFormat;
+@property(nonatomic, copy) NSString *kind;
+@end
+
+@implementation RevenantCaseCamera
+
+- (BOOL)hasMediaType:(NSString *)mediaType
+{
+    return [self.kind isEqualToString:mediaType];
+}
+
+@end
+
+@interface RevenantCaseInput : AVCaptureDeviceInput
+@property(nonatomic, strong) RevenantCaseCamera *camera;
+@end
+
+@implementation RevenantCaseInput
+
+- (AVCaptureDevice *)device
+{
+    return (AVCaptureDevice *)self.camera;
+}
+
+@end
+
+@interface RevenantCaseSession : AVCaptureSession
+@property(nonatomic, strong) NSArray *caseInputs;
+@end
+
+@implementation RevenantCaseSession
+
+- (NSArray *)inputs
+{
+    return self.caseInputs ?: @[];
+}
+
+- (void)removeInput:(AVCaptureInput *)input
+{
+    NSMutableArray *left = [self.inputs mutableCopy];
+    [left removeObject:input];
+    self.caseInputs = left;
+    [super removeInput:input];
+}
+
+@end
+
+static NSString *revenant_committed_preset(AVCaptureSession *session, RevenantCaseCamera *camera, FourCharCode subtype, int width, int height)
+{
+    camera.activeFormat = revenant_case_format(subtype, width, height);
+    @try {
+        [session beginConfiguration];
+        [session commitConfiguration];
+    } @catch (NSException *exception) {
+        return exception.reason;
+    }
+    return session.sessionPreset;
+}
+
+static void revenant_chosen_format(BOOL flip)
+{
+    FourCharCode full = kCVPixelFormatType_420YpCbCr8BiPlanarFullRange;
+    FourCharCode video = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange;
+    RevenantCaseCamera *camera = [[RevenantCaseCamera alloc] init];
+    camera.kind = AVMediaTypeVideo;
+    RevenantCaseInput *input = [RevenantCaseInput alloc];
+    CFBridgingRetain(input);
+    input.camera = camera;
+    RevenantCaseSession *session = [[RevenantCaseSession alloc] init];
+    session.caseInputs = @[ input ];
+    session.sessionPreset = AVCaptureSessionPresetInputPriority;
+
+    camera.activeFormat = revenant_case_format(full, 640, 480);
+    [session startRunning];
+    revenant_expect_string(@"a format chosen before the session starts is captured at its size", flip ? @"" : session.sessionPreset,
+                           AVCaptureSessionPreset640x480);
+    [session stopRunning];
+
+    revenant_expect_string(@"one chosen later is taken at the next commit",
+                           flip ? @"" : revenant_committed_preset(session, camera, video, 1280, 720), AVCaptureSessionPreset1280x720);
+    NSString *sizes = [@[ revenant_committed_preset(session, camera, video, 352, 288), revenant_committed_preset(session, camera, video, 480, 360),
+                          revenant_committed_preset(session, camera, video, 960, 540), revenant_committed_preset(session, camera, full, 1920, 1080) ]
+        componentsJoinedByString:@" "];
+    NSString *presets = [@[ AVCaptureSessionPreset352x288, AVCaptureSessionPresetMedium, AVCaptureSessionPresetiFrame960x540,
+                            AVCaptureSessionPreset1920x1080 ] componentsJoinedByString:@" "];
+    revenant_expect_string(@"every size a video preset captures has its preset", flip ? @"" : sizes, presets);
+    revenant_expect_string(@"a size no video preset captures leaves the session at the best preset",
+                           flip ? @"" : revenant_committed_preset(session, camera, video, 2592, 1936), AVCaptureSessionPresetHigh);
+
+    revenant_committed_preset(session, camera, video, 640, 480);
+    camera.kind = AVMediaTypeAudio;
+    revenant_expect_string(@"a microphone's format chooses nothing",
+                           flip ? @"" : revenant_committed_preset(session, camera, video, 1280, 720), AVCaptureSessionPresetHigh);
+    camera.kind = AVMediaTypeVideo;
+    revenant_committed_preset(session, camera, video, 640, 480);
+    [session removeInput:input];
+    revenant_expect_string(@"taking the camera away returns the session to the best preset, which the next camera takes",
+                           flip ? @"" : session.sessionPreset, AVCaptureSessionPresetHigh);
+
+    session.caseInputs = @[ input ];
+    session.sessionPreset = AVCaptureSessionPresetLow;
+    revenant_expect_string(@"a preset the application sets afterwards ends the choice",
+                           flip ? @"" : revenant_committed_preset(session, camera, video, 640, 480), AVCaptureSessionPresetLow);
 }
 
 REVENANT_CASE(avfoundation_capture_format)
@@ -95,4 +206,6 @@ REVENANT_CASE(avfoundation_capture_format)
     CFBridgingRetain(format);
     float angle = format.videoFieldOfView;
     revenant_expect_real(@"a format of iOS 6 says its field of view is unknown, which the SDK writes as 0", angle, flip ? 60 : 0, 0.001);
+
+    revenant_chosen_format(flip);
 }

@@ -121,18 +121,45 @@ Not measured: the time of the first call on a clip longer than 30 s on the A5.
 
 `AVCaptureSessionPresetInputPriority` (iOS 7) tells a session to leave the device's active format as the application chose it. iOS 6 has no such preset: on the
 iPhone 4S `canSetSessionPreset:` answers NO to it and `setSessionPreset:` raises "AVCaptureSessionPresetInputPriority is not a supported preset.".
-`frameworks/Backports/src/AVFoundation/AVCaptureSession+InputPriority7.m` replaces those two methods (C57) and hands the system `AVCaptureSessionPresetHigh` in
-its place. It does nothing where the system exports the constant.
+`frameworks/Backports/src/AVFoundation/AVCaptureSession+InputPriority7.m` replaces methods of `AVCaptureSession` (C57) and hands the system a preset it has in its
+place. It does nothing where the system exports the constant.
 
-- `sessionPreset` stays the system's method. It reads High after InputPriority is set, and an observer hears High once. The system's own code reads this getter
-  while it adds an input (`-[AVCaptureSession _canAddInput:failureReason:]`) and builds the capture (`-_rebuildInternalCaptureOptions`) and knows no other value:
-  with a getter that answered InputPriority, `canAddInput:` answered NO for the back camera of the iPhone 4S while it answered YES under High (2026-11-25).
-- The format the application chooses is not kept. iOS 6 has `formats`, `activeFormat` and `setActiveFormat:`, and no session keeps the chosen one: on the iPhone
-  4S a format of 640 by 480 chosen before `startRunning` reads back so, then reads 1920 by 1080 while the session runs, and the frames are 1920 by 1080.
+Setting InputPriority puts the session at `AVCaptureSessionPresetHigh` and marks it. A marked session reads the active format of its camera before each
+`startRunning` and `commitConfiguration` and after `removeInput:`, and sets the video preset that captures that size:
 
-Measured on the iPhone 4S, iOS 6.1.3, 2026-11-25, with `CaptureInputPriorityProbe` (`tests/device_probe/capture_input_priority_main.m`, the back camera, one second
-a run, the frames counted and not kept): `canSetSessionPreset:` 1, the preset reads High, the input is added, 30 or 31 frames of 1920 by 1080 at 30 a second.
-Checked on the emulator (iPhone4,1, 6.1.3) by the runtime case `avfoundation_capture_format`: 10 of 10, and its negative run fails 10 of 10.
+| size of the chosen format | preset |
+|---|---|
+| 352x288 | `AVCaptureSessionPreset352x288` |
+| 480x360 | `AVCaptureSessionPresetMedium` |
+| 640x480 | `AVCaptureSessionPreset640x480` |
+| 960x540 | `AVCaptureSessionPresetiFrame960x540` |
+| 1280x720 | `AVCaptureSessionPreset1280x720` |
+| 1920x1080 | `AVCaptureSessionPreset1920x1080` |
+
+The system/s `dealloc` of a session calls `removeInput:` (20 of 20 releases on the iPhone 4S), so the mark is taken away first. A session with no camera, a camera with no active format, another size, or a size whose preset the session cannot take is at High. The mark ends when the
+application sets another preset.
+
+What differs from iOS 7:
+
+- `sessionPreset` stays the system's method and reads the preset in use, never InputPriority. The system's own code reads this getter while it adds an input
+  (`-[AVCaptureSession _canAddInput:failureReason:]`) and builds the capture (`-_rebuildInternalCaptureOptions`) and knows no other value: with a getter that
+  answered InputPriority, `canAddInput:` answered NO for the back camera of the iPhone 4S while it answered YES under High (2026-11-25). An observer of the preset
+  hears each preset the session moves to.
+- The video presets capture 420v: a chosen 420f format is captured as 420v of the same size.
+- No video preset captures 2048x1536, 2592x1936 or 3264x2448 of the back camera, or 320x240 of the front one: such a choice is captured as High captures
+  (1920x1080 on the back camera, 640x480 on the front one).
+- A format changed in a running session is taken at the next `commitConfiguration` or `startRunning`, not at the call of `setActiveFormat:`. That method is not
+  replaced: the system calls it itself when it starts a session and when the preset of a running one changes, and its calls cannot be told from the application's.
+
+Measured on the iPhone 4S, iOS 6.1.3, 2026-11-25 (`frameworks/Backports/tests/device_probe/capture_formats.device`), and checked there with
+`CaptureInputPriorityProbe` (`tests/device_probe/capture_input_priority_main.m`, the back camera, one second a run, the frames counted and not kept):
+
+- a 420f 640x480 chosen before `startRunning`: preset 640x480, active format 420v 640x480, 31 frames of 640 by 480 at 30 a second;
+- a 420v 1280x720 chosen in the running session inside `beginConfiguration` and `commitConfiguration`: preset 1280x720, 30 frames of 1280 by 720 at 30 a second;
+- the camera taken away: the preset is High and the front camera can be added.
+
+Checked on the emulator (iPhone4,1, 6.1.3) by the runtime case `avfoundation_capture_format`, with a camera and an input made by the case: 19 of 19, and its
+negative run fails 19 of 19. Not checked: a capture of the front camera, and an application in a call or in its camera.
 
 ## Which formats are photo formats
 
@@ -143,7 +170,7 @@ for the two formats the photo preset takes and no video preset does, from the ta
 (`frameworks/Backports/tests/device_probe/capture_formats.device`, 2026-11-25): 420f 3264x2448, the capture of the preset, and 420f 2048x1536, the active format of
 a running session under it. Every other format answers NO, among them 2592x1936 and the 420v forms of the large sizes, which no preset takes.
 
-The table is of the back camera of the iPhone 4S. No other camera is measured, and a format of another size answers NO there.
+The table is of the back camera of the iPhone 4S. Which formats of another camera are photo formats is not measured, and a format of another size answers NO there.
 
 The runtime case `avfoundation_capture_format` reads the member through key-value coding on formats made as iOS 6 makes them.
 

@@ -6,6 +6,7 @@
 @property int frames;
 @property size_t width;
 @property size_t height;
+@property OSType kind;
 @property double first;
 @property double last;
 @end
@@ -23,37 +24,45 @@
         self.frames += 1;
         self.width = CVPixelBufferGetWidth(image);
         self.height = CVPixelBufferGetHeight(image);
+        self.kind = CVPixelBufferGetPixelFormatType(image);
     }
 }
 
 @end
 
-static void revenant_report(const char *what, RevenantFrameCounter *counter, AVCaptureSession *session)
+static const char *revenant_name(AVCaptureDeviceFormat *format)
 {
+    if (!format)
+        return "nil";
+    FourCharCode kind = CMFormatDescriptionGetMediaSubType(format.formatDescription);
+    CMVideoDimensions size = CMVideoFormatDescriptionGetDimensions(format.formatDescription);
+    return [NSString stringWithFormat:@"%c%c%c%c %dx%d", (char)(kind >> 24), (char)(kind >> 16), (char)(kind >> 8), (char)kind, size.width, size.height]
+        .UTF8String;
+}
+
+static void revenant_report(const char *what, RevenantFrameCounter *counter, AVCaptureSession *session, AVCaptureDevice *camera)
+{
+    [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:1.0]];
     @synchronized (counter) {
         double span = counter.last - counter.first;
-        printf("%s: frames=%d size=%zux%zu rate=%.1f preset=%s\n", what, counter.frames, counter.width, counter.height,
-               counter.frames > 1 && span > 0 ? (counter.frames - 1) / span : 0, session.sessionPreset.UTF8String);
+        printf("%s: running=%d interrupted=%d preset=%s active=%s frames=%d size=%zux%zu buffer=%c%c%c%c rate=%.1f\n", what, session.isRunning,
+               session.isInterrupted, session.sessionPreset.UTF8String, revenant_name(camera.activeFormat), counter.frames, counter.width,
+               counter.height, (char)(counter.kind >> 24), (char)(counter.kind >> 16), (char)(counter.kind >> 8), (char)counter.kind,
+               counter.frames > 1 && span > 0 ? (counter.frames - 1) / span : 0);
         counter.frames = 0;
     }
     fflush(stdout);
 }
 
-static CMVideoDimensions revenant_dimensions(AVCaptureDeviceFormat *format)
+static CMVideoDimensions revenant_dimensions(
+AVCaptureDeviceFormat *format)
 {
     CMVideoDimensions none = {0, 0};
     return [format respondsToSelector:@selector(formatDescription)] ? CMVideoFormatDescriptionGetDimensions(format.formatDescription) : none;
 }
 
-static AVCaptureDeviceFormat *revenant_describe_formats(AVCaptureDevice *camera)
+static void revenant_describe_formats(AVCaptureDevice *camera)
 {
-    BOOL listed = [camera respondsToSelector:@selector(formats)];
-    BOOL read = [camera respondsToSelector:@selector(activeFormat)];
-    BOOL set = [camera respondsToSelector:@selector(setActiveFormat:)];
-    printf("device answers: formats=%d activeFormat=%d setActiveFormat=%d\n", listed, read, set);
-    if (!listed || !read || !set)
-        return nil;
-    AVCaptureDeviceFormat *wanted = nil;
     for (AVCaptureDeviceFormat *format in camera.formats) {
         NSString *photo = nil;
         @try {
@@ -61,20 +70,21 @@ static AVCaptureDeviceFormat *revenant_describe_formats(AVCaptureDevice *camera)
         } @catch (NSException *exception) {
             photo = exception.name;
         }
-        BOOL media = [format respondsToSelector:@selector(mediaType)];
-        BOOL rated = [format respondsToSelector:@selector(videoSupportedFrameRateRanges)];
-        FourCharCode kind = [format respondsToSelector:@selector(formatDescription)] ? CMFormatDescriptionGetMediaSubType(format.formatDescription) : 0;
-        CMVideoDimensions size = revenant_dimensions(format);
         double rate = 0;
-        for (AVFrameRateRange *range in rated ? format.videoSupportedFrameRateRanges : @[])
+        for (AVFrameRateRange *range in format.videoSupportedFrameRateRanges)
             rate = MAX(rate, range.maxFrameRate);
-        printf("format: media=%s kind=%c%c%c%c size=%dx%d answersRates=%d maxRate=%.0f isPhotoFormat=%s\n",
-               media ? format.mediaType.UTF8String : "no answer", (char)(kind >> 24), (char)(kind >> 16), (char)(kind >> 8), (char)kind,
-               size.width, size.height, rated, rate, photo.UTF8String);
-        if (size.width == 640 && size.height == 480 && kind == kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange)
-            wanted = format;
+        printf("format: %s maxRate=%.0f isPhotoFormat=%s\n", revenant_name(format), rate, photo.UTF8String);
     }
-    return wanted;
+}
+
+static AVCaptureDeviceFormat *revenant_format(AVCaptureDevice *camera, FourCharCode kind, int width, int height)
+{
+    for (AVCaptureDeviceFormat *format in camera.formats) {
+        CMVideoDimensions size = revenant_dimensions(format);
+        if (CMFormatDescriptionGetMediaSubType(format.formatDescription) == kind && size.width == width && size.height == height)
+            return format;
+    }
+    return nil;
 }
 
 int main(int argc, char **argv)
@@ -92,37 +102,46 @@ int main(int argc, char **argv)
             printf("canSetSessionPreset=%d", [session canSetSessionPreset:priority]);
             session.sessionPreset = priority;
             printf(" preset=%s\n", session.sessionPreset.UTF8String);
-            AVCaptureDeviceInput *input = [AVCaptureDeviceInput deviceInputWithDevice:camera error:&error];
-            if (!input || ![session canAddInput:input]) {
-                printf("no input: %s\n", error.description.UTF8String ?: "the session refuses it");
-                return 1;
-            }
-            [session addInput:input];
             RevenantFrameCounter *counter = [[RevenantFrameCounter alloc] init];
             AVCaptureVideoDataOutput *output = [[AVCaptureVideoDataOutput alloc] init];
             [output setSampleBufferDelegate:counter queue:dispatch_queue_create("revenant.probe", NULL)];
             [session addOutput:output];
-
-            AVCaptureDeviceFormat *wanted = revenant_describe_formats(camera);
-            if (wanted && [camera lockForConfiguration:&error]) {
-                camera.activeFormat = wanted;
-                [camera unlockForConfiguration];
-                CMVideoDimensions chosen = revenant_dimensions(camera.activeFormat);
-                printf("chosen before the start: active=%dx%d\n", chosen.width, chosen.height);
-            }
+            revenant_describe_formats(camera);
             fflush(stdout);
             if (argc > 1 && !strcmp(argv[1], "formats"))
                 return 0;
 
-            [session startRunning];
-            [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:1.0]];
-            printf("running=%d interrupted=%d\n", session.isRunning, session.isInterrupted);
-            revenant_report("one second", counter, session);
-            if (wanted) {
-                CMVideoDimensions after = revenant_dimensions(camera.activeFormat);
-                printf("while running: active=%dx%d\n", after.width, after.height);
+            AVCaptureDeviceInput *input = [AVCaptureDeviceInput deviceInputWithDevice:camera error:&error];
+            if (!input || ![camera lockForConfiguration:&error]) {
+                printf("no input: %s\n", error.description.UTF8String);
+                return 1;
             }
+            [session beginConfiguration];
+            [session addInput:input];
+            [session commitConfiguration];
+            camera.activeFormat = revenant_format(camera, kCVPixelFormatType_420YpCbCr8BiPlanarFullRange, 640, 480);
+            printf("chosen before the start: %s\n", revenant_name(camera.activeFormat));
+            [session startRunning];
+            [camera unlockForConfiguration];
+            revenant_report("started with 420f 640x480 chosen", counter, session, camera);
+
+            [session beginConfiguration];
+            session.sessionPreset = priority;
+            [camera lockForConfiguration:&error];
+            camera.activeFormat = revenant_format(camera, kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange, 1280, 720);
+            [camera unlockForConfiguration];
+            [session commitConfiguration];
+            revenant_report("420v 1280x720 chosen while running", counter, session, camera);
             [session stopRunning];
+
+            [session removeInput:input];
+            for (AVCaptureDevice *other in [AVCaptureDevice devicesWithMediaType:AVMediaTypeVideo]) {
+                if (other.position != AVCaptureDevicePositionFront)
+                    continue;
+                AVCaptureDeviceInput *front = [AVCaptureDeviceInput deviceInputWithDevice:other error:&error];
+                printf("after the camera is taken away: preset=%s, the front camera can be added: %d\n", session.sessionPreset.UTF8String,
+                       [session canAddInput:front]);
+            }
         } @catch (NSException *exception) {
             printf("exception: %s: %s\n", exception.name.UTF8String, exception.reason.UTF8String);
             return 1;
