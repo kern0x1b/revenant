@@ -1,0 +1,139 @@
+From 5f4e26288b770cbe6ca335554286d07ab142ee18 Mon Sep 17 00:00:00 2001
+From: revenant <revenant@example.invalid>
+Date: Wed, 25 Nov 2026 10:38:50 +0100
+Subject: [PATCH] Clone files on APFS instead of copying them
+
+os.cp and os.vcp call copyfile(2), which writes each byte again. A package's source and its install share an APFS volume, so clonefile(2) can share the blocks instead. One helper serves the single-file and the recursive-directory bindings and falls back to the existing copy when the volumes differ or the caller asks for symlinks, a writable destination or a same-content check. Symlinks keep the behaviour tbox already had. The bytes written are unchanged, so build hashes stay the same.
+
+Changes-build-output: no
+---
+diff --git a/core/src/xmake/os/cpdir.c b/core/src/xmake/os/cpdir.c
+index 2ea0be1..fb0749c 100644
+--- a/core/src/xmake/os/cpdir.c
++++ b/core/src/xmake/os/cpdir.c
+@@ -33,6 +33,49 @@
+ /* //////////////////////////////////////////////////////////////////////////////////////
+  * implementation
+  */
++static tb_long_t xm_os_cpdir_walk_copy(tb_char_t const* path, tb_file_info_t const* info, tb_cpointer_t priv)
++{
++    tb_value_t* tuple = (tb_value_t*)priv;
++    tb_assert_and_check_return_val(path && info && priv, TB_DIRECTORY_WALK_CODE_END);
++
++    tb_char_t const* dest = tuple[0].cstr;
++    tb_assert_and_check_return_val(dest, TB_DIRECTORY_WALK_CODE_END);
++
++    tb_char_t const* name = path + tuple[1].ul;
++    tb_char_t dpath[8192] = {0};
++    tb_snprintf(dpath, sizeof(dpath), "%s/%s", dest, name[0] == '/'? name + 1 : name);
++
++    tb_file_info_t dinfo = {0};
++    if (tb_file_info(dpath, &dinfo)) {
++        if (dinfo.type == TB_FILE_TYPE_FILE)
++            tb_file_remove(dpath);
++        if (dinfo.type == TB_FILE_TYPE_DIRECTORY)
++            tb_directory_remove(dpath);
++    }
++
++    tb_bool_t ok = tb_true;
++    tb_bool_t skip_recursion = tb_false;
++    switch (info->type) {
++    case TB_FILE_TYPE_FILE:
++        ok = xm_os_copy_file(path, dpath, tuple[2].ul);
++        break;
++    case TB_FILE_TYPE_DIRECTORY:
++        if (info->flags & TB_FILE_FLAG_LINK) {
++            ok = tb_file_copy(path, dpath, TB_FILE_COPY_LINK);
++            skip_recursion = tb_true;
++        } else ok = tb_directory_create(dpath);
++        break;
++    default:
++        break;
++    }
++
++    tuple[3].b = tuple[3].b && ok;
++    tb_long_t retcode = TB_DIRECTORY_WALK_CODE_CONTINUE;
++    if (skip_recursion)
++        retcode |= TB_DIRECTORY_WALK_CODE_SKIP_RECURSION;
++    return retcode;
++}
++
+ tb_int_t xm_os_cpdir(lua_State *lua) {
+     tb_assert_and_check_return_val(lua, 0);
+ 
+@@ -53,7 +96,24 @@ tb_int_t xm_os_cpdir(lua_State *lua) {
+         flags |= TB_FILE_COPY_IF_DIFFERENT;
+     }
+ 
++    tb_char_t full0[TB_PATH_MAXN] = {0};
++    src = tb_path_absolute(src, full0, TB_PATH_MAXN);
++    tb_assert_and_check_return_val(src, 0);
++    tb_char_t full1[TB_PATH_MAXN] = {0};
++    dst = tb_path_absolute(dst, full1, TB_PATH_MAXN);
++    tb_assert_and_check_return_val(dst, 0);
++
++    tb_value_t tuple[4];
++    tuple[0].cstr = dst;
++    tuple[1].ul = tb_strlen(src);
++    tuple[2].ul = flags;
++    tuple[3].b = tb_true;
++
+     // do copy
+-    lua_pushboolean(lua, tb_directory_copy(src, dst, flags));
++    tb_directory_walk(src, -1, tb_true, xm_os_cpdir_walk_copy, tuple);
++    tb_bool_t ok = tuple[3].b;
++    if (ok && !tb_file_info(dst, tb_null))
++        ok = tb_directory_create(dst);
++    lua_pushboolean(lua, ok);
+     return 1;
+ }
+diff --git a/core/src/xmake/os/cpfile.c b/core/src/xmake/os/cpfile.c
+index d3c6283..86b2096 100644
+--- a/core/src/xmake/os/cpfile.c
++++ b/core/src/xmake/os/cpfile.c
+@@ -59,6 +59,6 @@ tb_int_t xm_os_cpfile(lua_State *lua) {
+     }
+ 
+     // do copy
+-    lua_pushboolean(lua, tb_file_copy(src, dst, flags));
++    lua_pushboolean(lua, xm_os_copy_file(src, dst, flags));
+     return 1;
+ }
+diff --git a/core/src/xmake/os/prefix.h b/core/src/xmake/os/prefix.h
+index f98808a..084681f 100644
+--- a/core/src/xmake/os/prefix.h
++++ b/core/src/xmake/os/prefix.h
+@@ -25,5 +25,33 @@
+  * includes
+  */
+ #include "../prefix.h"
++#include <errno.h>
++#ifdef TB_CONFIG_OS_MACOSX
++#include <sys/clonefile.h>
++#endif
++
++static __tb_inline__ tb_bool_t xm_os_copy_file(tb_char_t const* src, tb_char_t const* dst, tb_size_t flags)
++{
++#ifdef TB_CONFIG_OS_MACOSX
++    if (!(flags & (TB_FILE_COPY_WRITEABLE | TB_FILE_COPY_IF_DIFFERENT))) {
++        tb_file_info_t info = {0};
++        if (tb_file_info(src, &info) && info.type == TB_FILE_TYPE_FILE && !(info.flags & TB_FILE_FLAG_LINK)) {
++            tb_char_t dir[TB_PATH_MAXN] = {0};
++            tb_char_t const* parent = tb_path_directory(dst, dir, sizeof(dir));
++            if (parent) {
++                if (!tb_file_info(parent, tb_null) && !tb_directory_create(parent))
++                    return tb_false;
++                if (!clonefile(src, dst, 0))
++                    return tb_true;
++                if (errno == EEXIST)
++                    return tb_file_copy(src, dst, flags);
++                if (errno != EXDEV && errno != ENOTSUP)
++                    return tb_false;
++            }
++        }
++    }
++#endif
++    return tb_file_copy(src, dst, flags);
++}
+ 
+ #endif
