@@ -57,16 +57,101 @@ function sources(here, listing)
     return found
 end
 
-local function clone(folder, target, here)
-    local staging = path.join(path.directory(here), ".dyld-clone-" .. hash.uuid():sub(1, 8))
-    local cloned = try { function () os.vrunv("cp", {"-c", "-R", folder, staging}) return true end }
-    if not cloned then
-        os.tryrm(staging)
-        os.vrunv("cp", {"-R", folder, staging})
+function remove_staging(folder)
+    if not (os.exists(folder) or os.islink(folder)) then
+        return
+    end
+    if os.execv("find", {"-P", folder, "-type", "d", "!", "-perm", "-u+w", "-exec", "chmod", "u+w", "{}", "+"}, {try = true}) ~= 0 then
+        raise("cannot make the staging folder %s writable", folder)
+    end
+    if os.execv("rm", {"-rf", "--", folder}, {try = true}) ~= 0 then
+        raise("cannot remove the staging folder %s", folder)
+    end
+    if os.exists(folder) or os.islink(folder) then
+        raise("cannot remove the staging folder %s: it is still there", folder)
+    end
+end
+
+local function remove_log(log)
+    if not os.exists(log) then
+        return true
+    end
+    if os.execv("rm", {"-f", "--", log}, {try = true}) ~= 0 then
+        return false
+    end
+    return not os.exists(log)
+end
+
+local function clone_tool()
+    local root = os.projectdir()
+    local configdir = workspace.run("tree-clone-host")
+    local envs = {XMAKE_CONFIGDIR = configdir}
+    local log = path.join(configdir, "tree-clone-build.log")
+    local configured = os.execv(os.programfile(), {"f", "-P", root, "-p", "macosx", "-a", "arm64", "-m", "release", "--component=tree-clone", "-y", "-o", path.join(configdir, "build")}, {try = true, stdout = log, stderr = log, envs = envs})
+    if configured ~= 0 then
+        raise("cannot configure the host build of the tree clone tool: %s", (io.readfile(log) or ""):trim())
+    end
+    local built = os.execv(os.programfile(), {"build", "-P", root, "tree_clone"}, {try = true, stdout = log, stderr = log, envs = envs})
+    if built ~= 0 then
+        raise("cannot build the tree clone tool: %s", (io.readfile(log) or ""):trim())
+    end
+    local tool = os.iorunv(os.programfile(), {"l", "-P", root, "toolchain/tools/tree_clone/target.lua"}, {envs = envs}):trim():match("[^\n]+")
+    if not tool or not os.isexec(tool) then
+        raise("the tree clone tool is not executable: %s", tostring(tool))
+    end
+    return tool
+end
+
+local function fail_clone(folder, staging, log, reason)
+    local log_gone = remove_log(log)
+    local removal_reason
+    local removed = try {
+        function ()
+            remove_staging(staging)
+            return true
+        end,
+        catch {
+            function (errors)
+                removal_reason = tostring(errors)
+            end
+        }
+    }
+    if not removed or not log_gone then
+        raise("cannot clone the device cache %s into %s: %s; staging %s; log %s", folder, staging, reason, removed and "removed" or removal_reason, log_gone and "removed" or "still there")
+    end
+    raise("cannot clone the device cache %s into %s: %s", folder, staging, reason)
+end
+
+function clone(folder, target, here)
+    local parent = path.directory(here)
+    if not os.isdir(folder) then
+        raise("cannot clone the device cache %s: it is not a folder", folder)
+    end
+    if not os.isdir(parent) then
+        raise("cannot clone into %s: %s does not exist", here, parent)
+    end
+    local staging = path.join(parent, ".dyld-clone-" .. hash.uuid():sub(1, 8))
+    local log = staging .. ".log"
+    local source_volume = os.iorunv("stat", {"-f", "%d", folder}):trim()
+    local target_volume = os.iorunv("stat", {"-f", "%d", parent}):trim()
+    if source_volume == "" or target_volume == "" then
+        raise("cannot clone the device cache %s: stat gave no volume id", folder)
+    end
+    if source_volume ~= target_volume then
+        raise("cannot clone the device cache %s into %s: different volumes, and a real copy is too large", folder, here)
+    end
+    local status = os.execv(clone_tool(), {folder, staging}, {try = true, stdout = log, stderr = log})
+    if status ~= 0 then
+        local reason = (io.readfile(log) or ""):trim()
+        fail_clone(folder, staging, log, "tree_clone failed: " .. (reason == "" and "no reason given" or reason))
+    end
+    if not remove_log(log) then
+        remove_staging(staging)
+        raise("cannot remove the clone log %s", log)
     end
     return exclusive.run(path.join(path.directory(here), ".dyld-clone.lock"), "the device caches", function ()
         if os.exists(target) then
-            os.tryrm(staging)
+            remove_staging(staging)
             return false
         end
         os.mv(staging, target)
@@ -77,7 +162,7 @@ end
 local function sweep(here)
     for _, folder in ipairs(os.dirs(path.join(path.directory(here), ".dyld-clone-*"))) do
         if os.time() - os.mtime(folder) > STALE_AFTER then
-            os.tryrm(folder)
+            remove_staging(folder)
         end
     end
 end

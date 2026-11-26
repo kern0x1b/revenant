@@ -25,6 +25,7 @@
 #if defined(__linux__)
 #include <sys/sysinfo.h>
 #elif defined(__APPLE__)
+#include <sys/clonefile.h>
 #include <sys/sysctl.h>
 #endif
 #include <sys/types.h>
@@ -210,6 +211,36 @@ namespace {
         return true;
     }
 
+    [[nodiscard]] bool clone_whole_file(int source_descriptor,
+        const std::filesystem::path& source_path,
+        const std::filesystem::path& cache_root,
+        const std::filesystem::path& destination)
+    {
+        if (!shared_file_source_is_clonable(source_path, cache_root))
+            return false;
+#if defined(__APPLE__)
+        return ::fclonefileat(source_descriptor, AT_FDCWD,
+                   destination.c_str(), 0) == 0;
+#elif defined(FICLONE)
+        const auto descriptor = ::open(destination.c_str(),
+            O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
+        if (descriptor < 0)
+            return false;
+        const bool cloned =
+            ::ioctl(descriptor, FICLONE, source_descriptor) == 0;
+        static_cast<void>(::close(descriptor));
+        if (!cloned) {
+            std::error_code error;
+            std::filesystem::remove(destination, error);
+        }
+        return cloned;
+#else
+        static_cast<void>(source_descriptor);
+        static_cast<void>(destination);
+        return false;
+#endif
+    }
+
     [[nodiscard]] bool create_shared_immutable_file(
         const std::filesystem::path& source_path,
         const GuestFileGeneration& generation,
@@ -247,17 +278,26 @@ namespace {
             std::to_string(next_reservation_identity.fetch_add(
                 1, std::memory_order_relaxed));
         const auto temporary = std::filesystem::path { temporary_path };
-        int temporary_descriptor = ::open(
-            temporary.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
+        errno = 0;
+        const bool cloned = clone_whole_file(
+            source_descriptor, source_path, root, temporary);
+        if (!cloned && errno != EEXIST) {
+            std::filesystem::remove(temporary, error);
+            error.clear();
+        }
+        const int temporary_descriptor = cloned
+            ? ::open(temporary.c_str(), O_RDONLY | O_CLOEXEC)
+            : ::open(temporary.c_str(),
+                  O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
         if (temporary_descriptor < 0) {
             static_cast<void>(::close(source_descriptor));
+            if (cloned) {
+                std::filesystem::remove(temporary, error);
+            }
             return false;
         }
 
-        bool copied = false;
-#if defined(FICLONE)
-        copied = ::ioctl(temporary_descriptor, FICLONE, source_descriptor) == 0;
-#endif
+        bool copied = cloned;
         if (!copied) {
             if (::ftruncate(temporary_descriptor, 0) != 0 ||
                 ::lseek(temporary_descriptor, 0, SEEK_SET) < 0) {
@@ -647,6 +687,18 @@ namespace {
         return 0;
     }
 
+}
+
+bool shared_file_source_is_clonable(
+    const std::filesystem::path& source_path,
+    const std::filesystem::path& cache_root)
+{
+    struct stat source_stat { };
+    struct stat root_stat { };
+    return ::stat(source_path.c_str(), &source_stat) == 0 &&
+           S_ISREG(source_stat.st_mode) &&
+           ::stat(cache_root.c_str(), &root_stat) == 0 &&
+           source_stat.st_dev == root_stat.st_dev;
 }
 
 ImmutableFileView::ImmutableFileView(int file_descriptor, void* mapping,
