@@ -171,6 +171,22 @@ function failures(opt)
     if exempted_order then
         table.insert(found, "a link order inside another package's image is that package's to answer for, and must be reported, not refused: " .. exempted_order)
     end
+    io.writefile(path.join(folder, "checking.c"), "int _availability_version_check(unsigned count, void *versions) { return 1; }\n")
+    local checking = fixtures.link(folder, opt.ld64, "libchecking.dylib", "armv7-apple-ios6.0", "checking.c",
+                                   {"-dynamiclib", "-install_name", "/usr/lib/revenant/libchecking.dylib"})
+    io.writefile(path.join(folder, "asking.c"),
+                 "extern int _availability_version_check(unsigned, void *) __attribute__((weak_import));\n" ..
+                 "int use(void *versions) { return _availability_version_check ? _availability_version_check(1, versions) : 0; }\n")
+    local asking = fixtures.link(folder, opt.ld64, "asking.dylib", "armv7-apple-ios6.0", "asking.c", {"-dynamiclib", "-lchecking"})
+    local tested_order = fixtures.refusal(function () dyld.check(armv7, {asking, checking}, nil, {release = true}) end)
+    if tested_order then
+        table.insert(found, "a weak import the toolchain's own code tests before calling must not be refused for the link order: " .. tested_order)
+    else
+        local warned = table.concat(dyld.check(armv7, {asking, checking}, nil, {release = true}) or {}, "\n")
+        if not warned:find("__availability_version_check (weakly bound to /usr/lib/libSystem.B.dylib", 1, true) or not warned:find("compiler-rt", 1, true) then
+            table.insert(found, "the order of a tested import must still be reported, naming the code that tests it: " .. warned)
+        end
+    end
     local missing, _, _, _, ordering = dyld.missing_imports(armv7, {provider_first, provider})
     if #missing > 0 or #ordering > 0 then
         table.insert(found, "a weak import bound to the library of the build that provides it must pass")
