@@ -3,6 +3,7 @@ package("cryptokit")
     set_description("The CryptoKit module of the iOS 26.2 SDK as one Swift module and dylib a port writes `import CryptoKit` for: swift-crypto's Crypto module re-exported, with the nested names the SDK declares and swift-crypto does not, built against the revenant@swift-runtime and revenant@swift-crypto a port carries. Secure Enclave types are not covered: the device class has no Secure Enclave")
     set_license("MIT")
     set_policy("package.strict_compatibility", true)
+    set_policy("package.keys_dependencies", true)
     add_configs("apple_sdk", {description = "The iPhoneOS SDK the generated project names: the one the consumer installed, so the package is not built against a second SDK.", type = "string"})
 
     add_configs("shared", {description = "Compile and link against a shared swift-runtime, whose libraries the result binds by their absolute install names. The result is a shared package of its own, org.revenant.cryptokit-<hash>, which depends on the packages it binds and installs its library under an absolute install name.", default = false, type = "boolean"})

@@ -1,0 +1,56 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: revenant <revenant@example.invalid>
+Date: Wed, 25 Nov 2026 18:00:00 +0200
+Subject: [PATCH] Put the hashes of a shipped package's dependencies into its
+ hash
+
+A shared package is shipped as a Debian package named after its build hash, which depends on the package of what it
+links, named after that hash. The hash of a package holds only how its dependencies differ from their declared
+defaults, and a recipe digest is a default: two checkouts whose runtime recipe differs built one dependent hash. The
+dependent was installed again by turns into one folder, and its package had one name and one version with two different
+dependencies.
+
+A package with the policy package.keys_dependencies and the configuration shared takes the build hash of each of its
+strict library dependencies into the term of its own hash. Every other package keeps the hash it had.
+
+Changes-build-output: no
+---
+diff --git a/xmake/core/project/policy.lua b/xmake/core/project/policy.lua
+index 8c41b2c..468e830 100644
+--- a/xmake/core/project/policy.lua
++++ b/xmake/core/project/policy.lua
+@@ -183,6 +183,7 @@ function policy.policies()
+             -- will force the installed packages to be recompiled and installed. @see https://github.com/xmake-io/xmake/issues/2719
+             ["package.librarydeps.strict_compatibility"] = {description = "Set strict compatibility for package and it's all library dependencies.", type = "boolean"},
+             ["package.links_dependencies"]        = {description = "The package installs linked images or writes paths of its dependencies, so a configuration which matters only to those is a part of its hash.", type = "boolean"},
++            ["package.keys_dependencies"]         = {description = "A shared build of the package is shipped under a name made of its hash, so the hashes of its strict library dependencies are a part of that hash.", type = "boolean"},
+             -- Resolve package dependencies conflict automatically
+             -- @see https://github.com/xmake-io/xmake/issues/5745
+             ["package.resolve_depconflict"]       = {description = "Automatically resolve package dependencies conflict.", default = true, type = "boolean"},
+diff --git a/xmake/modules/private/action/require/impl/package.lua b/xmake/modules/private/action/require/impl/package.lua
+index 8ea1cc9..8944859 100644
+--- a/xmake/modules/private/action/require/impl/package.lua
++++ b/xmake/modules/private/action/require/impl/package.lua
+@@ -1230,13 +1230,19 @@ end
+ function _deps_variant(package, edges, linked)
+     local terms = {}
+     local inherited = package:requireinfo() and package:requireinfo().configs or {}
++    local shipped = package:policy("package.keys_dependencies") == true and package:config("shared") == true
+     for _, edge in ipairs(edges) do
+         local dep = edge.dep
+         if dep:is_library() then
+-            local chosen = dep:policy("package.strict_compatibility") and _chosen_configs(dep, edge.given, inherited, linked) or {}
++            local strict = dep:policy("package.strict_compatibility")
++            local chosen = strict and _chosen_configs(dep, edge.given, inherited, linked) or {}
+             local below = dep:_deps_variant(linked)
+-            if #chosen > 0 or below then
+-                table.insert(terms, dep:name() .. "[" .. table.concat(chosen, ",") .. "]" .. (below and ("(" .. below .. ")") or ""))
++            local built
++            if shipped and strict then
++                built = linked and dep:buildhash() or dep:_unlinked_hashes()[1]
++            end
++            if #chosen > 0 or below or built then
++                table.insert(terms, dep:name() .. "[" .. table.concat(chosen, ",") .. "]" .. (built and ("@" .. built) or "") .. (below and ("(" .. below .. ")") or ""))
+             end
+         end
+     end

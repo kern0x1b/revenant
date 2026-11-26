@@ -3,6 +3,7 @@ package("swift-crypto")
     set_description("swift-crypto 5.0.1, Apple's Crypto module (the CryptoKit API on BoringSSL, as upstream ships it for a platform without CryptoKit): the release sources pinned by sha256, patched for the port, built for armv7 iOS 6.0 in Lua the way swift-system is. Apache-2.0 upstream")
     set_license("Apache-2.0")
     set_policy("package.strict_compatibility", true)
+    set_policy("package.keys_dependencies", true)
 
     add_urls("https://github.com/apple/swift-crypto/archive/refs/tags/$(version).tar.gz")
     add_versions("5.0.1", "3df66e7942a2ed67ef472e9a8a6a1356a80156c4e21406b2b3b1ca5183956378")

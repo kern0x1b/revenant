@@ -3,6 +3,7 @@ package("uniformtypeidentifiers")
     set_description("The UniformTypeIdentifiers framework of iOS 14, as one Swift module and dylib a port writes `import UniformTypeIdentifiers` for, over the MobileCoreServices UTI functions of iOS 3 and a table of the standard types, built against the revenant@swift-runtime a port carries")
     set_license("MIT")
     set_policy("package.strict_compatibility", true)
+    set_policy("package.keys_dependencies", true)
     add_configs("apple_sdk", {description = "The iPhoneOS SDK the generated project names: the one the consumer installed, so the package is not built against a second SDK.", type = "string"})
 
     add_configs("shared", {description = "Compile and link against a shared swift-runtime, whose libraries the result binds by their absolute install names. The result is a shared package of its own, org.revenant.uniformtypeidentifiers-<hash>, which depends on the packages it binds and installs its library under an absolute install name.", default = false, type = "boolean"})

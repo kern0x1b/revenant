@@ -34,7 +34,8 @@ package("xmake")
         {"0024-Recheck-the-requires-when-any-recipe-file-changes.patch", "c5c8e497277e5e9e8aaffe4d13d9c99825471a6cfbe77b788f6cfa7c4e522b08"},
         {"0025-Sort-the-strings-of-a-build-hash-by-byte-not-by-collation.patch", "7bc2e5d849a7eb4d4e8756299916fbb914651aec75d2ad1d17d7d0862af43f37"},
         {"0026-Put-how-a-package-s-strict-dependencies-differ-into-its-hash.patch", "24245efb648fab6c2ce7fd4d2368ca0502b903e850ea53600375148923e97ecb"},
-        {"0027-Clone-files-on-APFS-instead-of-copying-them.patch", "8722b7aa8abdb9ea10969229077919935339eef8fdef2ff1daaee444936ecf5a"}}) do
+        {"0027-Clone-files-on-APFS-instead-of-copying-them.patch", "8722b7aa8abdb9ea10969229077919935339eef8fdef2ff1daaee444936ecf5a"},
+        {"0028-Put-the-hashes-of-a-shipped-package-s-dependencies-into-it.patch", "b4bd96358736cf90c65e54b57c1a436d8c4f682530ac21fa78abfdc55c70cfeb"}}) do
         add_patches("2026.10.17", path.join(os.scriptdir(), "patches", patch[1]), patch[2])
     end
 
