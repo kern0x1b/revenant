@@ -137,8 +137,8 @@ Setting InputPriority puts the session at `AVCaptureSessionPresetHigh` and marks
 | 1920x1080 | `AVCaptureSessionPreset1920x1080` |
 
 A session with no camera, a camera with no active format, another size, or a size whose preset the session cannot take is at High. The mark
-ends when the application sets another preset. The system's `dealloc` of a session calls `removeInput:` (20 of 20 releases on the iPhone 4S), so the
-mark is taken away there first.
+ends when the application sets another preset. The backport's `dealloc` takes the mark away before the system's own `dealloc` runs, so any
+`removeInput:` the system's teardown sends finds no mark.
 
 What differs from iOS 7:
 
