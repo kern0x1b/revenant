@@ -9,7 +9,7 @@ The workspace contract (`$HOME/Git/projects/ios/AGENTS.md`) applies. Inside reve
   ```
   AGENTS.md README.md CONTRIBUTING.md SECURITY.md   the only such files
   LICENSES/ REUSE.toml       every licence text once (SPDX names), and which paths each covers
-  xmake.lua xmakew tools/    the one build graph, its xmake, the repository's Lua tools
+  xmake.lua xmakew tools/    the one build graph, its xmake, the repository's tools
   docs/                      all documentation, by kind (Diataxis), then by component:
     tutorials/<component>/     learning by doing, from nothing to a working result
     guides/<component>/        how to do one task (build, test, debug, release, work on it as an agent)
@@ -33,7 +33,7 @@ The workspace contract (`$HOME/Git/projects/ios/AGENTS.md`) applies. Inside reve
   include/     its public headers, when it has any
   tests/       all of its tests; fixtures, reference outputs, snapshots and corpora in tests/data/
   examples/    demo applications
-  tools/       its developer tools, Lua only
+  tools/       its developer tools
   ```
 
   `agent-skills` is the one plugin with a different shape: `README.md`, `tests/`, `.claude-plugin/`, `skills/`, `LICENSE`
@@ -65,20 +65,17 @@ The workspace contract (`$HOME/Git/projects/ios/AGENTS.md`) applies. Inside reve
 - A worker stops only a process it started: it keeps the pid from the launch and checks that the process's working
   directory is its own checkout (`lsof -a -d cwd -p <pid>`) before `kill`; a process found by its command line
   (`ps | grep`, `pgrep -f`, `pkill -f`) may be another checkout's or another session's.
-- No comments in code, scripts or recipes; a licence header a licence requires is the only exception. What a change
-  does and why goes in its commit message; knowledge a reader of the code needs goes in `docs/`.
-  `./xmakew l tools/comments.lua check [path ...]` finds comments, `strip` removes them, and `verify [rev]` proves that
-  the files changed since `rev` differ from it in comments only (clang's raw tokens, Swift's parse tree, Lua's
-  bytecode). Files that carry upstream text (`comments=upstream`) or whose comments are the test data (`comments=fixture`) are marked in `.gitattributes`.
 - Third-party code is a package of `packages/<letter>/<name>/`: the upstream by url and commit or
   checksum, our changes as `git format-patch` files in its `patches/`, applied in order by `add_patches`. Never
   commit a copy of upstream code. A member requires it through the package repository by name, as
   `revenant@<name>` (`add_requires("revenant@dynarmic 6.7.0")`), so that no other repository's package of the same
   name is taken.
-- Every dependency is at its latest release, or at the head of its main branch where it has no releases or we need
-  what is not released yet. A newer version that dropped something we need (armv7, iOS 6, an API, a build mode) gets
-  it back as a patch on that version; an old pin is never the answer. Moving a pin means rebasing our patches onto
-  the new version and dropping the ones upstream made unnecessary.
+- Every upstream (toolchain, SDK, packages, frameworks, test applications) is pinned to an exact version, and a build
+  never fetches anything newer on its own. The pins are moved to the latest upstream versions on purpose, in one update
+  change at a regular interval, which builds and tests everything and fixes what the upgrade breaks in our overlay or
+  patches. A pin left behind after an update needs a written reason (a measured break). A newer version that dropped
+  something we need (armv7, iOS 6, an API, a build mode) gets it back as a patch on that version. Moving a pin means
+  rebasing our patches onto the new version and dropping the ones upstream made unnecessary.
 - Skills live in `.agents/skills/` at the top of revenant (`.claude/skills` links there); a member keeps none of its
   own. xmake's own skills come from the `xmake-skills` plugin pinned in `.claude/settings.json`, and are not copied into `.agents/`. The `xmake-*` skills of `agent-skills/` are derived from those upstream skills and rewritten for the toolchain: `agent-skills/THIRD-PARTY.md` maps each one to its upstream skills and to the commit they were taken from.
   `agent-skills/` is the plugin `agent-skills` of the revenant marketplace (`.claude-plugin/marketplace.json`).
@@ -115,7 +112,7 @@ The workspace contract (`$HOME/Git/projects/ios/AGENTS.md`) applies. Inside reve
   the A5; a change on a hot path carries a before and after measurement; compiler optimisations the A5 needs are
   patches on `llvm` and `swift`.
 - Before every push, a worker runs `./xmakew l -P . tools/prepush.lua`: the host checks that a push would otherwise
-  break unnoticed (comments, layout, docs commands, open gaps, credentials, copied text, recipe
+  break unnoticed (layout, docs commands, open gaps, credentials, copied text, recipe
   digests, lowered members, lowered exports, negative-test shape, the export baseline, the cloning of device caches; every run, `--recall`
   included, begins by cloning the `.cache/dyld` releases the checkout lacks from another checkout, because its keys name the caches:
   `docs/guides/machine.md`, "Which cache to clone")
@@ -125,12 +122,11 @@ The workspace contract (`$HOME/Git/projects/ios/AGENTS.md`) applies. Inside reve
   code of prepush, the `REVENANT_*` environment, and for the checks that run against installs the installs and the SDK; what a
   key does not see is listed in `docs/guides/machine.md`, and `--fresh` runs everything), so a
   second prepush on the same inputs, from any worktree, runs nothing and prints where each verdict came from; a check that
-  left no verdict fails. The host checks take about 15 seconds with the caches warm; a new worktree starts with the Backports
-  facts and module caches of the shared store (`docs/guides/machine.md`, "Which analysis to share"), so its full run took 413 s
-  on 2026-11-23 on a busy machine (a Backports build of 167 s, the light suites of 196 s in one process, which take 65 s in four),
+  left no verdict fails. A new worktree starts with the Backports
+  facts and module caches of the shared store (`docs/guides/machine.md`, "Which analysis to share"),
   and the build later builds only what changed. The first run after the SDK, the toolchain or the facts tools change computes
-  the analysis itself, about 20 minutes, and fills the store for the others. It must print
+  the analysis itself, which is long, and fills the store for the others. It must print
   `prepush: 28 checks passed`; `--list`, `--only <check,...>`, `--recall <check>` (prints the remembered verdict, runs nothing), `--keep-going` and `--fresh` select and order the run (it stops at the first
   failure by default, the cheap checks first; see `docs/guides/machine.md`); `./xmakew l -P . tools/prepush.lua test` tests the tool itself.
-- Before handing a change over: `./xmakew test -P .`, then that component's gate (the backports gate is gone until
-  `./xmakew test -P .` replaces it; for the emulator, the skill `emulator-session`).
+- Before handing a change over: `./xmakew test -P .`, then that component's gate, where it has one (for the emulator, the
+  skill `emulator-session`).
