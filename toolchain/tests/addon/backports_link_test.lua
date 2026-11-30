@@ -37,7 +37,7 @@ function failures(opt)
     io.writefile(overlay, "import Foundation\n")
     local objc = path.join(app, "main.m")
     io.writefile(objc, "#import <Foundation/Foundation.h>\n")
-    local required = {backports = {}}
+    local required = {backports = {}, cryptokit = {}}
     local project = {required_package = function (name) return required[name] end}
 
     local linked = attached(backports, project, app, {swift}, {})
@@ -59,6 +59,26 @@ function failures(opt)
     end) or ""
     if not unrequired:find("revenant@backports", 1, true) then
         table.insert(found, "a Swift target that imports Foundation in a project that does not require the package must be told to require it: " .. unrequired)
+    end
+
+    local imported = path.join(app, "imported.swift")
+    io.writefile(imported, "import CryptoKit\nimport Foundation\n")
+    local both = attached(backports, project, app, {imported}, {})
+    if not table.contains(both, "packages=backports") or not table.contains(both, "packages=cryptokit") then
+        table.insert(found, "a Swift source that imports the Backports module CryptoKit and Foundation must take both packages, got " .. table.concat(both, ","))
+    end
+    local bare = path.join(app, "bare.swift")
+    io.writefile(bare, "print(1)\n")
+    local none = attached(backports, project, app, {bare}, {})
+    if #none ~= 0 then
+        table.insert(found, "a Swift source with no imports must take no package, got " .. table.concat(none, ","))
+    end
+    local missing = path.join(app, "missing.swift")
+    local unreadable = fixtures.refusal(function ()
+        attached(backports, project, app, {missing}, {})
+    end) or ""
+    if not unreadable:find("missing.swift", 1, true) then
+        table.insert(found, "a Swift source that cannot be read must raise, naming the file: " .. unreadable)
     end
 
     local orders = backports.link_orders({"CoreFoundationBackports", "CoreTextBackports"}, {"swiftFoundation", "CoreTextBackports", "swiftUIKit"})

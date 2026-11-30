@@ -18,10 +18,16 @@ function package_names()
 end
 
 local function swift_imports(file)
-    local lines = try { function () return os.iorunv("grep", {"-E", "^[[:space:]]*import[[:space:]]", file}) end } or ""
+    local text, reason = io.readfile(file)
+    if not text then
+        raise("cannot read the Swift source %s: %s", file, tostring(reason))
+    end
     local modules = {}
-    for module in lines:gmatch("import%s+([%w_]+)") do
-        table.insert(modules, module)
+    for line in (text .. "\n"):gmatch("([^\n]*)\n") do
+        local module = line:match("^%s*import%s+([%w_]+)")
+        if module then
+            table.insert(modules, module)
+        end
     end
     return modules
 end
