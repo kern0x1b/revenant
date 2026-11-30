@@ -71,6 +71,6 @@ runs the checks on fixtures; the document and the data must match.
 ## 6. Land it
 
 Branch `work/rn-<topic>` from `origin/main`. Commit first and run `./xmakew l -P . tools/prepush.lua` after: its layout and
-documented-command checks read only committed files. Packages are installed and tested in a private cache
-(`tools/private_cache.lua`, `docs/guides/machine.md`), never in the shared `.cache`. Report the tip, the probe lines and the
+documented-command checks read only committed files. Packages are installed and tested with a private cache
+(`docs/guides/machine.md`), never with the shared `.cache`. Report the tip, the probe lines and the
 screenshot.

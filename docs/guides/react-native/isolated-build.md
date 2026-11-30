@@ -41,9 +41,8 @@ The host declares `libcxx` in `app.frameworks`, so that a build without the shar
 libc++ and libc++abi, and the host loads them from `/usr/lib/revenant/org.revenant.libcxx-<hash>`. It is `after_load`, not `on_load`:
 a second `on_load` replaces the host's own, which also holds its weak links.
 
-The private cache is made with `./xmakew l -P . tools/private_cache.lua <your private cache>`. A cache made before the manifests were
-rewritten is repaired with `./xmakew l -P . tools/private_cache.lua --repair <your private cache>`; without it the Swift compile does not
-find the package modules such as Combine.
+The private cache is a folder of your own, empty at the start: `./xmakew` links its `xmake` and `xmake-global` to the shared
+store ([the machine guide](../machine.md#the-shared-store)).
 
 ### A host that carries its own Swift runtime
 

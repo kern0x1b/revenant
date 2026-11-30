@@ -560,7 +560,6 @@ local function run_steps(steps, opt)
 end
 
 local STEPS = {
-    {name = "private cache test", reads = table.join({"tools/private_cache.lua"}, TOOLS), inline = function () return call("tools/private_cache.lua", "test") end},
     {name = "layout", env = {"LC_COLLATE"}, inline = function () return call("tools/layout.lua") end},
     {name = "docs_commands", reads = table.join(CODE_READS, {"**/*.md", "toolchain/plugins/"}), inline = function () return call("tools/docs_commands.lua") end},
     {name = "open_gaps", reads = {"tools/open_gaps.lua", "frameworks/Backports/src/Swift/xmake.lua", "frameworks/Backports/README.md"}, inline = function () return call("tools/open_gaps.lua") end},
