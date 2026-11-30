@@ -8,7 +8,7 @@ package("llvm")
     local inputs = llvm_build_inputs
 
     add_urls(inputs.url)
-    add_versions(inputs.version, inputs.commit)
+    add_versions(inputs.version, inputs.sha256)
     add_deps("revenant@iphoneos-sdk", {alias = "iphoneos-sdk"})
     add_deps("cmake", "ninja", {kind = "binary"})
 
@@ -22,15 +22,11 @@ package("llvm")
     end
     add_configs("sdk", {description = "The digest of the iPhoneOS SDK's recipe and the files it adds, which the iOS builtins are compiled against, so a changed SDK is a different compiler.", default = hash.strhash128(table.concat(sdk, ";")), type = "string", readonly = true})
 
-    on_download(function (package, opt)
-        local checkout = import("@addon.revenant.checkout", {anonymous = true})
-        checkout.pinned(opt.sourcedir, {{url = opt.url, tag = inputs.tag_prefix .. package:version_str(),
-                                         commit = package:revision(opt.url_alias) or package:commit(),
-                                         sparse = inputs.sparse}})
+    on_source(function (package)
+        import("@addon.revenant.package_recipes", {anonymous = true}).own_cache(package)
     end)
 
     on_install("@macosx", function (package)
-        os.cd(import("@addon.revenant.checkout", {anonymous = true}).keyed(os.curdir(), package:buildhash()))
         local function expand(flags, values)
             local expanded = {}
             for _, flag in ipairs(flags) do

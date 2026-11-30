@@ -83,7 +83,7 @@ Each entry: the wrong pattern, the right one, and the mechanical reason.
   packages that ask for it.
 
 - **A flag, a cmake target, a url or a commit written in the llvm build code.** Wrong: a literal `"-DLLVM_...=ON"`, an
-  `install-...` target or a url in the `on_install` or `on_download` of `packages/l/llvm/xmake.lua`. Right: the value in
+  `install-...` target or a url in the `on_install` of `packages/l/llvm/xmake.lua`. Right: the value in
   `packages/l/llvm/port/inputs.lua`, which the build code expands (`{install}`, `{arch}` and the other braces are filled in
   by the build). Reason: llvm's key is the digest of that table and of the patches' bytes, not of the recipe text, so an
   edit of the build code's layout keeps the key and so keeps the one-hour build, and a value written in the code would

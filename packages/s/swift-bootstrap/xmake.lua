@@ -16,49 +16,28 @@ package("swift-bootstrap")
         "usr/share/pm"
     }
 
-    on_download(function (package, opt)
-        import("net.http")
-        local staging = opt.sourcedir .. ".tmp"
-        os.tryrm(staging)
-        os.mkdir(staging)
-
-        local archive = path.join(staging, "toolchain.pkg")
-        http.download(opt.url, archive)
-        local digest = hash.sha256(archive)
-        if digest ~= package:sourcehash(opt.url_alias) then
-            raise("%s has sha256 %s, not the %s this package was written against", opt.url, digest, tostring(package:sourcehash(opt.url_alias)))
-        end
-        local expanded = path.join(staging, "expanded")
-        os.vrunv("pkgutil", {"--expand-full", archive, expanded})
+    on_install("@macosx", function (package)
+        -- xmake unpacks no .pkg and leaves the source folder empty: what is expanded into it goes with the folder
+        package:data_set("cleanable_sourcedir", os.curdir())
+        local expanded = path.absolute("expanded")
+        os.vrunv("pkgutil", {"--expand-full", package:originfile(), expanded})
         local payload = os.dirs(path.join(expanded, "*.pkg", "Payload"))[1]
         if not payload then
-            raise("%s holds no package payload", opt.url)
+            raise("%s holds no package payload", package:originfile())
         end
-        local toolchain = path.join(staging, "toolchain")
         for _, item in ipairs(kept) do
             local from = path.join(payload, item)
             if not os.exists(from) then
                 raise("the swift.org %s toolchain has no %s", package:version_str(), item)
             end
-            os.mkdir(path.directory(path.join(toolchain, item)))
-            os.vcp(from, path.join(toolchain, item), {symlink = true})
+            local into = path.join(package:installdir(), (item:gsub("^usr/", "")))
+            os.mkdir(path.directory(into))
+            os.vcp(from, into, {symlink = true})
         end
-        os.ln("swift-driver", path.join(toolchain, "usr", "bin", "swiftc"))
-        os.ln("swift-package", path.join(toolchain, "usr", "bin", "swift-build"))
-        local clang = path.filename(assert(os.dirs(path.join(toolchain, "usr", "lib", "clang", "*"))[1], "the toolchain has no clang resource folder"))
-        os.ln(path.join("..", "clang", clang), path.join(toolchain, "usr", "lib", "swift", "clang"))
-        os.tryrm(archive)
-        os.tryrm(expanded)
-
-        os.tryrm(opt.sourcedir)
-        os.mv(staging, opt.sourcedir)
-    end)
-
-    on_install("@macosx", function (package)
-        local base = os.isdir(path.join("toolchain", "usr")) and "toolchain" or "."
-        os.vcp(path.join(base, "usr", "*"), package:installdir() .. "/", {symlink = true})
-        assert(os.isfile(path.join(package:installdir("bin"), "swift-frontend")),
-               "the swift.org toolchain was not laid down: " .. os.curdir())
+        os.ln("swift-driver", path.join(package:installdir("bin"), "swiftc"))
+        os.ln("swift-package", path.join(package:installdir("bin"), "swift-build"))
+        local clang = path.filename(assert(os.dirs(package:installdir("lib", "clang", "*"))[1], "the toolchain has no clang resource folder"))
+        os.ln(path.join("..", "clang", clang), path.join(package:installdir("lib", "swift"), "clang"))
     end)
 
     on_test(function (package)

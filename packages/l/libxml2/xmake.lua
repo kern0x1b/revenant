@@ -7,8 +7,8 @@ package("libxml2")
     end
     set_policy("package.strict_compatibility", true)
 
-    add_urls("https://gitlab.gnome.org/GNOME/libxml2.git")
-    add_versions("v2.15.4", "96498992efa48d52b0e8b83058bd88dbdaf153c1")
+    add_urls("https://gitlab.gnome.org/GNOME/libxml2/-/archive/96498992efa48d52b0e8b83058bd88dbdaf153c1/libxml2-96498992efa48d52b0e8b83058bd88dbdaf153c1.tar.gz")
+    add_versions("v2.15.4", "3fa264c6117569780ea0f6447d98c77f29b285cfd665ced2ec7da4f51183607f")
     add_deps("cmake", "ninja", {kind = "binary"})
     add_deps("revenant@icu")
     add_links("xml2")

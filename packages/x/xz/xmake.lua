@@ -4,8 +4,8 @@ package("xz")
     set_license("0BSD")
     set_policy("package.strict_compatibility", true)
 
-    add_urls("https://github.com/tukaani-project/xz.git")
-    add_versions("v5.8.4", "d3e650e63c110e830fd5391e7f8b45df0b91d3da")
+    add_urls("https://github.com/tukaani-project/xz/archive/d3e650e63c110e830fd5391e7f8b45df0b91d3da.tar.gz")
+    add_versions("v5.8.4", "b5aad5c776b324a39a46bbd588d4b5c001266b87ed3887aea1dc2854702d041c")
     add_links("xzcodec")
 
     local recipe = os.scriptdir()

@@ -7,10 +7,10 @@ local BACKPORTS = path.absolute(path.join(TESTS, ".."))
 local ROOT = path.absolute(path.join(BACKPORTS, "..", ".."))
 local SRC = path.join(BACKPORTS, "src", "Compression")
 
-local function recipe_commit(package, label)
+local function recipe_commit(package)
     local recipe = io.readfile(path.join(ROOT, "packages", package:sub(1, 1), package, "xmake.lua"))
-    local commit = recipe:match('add_versions%("' .. label:gsub("%p", "%%%0") .. '", "(%x+)"%)')
-    assert(commit, package .. " has no pinned commit for " .. label)
+    local commit = recipe:match('add_urls%("https://github%.com/[^"]+/archive/(%x+)%.tar%.gz"%)')
+    assert(commit, package .. " has no archive of a pinned commit in its recipe")
     return commit
 end
 
@@ -21,9 +21,9 @@ local function sources()
     end
     local into = path.join(os.projectdir(), ".cache", "compression-sources")
     checkout.pinned(into, {
-        {name = "lzfse", url = "https://github.com/lzfse/lzfse.git", tag = "lzfse-1.0", commit = recipe_commit("lzfse", "lzfse-1.0"), sparse = {"src"}},
-        {name = "lz4", url = "https://github.com/lz4/lz4.git", tag = "v1.9.2", commit = recipe_commit("lz4", "v1.9.2"), sparse = {"lib"}},
-        {name = "xz", url = "https://github.com/tukaani-project/xz.git", tag = "v5.8.4", commit = recipe_commit("xz", "v5.8.4"), sparse = {"src/liblzma/api"}},
+        {name = "lzfse", url = "https://github.com/lzfse/lzfse.git", tag = "lzfse-1.0", commit = recipe_commit("lzfse"), sparse = {"src"}},
+        {name = "lz4", url = "https://github.com/lz4/lz4.git", tag = "v1.9.2", commit = recipe_commit("lz4"), sparse = {"lib"}},
+        {name = "xz", url = "https://github.com/tukaani-project/xz.git", tag = "v5.8.4", commit = recipe_commit("xz"), sparse = {"src/liblzma/api"}},
     })
     return path.join(into, "lzfse"), path.join(into, "lz4"), path.join(into, "xz")
 end

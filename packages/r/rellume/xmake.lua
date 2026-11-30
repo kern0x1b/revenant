@@ -18,8 +18,8 @@ package("rellume")
                      "0012-Lift-a-function-with-more-than-one-entry.patch",
                      "0013-Stop-decoding-at-the-start-of-another-function.patch",
                      "0014-Lift-the-AArch64-exclusive-pair-loads-and-stores-thr.patch"}
-    add_urls("https://github.com/aengelke/rellume.git", {submodules = false})
-    add_versions("2026.09.10", commit)
+    add_urls("https://github.com/aengelke/rellume/archive/" .. commit .. ".tar.gz")
+    add_versions("2026.09.10", "55492732768ede7a612aabce8f921819acc4581da5d0208d98d208859d312bd0")
     local digests = {"xmake.lua=" .. hash.sha256(path.join(os.scriptdir(), "xmake.lua"))}
     for _, name in ipairs(patches) do
         local file = path.join(os.scriptdir(), "patches", name)

@@ -4,8 +4,8 @@ package("blocksruntime")
     set_description("The Blocks runtime of compiler-rt as mackyle packages it, its sources only: recompiler compiles them into every translated app's guest library")
     set_license("MIT")
 
-    add_urls("https://github.com/mackyle/blocksruntime.git")
-    add_versions("2017.10.27", "9cc93ae2b58676c23fd02cf0c686fa15b7a3ff81")
+    add_urls("https://github.com/mackyle/blocksruntime/archive/9cc93ae2b58676c23fd02cf0c686fa15b7a3ff81.tar.gz")
+    add_versions("2017.10.27", "bc67a12c9bfdf2dd73ce395db5e1a5288388c03dfb622ff67324971f9dfd86ba")
 
     on_install(function (package)
         local sources = package:installdir("src")

@@ -26,11 +26,20 @@ function failures(opt)
         table.insert(found, "a dependency with fetchinfo must give the flags xmake fetched")
     end
 
-    local first = recipes.compat_project({builddir = function() return "build_one" end})
-    local second = recipes.compat_project({builddir = function() return "build_two" end})
+    local function install_of(hash)
+        local data = {}
+        return {buildhash = function() return hash end,
+                data_set = function(_, name, value) data[name] = value end,
+                data = function(_, name) return data[name] end}
+    end
+    local one, two = install_of("one"), install_of("two")
+    local first, second = recipes.compat_project(one), recipes.compat_project(two)
     if first == second or path.filename(first) ~= "compat" or path.filename(path.directory(first)) ~= "build_one" or
        path.filename(second) ~= "compat" or path.filename(path.directory(second)) ~= "build_two" then
         table.insert(found, "two apple-compat installs share one generated project: " .. tostring(first) .. " and " .. tostring(second))
+    end
+    if one:data("cleanable_sourcedir") ~= path.directory(first) or two:data("cleanable_sourcedir") ~= path.directory(second) then
+        table.insert(found, "xmake is not told to remove the build folder of an apple-compat install")
     end
 
     local message = recipes.missing_inventory_error("6.1.3", "/cache/6.1.3/classes_armv7.json")

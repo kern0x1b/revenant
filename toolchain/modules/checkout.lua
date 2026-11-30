@@ -74,25 +74,3 @@ function pinned(sourcedir, repositories)
     end)
 end
 
-function keyed(sourcedir, key)
-    return locked(sourcedir, function ()
-        local stamp = path.join(sourcedir, STAMP)
-        if not os.isfile(stamp) then
-            raise("%s holds no pinned sources to take a copy of; they are downloaded before they are installed", sourcedir)
-        end
-        local text = io.readfile(stamp)
-        local folder = sourcedir .. "-" .. key
-        local kept = path.join(folder, STAMP)
-        if os.isfile(kept) and io.readfile(kept) == text then
-            reset(folder, text)
-            return folder
-        end
-        reset(sourcedir, text)
-        local staging = folder .. ".tmp"
-        os.tryrm(staging)
-        os.tryrm(folder)
-        os.vrunv("cp", {"-cR", sourcedir, staging})
-        os.mv(staging, folder)
-        return folder
-    end)
-end

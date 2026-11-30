@@ -3,21 +3,15 @@ package("libsql")
     set_description("libSQL is a fork of SQLite that is open source, open contribution, and open development. This package provides the Rust staticlib for armv7 iOS 6.")
     set_license("MIT")
 
-    add_urls("https://github.com/tursodatabase/libsql.git")
-    add_versions("0.5.0", "97652c12fe8bb215fe51b5370b46f27c0bc9d6e1")
+    -- The commit of the tag libsql-rs-v0.5.0.
+    add_urls("https://github.com/tursodatabase/libsql/archive/97652c12fe8bb215fe51b5370b46f27c0bc9d6e1.tar.gz")
+    add_versions("0.5.0", "9fcb6e1c52518c1daab938d9e8669591ad50d18f659b5ce000e6663f1858d0ad")
 
     add_deps("rust nightly-2026-10-22", {alias = "rust"})
     add_deps("cmake", "ninja", {kind = "binary"})
 
     add_configs("crate", {description = "The libsql crate to build", default = "libsql", type = "string", readonly = true})
     add_configs("features", {description = "Cargo features to enable", default = "core", type = "string"})
-
-    on_download(function (package, opt)
-        local checkout = import("@addon.revenant.checkout", {anonymous = true})
-        checkout.pinned(opt.sourcedir, {{url = opt.url, tag = "libsql-rs-v" .. package:version_str(),
-                                         commit = "97652c12fe8bb215fe51b5370b46f27c0bc9d6e1",
-                                         sparse = {"/*", "!/*/", "/libsql/", "/libsql-sys/", "/libsql-ffi/", "/libsql-hrana/", "/libsql-replication/", "/libsql-storage/", "/libsql-storage-server/", "/libsql-wal/", "/libsql-shell/", "/libsql-server/", "/libsql-sqlite3/", "/bindings/", "/bottomless/", "/bottomless-cli/", "/xtask/", "/tools/", "/vendored/", "/.cargo/", "/.config/", "/docker-compose/", "/docs/"}}})
-    end)
 
     on_install("iphoneos", function (package)
         local TRIPLE = "armv7-apple-ios6"
@@ -94,7 +88,8 @@ package("libsql")
             raise("libsql package requires armv7 iOS 6.0 toolchain configuration")
         end
 
-        local env = environment(bin, cargo_home, toolchain, {})
+        local own_home = import("@addon.revenant.rust", {anonymous = true}).home(cargo_home, path.join(package:builddir(), "cargo-home"))
+        local env = environment(bin, own_home, toolchain, {})
         os.vrunv(path.join(bin, "cargo"), args, {envs = env, curdir = crate_path})
 
         local built = path.join(output, TRIPLE, "release", "lib" .. crate_name:gsub("-", "_") .. ".a")

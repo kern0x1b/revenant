@@ -14,7 +14,8 @@ package("iphoneos-sdk")
     add_resources("26.2", "markers", "https://github.com/theos/sdks/releases/download/master-146e41f/iPhoneOS16.5.sdk.tar.xz",
                   "5e0fd3f01266cce4ce012d4a99b38eb56578fca40d09edc81cd83dee958202fb")
     for _, version in ipairs({"16.4", "26.2"}) do
-        add_resources(version, "csu", "https://github.com/apple-oss-distributions/Csu.git", "de2a331398a7d13a132a630bbf4d27c12b2466ec")
+        add_resources(version, "csu", "https://github.com/apple-oss-distributions/Csu/archive/de2a331398a7d13a132a630bbf4d27c12b2466ec.tar.gz",
+                      "dc8ae0c469a73c70313b13b0c5d0f7691c4627d7b1ca77adaa0a87364a961ee8")
     end
     add_deps("revenant@ld64", {alias = "ld64"})
 
@@ -46,7 +47,8 @@ package("iphoneos-sdk")
         local libraries = path.join(folder, "usr", "lib")
 
         local stubs = import("@addon.revenant.apple.sdkstubs", {anonymous = true})
-        local markers = package:resourcedir("markers")
+        local recipes = import("@addon.revenant.package_recipes", {anonymous = true})
+        local markers = package:resourcedir("markers") and recipes.take_resource(package, "markers")
         if markers then
             local older = os.isfile(path.join(markers, "SDKSettings.json")) and markers or assert(os.dirs(path.join(markers, "iPhoneOS*.sdk"))[1], "the older SDK's archive holds no SDK")
             local first = stubs.releases(io.readfile(path.join(additions, "markers", "iPhoneOS" .. package:version_str() .. ".tsv")))
@@ -216,7 +218,7 @@ package("iphoneos-sdk")
         end
         os.vcp(path.join(additions, "usr", "lib", "*"), libraries .. "/")
 
-        local csu = package:resourcedir("csu")
+        local csu = assert(os.dirs(path.join(recipes.take_resource(package, "csu"), "Csu-*"))[1], "Csu is not fetched")
         local linker = path.join(package:dep("ld64"):installdir("bin"), "ld")
         local objects = {
             {"crt1.o", "2.0", {"start.s", "crt.c", "dyld_glue.s"}, {"-DCRT"}},

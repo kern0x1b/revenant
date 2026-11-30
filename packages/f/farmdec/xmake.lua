@@ -6,8 +6,8 @@ package("farmdec")
     local commit = "efff1d87ee125b58f6f88fede06812231dba4ee1"
     local patches = {"0001-Decode-UBFM-with-immr-0-and-imms-31-as-UBFX.patch",
                      "0002-Decode-the-ARMv8-Crypto-extension-AES-SHA-1-and-SHA-.patch"}
-    add_urls("https://github.com/okitec/farmdec.git")
-    add_versions("2022.02.08", commit)
+    add_urls("https://github.com/okitec/farmdec/archive/" .. commit .. ".tar.gz")
+    add_versions("2022.02.08", "65cb71e2b5a2021f5ac1dc901cb04bd176724f2ed94cec11ee177f4ec5f28dc2")
     local digests = {"xmake.lua=" .. hash.sha256(path.join(os.scriptdir(), "xmake.lua"))}
     for _, name in ipairs(patches) do
         local file = path.join(os.scriptdir(), "patches", name)

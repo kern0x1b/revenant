@@ -1,1 +1,1 @@
-iphoneos_sdk_additions_digest = "f9ae8177ad6f5186a3b55cfbe325fc5a"
+iphoneos_sdk_additions_digest = "30d8a558f9468f445bc0df07dd175868"

@@ -7,8 +7,8 @@ package("libxslt")
     end
     set_policy("package.strict_compatibility", true)
 
-    add_urls("https://gitlab.gnome.org/GNOME/libxslt.git")
-    add_versions("v1.1.45", "35323d6a15f6e63c9919ddbc0abe64c90a0dd88a")
+    add_urls("https://gitlab.gnome.org/GNOME/libxslt/-/archive/35323d6a15f6e63c9919ddbc0abe64c90a0dd88a/libxslt-35323d6a15f6e63c9919ddbc0abe64c90a0dd88a.tar.gz")
+    add_versions("v1.1.45", "6685dda3d017596fee8bb68c465f78d2956e0b3d4a52aca61a4265c264153dde")
     add_deps("cmake", "ninja", {kind = "binary"})
     add_deps("revenant@libxml2")
     add_links("exslt", "xslt")

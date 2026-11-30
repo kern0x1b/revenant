@@ -7,8 +7,8 @@ package("fmt")
     end
     set_policy("package.strict_compatibility", true)
 
-    add_urls("https://github.com/fmtlib/fmt.git")
-    add_versions("12.1.0", "407c905e45ad75fc29bf0f9bb7c5c2fd3475976f")
+    add_urls("https://github.com/fmtlib/fmt/archive/407c905e45ad75fc29bf0f9bb7c5c2fd3475976f.tar.gz")
+    add_versions("12.1.0", "2bc1fe4a5b6d5d6a614239b4ca1d520e66e152a02d3d262684d26dfd6ab3438a")
     add_deps("cmake", "ninja", {kind = "binary"})
     add_links("fmt")
     add_configs("revision", {description = "Raised when the install script changes, since the script is not part of the install path.", default = "2", readonly = true})

@@ -64,7 +64,7 @@ function failures(opt)
     local clang = executable(path.join(root, "llvm", "bin", "clang"), "#!/bin/sh\necho \"clang ran with $# arguments\"\n")
     local clangxx = executable(path.join(root, "llvm", "bin", "clang++"), "#!/bin/sh\necho \"clang++ ran with $# arguments\"\n")
     local store = path.join(root, "store", "ccache")
-    local settings = {program = fake, folder = store, basedir = root, gigabytes = 1.5}
+    local settings = {program = fake, folder = store, basedir = root}
 
     local shim = ccache.shim(clang, settings)
     if not shim or path.filename(shim) ~= "clang" or not os.isexec(shim) or not shim:startswith(path.join(store, "shim") .. "/") then
@@ -76,11 +76,10 @@ function failures(opt)
     if again ~= shim then
         table.insert(found, "the shim of the same compiler with the same settings is one file: " .. tostring(shim) .. " and " .. tostring(again))
     end
-    local larger = ccache.shim(clang, {program = fake, folder = store, basedir = root, gigabytes = 2})
-    local elsewhere = ccache.shim(clang, {program = fake, folder = store, basedir = path.join(root, "other"), gigabytes = 1.5})
+    local elsewhere = ccache.shim(clang, {program = fake, folder = store, basedir = path.join(root, "other")})
     local plusplus = ccache.shim(clangxx, settings)
-    if larger == shim or elsewhere == shim then
-        table.insert(found, "another size or another base directory is another shim, or two builds would share a file and fight over its settings")
+    if elsewhere == shim then
+        table.insert(found, "another base directory is another shim, or two builds would share a file and fight over its settings")
     end
     if not plusplus or path.filename(plusplus) ~= "clang++" then
         table.insert(found, "the shim of clang++ is named clang++, so that xmake still knows the compiler: " .. tostring(plusplus))
@@ -103,7 +102,7 @@ function failures(opt)
         seen[line] = true
     end
     for _, line in ipairs({"count: 5", "arg: " .. clang, "arg: a b.c", "arg: $HOME", "arg: it's",
-                           "CCACHE_BASEDIR=" .. root, "CCACHE_DIR=" .. path.join(store, "cache"), "CCACHE_MAXSIZE=1.5G", "CCACHE_NOHASHDIR=1",
+                           "CCACHE_BASEDIR=" .. root, "CCACHE_DIR=" .. path.join(store, "cache"), "CCACHE_NOHASHDIR=1",
                            "CCACHE_COMPILERCHECK=content", "CCACHE_CONFIGPATH=" .. config,
                            "CCACHE_SLOPPINESS=include_file_ctime,include_file_mtime"}) do
         if not seen[line] then
@@ -139,7 +138,7 @@ function failures(opt)
     local real_ccache = ccache.program()
     if real_ccache then
         local host = os.iorunv("xcrun", {"-f", "clang"}):trim()
-        local real_shim = ccache.shim(host, {folder = path.join(root, "real"), basedir = root, gigabytes = 0.1})
+        local real_shim = ccache.shim(host, {folder = path.join(root, "real"), basedir = root})
         local source = path.join(root, "real-source.c")
         io.writefile(source, "int value(void) { return V; }\n")
         local objects = {}
@@ -150,6 +149,38 @@ function failures(opt)
         end
         if objects[1] == objects[2] then
             table.insert(found, "with CCACHE_IGNOREOPTIONS=-D* in the invoking shell, a compile with another -D was answered from the cache: the object for -DV=2 holds the code of -DV=1")
+        end
+
+        local wrapper = import("@addon.revenant.apple.wrapper", {anonymous = true})
+        local checkouts, builds = path.join(root, "checkouts"), path.join(root, "builds")
+        local shared = ccache.shim(host, {folder = path.join(root, "shared"), basedir = checkouts .. path.envsep() .. builds})
+        local calls_of = path.join(root, "shared.log")
+        for _, build in ipairs({{"first", "one"}, {"second", "two"}}) do
+            local checkout, folder = path.join(checkouts, build[1]), path.join(builds, build[2])
+            io.writefile(path.join(checkout, "src", "answer.c"), "#include <value.h>\nint answer(void) { return VALUE; }\n")
+            io.writefile(path.join(checkout, "include", "value.h"), "#define VALUE 42\n")
+            os.mkdir(folder)
+            local link = wrapper.reach(folder, checkout, {})
+            os.rm(calls_of)
+            os.iorunv(shared, {"-isystem", path.join(link, "include"), "-ffile-prefix-map=" .. folder .. "=/port", "-c", "revenant/src/answer.c", "-o", "answer.o"},
+                      {envs = {CCACHE_LOGFILE = calls_of}, curdir = folder})
+        end
+        if not os.isfile(calls_of) then
+            table.insert(found, "there is no ccache log at " .. calls_of .. " after the second build: ccache writes it on every call, a disabled one too, so the shim did not reach ccache, ccache could not open the file, or the file was removed")
+        elseif not io.readfile(calls_of):find("Result: direct_cache_hit", 1, true) then
+            table.insert(found, "the same sources of another checkout, built in another package folder through the wrapper's link, are answered from the cache: " .. io.readfile(calls_of))
+        end
+    end
+
+    local unset_shim = ccache.shim(clang, {program = fake, folder = path.join(root, "unset")})
+    if not unset_shim then
+        table.insert(found, "there is no shim for " .. clang .. ": ccache.shim found no ccache, neither the program it was given nor one on PATH")
+    elseif not os.isfile(unset_shim) then
+        table.insert(found, "there is no shim for " .. clang .. " at " .. unset_shim .. ": ccache.shim names a shim only after writing it, so the file was removed since")
+    else
+        local unset = io.readfile(unset_shim)
+        if not unset:find(path.join(import("core.base.global").cachedir(), "packages"), 1, true) then
+            table.insert(found, "the folder xmake builds packages in is a base directory of the shim: " .. unset)
         end
     end
 
@@ -226,23 +257,6 @@ function failures(opt)
             end
         end)
     end)
-    with_env("REVENANT_CCACHE_GB", "", function ()
-        if ccache.gigabytes() ~= 4 then
-            table.insert(found, "the cache is capped at 4 GB by default: " .. tostring(ccache.gigabytes()))
-        end
-    end)
-    with_env("REVENANT_CCACHE_GB", "0.5", function ()
-        if ccache.gigabytes() ~= 0.5 then
-            table.insert(found, "REVENANT_CCACHE_GB sets the cap in gigabytes: " .. tostring(ccache.gigabytes()))
-        end
-    end)
-    with_env("REVENANT_CCACHE_GB", "lots", function ()
-        local message = raises(ccache.gigabytes)
-        if not message or not message:find("REVENANT_CCACHE_GB", 1, true) then
-            table.insert(found, "a cap that is not a number is refused by name: " .. tostring(message))
-        end
-    end)
-
     os.tryrm(root)
     return found
 end
