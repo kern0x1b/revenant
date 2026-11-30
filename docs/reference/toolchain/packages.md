@@ -22,6 +22,7 @@ These run on the build machine. Only the compiler runtimes reach the device.
 | `rust` | nightly-2026-10-22 | the Rust toolchain of that nightly (rustc 1.101.0-nightly) with rust-src, installed for the host by rustup 1.29.2, whose installer is pinned by checksum. The `channel` config names it; it exports `REVENANT_RUST_BIN` and `REVENANT_RUST_CARGO_HOME` |
 | `node` | 26.13.0 | the JavaScript runtime the build's JavaScript tools run under, the node binary of the official darwin-arm64 release; `react-native-codegen` runs its codegen with it |
 | `bazel` | 9.2.0 | the build tool of an application that ships its own Bazel graph, the bazel binary of the official darwin-arm64 release with its embedded JDK, with no `bazelisk`. Bazel is distributed under Apache-2.0, and the repository holds no code of it. The toolchain starts it with the startup options of `toolchain/modules/bazel.lua`: `--nohome_rc`, `--nosystem_rc` and `--output_user_root`, so no rc file of the machine takes part. A version the package does not list is added by an issue. A project requires it with `system = false`, so a `bazel` found on the machine is not taken |
+| `rules-swift` | 2026.09.09 | rules_swift at the commit `dd10a2497a691237eb9716586acee1a9c4fe3e59` (Apache-2.0), with patches for what it gives no setting or hook for, each saying why in its header. `bazel-toolchain` gives it to Bazel with `--override_module` |
 
 ## Runtimes
 
