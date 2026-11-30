@@ -64,7 +64,7 @@ if is_plat("iphoneos") then
                 local generated = path.join(path.directory(template), "GENERATED-" .. path.basename(template))
                 local expanded = path.join(target:autogendir(), path.filename(generated))
                 os.mkdir(path.directory(expanded))
-                gyb.expand(swift_source, template, expanded, "template_header=" .. header)
+                gyb.expand(swift_source, template, expanded, "template_header=" .. header, sources(target, "utils"))
                 if io.readfile(expanded, {encoding = "binary"}) ~= io.readfile(generated, {encoding = "binary"}) then
                     raise("%s is not what %s expands to", generated, template)
                 end

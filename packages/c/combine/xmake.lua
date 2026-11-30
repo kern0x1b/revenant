@@ -16,7 +16,6 @@ package("combine")
         {"0006-Add-Publishers.CombineLatest-CombineLatest3-and-Comb.patch", "1420d2bd07449bb7fe3638720547bab99a6cba6104308a88d7dec03a7cba6429"},
         {"0007-Add-Publishers.CollectByTime-and-collect-_-options.patch", "c66201096cc7726a1415209c6c18623749a657aa3243619500123d2821eb384c"},
         {"0008-Declare-the-equality-and-hashing-Apple-s-interface-d.patch", "13adba858fe05dbc7083f3a19adac2588b2367813cddc0e723a6e5dbec103ce2"},
-        {"0009-Define-MapKeyPath-s-gyb-helpers-in-its-template.patch", "9372ec43676530f8a7476550e623a9b35eaff5852aad56a9f9df5e1dc3b2cc22"},
         {"0010-Name-the-helper-archive-in-the-C-module-map.patch", "764a9ad1623f564dedebce78e6f393817203c4f96c11a82c431b9992d41fd935"}}
 
     local digests = {"xmake.lua=" .. hash.sha256(path.join(os.scriptdir(), "xmake.lua"))}
@@ -27,7 +26,7 @@ package("combine")
     end
 
     add_configs("shared", {description = "Compile against a shared swift-runtime and its packaged libc++, for a port that requires them so.", default = false, type = "boolean"})
-    add_configs("sources", {description = "Install only the patched sources, laid out as the one module (src/Combine, src/CombineHelpers) beside the upstream tests (src/Tests) and the gyb header (src/utils), for a project that compiles them itself.", default = false, type = "boolean"})
+    add_configs("sources", {description = "Install only the patched sources, laid out as the one module (src/Combine, src/CombineHelpers) beside the upstream tests (src/Tests) and the gyb header with the module its templates import (src/utils), for a project that compiles them itself.", default = false, type = "boolean"})
     add_configs("recipe", {description = "The digest of this recipe and the patches it applies, so a changed recipe is a different package.", default = hash.strhash128(table.concat(digests, ";")), type = "string", readonly = true})
 
     local libraries = {"Combine", "CombineHelpers"}
@@ -58,6 +57,7 @@ package("combine")
         os.cp(path.join("Sources", "COpenCombineHelpers"), path.join(src, "CombineHelpers"))
         os.cp("Tests", path.join(src, "Tests"))
         os.cp(path.join("utils", "template_header.txt"), path.join(src, "utils") .. "/")
+        os.cp(path.join("utils", "gyb_opencombine_support.py"), path.join(src, "utils") .. "/")
         os.cp("LICENSE", package:installdir("licenses") .. "/")
         if package:config("sources") then
             return
