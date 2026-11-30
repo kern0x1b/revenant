@@ -8,15 +8,21 @@ local function next_build()
     return import("lowered", {rootdir = path.join(os.scriptdir(), "..", "..", "modules", "apple"), anonymous = true, nocache = true})
 end
 
--- The headers the member records rewrite and the one the lowering prepends to come from the SDK; the rest is made up.
+-- The files the lowering reads by name come from the SDK; the rest is made up.
 local function fixture(sdk, folder)
-    local files = table.join(lowered.member_header_files(sdk), path.join(sdk, "usr", "include", "simd", "math.h"))
-    for _, file in ipairs(files) do
-        local copy = path.join(folder, path.relative(file, sdk))
-        os.mkdir(path.directory(copy))
-        os.cp(file, copy)
+    local copied = {}
+    for _, file in ipairs(lowered.sdk_input_files(sdk)) do
+        if os.isfile(file) then
+            local relative = path.relative(file, sdk)
+            local copy = path.join(folder, relative)
+            os.mkdir(path.directory(copy))
+            os.cp(file, copy)
+            os.vrunv("/bin/chmod", {"u+w", copy})
+            table.insert(copied, relative)
+        end
     end
     io.writefile(path.join(folder, HEADER), "extern int FixtureValueOne;\n")
+    return copied
 end
 
 function failures(arguments)
@@ -24,7 +30,7 @@ function failures(arguments)
     local output = workspace.run("overlay-content")
     os.rm(output)
     local sdk, elsewhere = path.join(output, "Fixture.sdk"), path.join(output, "moved", "Fixture.sdk")
-    fixture(arguments.sdk, sdk)
+    local named = fixture(arguments.sdk, sdk)
     local out = path.join(output, "overlay")
     local stamp = path.join(out, "input.digest")
     local set = lowered.parse("class NSDateInterval\n")
@@ -50,6 +56,18 @@ function failures(arguments)
     if edited == first or os.mtime(stamp) == built_at then
         table.insert(found, "a header changed in place under the same path did not rebuild the overlay")
     end
+
+    local previous = edited
+    for _, relative in ipairs(named) do
+        local file = path.join(sdk, relative)
+        io.writefile(file, io.readfile(file) .. (relative:endswith(".apinotes") and "# edited\n" or "// edited\n"))
+        local key = build(sdk, out)
+        if key == previous then
+            table.insert(found, "an edit of " .. relative .. ", which the lowering reads, did not change the key")
+        end
+        previous = key
+    end
+    edited = previous
 
     os.mkdir(path.directory(elsewhere))
     os.vrunv("/bin/cp", {"-R", sdk, elsewhere})

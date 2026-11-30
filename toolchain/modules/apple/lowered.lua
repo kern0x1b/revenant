@@ -2156,6 +2156,19 @@ function region_markers(sdk)
     return markers
 end
 
+-- What the lowering reads of the SDK by name, beside the framework headers, the member headers, LOWERED_FILES and the
+-- subtrees. A reader takes its path from here, and sdk_input_files hands the same paths to the overlay's key.
+local SDK_INPUTS = {
+    simd_math = "usr/include/simd/math.h",
+    os_notes = "usr/include/os.apinotes",
+    uikit_notes = "System/Library/Frameworks/UIKit.framework/Headers/UIKit.apinotes",
+    photos_interface = "System/Library/Frameworks/Photos.framework/Modules/Photos.swiftmodule/arm64e-apple-ios.swiftinterface",
+}
+
+local function sdk_input(sdk, name)
+    return path.join(sdk, table.unpack(SDK_INPUTS[name]:split("/")))
+end
+
 local function member_headers(sdk)
     local changed = {}
     for _, entry in ipairs(MEMBERS) do
@@ -2706,18 +2719,24 @@ local function input_digest(content, text)
     return hash.strhash128(table.concat({content, digest_of(MODULE_DIR, generator_files()), device_exports_text(), text}, "\0"))
 end
 
-local USR_INPUTS = {"simd/math.h", "os.apinotes", "compression.h", "os/lock.h"}
+function sdk_input_files(sdk)
+    local files = member_header_files(sdk)
+    for name in pairs(SDK_INPUTS) do
+        table.insert(files, sdk_input(sdk, name))
+    end
+    for name in pairs(LOWERED_FILES) do
+        table.insert(files, path.join(sdk, "usr", "include", name))
+    end
+    files = table.unique(files)
+    byteorder.sort(files)
+    return files
+end
 
 local function sdk_content(sdk, subtrees)
     local frameworks = frameworks_in(path.join(sdk, "System", "Library", "Frameworks"), {})
     frameworks_in(path.join(sdk, "System", "Library", "SubFrameworks"), frameworks)
-    local photos = path.join(sdk, "System", "Library", "Frameworks", "Photos.framework", "Modules", "Photos.swiftmodule")
-    local read = framework_headers(sdk)
-    table.insert(read, path.join(sdk, "System", "Library", "Frameworks", "UIKit.framework", "Headers", "UIKit.apinotes"))
-    table.insert(read, path.join(photos, "arm64e-apple-ios.swiftinterface"))
-    for _, name in ipairs(USR_INPUTS) do
-        table.insert(read, path.join(sdk, "usr", "include", name))
-    end
+    local photos = path.directory(sdk_input(sdk, "photos_interface"))
+    local read = table.unique(table.join(framework_headers(sdk), sdk_input_files(sdk)))
     -- The vfs.yaml lists the folders it remaps, so a file that appears or goes in one changes the overlay.
     local listed = os.files(path.join(photos, "**"))
     for _, framework in ipairs(frameworks) do
@@ -2744,19 +2763,20 @@ end
 -- What stat says of everything sdk_content reads: a write, a replacement or a reinstall changes an inode or a ctime.
 -- No %d: BSD stat spends 0.4 ms a file naming the device, twenty times the rest of the call.
 local function sdk_state(sdk, subtrees)
-    local include = path.join(sdk, "usr", "include")
     local argv = {"-L"}
     local roots = {path.join(sdk, "System", "Library", "Frameworks"), path.join(sdk, "System", "Library", "SubFrameworks")}
-    for _, name in ipairs(table.join(USR_INPUTS, table.orderkeys(subtrees))) do
-        table.insert(roots, path.join(include, name))
+    for _, name in ipairs(table.orderkeys(subtrees)) do
+        table.insert(roots, path.join(sdk, "usr", "include", name))
     end
-    for _, root in ipairs(roots) do
+    for _, root in ipairs(table.join(roots, sdk_input_files(sdk))) do
         if os.exists(root) then
             table.insert(argv, root)
         end
     end
+    -- A file named as a root is taken by its depth: a -path for each is matched against every entry of the walk.
     table.join2(argv, {"(", "-path", "*/Headers", "-o", "-path", "*/Headers/*", "-o", "-path", "*/Photos.swiftmodule*",
-                       "-o", "-path", "*/usr/include/*", ")", "-exec", "/usr/bin/stat", "-L", "-f", "%i %z %Fm %Fc %N", "{}", "+"})
+                       "-o", "-path", "*/usr/include/*", "-o", "-depth", "0", "-type", "f", ")",
+                       "-exec", "/usr/bin/stat", "-L", "-f", "%i %z %Fm %Fc %N", "{}", "+"})
     return (os.iorunv("/usr/bin/find", argv))
 end
 
@@ -3016,10 +3036,9 @@ local function armv7_overlays(sdk, out, roots, target, written)
     if not target or not target:match("^armv7%-") then
         return
     end
-    for _, overlay in ipairs({{"Photos", photos_armv7_interface}}) do
-        local name, lower = overlay[1], overlay[2]
-        local dir = path.join(sdk, "System", "Library", "Frameworks", name .. ".framework", "Modules", name .. ".swiftmodule")
-        local source = path.join(dir, "arm64e-apple-ios.swiftinterface")
+    for _, overlay in ipairs({{"photos_interface", photos_armv7_interface}}) do
+        local source, lower = sdk_input(sdk, overlay[1]), overlay[2]
+        local dir = path.directory(source)
         if os.isfile(source) then
             local copy = path.join(out, path.relative(dir, sdk), "armv7-apple-ios.swiftinterface")
             os.mkdir(path.directory(copy))
@@ -3101,7 +3120,7 @@ end
 function lowered_texts(sdk, set, subtrees, only)
     set.markers = set.markers or region_markers(sdk)
     local changed = member_headers(sdk)
-    local simd = path.join(sdk, "usr", "include", "simd", "math.h")
+    local simd = sdk_input(sdk, "simd_math")
     changed[simd] = table.concat({
         "#if defined(__ENVIRONMENT_IPHONE_OS_VERSION_MIN_REQUIRED__) && __ENVIRONMENT_IPHONE_OS_VERSION_MIN_REQUIRED__ < 70000",
         "#ifdef __cplusplus",
@@ -3145,11 +3164,11 @@ function lowered_texts(sdk, set, subtrees, only)
             end
         end
     end
-    local notes = path.join(sdk, "usr", "include", "os.apinotes")
+    local notes = sdk_input(sdk, "os_notes")
     if os.isfile(notes) then
         changed[notes] = lowered_apinotes(io.readfile(notes), set)
     end
-    local uikit_notes = path.join(sdk, "System", "Library", "Frameworks", "UIKit.framework", "Headers", "UIKit.apinotes")
+    local uikit_notes = sdk_input(sdk, "uikit_notes")
     if os.isfile(uikit_notes) then
         changed[uikit_notes] = lowered_trait_apinotes(io.readfile(uikit_notes), set)
     end
