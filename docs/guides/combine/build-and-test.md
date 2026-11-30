@@ -58,10 +58,13 @@ target are:
   that is on the device.
 
 On the device the binary and the Swift runtime dylibs it names go into one folder of the phone, and the run sets
-`DYLD_LIBRARY_PATH` to it, because the binary is not packaged (a daemon of this shape is refused by the import
-check, which wants the Backports libraries before the runtime in a link line that the `daemon` rule does not order).
-The Backports libraries the binary links, `libFoundationBackports.dylib`, `libCoreFoundationBackports.dylib` and
-`libSystemBackports.dylib`, come from the same build, because the binary binds to the classes that build exports:
+`DYLD_LIBRARY_PATH` to it, because the target takes the rule `apple-ios` alone, which packages nothing. It takes
+the Backports with `add_deps`, whose libraries follow the runtime's in the link line, so its `os_unfair_lock_lock`
+and `os_unfair_lock_unlock` bind to libc++; the import check accepts that, because it compares only a weak import
+bound to a library of the device's shared cache
+([the link order](../toolchain/frameworks-and-link-order.md)). The Backports libraries the binary links,
+`libFoundationBackports.dylib`, `libCoreFoundationBackports.dylib` and `libSystemBackports.dylib`, come from the
+same build, because the binary binds to the classes that build exports:
 
 ```
 ./xmakew device -P . claim
