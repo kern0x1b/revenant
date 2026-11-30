@@ -2,7 +2,7 @@
 
 expo-file-system, expo-document-picker, expo-image-manipulator, expo-image and expo-camera build from their npm tarballs, with
 patches in `packages/e/<name>/patches/`, into the one Swift module `ExpoAppModules`. Their coverage rows are `partial`, verified
-`phone`: on the iPhone 4S (2026-11-16) the host registers each of them with its exports; their calls are not yet exercised.
+`phone`: on the iPhone 4S the host registers each of them with its exports; their calls are not yet exercised.
 
 ## What each patch removes, why, and what JS sees
 
@@ -17,7 +17,7 @@ patches in `packages/e/<name>/patches/`, into the one Swift module `ExpoAppModul
 ## Modules outside the Paseo application (block 3)
 
 These packages are recipes with their iOS 6 patches (`packages/e/<name>/patches/`); each installs, its patch applies, and the host
-(Swift module `ExpoAppModules`) compiles and links them, and the phone window of 2026-11-16 ran a probe in it (`frameworks/ReactNative/src/probe/modules.js`). expo-brightness,
+(Swift module `ExpoAppModules`) compiles and links them, and a phone window runs a probe in it (`frameworks/ReactNative/src/probe/modules.js`). expo-brightness,
 expo-device, expo-network and expo-store-review answered their calls (`real`, `phone`); expo-linear-gradient is registered (`partial`, `phone`);
 expo-secure-store is registered but the keychain refuses every write with errSecInteractionNotAllowed (-25308), with or without
 `keychain-access-groups` in the signature: the iPad 2 and the iPhone 4S return it for every keychain call (see
@@ -57,7 +57,7 @@ expo-mail-composer, expo-sms, expo-print, expo-sensors, expo-cellular and expo-v
 | expo-task-manager | nothing; the package's `Tests/` folder is left out of the host build, and the `UMAppLoader` pod it imports comes from the `unimodules-app-loader` recipe | the tests import `ExpoModulesTestCore`, which the host does not carry | the module as published; background fetch (iOS 7) and BGTask are absent on iOS 6, so a fetch task is never woken by the system and tasks run in the foreground or the `beginBackgroundTaskWithExpirationHandler` window; built and linked, not exercised on the phone |
 | expo-video-thumbnails | three exception classes renamed (`VideoThumbnails…`) | their names collide with expo-image-manipulator's inside the shared Swift module | `getThumbnail` grabs a frame with `AVAssetImageGenerator` and saves a JPEG, all iOS 4 APIs; built and linked, not exercised on the phone |
 
-## AVIF and SVG decision (2026-11-16)
+## AVIF and SVG
 
 - SVG: not feasible. SDWebImageSVGCoder renders through CoreSVG, which iOS 6 does not have. A different renderer would be a new
   port, not a patch of expo-image.
@@ -107,13 +107,14 @@ expo-media-library is a recipe with an iOS 6 patch (packages/e/expo-media-librar
 
 An application that has an Expo module of its own, outside the SDK, names its package in the `modules` list of `host.json`
 (`frameworks/ReactNative/examples/paseo/host.json`); the host compiles it as published, from the application's `node_modules`. The
-module's `expo-module.config.json` may name its Swift classes under `apple` or under `ios`; the provider reads both (a package that
-used `ios` was compiled and never registered until 2026-11-20). What the module needs from iOS 7 and later comes from the Backports,
+module's `expo-module.config.json` may name its Swift classes under `apple` or under `ios`; the provider reads both. What the module needs from iOS 7 and later comes from the Backports,
 not from a patch of the application: `@getpaseo/expo-two-way-audio` needs `AVAudioEngine`, which `AVFoundationBackports` supplies, so the
 application's Backports library list (`frameworks/ReactNative/examples/paseo/xmake.lua` for Paseo; the host takes the list from the application and only checks that it holds what the host links) holds `AVFoundationBackports`, `CoreMediaBackports` and
 `AccelerateBackports`. Without `AVFoundationBackports` in the list the module's `AVAudioFormat` is nil on iOS 6 and `initialize`
 answers `false`. Only a name that collides inside the shared Swift module is renamed (`MicrophonePermissionRequester.swift`, in
-`src/expo/xmake.lua`). On the iPad 2 the probe's `ExpoTwoWayAudio` check initialises it, records and counts the microphone chunks and level events, calls `playPCMData` with a 1000 Hz tone as a stimulus and analyses the recorded chunks at the tone and at a control frequency. On 2026-11-21 every chunk was zeros and the level events were zero, which is consistent with the microphone permission being denied for the host (`getMicrophonePermissionsAsync` answers `denied`); that was not confirmed against a run with the permission granted, so the content of the microphone path is not verified. Whether the speaker played the tone was not checked.
+`src/expo/xmake.lua`). On the iPad 2 the probe's `ExpoTwoWayAudio` check initialises it, records and counts the microphone chunks and level events, calls `playPCMData` with a 1000 Hz tone as a stimulus and analyses the recorded chunks at the tone and at a control frequency. Chunks of zeros with zero level events are what a denied
+microphone permission gives (`getMicrophonePermissionsAsync` answers `denied`), so the content of the microphone path is verified only
+with the permission granted, and it is not. Whether the speaker plays the tone is not checked.
 
 ## How to check
 

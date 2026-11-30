@@ -7,7 +7,7 @@ done; it is a gap, and the row says `stub` or `partial` with the reason.
 
 ## 1. Take the row
 
-Pick a row whose status is `missing`, `stub` or `evaluate`, and say in the thread which one you took. Read its note: it names what
+Pick a row whose status is `missing`, `stub` or `evaluate`. Read its note: it names what
 iOS 6 lacks. Write down which system API the module needs and the first iOS release that has it
 (`xcrun` is not needed: the iPhoneOS 26.2 SDK headers carry `API_AVAILABLE`, and `docs/reference/backports` lists what the backports
 already cover).
@@ -68,9 +68,7 @@ left), then run `./xmakew l -P . frameworks/ReactNative/tools/coverage.lua` and 
 that a stub stands in for cannot say `verified`, and a row whose file a local copy replaces cannot say `real`. `./xmakew test -P . 'react-native/*'`
 runs the checks on fixtures; the document and the data must match.
 
-## 6. Land it
+## 6. Check the tree
 
-Branch `work/rn-<topic>` from `origin/main`. Commit first and run `./xmakew l -P . tools/prepush.lua` after: its layout and
-documented-command checks read only committed files. Packages are installed and tested with a private cache
-(`docs/guides/machine.md`), never with the shared `.cache`. Report the tip, the probe lines and the
-screenshot.
+Commit first and run `./xmakew l -P . tools/prepush.lua` after: its layout and documented-command checks read only committed
+files. Packages are installed and tested with a private cache (`docs/guides/machine.md`), never with the shared `.cache`.

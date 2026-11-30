@@ -1,6 +1,6 @@
 # Making the build inputs of the React Native host
 
-The host build reads a folder of inputs, `build/`, that used to be made by hand. `frameworks/ReactNative/tools/inputs.lua` makes them from the revenant packages `react-native`,
+The host build reads a folder of inputs, `build/`. `frameworks/ReactNative/tools/inputs.lua` makes them from the revenant packages `react-native`,
 `react-native-codegen`, `react-native-nitro-modules`, `expo-*` and the application's `node_modules`. One command makes all of
 them.
 
@@ -24,7 +24,7 @@ The Expo inputs (`expo-pods`, `expo-src`, `expo-core`) take one list of packages
 
 - Without `--real`, the packages are `expo` and the Expo SDK packages that `frameworks/ReactNative/src/coverage.json` marks
   `real` or `partial` and that have native code. `expo-modules-core` is left out, because `expo-core` builds it. Stubs, missing
-  packages and js-only packages are not in the list. This is the default: 18 packages at the time of writing.
+  packages and js-only packages are not in the list. This is the default.
   The default path builds `expo-clipboard` from its patched recipe (`packages/e/expo-clipboard`, through `RN_PKG_DIRS`) whenever the application has the package: the sources in its node_modules call an iOS 11 API (`loadObject(ofClass:)`) and do not compile for iOS 6. The other packages come from node_modules as before.
 - With `--real`, the list is the spike's configuration (`RN_EXPO_REAL`) on top of its base. The parity comparison below uses it:
 

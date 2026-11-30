@@ -10,11 +10,11 @@ packaging/    the project's Info.plist, control-rnhost and brand files
 overlay/      files that replace the same path in the application's tree
 ```
 
-`overlay.lua update` brings the checkout to the newest upstream (the operator runs it before a build; no build step does), and `overlay.lua apply` clones the application with APFS clones (`cp -cR`, so no copy of `node_modules` is made) and copies
+`overlay.lua update` brings the checkout to the newest upstream (run it before a build; no build step does), and `overlay.lua apply` clones the application with APFS clones (`cp -cR`, so no copy of `node_modules` is made) and copies
 `overlay/` over the clone. The checkout is never written. A file in `overlay/` that the application does not have stops the
 command: the overlay is for another version.
 
-After the overlay, `apply` runs the application's own `scripts/postinstall-patches.mjs` in the clone, with the clone's `node_modules/.bin` first on PATH, as npm does after an install. The application is installed with `npm ci --ignore-scripts`, which skips it, and without its patches the bundle is not the application: on 2026-11-22 the bundle of the unpatched Paseo 0.16.2 had no `BottomSheetModalInternalProvider` export (all 11 patches were unapplied) and its root screen stopped at "Element type is invalid" on the iPad 2. The script leaves a patch that is already applied alone, and a patch that does not apply stops `apply`. `tests/overlay_test.lua` checks the place, the PATH, that the application folder is not written, and the failure.
+After the overlay, `apply` runs the application's own `scripts/postinstall-patches.mjs` in the clone, with the clone's `node_modules/.bin` first on PATH, as npm does after an install. The application is installed with `npm ci --ignore-scripts`, which skips it, and without its patches the bundle is not the application (an unpatched Paseo lacks an export its root screen needs and stops at "Element type is invalid"). The script leaves a patch that is already applied alone, and a patch that does not apply stops `apply`. `tests/overlay_test.lua` checks the place, the PATH, that the application folder is not written, and the failure.
 
 ```sh
 ./xmakew l -P . frameworks/ReactNative/tools/overlay.lua apply <checkout> frameworks/ReactNative/examples/<name> <project>/build/ref/app
@@ -50,7 +50,7 @@ revenant names an application; `examples/paseo` is the first one.
   VoiceProcessingIO unit, crutch C12), not a change to the module.
 - The Paseo example names two of the application's local iOS modules, `paseo-hardware-keyboard` and `paseo-window-layout`, and the pod
   `paseo-scroll`: they live in `packages/app/modules` and are built from their sources by the host. Without the first two the application
-  stops at start (`Cannot find native module 'PaseoHardwareKeyboard'`, measured on the iPad 2 on 2026-11-22). `paseo-terminal` is not built.
+  stops at start (`Cannot find native module 'PaseoHardwareKeyboard'`). `paseo-terminal` is not built.
 
 ## The application names its Backports libraries
 

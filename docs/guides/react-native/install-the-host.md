@@ -60,7 +60,7 @@ installed package. Remove the folder when the run is over.
 
 The phone must be claimed by your holder name. The app is installed by its bundle id, which `isolate.lua copy` gave your copy
 (see [the isolated build](isolated-build.md)): `/var/stash/<holder>/<last part of the id>/<last part of the id>.app`, linked from
-`/Applications`. Only the app of that id is removed, so a colleague's app stays. The app's name is the last part of the id, so two ids with the same last part would take the same link: `deploy` stops, naming where the existing link points, when `/Applications/<name>.app` is not this holder's own link (the 2026-11-23 probe host took the Paseo host's link this way), and the examples' ids end in names of their own. With `--bundle` the JavaScript bundle and the
+`/Applications`. Only the app of that id is removed, so another app stays. The app's name is the last part of the id, so two ids with the same last part would take the same link: `deploy` stops, naming where the existing link points, when `/Applications/<name>.app` is not this holder's own link, and the examples' ids end in names of their own. With `--bundle` the JavaScript bundle and the
 configuration (`module=main`, that bundle and the `--conf` lines) are written inside the app as root-owned files, which is where the
 host reads them. The host's output goes to `/var/tmp/<last part of the id>/` (it runs as `mobile` and cannot write the claim's scratch folder; the host
 caps each file there at 1 MiB). The archive travels through the claim's scratch folder `/var/root/revenant-scratch/<holder>/` and is removed after unpacking.
@@ -74,7 +74,7 @@ your app if the phone is short of memory.
 
 Ends the running process of the app of the id and of no other. The phone has no `ps` or `pkill`, so the tool reads the process id from
 the `launchctl` entry `UIKitApplication:<id>[...]` and kills that one process. It prints `stopped <pid>` or `not running`. Never use
-`killall RNHost`: it kills every host on the phone, those of other workers too.
+`killall RNHost`: it kills every host on the phone, those of other sessions too.
 
 ## A short window: `window`
 
@@ -87,7 +87,7 @@ the `launchctl` entry `UIKitApplication:<id>[...]` and kills that one process. I
   --probe probe.hbc --expect FileSystem,ExpoCamera,ExpoImage,ExpoSecureStore --restore-bundle bundle.hbc --output build/window
 ```
 
-It installs only the packages of `--debs` whose version the phone lacks, one at a time with a 3 s pause (the phone has dropped off USB after
+It installs only the packages of `--debs` whose version the phone lacks, one at a time with a 3 s pause (the phone can drop off USB after
 heavy writes), copies the host archive only when its sha256 differs from the one recorded beside the app (`<stash>/<name>.archive.sha256`),
 puts the probe bundle in the app, creates the empty `rnhost.log.on` that makes the host write `rnhost.log` (and removes it at the end), launches it, waits 25 s and reads `rnhost.log` for the lines `rn-probe <module> <json>`. The probe is
 `frameworks/ReactNative/src/probe/modules.js`: for each Expo module it reports whether the module is registered and its exports, and calls the
