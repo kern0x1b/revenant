@@ -22,6 +22,7 @@ rule("app")
         for _, group in ipairs(target:get_from("links", "*") or {}) do
             table.join2(links, group)
         end
+        -- libc++ and libapple-compat.a provide symbols the Backports export too, and the linker takes the first provider
         local backports = import("@self.apple.backports")
         for _, order in ipairs(backports.link_orders(table.wrap(package:get("links")), links)) do
             target:add("linkorders", order)
