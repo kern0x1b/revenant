@@ -120,7 +120,10 @@ function main(out, ...)
     else
         local sdk = build.sdk_file()
         local libs = build.libraries_folder()
-        if not sdk or not os.isfile(sdk) or not libs then
+        if sdk and not os.isfile(sdk) then
+            raise("XL_RECAPTCHA_SDK names %s, which is not a file", sdk)
+        end
+        if not sdk or not libs then
             print("skip: recaptchareal needs the real SDK (XL_RECAPTCHA_SDK names the file) and XL_SWIFTOBJC_LIBS")
             return
         end

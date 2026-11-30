@@ -11,6 +11,9 @@ function main(name, ...)
     for index, argument in ipairs(arguments) do
         if argument == "--out" then
             destination = arguments[index + 1]
+            if not destination or destination == "" or destination:startswith("--") then
+                raise("--out needs a directory")
+            end
         elseif argument == "--runtime-key" then
             runtime_key = arguments[index + 1]
         end
@@ -18,8 +21,11 @@ function main(name, ...)
     if not name or name == "" then
         raise("usage: drop.lua NAME [--out DIR] [--runtime-key BUILDHASH]")
     end
+    if name == "." or name:find("/", 1, true) or name:find("..", 1, true) then
+        raise("NAME %s must be a plain folder name, with no / and no ..", name)
+    end
     local sdk = build.sdk_file()
-    if not sdk then
+    if not sdk or not os.isfile(sdk) then
         raise("XL_RECAPTCHA_SDK must name the RecaptchaEnterprise.dylib file")
     end
     local libs = build.libraries_folder()
@@ -31,7 +37,7 @@ function main(name, ...)
     end
     local checkout = path.absolute(path.join(scripts, "..", ".."))
     local runtime = build.check_runtime(libs, checkout, runtime_key)
-    destination = destination or path.join(checkout, "build", "recaptcha-drops", name)
+    destination = destination and path.absolute(destination, os.workingdir()) or path.join(checkout, "build", "recaptcha-drops", name)
     local started = os.time()
     local function step(text)
         print("drop: %s (%d s)", text, os.time() - started)
