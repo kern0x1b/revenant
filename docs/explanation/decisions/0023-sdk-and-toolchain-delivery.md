@@ -1,6 +1,7 @@
 # 0023: revenant ships as a Swift SDK, and as an Xcode toolchain and SDK
 
-Status: accepted
+Status: accepted; the Bazel part, the acceptance test and issues 8 to 13 are superseded by
+[0025](0025-bazel-toolchain-repository.md)
 
 ## Context
 
