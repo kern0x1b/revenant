@@ -2,7 +2,7 @@
 
 Audit of `frameworks/Backports/src` and `toolchain/src/swift-runtime/overlay`, written 2026-10-27 on branch `work/stub-audit`. It is an audit only: no code was changed, nothing was built, and the device-only items below are not verified.
 
-Legend: `B/` is `frameworks/Backports/src/`; `O/` is `toolchain/src/swift-runtime/overlay/`. Telegram paths are from `~/Git/reference/Telegram-iOS-release-13.0.0/` (read-only grep). Cat is the category and Size is S, M or L (both defined below).
+Legend: `B/` is `frameworks/Backports/src/`; `O/` is `toolchain/src/swift-runtime/overlay/`. Telegram paths are from [Telegram-iOS](https://github.com/TelegramMessenger/Telegram-iOS) at tag `release-13.0.0` (read-only grep). Cat is the category and Size is S, M or L (both defined below).
 
 ## Scope and method
 

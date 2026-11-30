@@ -296,7 +296,7 @@ Caveats:
    `SecKeyGetBlockSize`, `SecKeyGetAlgorithmID`, `SecKeyCopyPublicBytes` and `SecKeyRawSign` on the key, and the `-25308`
    theory (an app bundle with a `keychain-access-groups` entitlement). All of it waits for the batch
    armv7 build and an iphoneos configure. Telegram's `LocalAuth.swift` type check (`getPrivateKey`, in
-   `~/Git/reference/Telegram-iOS-release-13.0.0`, outside `ios/`) is the caller this serves.
+   Telegram-iOS at tag `release-13.0.0`) is the caller this serves.
 2. A key whose access control asks for user presence or a passcode fails closed on iOS 6 until the passcode prompt is
    built. The LocalAuthentication device-owner answer with no passcode is -5.
 3. Ephemeral keys live in memory. Permanent keys need the keychain, which returns -25308 on the iPad 2 (see above), so the
