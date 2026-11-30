@@ -106,7 +106,7 @@ from it.
 
     ./xmakew l -P . tools/clean.lua --scratch [--dry-run]
 
-The sweep is `--scratch`, and it is safe while workers run. It removes a folder `scratch/<name>` only when all three hold:
+The sweep is `--scratch`, and it is safe while builds run. It removes a folder `scratch/<name>` only when all three hold:
 
 - no live worktree is named after it: the names come from `git worktree list` of the checkout, and the checkout's own
   name is always kept;
@@ -117,21 +117,14 @@ In the same run it removes the firmware the configured releases do not need, wit
 open-file check. If `lsof` fails, nothing is removed. The sweep records its run in
 `.cache/.scratch-swept`, and the wrapper runs the sweep again only when that file is more than a day old.
 
-Seven days: a paused task, a weekend, or a worker that has come back to a branch keeps its scratch; a folder that no
-live worktree names and that nothing has touched for a week is rebuilt in minutes if it is needed again.
+Seven days: a paused task or a weekend keeps its scratch; a folder that no live worktree names and that nothing has
+touched for a week is rebuilt in minutes if it is needed again.
 
 The freed size is the change in free space on the volume, read with `df` before and after the sweep, not the sum of
-`du`. Clones share their blocks, so `du` counts a clone's full size although it frees nothing. Measured on this volume
-with a 300 MB file:
+`du`. Clones share their blocks, so `du` counts a clone's full size although it frees nothing. A clone (`cp -c -p`, or
+`ditto` within one volume) takes no free space; `cp -p` takes the full size.
 
-| Copy | Free space it took | `du` reports |
-| --- | --- | --- |
-| `cp -p` | 300 MB | 300 MB |
-| `cp -c -p` (clonefile) | 0 MB | 300 MB |
-| `ditto` on the same volume | 0 MB | 300 MB |
-| `cp -c` from a mounted disk image | 5 MB | not measured |
-
-So a clone is made only on the same volume, and a copy from a disk image is always real. Every emulator image is a
+There is no clone across volumes, so a copy from a disk image is real. Every emulator image is a
 clone (`emulator.clone` is `cp -c -R`), and the files the emulator copies into its image use `cp -c -p` too. The
 firmware's root filesystem is copied once per release out of its disk image, with `ditto`, and no clone can be made
 from there; each emulator image after that is a clone of it.
@@ -145,12 +138,10 @@ patch declares no build-output change and no package key moves.
 
 ## The shared store
 
-**There is one package store per machine, and a worktree needs no clone of it.** Until 2026-11-20 each worktree had a
-cache of its own with a store inside, made by cloning another one: 75 stores on one machine,
-the same keys built two to four times (libcxx three times in a morning), 16 million files that every create and delete
-passed through the file-system event daemon, and a cold build of every package, 63 minutes on 2026-11-16, when a cache was
-made by hand. The store is one folder at a fixed path, so an install's absolute paths (a CMake cache, a manifest, a
-pkg-config file) are the same for every worktree and never need to be rewritten.
+**There is one package store per machine, and a worktree needs no clone of it.** A store per worktree would build the
+same keys once in each, and put millions of files through the file-system event daemon. The store is one folder at a
+fixed path, so an install's absolute paths (a CMake cache, a manifest, a pkg-config file) are the same for every
+worktree and never need to be rewritten.
 
 `./xmakew` takes the store from `REVENANT_STORE` (an absolute path) or `~/.revenant/store`, builds the pinned xmake into
 `<store>/xmake/<key>` once for the machine (under a lock on `<store>/xmake/<key>.lock`, so launchers that ask at once wait for
@@ -166,9 +157,7 @@ unset, and any folder `REVENANT_CACHE` names, empty or not, with no marker. What
 scratch of its tasks, and (when a task needs them) `dyld` and `firmware`.
 
 **The cache and the store are two folders, and the cache is never the store or inside it.** `tools/clean.lua --all`
-removes the whole cache, so with a cache that is the store it would delete the store. On 2026-11-22 a worker set
-`REVENANT_CACHE=~/.revenant/store` for one lint, after reading the xmakew of an older checkout that kept the packages in
-the cache, and five generations of packages were removed from the shared store. `./xmakew` refuses to start when
+removes the whole cache, so with a cache that is the store it would delete the store. `./xmakew` refuses to start when
 `REVENANT_CACHE` is the store, a folder inside it, or a link into it (the paths are compared after resolving links, also
 for folders that do not exist yet), naming `REVENANT_CACHE`, the store and `REVENANT_STORE`. A store somewhere else than
 `~/.revenant/store` is `REVENANT_STORE`, never `REVENANT_CACHE`. `tools/clean.lua --all` also refuses, before it removes
@@ -177,20 +166,18 @@ anything, a cache that is the store, lies inside it or contains it (`REVENANT_CA
 **A cache that still holds an `xmake` or `xmake-global` folder of its own is refused, and `~/.revenant` itself can be such a
 cache.** A real `xmake-global` in a cache would be read by the tools that read it beside the store's, and it is not the
 store's, so `./xmakew` stops before it makes anything and says to remove `<cache>/xmake` and `<cache>/xmake-global`; the
-installs they held are built again, once, and the next `./xmakew` makes the links to the store. On 2026-11-23 every
-`./xmakew` call with `REVENANT_CACHE=~/.revenant` (the home that holds the device lease table `devices/<udid>.lease` for
-every session: the table is `<REVENANT_CACHE>/devices`) was refused this way, because `~/.revenant/xmake` (two keys of
-2026-11-14) lay beside `~/.revenant/store`. A window that claimed the phone with that home stopped at its first call
-("phone does not answer"), with no other message.
+installs they hold are built again, once, and the next `./xmakew` makes the links to the store. `~/.revenant` is also the
+home of the device lease table `devices/<udid>.lease` (the table is `<REVENANT_CACHE>/devices`), so with
+`REVENANT_CACHE=~/.revenant` and those folders in it every `./xmakew` call is refused, and a window that claims the
+phone with that home stops at its first call ("phone does not answer"), with no other message.
 
 **Start every build with the `xmakew` of the checkout whose recipes it builds** (`$REVENANT_PATH/xmakew`), not with one found
-on `PATH` or in another checkout. On 2026-11-22 two Classicgram workers ran the `xmakew` of the main checkout, a detached
-head of 2026-10-27, with `REVENANT_PATH` naming the pinned checkout: the recipes were the pin's, the launcher and its xmake
-were October's, so the packages went into a private store inside Classicgram's own git work tree, and xmake's `git apply`
-of the recipe patches ran inside that repository, where git skips every patch without an error (`Skipped patch`, exit 0,
-"install ok"). glslang, spirv-cross and apple-compat then failed with `'absolute' is unavailable: introduced in iOS 13.0`
-because the patch that removes `std::filesystem` never applied, and the same run built libcxx from source and fetched
-SuiteSparse again, which the shared store already held. Two things now keep that from looking like a platform defect.
+on `PATH` or in another checkout. The recipes come from `REVENANT_PATH`, the launcher and its xmake from the checkout
+whose `xmakew` runs. An older launcher puts the packages in a private store that can lie inside the application's git
+work tree, and there xmake's `git apply` of the recipe patches skips every patch without an error (`Skipped patch`,
+exit 0, "install ok"): glslang, spirv-cross and apple-compat then fail with `'absolute' is unavailable: introduced in
+iOS 13.0`, because the patch that removes `std::filesystem` is not applied, and the run builds what the shared store
+already holds. Two things keep that from looking like a platform defect.
 `./xmakew` sets `GIT_CEILING_DIRECTORIES` to the cache and the store, so git never looks above them. And
 `@addon/revenant/apple-ios` checks at load (`toolchain/modules/launch.lua`) that `REVENANT_STORE` is set, which only the
 launcher of the shared store does, and that the package sources under `XMAKE_GLOBALDIR` do not lie inside a git work tree
@@ -202,10 +189,10 @@ patching xmake, which would move the xmake key of every checkout, so the check r
 
 **A project's `xmake-requires.lock` names the revenant repository of the `xmakew` that builds it.** With
 `set_policy("package.requires_lock", true)` xmake takes the recipes of every `revenant@...` package from the repository and
-commit the lock records, not from `REVENANT_PATH`. Classicgram's lock named the main checkout at 198a8d1ee (2026-10-27)
-while its `REVENANT_PATH` was a pin of 2026-11-22: the toolchain was the pin's and the recipes October's, the October ld64
-was not in the store, `apple-compat` raised "the ld64 956.6 package is required but has no install folder", and one
-worker compiled the October llvm for an hour for nothing. `./xmakew` now reads the `xmake-requires.lock` of the project
+commit the lock records, not from `REVENANT_PATH`: a lock that names another checkout or commit mixes its recipes with
+this toolchain, which fails on a package the store does not hold (`apple-compat`: `the ld64 956.6 package is required
+but has no install folder`) or builds an old one from source for an hour.
+`./xmakew` reads the `xmake-requires.lock` of the project
 it is asked to build (`-P`, `--project`, else the checkout itself) and refuses, before anything starts, when a `revenant@`
 entry names a local repository other than this checkout (paths compared after resolving links) or any repository at a
 commit other than the checkout's `HEAD`; an entry that names the published repository by address is held to the commit
@@ -220,14 +207,14 @@ different keys of one package, built at once by two processes, each patch and bu
 ### What a new cache lacks
 
 A new cache has no `dyld` and no `firmware`; a task that reads them fetches them (the iOS 6.0 shared cache, the firmware
-catalogue), or the worker clones them from a cache that has them with `cp -c -R -p` (an APFS clone) before the first run
+catalogue), or they are cloned from a cache that has them with `cp -c -R -p` (an APFS clone) before the first run
 (`dyld` clones itself, see "Which cache to clone"):
 
 - `<source>/dyld/6.1.3/classes_armv7.json` exists. The Backports generator decides from that file which SDK classes get a
-  proxy and stops without it; a cache that has only `dyld/6.0` once produced a skeleton from the wrong release's inventory
-  (a `MapKit` proxy that the 6.1.3 device does not need).
+  proxy and stops without it; an inventory of another release gives a skeleton with proxies the 6.1.3 device does not
+  need.
 - For the device runtime tests, `<source>/firmware/rootfs/iPhone4,1/6.1.3_10B329` exists. A cache without it runs every
-  `backports_runtime` case as failed (measured 2026-11-19, all cases of the group), because the emulator has no root file
+  `backports_runtime` case as failed, because the emulator has no root file
   system to boot. A missing one is cloned from a cache that has it with `cp -c -R -p` (an APFS clone, no second copy on
   disk), before the first run.
 - `df -h /System/Volumes/Data` after a clone: a clone costs little until it is written to, and the floor of the disk rule
@@ -262,16 +249,15 @@ other checkout computes: the facts of each framework (`.cache/backports/<key>`: 
 `install_names.tsv`) and the clang module cache the digester fills while it reads the Swift frameworks
 (`.cache/modcache/<key>`). Each folder is keyed by content: the module cache by the SDK and the digester, the facts by the SDK, the
 compiler, the digester and the four tools that write them (`ast.lua`, `facts.lua`, `public.lua`, `sdk.lua` of
-`frameworks/Backports/tools`), so a file under a key is the file every checkout would write there. A cold `lowered members` spent 585 to 784 s on `constant_intros.tsv` alone
-(measured 2026-11-23: one `clang -ast-dump` per umbrella header, one after another; 583 s alone in one process at a load of 17 to 25),
-and a cold `backports build` about 100 s on the facts of the frameworks. `facts.lua` now makes `constant_intros.tsv` in four shard
-processes (`facts.lua constant-intros`, one `runjobs` job per shard, all four at once whatever the load): each shard takes every
-fourth framework, keeps for each name its first introduction and its last kind, and the parent merges the shards in the order of the
-frameworks, so the file does not depend on the shard count. Measured 2026-11-23 on the same SDK at a load of 24: 168 s instead of 583 s,
-35,571 names, the file byte for byte the one the sequential code wrote (`tests/facts_parallel_test.lua` compares the bytes of none to sixteen
-requested shards on a fixture SDK of seven frameworks, where at most seven processes start, checks that each shard process wrote
-its own pid (distinct, none of them the pid of the process that asked, none at all for one shard or for a read of the cache), and
-checks a header that does not compile).
+`frameworks/Backports/tools`), so a file under a key is the file every checkout would write there. A cold
+`constant_intros.tsv` takes about 3 minutes and the facts of the frameworks about 100 s. `facts.lua` makes
+`constant_intros.tsv` (one `clang -ast-dump` per umbrella header) in four shard processes (`facts.lua constant-intros`,
+one `runjobs` job per shard, all four at once whatever the load): each shard takes every fourth framework, keeps for each
+name its first introduction and its last kind, and the parent merges the shards in the order of the frameworks, so the
+file does not depend on the shard count. `tests/facts_parallel_test.lua` compares the bytes of none to sixteen requested
+shards on a fixture SDK of seven frameworks, where at most seven processes start, checks that each shard process wrote
+its own pid (distinct, none of them the pid of the process that asked, none at all for one shard or for a read of the
+cache), and checks a header that does not compile.
 
 The store keeps one copy of each, `<store>/backports/<key>` and `<store>/modcache/<key>`, and `prepush` moves files between it
 and the checkout, with APFS clones (no second copy on disk; where the volume cannot clone, `cp` copies): before the first heavy
@@ -314,24 +300,17 @@ of the TSVs in it), the list of framework names whose facts must be present, and
 the folder of a worktree is not an input, so two worktrees with the same content share a verdict. The generated `.m`
 files include `revenant_alias.h` by a path relative to the skeleton folder, not by an absolute path of one worktree:
 ccache's direct-mode key includes the path of a header named in the source, so an absolute path made every generated
-compile of another worktree miss (measured: 0 hits in 2 compiles with an absolute include, 2 hits in 2 with a relative
-one).
+compile of another worktree miss.
 
 ```
 ./xmakew l -P . tools/analysis_cache.lua [sync | restore | publish]
 ```
 
 does the same by hand, for a test run on its own (`frameworks/Backports/tests/lowered_members_test.lua` in a new worktree
-takes 13 minutes without it). A key that is removed is computed again by the next run; a key moves only when the SDK, the toolchain or one of the four tools changes, and
-the first checkout to run after that fills the store for the others.
-
-Measured 2026-11-23 on a machine at a load of 21 on 12 cores, in a worktree that held no `.cache/backports`, no
-`.cache/modcache` and no `build/backports-gate`, with the store holding the key: a full `prepush --fresh` took 413 s
-(`lowered members` 9 s instead of 585 to 784 s, `lowered exports` 4 s, `light suites` 196 s in one process, `backports build`
-167 s instead of 372 to 407 s, the rest under 25 s together). The one run that is still long is the first after a key
-moves, because the store holds nothing under the new key: it computes `constant_intros.tsv` itself (about 3 minutes of
-`clang -ast-dump` in four shards of `facts.lua`) and the facts of the build (about 100 s), about 5 minutes for the two
-(it was about 12 with `constant_intros.tsv` in one process), and publishes them when its heavy checks end.
+takes about 13 minutes without it). A key that is removed is computed again by the next run; a key moves only when the SDK, the toolchain or one of the four tools changes, and
+the first checkout to run after that fills the store for the others. With the store holding the key, a full `prepush --fresh`
+in a new worktree takes about 7 minutes; the first run after a key moves computes the facts and `constant_intros.tsv`
+itself, about 5 minutes more, and publishes them when its heavy checks end.
 
 The gate's copy (`build/backports-gate/tree`) is not shared in the same way: its `.xmake` records the paths of the checkout
 that configured it, and a clone would take the objects of another tree at face value. The compile cache (`ccache` of the
@@ -369,11 +348,11 @@ build: `{build}` (the cmake build folder), `{install}`, `{arch}` (the host's), `
 file), `{clang}` (the clang just built), `{host_linker}`, `{llvm_cmake_dir}`, `{resource_install}` (where the iOS
 builtins go) and `{sysroot}` and `{sdk_version}` (the iPhoneOS SDK).
 
-`llvm_recipe_aliases` in `port/inputs.lua` keeps the installs that were made before the digest came from the table: an
+`llvm_recipe_aliases` in `port/inputs.lua` keeps the installs made before the digest came from the table: an
 entry is a statement that the inputs whose digest is the entry's key produced the install whose `recipe` config is its
 value, and it is used only when the digest of the inputs is exactly that key. Today it names the llvm of recipe
 `4c6acdde` (installed as `82efc6d6`, the `libraries = false` build that `apple-ios` programs use), so those programs
-do not build llvm again after the change. Delete the entry, and do not edit its key, in the change that first alters an
+need no second llvm build. Delete the entry, and do not edit its key, in the change that first alters an
 input: a flag, a patch, the url, the version, `procedure`. That llvm is a new key then, and the test fails until the
 entry is gone. The alias does not look at the `libraries` config: the `recipe` config's default is computed when the
 recipe is read, before any config is known, so a `libraries = true` build of these inputs gets recipe `4c6acdde` too. That
@@ -428,9 +407,9 @@ moves none.
 
 The third term covers each package's own patches: the sha256 of every patch the package applies at its version, in
 order, from patch `0021`. A package with patches moves when one changes, and a package without patches does not.
-Before this term, two recipes at one version
-with different patches shared one install, and the second project got the first one's patched files. The source
-directory was never the cause: a git checkout is reset and its patches are applied again for each install.
+Without this term, two recipes at one version
+with different patches would share one install, and the second project would get the first one's patched files. The source
+directory plays no part: a git checkout is reset and its patches are applied again for each install.
 
 At the latest version the packages with patches are `boringssl`, `combine`, `dynarmic`, `farmdec`, `ffmpeg`, `ldid`,
 `openssl`, `rellume`, `swiftshader`, `webkit` and `xmake`. `iphoneos-sdk`'s patch applies to 16.4 only. `llvm`, `swift`,
@@ -481,7 +460,7 @@ rests on runs through this checkout in five links.
    because the snapshot and the generated files name it; `tools/revenant_commit.lua` refuses an unpushed one. The
    swift-runtime install used is the one whose `references.txt` names the snapshot (`tools/store_reference.lua`), so a
    newer install built from another commit is never picked up.
-5. **Bazel.** `tools/bazel-build.lua` builds the targets listed in an absolute file (`BAZEL_TARGETS`); pass 53 is
+5. **Bazel.** `tools/bazel-build.lua` builds the targets listed in an absolute file (`BAZEL_TARGETS`); the application is
    `//Telegram:Telegram`. A build succeeded only when the log ends with `bazel exit 0`; the wrapper's own exit code is
    not the result.
 
@@ -491,8 +470,7 @@ the digests and the lowered members before a push.
 ## What prepush prints
 
 Prepush writes each line as it happens and flushes it (`say` in `tools/prepush.lua`), so a run redirected to a log
-(`> prepush.log 2>&1 &`) shows each line when it is written and does not depend on how the output is buffered; the 2026-11-22
-probe saw this xmake write a short `print` line to a redirected file or a pipe at once, and the flush keeps it so. A check
+(`> prepush.log 2>&1 &`) shows each line when it is written and does not depend on how the output is buffered. A check
 prints `start <name>` when it begins and `ok <name> <n>s` or `FAIL <name> <n>s` when it ends, and the line is in the file at that
 moment. The work before the first check says what it is doing too, so a log is never empty while prepush is only reading:
 `prepush: reading the state of the tree` and `prepush: <n> files, <m> of them uncommitted or untracked (<s>s)`, then
@@ -516,9 +494,8 @@ key, because a rerun costs seconds and a verdict that no longer holds costs a pu
   names (`LC_COLLATE` for `layout`). Not part of a key: `REVENANT_CACHE`, which is the folder of one worktree;
 - the content of every tracked file and every untracked file git does not ignore that the check reads (its blob id, or its
   content when it differs from the index). The uncommitted files are read with `git status -z` into a file and read back as
-  bytes, not through `os.iorunv`: xmake decodes an output that holds NULs as UTF-16, so anything longer than two entries came
-  back as one record without its boundaries (2026-11-22: a 3.5 MB list became one 5.3 MB "path", the glob `**/*.md` took hours on
-  it, and the content of the uncommitted files was in no key). The list goes to a file under `.cache/scratch/prepush-lists/` (the
+  bytes, not through `os.iorunv`: xmake decodes an output that holds NULs as UTF-16, so a list longer than two entries comes
+  back as one record without its boundaries, and the content of the uncommitted files would be in no key. The list goes to a file under `.cache/scratch/prepush-lists/` (the
   checkout's cache, not the system temp folder), which is removed on every path, errors included. The list is checked: a git
   that exits non-zero (a corrupt index, a folder it cannot enter, a bad `GIT_*`), a list whose records and boundaries do not
   match, a record longer than a path, a record that is no status line, or digests that do not match the files fail the run at
@@ -572,7 +549,7 @@ so an undeclared check is slower, never stale. The narrow ones: the test of
 `layout` still declares nothing, because it checks the names of all tracked files and the local links in every Markdown file.
 `host install test`, `isolate test` and `example projects test` key on the project graph, the ReactNative sources, tools, tests
 and examples they read, not on documents. The five Backports checks key on the project graph the gate builds and on the
-device-cache facts above. The light suites are remembered one by one in `<store>/suite-memo/<suite>/<key>`, with the same key as a prepush check (the manifest of what the suite's declaration reads, the code of the orchestrator and of the memo, the host and xmake, the `REVENANT_*` environment, the versions of the tools the suites run, and the installed toolchain, store packages and SDK through the same facts prepush uses). A suite that starts a child xmake also keys on the root `xmake.lua`, the addon, its rules, includes, toolchains and plugins, so a change a child loads moves its verdict; `light_suites_test` changes such a file and one imported module and checks that only the suites that read them move. A suite's declaration is in `toolchain/tests/suite_reads.lua`: its own source, the modules it imports directly and by closure, and the folders its fixtures and child processes read. A suite with no declaration reads the whole tree. `suite_guard.lua` checks the paths passed to `io.readfile`, `io.open`, the process commands and `os.getenv`; a read outside the declaration, except into the checkout's scratch and build folders, fails the suite instead of silently leaving the verdict stale. It does not intercept every reading interface or the reads of a child process: a suite's declaration must list those inputs, and that is checked by reading the suites and by the key tests in `light_suites_test`. The backstop is the operating system: the orchestrator starts each suite under `sandbox-exec` with a profile that denies `file-read*` throughout the checkout and allows only the paths in that suite's declaration, the store and the checkout's scratch, while directory metadata, system tools, process checks and the network stay allowed. The denial is inherited by every child, so a child `xmake` or `sh` cannot read an undeclared file; `toolchain/tests/addon/sandbox_profile_test.lua` measures that the same profile blocks an undeclared file and allows a declared one. An orchestrator already inside the sandbox does not apply a second one, so a suite that starts a nested orchestrator declares the nested suite's reads in its own profile. The xmake build lock writes the start from `ps` when it is available and falls back to the holder file's own time inside the sandbox; `toolchain/tests/addon/sandbox_profile_test.lua` checks that the profile tells a declared and an undeclared file apart. All light suites pass under the profiles, and an unchanged tree recalls them all in about 10 s. Two suites declare the whole tree, so their profiles carry the deny rule and allow the checkout's root as one subpath. The orchestrator reads one manifest for all the suites and starts only the ones with no verdict; a rerun on an unchanged tree starts no suite and takes about 3 s where a full run takes 70 to 80 s in four processes, and a change to one suite's own file reruns that suite alone. `backports build` skips
+device-cache facts above. The light suites are remembered one by one in `<store>/suite-memo/<suite>/<key>`, with the same key as a prepush check (the manifest of what the suite's declaration reads, the code of the orchestrator and of the memo, the host and xmake, the `REVENANT_*` environment, the versions of the tools the suites run, and the installed toolchain, store packages and SDK through the same facts prepush uses). A suite that starts a child xmake also keys on the root `xmake.lua`, the addon, its rules, includes, toolchains and plugins, so a change a child loads moves its verdict; `light_suites_test` changes such a file and one imported module and checks that only the suites that read them move. A suite's declaration is in `toolchain/tests/suite_reads.lua`: its own source, the modules it imports directly and by closure, and the folders its fixtures and child processes read. A suite with no declaration reads the whole tree. `suite_guard.lua` checks the paths passed to `io.readfile`, `io.open`, the process commands and `os.getenv`; a read outside the declaration, except into the checkout's scratch and build folders, fails the suite instead of silently leaving the verdict stale. It does not intercept every reading interface or the reads of a child process: a suite's declaration must list those inputs, and that is checked by reading the suites and by the key tests in `light_suites_test`. The backstop is the operating system: the orchestrator starts each suite under `sandbox-exec` with a profile that denies `file-read*` throughout the checkout and allows only the paths in that suite's declaration, the store and the checkout's scratch, while directory metadata, system tools, process checks and the network stay allowed. The denial is inherited by every child, so a child `xmake` or `sh` cannot read an undeclared file; `toolchain/tests/addon/sandbox_profile_test.lua` measures that the same profile blocks an undeclared file and allows a declared one. An orchestrator already inside the sandbox does not apply a second one, so a suite that starts a nested orchestrator declares the nested suite's reads in its own profile. The xmake build lock writes the start from `ps` when it is available and falls back to the holder file's own time inside the sandbox; `toolchain/tests/addon/sandbox_profile_test.lua` checks that the profile tells a declared and an undeclared file apart. All light suites pass under the profiles, and an unchanged tree recalls them all in seconds. Two suites declare the whole tree, so their profiles carry the deny rule and allow the checkout's root as one subpath. The orchestrator reads one manifest for all the suites and starts only the ones with no verdict; a rerun on an unchanged tree starts no suite and takes a few seconds where a full run takes over a minute in four processes, and a change to one suite's own file reruns that suite alone. `backports build` skips
 nothing, but declares the graph its configure and build read, and `backports exports`, `backports device imports` and
 `backports init order` and `backports device globals` declare the same graph because they read that build (and the baseline data, or the
 device caches). A check that starts to read a file outside its declaration, or an ignored file, must say so there; an ignored file is not
@@ -604,8 +581,8 @@ behind a build. `--keep-going` runs every check regardless (the old behaviour), 
 marked, and `--only <check,...>` runs just those (names with a space are quoted: `--only "layout,light suites"`) for iterations;
 an unknown name is an error, and a run with `--only` says that a push needs all checks. The full run before a push stays
 without flags. `light suites` runs its suites in up to four processes, no more than xmake's number of jobs
-(`toolchain/tests/light_suites.lua` splits them into groups of about equal time by the measured seconds of its slowest suites;
-a run with one job runs them one after another): 230 s one after another, 65 s in four. The suites and the
+(`toolchain/tests/light_suites.lua` splits them into groups of about equal time by the recorded seconds of its slowest suites;
+a run with one job runs them one after another): about four minutes one after another, one in four. The suites and the
 tools they start use no system temporary folder: each suite works in a folder of its own under the scratch of the checkout,
 a suite whose code, or a repository module it calls, calls `os.tmpdir()` or `os.tmpfile()` fails (`toolchain/modules/tmp_guard.lua`:
 it looks at the caller, so it is not an interception of every write; xmake's own calls pass), `tmp_use_test` scans the sources
@@ -614,21 +591,21 @@ line or not, in child processes, and `prepush` starts each `lua()` step, with `X
 own in that scratch (one folder per run of the suites, shared by its groups: xmake reads the variables once, so a process
 cannot move its own; the same folder holds the scratch of the children, `REVENANT_TASK` naming a task inside it, so the
 `tests.<hex>` folders that each suite made and left, 68 after a few runs, are removed at the end of the run), so the writes of
-xmake and of the compilers are there too and two prepush runs of two worktrees share no `/tmp` path (measured 2026-11-23: no new entry of ours in `/tmp` or
-the user's `$TMPDIR` during a run of the light suites; the folder path is about 125 characters in a worktree and 90 in the main checkout, a Unix
-socket path may not exceed 104 bytes, and no light suite opens a socket there). Keep the caches
+xmake and of the compilers are there too and two prepush runs of two worktrees share no `/tmp` path (the folder path is
+about 125 characters in a worktree and 90 in the main checkout, a Unix socket path may not exceed 104 bytes, and no light
+suite opens a socket there). Keep the caches
 (`.cache`/`REVENANT_CACHE`, `build/backports-gate`) between runs: a cold `backports build`
-took 48 minutes on 2026-11-16 and a warm one 58 seconds (a new worktree starts with the facts and the module cache of the
+takes about an hour and a warm one about a minute (a new worktree starts with the facts and the module cache of the
 store, "Which analysis to share"), and a deleted cache leaves references in the checkout's `.xmake`
 that make a later check fail, so remove `.xmake` together with a cache it names. The gate's copy stays per checkout: its
 own `.xmake` records the cache paths of the run that configured it, so a copy shared between checkouts would point at another
 checkout's cache.
 
-The compile cache. A fresh worktree has no `build` folder, so its first `backports build` compiled every source again (2954 of them: 27 minutes
-on a loaded machine, six on an idle one) although another worktree had compiled the same files an hour before. xmake's builtin cache (the
-`cache compiling` lines of the log) could not help: it lives in the tree's own `build/.build_cache`, and its key is the compiler's flags and
-the preprocessed text, both of which carry the absolute path of the tree (`-I<tree>/...`, `-ffile-prefix-map=<tree>=/port`, the `# 1 "<tree>/..."`
-line markers). Another tree at another path, seeded with 2776 objects of the first one, hit none of them. So the Backports targets (the rule
+The compile cache. A fresh worktree has no `build` folder, so without a shared cache its first `backports build` compiles
+every source again (about 3000, from six to thirty minutes with the load) although another worktree compiled the same
+files. xmake's builtin cache (the `cache compiling` lines of the log) cannot help: it lives in the tree's own
+`build/.build_cache`, and its key is the compiler's flags and the preprocessed text, both of which carry the absolute
+path of the tree (`-I<tree>/...`, `-ffile-prefix-map=<tree>=/port`, the `# 1 "<tree>/..."` line markers). So the Backports targets (the rule
 `backports.cached` of `frameworks/Backports/xmake.lua`) compile through ccache when it is installed. `toolchain/modules/apple/ccache.lua` gives
 each target a generated shim in place of its four compilers, `<store>/ccache/shim/<key>/clang`, which execs `ccache <the clang of the llvm
 package>` with its settings in its own environment: `CCACHE_BASEDIR` the parent of the main checkout, so that every worktree under it hashes the
@@ -640,24 +617,18 @@ from the cache. It turns
 xmake's builtin cache off for the target, so that one cache owns the compile and nothing is wrapped twice. The only sloppiness is
 `include_file_ctime,include_file_mtime`, which a fresh checkout needs because its files are younger than the compile: `system_headers` would let
 an edit of `neon/include`, which the toolchain passes as `-isystem`, leave a stale hit, and `time_macros` would cache what depends on the clock.
-Measured on 14 recorded compiles, each run at two paths: all 13 that ccache accepts hit from the other path (direct mode), in 1.1 s against 7.1 s
-of compiling, and the objects were the same bytes at both paths and held no path of either tree. xmake gives the compiler its sources relative to the
-project, so an object ccache made equals one clang made on its own here (a source named by an absolute path would differ, because ccache hands clang
-the source relative to its working directory and `__FILE__` then reads differently). The 5% of the compiles that pass `-ivfsoverlay` (the generated `build/generated/backports/overlay/vfs.yaml`) are not cached:
+Objects are the same bytes at any tree path and hold no path of the tree: xmake gives the compiler its sources relative to the
+project, so an object ccache makes equals one clang makes on its own (a source named by an absolute path would differ, because ccache hands clang
+the source relative to its working directory and `__FILE__` then reads differently). The compiles that pass `-ivfsoverlay` (about 5%, the generated `build/generated/backports/overlay/vfs.yaml`) are not cached:
 ccache refuses them without the `ivfsoverlay` sloppiness, which would make it ignore the overlay's content; the overlay is content-keyed
-(`lowered/<digest>`), so putting its digest into the key would let them be cached safely, and that is left to a later change. Measured on the
-whole gate (2954 compiles, one machine under other jobs): a first tree at a fresh path took 49 minutes (configure 251 s, build 2928 s; 2750 misses,
-87 hits), and a second tree at another path, with the cache warm, 6 minutes (configure 74 s, build 286 s of which 244 s is the compiling): all 2837
-compiles ccache accepts hit, 2747 in direct mode and 90 through the preprocessed text, and the 117 compiles that pass `-ivfsoverlay` ran.
-All 2954 objects of the second tree are the same bytes as the first tree's. A tree compiled with `REVENANT_CCACHE=off` (xmake's builtin cache) differs in
-one place: the `sdk` field of the version load command of its objects reads `n/a` where ccache's reads `26.2` (702 objects of 30 targets
-compared, 2 bytes each); the linked dylibs of those targets are the same bytes as the ccache tree's, so the difference does not survive the link.
-After that gate the ccache folder held 131 MB. `REVENANT_CCACHE=off` compiles without ccache; without ccache installed nothing changes.
+(`lowered/<digest>`), so putting its digest into the key would let them be cached safely, which is not done. A first tree takes about 50 minutes on a loaded
+12-core Mac and a second tree, with the cache warm, about 6. With `REVENANT_CCACHE=off` (xmake's builtin cache) the objects differ in
+the `sdk` field of the version load command (`n/a` where ccache's reads the SDK version), and the linked dylibs are the same bytes.
+`REVENANT_CCACHE=off` compiles without ccache; without ccache installed nothing changes.
 
-Where a cold `backports build` spends its time (2026-11-16, 63 minutes by the install times of the packages): the packages
-46 minutes (`libcxx` 10, `tessdata` with every language 12, `openssl-host` 5, `tesseract`, `leptonica`, `zxing-cpp`,
-`ffmpeg-hevc` and `boringssl` about 12 together, `ld64` 2.5), the Backports libraries 17. A machine without the cache builds all of them from source, which is why
-a warm cache is kept.
+A cold `backports build` is mostly packages (`libcxx`, `tessdata` with every language, `openssl-host`, `tesseract`,
+`leptonica`, `zxing-cpp`, `ffmpeg-hevc`, `boringssl`, `ld64`) and then the Backports libraries; a machine without the
+cache builds all of them from source, which is why a warm cache is kept.
 
 `recipe digests` is remembered like the others, by the files its recipes list, the digest files and the SDK facts, so a second
 prepush on the same tree runs no check, and an edit of a document runs only the checks that read documents. `./xmakew l -P . tools/prepush.lua test`

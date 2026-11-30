@@ -1,7 +1,7 @@
 # Building the React Native host in your own folder
 
 The host is built by `frameworks/ReactNative/tools/isolate.lua` from an application project (any folder whose root `xmake.lua`
-includes the host and which holds the application's manifest). `isolate.lua` makes a build that shares no path with anyone else's, so several workers can build at once:
+includes the host and which holds the application's manifest). `isolate.lua` makes a build that shares no path with anyone else's, so several builds can run at once:
 `copy` makes the copy and `build` builds from it.
 
 ## 1. Make the copy
@@ -12,11 +12,13 @@ includes the host and which holds the application's manifest). `isolate.lua` mak
 
 `<project>` is the application project, whose `build/` holds the inputs that [`inputs.lua make`](build-inputs.md) made.
 
-The folder is new, and its path must not contain `test` or `Example` (the pod source filter used to read the whole path). The
-command copies the hand-made inputs of `build/` with their absolute paths rewritten to the folder, links `build/ref` (the
+The folder is new, and `isolate.lua` refuses a path that contains `test`, `Test` or `Example`. Some source filters of
+the host build match the whole path of a file (`/tests/` and `Test` in `src/core/xmake.lua`, `Tests` in
+`src/expo/xmake.lua`), so such a folder name would drop sources from the build. The command copies the hand-made inputs
+of `build/` with their absolute paths rewritten to the folder, links `build/ref` (the
 application's `node_modules`, read only) and installs the `react-native` package with all its patches into the private cache.
 `build/rn-src` links to those patched sources and `build/rn-headers` is relinked to them, so nothing is read from another
-worker's tree. The sources are the install the recipe reports for this build, not another recipe's install that happens to
+tree. The sources are the install the recipe reports for this build, not another recipe's install that happens to
 carry the same patches.
 
 The copy carries the requirements of the whole configuration, the one the root `xmake.lua` makes when no `--component` is given:
@@ -63,7 +65,7 @@ The build is made against the stubs of the Expo modules. A module you are portin
 (`package:codegenModule`). The community pods named in the application's manifest (`build/app-manifest/host.json`, made from
 the project's `--manifest` file) are built as real without `--pods`; `--pods` replaces that list. The command prints the exit code, the log
 path and the errors it holds. The log is `<folder>/build/isolated.log` unless `--log` names another file. The sources of a
-module come from its package in `packages/`, never from another worker's folder.
+module come from its package in `packages/`, never from another build's folder.
 
 A module whose own dependencies are not packages yet (`ZXingObjC` for expo-camera, `SDWebImageWebPCoder` for
 expo-image-manipulator) fails at `no such module`: package the dependency first.
@@ -74,9 +76,9 @@ A Swift error such as `cannot assign value of type 'UnsafeMutablePointer<faceboo
 constant` means the shared clang module cache holds a `jsi` module built without the API notes. Delete the `jsi-*` and
 `ExpoModules*` entries under `$TMPDIR/../C/clang/ModuleCache` and rebuild.
 
-## 4. Installing next to other workers' builds
+## 4. Installing next to other builds
 
-The phone has one `/Applications` and one `/var/tmp`. A build installed under the same bundle id replaces the one a colleague is
+The phone has one `/Applications` and one `/var/tmp`. A build installed under the same bundle id replaces the one another build is
 measuring, and a measurement made on a replaced app measures the wrong thing.
 
 `isolate.lua copy` therefore gives the copy its own bundle id, in this order: `--bundle-id`, then the `bundleId` of the
@@ -106,20 +108,8 @@ id the build puts into `CFBundleIdentifier`.
 * Two copies with the same bundle id share one `.app` and one `/var/tmp/<last part of the id>/`. The default id comes from the
   folder's name, so give a second folder of that name its own `--bundle-id`.
 
-## Where a host build's time goes, and what the next one costs
+## What a build costs
 
-Measured on the Paseo host (`module_build.lua`, copy `iso-paseo`, 2026-11-19/20). Times are wall clock, one process, load 24–30.
-
-| Run | Time | What it was |
-| --- | --- | --- |
-| Cold, merged toolchain | 4176 s | libcxx source build ≈ 240 s; Backports wrapper install 1075 s + its configure 307 s (both slowed by the load); the rest is the other shared packages and the final build |
-| Pre-merge toolchain, warm | 1833 s | Backports wrappers (15 + 3 libraries) ≈ 270 s; cryptokit wrapper configure 183 s; uniformtypeidentifiers wrapper configure 327 s; final build 331 s |
-| Nothing changed, `--deb` | 665 s | no compile; the time is `xmake f -c`, package resolution and the wrapper configures |
-| One provider file changed | 701 s | one swift compile of `expo-app-modules` 77 s and the link; the other ≈ 620 s is the fixed overhead above |
-| Three libraries added to the link list | 486 s | Backports 19-library wrapper install 179 s, one swift compile, link |
-
-Repeated work on the same code: of the 4176 s only the first-time builds (libcxx, the package installs keyed by a new content key) are unavoidable on a cold store, ≈ 1500 s. The rest, ≈ 2600 s, was waiting under load (the same installs ran at load 26–30) and the fixed overhead that every run pays again with unchanged inputs: a full `xmake f -c` reconfigure, package resolution, and the wrapper configures of cryptokit, uniformtypeidentifiers and Backports (≈ 500–600 s together). A run with no change costs 665 s only because of that overhead.
-
-What the next build after a one-file edit costs with the isolated copy: the compile is one file (≈ 80 s for Swift) plus link, and the overhead is ≈ 400–600 s, so 8–12 min, which is inside the 20-minute rule but not "minutes". The cuts, in order of size: do not run `xmake f -c` when the configuration is unchanged (≈ 200–300 s); do not configure the wrappers whose key is unchanged (cryptokit 183 s, uniformtypeidentifiers 327 s in the pre-merge run); one Backports install per key (179 s when the library list changes). These are not done yet; each is a change to the build tools of its own.
-
-`isolate.lua clone_project`: the clone is one `cp -cR` (APFS clone, 9600 files, ≈ 7.5 s, of which the copy is nearly all). The old order copied first and then walked the copy twice with `grep -rIlF` (find the files that name an old root, then check nothing is left): ≈ 0.4–1 s per pass on this tree. The new order searches the source once, clones, opens only the files found, and verifies only those; the symlink search skips `build/ref`. On this copy no file names an old root any more, so the measured gain is the second whole-tree pass (≈ 0.5–1 s of 7.5 s) and, for a tree that names roots in a few files, the rewrite and the verification touch those files only. The clone itself stays the cost; it is not on the minute scale.
+A cold build takes over an hour. A build with nothing changed takes about 10 minutes, and one after a one-file edit about
+8 to 12: the compile and the link are short, and the rest is the `xmake f -c` reconfigure, package resolution and the
+wrapper configures of cryptokit, uniformtypeidentifiers and Backports, which every run repeats.

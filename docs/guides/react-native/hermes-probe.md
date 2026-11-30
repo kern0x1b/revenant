@@ -4,7 +4,7 @@ The probe loads a Hermes bytecode file, runs it, and prints the time and memory 
 
 ## 1. Configure and install the package
 
-Work in your own worktree, with its private cache (`docs/guides/machine.md`).
+The commands use a private cache (`docs/guides/machine.md`).
 
 ```sh
 REVENANT_CACHE=$PWD/.cache-private ./xmakew f -P . -p iphoneos -a armv7 --component=packages -y
