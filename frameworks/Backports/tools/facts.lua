@@ -204,10 +204,10 @@ function objc_facts(sdk, name, version)
     return state.rows
 end
 
-function extract(sdk, version, cache, logs, name)
+function extract(sdk, version, cache, scratch, name)
     local rows = objc_facts(sdk, name, version)
     if sdkfiles.has_swift_module(sdk, name) then
-        for _, row in ipairs(swift_facts(sdk, name, version, logs)) do
+        for _, row in ipairs(swift_facts(sdk, name, version, scratch)) do
             table.insert(rows, row)
         end
     end
@@ -404,7 +404,7 @@ end
 function swift_facts(sdk, name, version, scratch)
     local output = path.join(scratch, name .. "." .. tostring(os.getpid()) .. "." .. hash.strhash128(tostring({}) .. name .. tostring(os.mclock())) .. ".json")
     os.execv(sdkfiles.digester(), {"-dump-sdk", "-module", name, "-sdk", sdk, "-target", target_of(version), "-avoid-location",
-        "-avoid-tool-args", "-swift-only", "-module-cache-path", sdkfiles.model_cache(sdk), "-o", output})
+        "-avoid-tool-args", "-swift-only", "-module-cache-path", path.join(scratch, "modules"), "-o", output})
     local document = json.loadfile(output)
     os.tryrm(output)
     assert(document, "the digester wrote no JSON for " .. name)

@@ -226,11 +226,6 @@ function digester_identity()
     return digester_memo
 end
 
-function model_cache(sdk)
-    local identity = table.join({retention().real_path(sdk), sdk_version(sdk)}, digester_identity())
-    return path.join(workspace().home(), "modcache", string.sub(hash.strhash128(table.concat(identity, "\n")), 1, 16))
-end
-
 local key_memo = {}
 
 function cache_key(sdk)

@@ -31,6 +31,11 @@ local function failure_file(logs, name, token)
     return path.join(logs, name .. "." .. token .. ".failed")
 end
 
+-- The digester's output and the modules it builds live here for one extraction; the facts are what outlives it.
+local function scratch_folder(logs, cache)
+    return path.join(logs, "scratch-" .. path.filename(cache))
+end
+
 local function worker(args)
     local sdk, version, cache, logs, token = args[2], args[3], args[4], args[5], args[6]
     for index = 7, #args do
@@ -38,7 +43,7 @@ local function worker(args)
         try
         {
             function ()
-                facts.extract(sdk, version, cache, logs, name)
+                facts.extract(sdk, version, cache, scratch_folder(logs, cache), name)
             end,
             catch
             {
@@ -80,7 +85,10 @@ function extract_all(sdk, version, cache, logs, names)
         return
     end
     local token = tostring(os.getpid()) .. "." .. hash.strhash128(tostring({}) .. tostring(os.mclock()))
-    runjobs("backports/facts", function (index)
+    local scratch = scratch_folder(logs, cache)
+    os.tryrm(scratch)
+    os.mkdir(scratch)
+    local function shard(index)
         local list = shards[index]
         local argv = {"l", "-P", sdkfiles.root(), path.join(os.scriptdir(), "generate.lua"), "facts", sdk, version, cache, logs, token}
         for _, name in ipairs(list) do
@@ -99,7 +107,24 @@ function extract_all(sdk, version, cache, logs, names)
                 end
             }
         }
-    end, {total = #shards, comax = #shards})
+    end
+    local failure = nil
+    try
+    {
+        function ()
+            runjobs("backports/facts", shard, {total = #shards, comax = #shards})
+        end,
+        catch
+        {
+            function (errors)
+                failure = tostring(errors)
+            end
+        }
+    }
+    os.tryrm(scratch)
+    if failure then
+        raise("%s", failure)
+    end
 end
 
 function ready(sdk, version, logs, names)

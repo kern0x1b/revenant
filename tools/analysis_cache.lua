@@ -7,12 +7,12 @@ local root = path.absolute(path.directory(os.scriptdir()))
 local USAGE = [=[usage: ./xmakew l -P . tools/analysis_cache.lua [sync | restore | publish | copy restore|publish <folder>... | test]
 
 restore  gives this checkout the Backports analysis it lacks: for each installed iPhoneOS SDK, the files of the facts folder
-         (.cache/backports/<key>) and of the module cache (.cache/modcache/<key>) that the shared store holds under the same
-         content key are cloned copy-on-write into this checkout's .cache; a file the checkout already has is left alone
+         (.cache/backports/<key>) that the shared store holds under the same content key are cloned copy-on-write into this
+         checkout's .cache; a file the checkout already has is left alone
 publish  is the other way round: what this checkout holds under a key and the store lacks is cloned into the store, so that
          the next checkout, or the next worktree of a worker, starts warm
 sync     (the default) is restore, then publish
-copy     does one of the two for the folders it names (backports/<key>, modcache/<key>, relative to the cache and the store),
+copy     does one of the two for the folders it names (backports/<key>, relative to the cache and the store),
          without looking for an SDK; the tests start it twice at once
 test     runs the checks on fixtures
 
@@ -60,25 +60,25 @@ local function test_suite()
         table.sort(found)
         return table.concat(found, " ")
     end
-    local folders = {"backports/k1", "modcache/m1", "backports/absent"}
+    local folders = {"backports/k1", "backports/n1", "backports/absent"}
 
     write(path.join(base, "one", "backports", "k1", "CoreFoundation.tsv"), "cf")
     write(path.join(base, "one", "backports", "k1", "constant_intros.tsv"), "ci")
     write(path.join(base, "one", "backports", "k1", ".hidden.tsv"), "hidden")
-    write(path.join(base, "one", "modcache", "m1", "ab", "Foo.pcm"), "pcm")
+    write(path.join(base, "one", "backports", "n1", "ab", "Foo.tsv"), "nested")
     write(path.join(base, "one", "backports", "k1.lock"), "")
     write(path.join(base, "one", "backports", "k2", "Other.tsv"), "other key")
 
-    check("publishing into an empty store moves every file of the listed folders", names(analysis.publish(folders, opt("one"))), "backports/k1=3 modcache/m1=1")
+    check("publishing into an empty store moves every file of the listed folders", names(analysis.publish(folders, opt("one"))), "backports/k1=3 backports/n1=1")
     check("a published file is in the store under the same key", text("store", "backports", "k1", "CoreFoundation.tsv"), "cf")
-    check("a nested file of a module cache is published with its folder", text("store", "modcache", "m1", "ab", "Foo.pcm"), "pcm")
+    check("a nested file is published with its folder", text("store", "backports", "n1", "ab", "Foo.tsv"), "nested")
     check("a hidden file is published too", text("store", "backports", "k1", ".hidden.tsv"), "hidden")
     check("a folder that was not listed is not published", os.exists(path.join(base, "store", "backports", "k2")), false)
     check("the files of the folder arrive, and nothing beside them", #os.files(path.join(base, "store", "backports", "k1", "**")), 3)
     check("publishing the same content again moves nothing", names(analysis.publish(folders, opt("one"))), "")
-    check("no staging folder is left behind", #os.dirs(path.join(base, "store", "backports", ".analysis-*")) + #os.dirs(path.join(base, "store", "modcache", ".analysis-*")), 0)
+    check("no staging folder is left behind", #os.dirs(path.join(base, "store", "backports", ".analysis-*")), 0)
 
-    check("restoring into an empty checkout brings every file", names(analysis.restore(folders, opt("two"))), "backports/k1=3 modcache/m1=1")
+    check("restoring into an empty checkout brings every file", names(analysis.restore(folders, opt("two"))), "backports/k1=3 backports/n1=1")
     check("a restored file has the stored content", text("two", "backports", "k1", "constant_intros.tsv"), "ci")
     check("restoring again moves nothing", names(analysis.restore(folders, opt("two"))), "")
 
@@ -86,7 +86,7 @@ local function test_suite()
           table.concat(analysis.lock_files("/b/y", "/a/x"), " ") .. "|" .. table.concat(analysis.lock_files("/a/x", "/b/y"), " "), "/a/x.lock /b/y.lock|/a/x.lock /b/y.lock")
 
     local function copier(home, log)
-        return process.openv(os.programfile(), {"l", "-P", root, path.join(root, "tools", "analysis_cache.lua"), "copy", "restore", "backports/k1", "modcache/m1"},
+        return process.openv(os.programfile(), {"l", "-P", root, path.join(root, "tools", "analysis_cache.lua"), "copy", "restore", "backports/k1", "backports/n1"},
                              {outpath = log, errpath = log, envs = {"REVENANT_CACHE=" .. path.join(base, home), "REVENANT_STORE=" .. path.join(base, "store")}})
     end
     local first_log, second_log = path.join(base, "first.log"), path.join(base, "second.log")
@@ -102,8 +102,8 @@ local function test_suite()
         end
     end
     check("two processes that restore into one checkout at once bring each file once", reported, 4)
-    check("and every file is there", #os.files(path.join(base, "race", "backports", "k1", "**")) + #os.files(path.join(base, "race", "modcache", "m1", "**")), 4)
-    check("and no staging folder is left", #os.dirs(path.join(base, "race", "backports", ".analysis-*")) + #os.dirs(path.join(base, "race", "modcache", ".analysis-*")), 0)
+    check("and every file is there", #os.files(path.join(base, "race", "backports", "k1", "**")) + #os.files(path.join(base, "race", "backports", "n1", "**")), 4)
+    check("and no staging folder is left", #os.dirs(path.join(base, "race", "backports", ".analysis-*")), 0)
 
     local secret = path.join(base, "seven", "backports", "k9", "secret.tsv")
     write(secret, "unreadable")
@@ -117,7 +117,7 @@ local function test_suite()
 
     write(path.join(base, "three", "backports", "k1", "CoreFoundation.tsv"), "mine")
     write(path.join(base, "three", "backports", "k1", "Mine.tsv"), "only here")
-    check("restoring into a partial folder adds only what is missing", names(analysis.restore(folders, opt("three"))), "backports/k1=2 modcache/m1=1")
+    check("restoring into a partial folder adds only what is missing", names(analysis.restore(folders, opt("three"))), "backports/k1=2 backports/n1=1")
     check("a file the checkout has is not overwritten", text("three", "backports", "k1", "CoreFoundation.tsv"), "mine")
     check("a file only the checkout has stays", text("three", "backports", "k1", "Mine.tsv"), "only here")
     check("a missing file arrives", text("three", "backports", "k1", "constant_intros.tsv"), "ci")
@@ -152,9 +152,9 @@ local function test_suite()
     check("a staging folder left long ago is removed", os.isdir(stale), false)
     check("a recent staging folder is left to the process that made it", os.isdir(fresh), true)
 
-    local lines = analysis.lines_of("restored", {["backports/k1"] = 3, ["modcache/m1"] = 1}, "from the store")
+    local lines = analysis.lines_of("restored", {["backports/k1"] = 3, ["backports/n1"] = 1}, "from the store")
     check("a report names the folder, the number of files and the source", table.concat(lines, "\n"),
-          "analysis cache: restored 3 files of backports/k1 from the store (copy on write)\nanalysis cache: restored 1 files of modcache/m1 from the store (copy on write)")
+          "analysis cache: restored 3 files of backports/k1 from the store (copy on write)\nanalysis cache: restored 1 files of backports/n1 from the store (copy on write)")
 
     os.tryrm(base)
     print("analysis_cache: %d tests passed", count)
