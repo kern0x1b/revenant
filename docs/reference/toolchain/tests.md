@@ -40,6 +40,19 @@ set `REVENANT_EMULATOR_ROOT` to a folder of their run, so they write no golden i
 written bundle once it is installed, so the build reads the installed copy. The host is the swift.org toolchain of the
 `swift-bootstrap` package, in the compiler's version.
 
+It then runs the product on the phone that `REVENANT_DEVICE_HOLDER` holds, and fails when no phone is claimed, naming
+the command that claims one (`./xmakew device -P . claim`). It packages the product as
+[decision 0023](../../explanation/decisions/0023-sdk-and-toolchain-delivery.md) says: every `@rpath/` library that
+`otool -L` names for the product, and for the libraries it copies, goes into one folder with the product. The Swift
+libraries come from the installed bundle's `resources/iphoneos`, and libc++ and libc++abi from the `libcxx` folder that
+the bundle's toolset links. The folder goes to
+`/var/root/revenant-scratch/<holder>/swift_sdk`, the product must print `5` there, and the folder is erased when the run
+ends, also when it fails. Nothing is signed: the jailbroken phone runs the unsigned product and libraries.
+
+The rpath that finds those libraries is `@loader_path/`, given by the bundle's toolset. SwiftPM also writes
+`@loader_path`, without the slash, and the dyld of iOS 6 does not expand that form, so a product with SwiftPM's rpath
+alone stops with `image not found`. The suite checks the rpath in the toolset and in the product.
+
 `macho_test` builds its encrypted armv7 image with the packaged ld64 and the packaged iPhone OS SDK, and adds the
 `LC_ENCRYPTION_INFO` command itself, in the header's padding, as the system linker of older Xcode versions writes it:
 the packaged ld64 writes no such command for armv7, and some Xcode linkers write none either. The reader and otool are
