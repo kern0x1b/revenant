@@ -1,7 +1,7 @@
 import("fixtures")
 import("core.base.process")
 
-local PATCH = "diff --git a/data.txt b/data.txt\n--- a/data.txt\n+++ b/data.txt\n@@ -1 +1 @@\n-pristine\n+patched\n"
+local PATCH = "--- a/data.txt\n+++ b/data.txt\n@@ -1 +1 @@\n-pristine\n+patched\n"
 
 local PACKAGE = [[
 package("racefix")
@@ -12,23 +12,21 @@ package("racefix")
     on_load(function (package)
         io.writefile(path.join(os.getenv("RACE_MARKERS"), os.getenv("RACE_NAME") .. ".started"), "started")
     end)
-    on_download(function (package, opt)
-        local checkout = import("checkout", {rootdir = "%s", anonymous = true})
-        checkout.pinned(opt.sourcedir, {{url = opt.url, tag = "release-1", commit = package:revision(opt.url_alias) or package:commit()}})
-        local markers = os.getenv("RACE_MARKERS")
-        io.writefile(path.join(markers, os.getenv("RACE_NAME") .. ".downloaded"), os.isfile(path.join(markers, "a.finished")) and "after" or "before")
+    on_source(function (package)
+        %s
     end)
     on_install(function (package)
-        %s
         local markers = os.getenv("RACE_MARKERS")
         local name = os.getenv("RACE_NAME")
         local other = name == "a" and "b" or "a"
+        local data = path.absolute("data.txt")
+        io.writefile(path.join(markers, name .. ".unpacked"), os.isfile(path.join(markers, "a.finished")) and "after" or "before")
         local held = 0
         while name == "b" and not os.isfile(path.join(markers, "a.seen")) and held < 90000 do
             os.sleep(100)
             held = held + 100
         end
-        os.vrunv("git", {"apply", path.join(package:scriptdir(), "patches", "fix.patch")})
+        os.vrunv("patch", {"-p1", "-i", path.join(package:scriptdir(), "patches", "fix.patch")})
         io.writefile(path.join(markers, name .. ".patched"), "patched")
         local waited = 0
         if os.getenv("RACE_SAME") == "1" then
@@ -40,30 +38,27 @@ package("racefix")
                 os.sleep(5000)
             end
         else
-            while not os.isfile(path.join(markers, other .. ".downloaded")) and waited < 90000 do
+            while not os.isfile(path.join(markers, other .. ".unpacked")) and waited < 90000 do
                 os.sleep(100)
                 waited = waited + 100
             end
         end
-        io.writefile(path.join(markers, name .. ".seen"), io.readfile("data.txt"))
+        io.writefile(path.join(markers, name .. ".seen"), io.readfile(data))
         io.writefile(path.join(package:installdir("include"), "racefix.h"), "int racefix(void);\n")
         io.writefile(path.join(markers, name .. ".finished"), "finished")
     end)
 ]]
 
-local IN_PLACE = ""
-local KEYED = [[os.cd(import("checkout", {rootdir = "%s", anonymous = true}).keyed(os.curdir(), package:buildhash()))]]
+local SHARED = ""
+local OWN = [[import("package_recipes", {rootdir = "%s", anonymous = true}).own_cache(package)]]
 
 local function origin(folder)
-    local repository = path.join(folder, "origin")
-    os.mkdir(repository)
-    io.writefile(path.join(repository, "data.txt"), "pristine\n")
-    local git = function (arguments) os.vrunv("git", table.join({"-C", repository}, arguments)) end
-    git({"init", "-q"})
-    git({"add", "-A"})
-    git({"-c", "user.name=revenant", "-c", "user.email=revenant@example.invalid", "commit", "-q", "-m", "release"})
-    git({"tag", "release-1"})
-    return "file://" .. repository, os.iorunv("git", {"-C", repository, "rev-parse", "HEAD"}):trim()
+    local release = path.join(folder, "release-1")
+    os.mkdir(release)
+    io.writefile(path.join(release, "data.txt"), "pristine\n")
+    local archive = path.join(folder, "release-1.tar.gz")
+    os.vrunv("tar", {"-czf", archive, "-C", folder, "release-1"})
+    return archive, hash.sha256(archive)
 end
 
 local function project_of(folder, repo, variant, name)
@@ -111,16 +106,16 @@ local function finish(run, limit)
     return status, io.readfile(run.log) or ""
 end
 
-local function two_builds(opt, prelude, same)
+local function two_builds(source, same)
     local report = {errors = {}, seen = {}}
     local variants = same and {a = "a", b = "a"} or {a = "a", b = "b"}
     local folder = fixtures.scratch()
-    local url, commit = origin(folder)
+    local archive, sha256 = origin(folder)
     local repo = path.join(folder, "repo")
     local package = path.join(repo, "packages", "r", "racefix")
     os.mkdir(path.join(package, "patches"))
     io.writefile(path.join(package, "patches", "fix.patch"), PATCH)
-    io.writefile(path.join(package, "xmake.lua"), PACKAGE:format(url, commit, opt.modules, prelude))
+    io.writefile(path.join(package, "xmake.lua"), PACKAGE:format(archive, sha256, source))
     local store = path.join(folder, "store")
     local markers = path.join(folder, "markers")
     os.mkdir(store)
@@ -144,7 +139,7 @@ local function two_builds(opt, prelude, same)
         local seen = path.join(markers, variant .. ".seen")
         report.seen[variant] = os.isfile(seen) and io.readfile(seen) or nil
     end
-    local order = path.join(markers, "b.downloaded")
+    local order = path.join(markers, "b.unpacked")
     report.order = os.isfile(order) and io.readfile(order) or nil
     os.tryrm(folder)
     return report
@@ -152,41 +147,41 @@ end
 
 function failures(opt)
     local found = {}
+    local own = OWN:format(opt.modules)
 
-    local control = two_builds(opt, IN_PLACE)
-    for _, line in ipairs(control.errors) do
-        table.insert(found, "the control, which builds in the shared source folder: " .. line)
-    end
-    if control.seen.a == "patched\n" and control.seen.b == "patched\n" then
-        table.insert(found, "the control, which builds in the shared source folder, saw both builds patched: the race this test stands for did not happen, so a pass proves nothing")
-    end
-
+    -- in the one source folder xmake gives a name and version, the second
+    -- install unpacks over the first, which may then fail either of the two
+    local control = two_builds(SHARED)
     if control.order ~= "before" then
-        table.insert(found, "two installs of different keys do not overlap (" .. tostring(control.order) .. "), so the order the one-key runs record would prove nothing")
+        table.insert(found, "two installs of different configs do not overlap (" .. tostring(control.order) .. "), so a pass proves nothing: " .. table.concat(control.errors, "\n"))
+    end
+    if control.seen.a ~= "pristine\n" then
+        table.insert(found, "the control, which shares one cache folder, compiled " .. string.format("%q", tostring(control.seen.a)) ..
+            ": the race this test stands for did not happen, so a pass proves nothing")
     end
 
-    local keyed = two_builds(opt, KEYED:format(opt.modules))
-    for _, line in ipairs(keyed.errors) do
+    local apart = two_builds(own)
+    for _, line in ipairs(apart.errors) do
         table.insert(found, line)
     end
     for _, variant in ipairs({"a", "b"}) do
-        if keyed.seen[variant] ~= "patched\n" then
-            table.insert(found, "the install of build " .. variant .. " compiled the source as " .. string.format("%q", tostring(keyed.seen[variant])) ..
-                ", not patched: another process's download of the same package reset the source folder this one was building in")
+        if apart.seen[variant] ~= "patched\n" then
+            table.insert(found, "the install of build " .. variant .. " compiled the source as " .. string.format("%q", tostring(apart.seen[variant])) ..
+                ", not patched: another install of the same package unpacked over the folder this one was building in")
         end
     end
-    for _, case in ipairs({{"control", IN_PLACE}, {"keyed", KEYED:format(opt.modules)}}) do
-        local same = two_builds(opt, case[2], true)
+
+    for _, case in ipairs({{"control", SHARED}, {"own cache", own}}) do
+        local same = two_builds(case[2], true)
         for _, line in ipairs(same.errors) do
             table.insert(found, "two installs of one key, " .. case[1] .. ": " .. line)
         end
-        if same.order ~= "after" then
-            table.insert(found, "two installs of one key, " .. case[1] .. ": the second downloaded while the first was still installing (" .. tostring(same.order) ..
-                "), so the install lock of a key does not hold a second process out of the folder the first one builds in")
+        if same.order == "before" then
+            table.insert(found, "two installs of one key, " .. case[1] .. ": the second was installing while the first still was")
         end
         if same.seen.a ~= "patched\n" then
             table.insert(found, "two installs of one key, " .. case[1] .. ": the first compiled the source as " .. string.format("%q", tostring(same.seen.a)) ..
-                ", not patched: the second reset the folder it was building in")
+                ", not patched: the second unpacked over the folder it was building in")
         end
         if same.seen.b ~= nil and same.seen.b ~= "patched\n" then
             table.insert(found, "two installs of one key, " .. case[1] .. ": the second compiled the source as " .. string.format("%q", same.seen.b) .. ", not patched")

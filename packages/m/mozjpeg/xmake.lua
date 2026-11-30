@@ -7,8 +7,8 @@ package("mozjpeg")
         add_configs("debug", {description = "Build in the Debug configuration, which the debug mode of the project asks for.", default = true, readonly = true})
     end
 
-    add_urls("https://github.com/mozilla/mozjpeg.git")
-    add_versions("4.1.4-22", "61e03cc6b25ea506085dce1ee93ddd1f4b6588e6")
+    add_urls("https://github.com/mozilla/mozjpeg/archive/61e03cc6b25ea506085dce1ee93ddd1f4b6588e6.tar.gz")
+    add_versions("4.1.4-22", "9242a835e313db2b7ea08279936c4f35c237addf3c40526571db9ac46225cd79")
     add_links("turbojpeg", "jpeg")
 
     on_install("iphoneos", function (package)

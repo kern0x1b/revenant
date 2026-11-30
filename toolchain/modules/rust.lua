@@ -18,6 +18,32 @@ function cflags(toolchain)
     return flags
 end
 
+-- Cargo unpacks each crate and git dependency into its home, so a build has a home of its own in its build folder.
+-- What it shares with the toolchain's home is what cargo downloaded, the crate archives and the index, and the locks
+-- that keep two builds from writing them at once
+function home(shared, folder)
+    local own = path.absolute(folder)
+    local function share(name)
+        local link = path.join(own, name)
+        if os.islink(link) then
+            os.rm(link)
+        end
+        os.mkdir(path.directory(link))
+        os.ln(path.join(shared, name), link)
+    end
+    for _, name in ipairs({path.join("registry", "cache"), path.join("registry", "index")}) do
+        os.mkdir(path.join(shared, name))
+        share(name)
+    end
+    for _, name in ipairs({".package-cache", ".package-cache-mutate"}) do
+        if not os.isfile(path.join(shared, name)) then
+            io.writefile(path.join(shared, name), "")
+        end
+        share(name)
+    end
+    return own
+end
+
 function environment(bin, cargo_home, toolchain, rustflags)
     local name = TRIPLE:gsub("-", "_")
     local flags = table.concat(cflags(toolchain), " ")
@@ -113,7 +139,7 @@ function build(target)
     end
     local output = path.join(target:objectdir(), "cargo")
     os.vrunv(path.join(bin, "cargo"), arguments(target, manifest, output),
-             {envs = environment(bin, cargo_home, toolchain, table.wrap(target:values("rust.rustflags")))})
+             {envs = environment(bin, home(cargo_home, path.join(target:objectdir(), "cargo-home")), toolchain, table.wrap(target:values("rust.rustflags")))})
     local built = path.join(output, TRIPLE, "release", library_file(target))
     if not os.isfile(built) then
         raise("target(%s) built no %s: rust.library must name the crate's [lib] name", target:name(), library_file(target))

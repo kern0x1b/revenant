@@ -4,8 +4,8 @@ package("openssl-host")
     set_license("Apache-2.0")
     set_policy("package.strict_compatibility", true)
 
-    add_urls("https://github.com/openssl/openssl.git")
-    add_versions("4.0.2", "f089acdf4bc7ba94a79f4bf6eb7362c3e7d14aa9")
+    add_urls("https://github.com/openssl/openssl/archive/f089acdf4bc7ba94a79f4bf6eb7362c3e7d14aa9.tar.gz")
+    add_versions("4.0.2", "fbcf7a1f7b771ec8d4dbb74d9a9e5f727b71195e61fd52b2b879b75d2043687d")
     add_patches("4.0.2", path.join(os.scriptdir(), "..", "openssl", "patches", "arm-xlate-ios32-hidden-extern-data.patch"))
     add_links("ssl", "crypto")
 
@@ -18,7 +18,8 @@ package("openssl-host")
         end
         local options = {target, "CC=cc", "no-shared", "no-dso", "no-tests", "no-docs", "no-apps", "no-ui-console",
                          "no-engine", "no-async"}
-        local envs = {SOURCE_DATE_EPOCH = os.iorunv("git", {"log", "-1", "--format=%ct"}):trim()}
+        -- The committer date of the pinned commit.
+        local envs = {SOURCE_DATE_EPOCH = "1787657915"}
         os.vrunv("./Configure", options, {envs = envs})
         import("@addon.revenant.parallel", {anonymous = true}).hold(nil, function (width)
             os.vrunv("make", {"-j" .. width, "build_libs"}, {envs = envs})

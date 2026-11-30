@@ -7,8 +7,8 @@ package("glog")
     end
     set_policy("package.strict_compatibility", true)
 
-    add_urls("https://github.com/google/glog.git")
-    add_versions("0.3.5", "a6a166db069520dbbd653c97c2e5b12e08a8bb26")
+    add_urls("https://github.com/google/glog/archive/a6a166db069520dbbd653c97c2e5b12e08a8bb26.tar.gz")
+    add_versions("0.3.5", "367324e9ba0458b43583c7d773dc42b327e277353d03d4a9706104e2c15e8db8")
     add_deps("cmake", "ninja", {kind = "binary"})
     add_links("glog")
     add_configs("revision", {description = "Raised when the install script changes, since the script is not part of the install path.", default = "2", readonly = true})

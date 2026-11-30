@@ -35,49 +35,18 @@ function failures(opt)
         table.insert(found, "a sparse clone holds the paths it was cut to and no others")
     end
 
+    io.writefile(first, "patched\n")
+    local stray = path.join(sourcedir, "release", "first", "stray.txt")
+    io.writefile(stray, "stray\n")
     if checkout.pinned(sourcedir, repositories({"/first/"})) then
         table.insert(found, "a clone of the same repositories and paths is kept")
     end
-
-    local one = path.join("release", "first", "one.txt")
-    local build = path.join("release", "first", "build-test", "kept.txt")
-    local stray = path.join("release", "first", "stray.txt")
-    local mine = checkout.keyed(sourcedir, "aaaa")
-    local theirs = checkout.keyed(sourcedir, "bbbb")
-    if mine == theirs or mine == sourcedir or theirs == sourcedir then
-        table.insert(found, "two builds of one package, and the shared source, are three folders: " .. mine .. " " .. theirs)
-    end
-    if not os.isfile(path.join(mine, one)) or not os.isfile(path.join(theirs, one)) or os.isfile(path.join(mine, "release", "second", "two.txt")) then
-        table.insert(found, "the copy of a build holds the paths the shared source was cut to and no others")
-    end
-    io.writefile(path.join(mine, one), "patched\n")
-    io.writefile(path.join(mine, stray), "stray\n")
-    os.mkdir(path.directory(path.join(mine, build)))
-    io.writefile(path.join(mine, build), "kept\n")
-    if io.readfile(path.join(sourcedir, one)) ~= "one\n" or io.readfile(path.join(theirs, one)) ~= "one\n" then
-        table.insert(found, "a patch applied in the copy of one build reaches the shared source or the copy of another build")
-    end
-    if checkout.keyed(sourcedir, "aaaa") ~= mine then
-        table.insert(found, "a build asks for its copy again and is given the same folder")
-    end
-    if io.readfile(path.join(mine, one)) ~= "one\n" or os.isfile(path.join(mine, stray)) then
-        table.insert(found, "the copy a build asks for again is the pristine source, not what the earlier attempt left in it")
-    end
-    if not os.isfile(path.join(mine, build)) then
-        table.insert(found, "the copy a build asks for again keeps its ignored build directory, which an interrupted build resumes in")
-    end
-    io.writefile(path.join(sourcedir, one), "dirty\n")
-    local third = checkout.keyed(sourcedir, "cccc")
-    if io.readfile(path.join(third, one)) ~= "one\n" or io.readfile(path.join(sourcedir, one)) ~= "one\n" then
-        table.insert(found, "a copy is taken from the pristine source, not from a source an earlier build left changed")
+    if io.readfile(first) ~= "one\n" or os.isfile(stray) then
+        table.insert(found, "the clone that is kept is given back pristine, not as the earlier build left it")
     end
 
     if not checkout.pinned(sourcedir, repositories({"/first/", "/second/"})) then
         table.insert(found, "a sparse list that grew is a clone made again")
-    end
-    local grown = checkout.keyed(sourcedir, "aaaa")
-    if not os.isfile(path.join(grown, "release", "second", "two.txt")) or os.isfile(path.join(grown, build)) then
-        table.insert(found, "the copy of a build made after the pinned sources changed holds the new sources, and none of the old build")
     end
     if not os.isfile(first) or not os.isfile(second) then
         table.insert(found, "the clone made again holds every path of the grown list")
@@ -96,13 +65,6 @@ function failures(opt)
     end
     if not os.isfile(path.join(plain, "revenant-sources.txt")) then
         table.insert(found, "asking again for a repository that is the source folder itself leaves the record of the pinned sources in it, which git clean takes for an untracked file")
-    end
-    local flat = try { function () return checkout.keyed(plain, "dddd") end }
-    if not flat or not os.isfile(path.join(flat, "first", "one.txt")) then
-        table.insert(found, "a build takes its copy of that source after a second download of it (two builds of one package), which is how a build died on 2026-11-21 with: holds no pinned sources")
-    end
-    if not os.isfile(path.join(plain, "revenant-sources.txt")) then
-        table.insert(found, "taking a copy keeps the record of the pinned sources in the shared source")
     end
 
     os.tryrm(folder)

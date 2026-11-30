@@ -162,9 +162,8 @@ package("swift-crypto")
                             swiftmodule_path(main)}, crypto, {"-o", path.join(objects, main .. ".o")})
         os.vrunv(swiftc, cargv)
 
-        local asn1 =assert(os.dirs(path.join(package:resourcedir("swift-asn1"), "swift-asn1-*"))[1], "swift-asn1 is not fetched")
-        local asn1tree = package:installdir("swift-asn1")
-        os.cp(path.join(asn1, "*"), asn1tree)
+        local recipes = import("@addon.revenant.package_recipes", {anonymous = true})
+        local asn1tree = assert(os.dirs(path.join(recipes.take_resource(package, "swift-asn1"), "swift-asn1-*"))[1], "swift-asn1 is not fetched")
         for _, patch in ipairs(os.files(path.join(package:scriptdir(), "patches", "swift-asn1", "*.patch"))) do
             os.vrunv("patch", {"-d", asn1tree, "-p1", "-s", "-i", patch})
         end

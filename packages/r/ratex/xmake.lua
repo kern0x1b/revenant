@@ -8,13 +8,15 @@ package("ratex")
     add_versions("0.1.14", "2da907eb5dfcb464c7eef3b4c657fbdee144e3c6633e81efb1e56dcf1c76e01b")
     add_deps("revenant@rust nightly-2026-10-22", {alias = "rust", kind = "binary"})
     add_patches("0.1.14", path.join(os.scriptdir(), "patches", "0001-Add-the-Cargo.lock-the-source-archive-ships-without.patch"), "500af3482299bad66a6af45e3d8736a6f79187fe9569382a32fbc7eba6ba832b")
-    add_configs("revision", {description = "Raised when the install script changes, since the script is not part of the install path.", default = "2", readonly = true})
+    add_configs("revision", {description = "Raised when the install script changes, since the script is not part of the install path.", default = "3", readonly = true})
 
     on_install(function (package)
         local envs = package:dep("rust"):envs() or {}
         local bin = table.wrap(envs.REVENANT_RUST_BIN)[1] or raise("revenant@rust names no toolchain folder; reinstall it")
         local cargo_home = table.wrap(envs.REVENANT_RUST_CARGO_HOME)[1] or raise("revenant@rust names no cargo home; reinstall it")
-        local spec = import("@addon.revenant.rust", {anonymous = true}).spec()
+        local rust = import("@addon.revenant.rust", {anonymous = true})
+        local spec = rust.spec()
+        cargo_home = rust.home(cargo_home, path.join(package:builddir(), "cargo-home"))
         os.vrunv(path.join(bin, "cargo"), {"rustc", "-p", "ratex-ffi", "--lib", "--crate-type", "staticlib", "--release", "--locked",
                                            "--config", "profile.release.lto=false", "--target", spec,
                                            "--target-dir", path.join(os.curdir(), "target"),

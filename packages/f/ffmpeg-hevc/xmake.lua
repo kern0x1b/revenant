@@ -7,8 +7,8 @@ package("ffmpeg-hevc")
         add_configs("debug", {description = "Build in the Debug configuration, which the debug mode of the project asks for.", default = true, readonly = true})
     end
 
-    add_urls("https://github.com/FFmpeg/FFmpeg.git")
-    add_versions("8.1.2", "38b88335f99e76ed89ff3c93f877fdefce736c13")
+    add_urls("https://github.com/FFmpeg/FFmpeg/archive/38b88335f99e76ed89ff3c93f877fdefce736c13.tar.gz")
+    add_versions("8.1.2", "2ae7e42343cfffb811d15cfe98b6d005f082595fcdf034d30a4ff90cfed9f9c6")
 
     add_configs("shared", {description = "The libraries are the shared pair a Backports library links dynamically, installed in a package of their own, so the library is replaceable as LGPL-2.1 requires.", default = true, type = "boolean", readonly = true})
 

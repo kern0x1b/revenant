@@ -17,7 +17,8 @@ package("emulator-guest")
         import("core.package.addon")
         local revenant = addon.addons()[addon.dirname("revenant")] or raise("emulator-guest is built with the revenant addon's rules, and no revenant addon is installed")
         local root = path.translate(path.join(package:scriptdir(), "..", "..", ".."))
-        local project = path.absolute("guest")
+        local recipes = import("@addon.revenant.package_recipes", {anonymous = true})
+        local project = path.join(recipes.build_folder(package), "guest")
         os.mkdir(project)
         io.writefile(path.join(project, "xmake.lua"), table.concat({
             "add_repositories(\"revenant " .. root .. "\")",

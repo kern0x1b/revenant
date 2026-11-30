@@ -7,8 +7,8 @@ package("libwebp")
     end
     set_policy("package.strict_compatibility", true)
 
-    add_urls("https://chromium.googlesource.com/webm/libwebp.git")
-    add_versions("v1.6.0", "4fa21912338357f89e4fd51cf2368325b59e9bd9")
+    add_urls("https://github.com/webmproject/libwebp/archive/4fa21912338357f89e4fd51cf2368325b59e9bd9.tar.gz")
+    add_versions("v1.6.0", "923f3382a47a2af185c3240c954cf004428b237bd7317413a95146d01eb4b94b")
     add_deps("cmake", "ninja", {kind = "binary"})
     add_links("webpmux", "webpdemux", "webp", "sharpyuv")
     add_configs("revision", {description = "Raised when the install script changes, since the script is not part of the install path.", default = "1", readonly = true})

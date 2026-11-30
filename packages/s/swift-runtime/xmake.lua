@@ -8,35 +8,22 @@ package("swift-runtime")
     set_policy("package.strict_compatibility", true)
     set_policy("package.links_dependencies", true)
 
-    add_urls("https://github.com/swiftlang/swift.git")
-    add_versions("6.4.0", "b8189d766d86ad7fc8106787d6ce9e402f38dd72")
+    -- The version names the Swift of the runtime, whose sources come installed with
+    -- revenant@swift. The archive is swift-6.2-RELEASE, the last to carry the
+    -- Platform overlay; the overlays of Swift 5.4.3 and 5.2.5 are resources.
+    add_urls("https://github.com/swiftlang/swift/archive/1ff1cc1170617ab23ab74aa8b741c8daca1903f6.tar.gz")
+    add_versions("6.4.0", "815d70be2fcc5a0a9afc15a31c91838be514654f06bba812a8ca378584c0e480")
+    add_resources("6.4.0", "overlays", "https://github.com/swiftlang/swift/archive/282fe25d1757ff9974ade028d92111acdae6876a.tar.gz",
+                  "03be04aa64e93092d23eccb5ef768682c110fb6c7d557907ec12c4e863328ad1")
+    add_resources("6.4.0", "uikit", "https://github.com/swiftlang/swift/archive/71d85a7c28eed8f46241649a723ddf23989139c6.tar.gz",
+                  "dd1e89cc0312e3a482ea7ec058c784934b5e918c0d1521bc7326453a5201f4f0")
 
     add_deps("revenant@swift 6.4.0", {alias = "swift", host = true, private = true, system = false})
 
     local renamed = {"clock_gettime", "clock_getres", "dispatch_get_global_queue", "memset_s", "os_system_version_get_current_version"}
 
-    local sources = {
-        {name = "platform", tag = "swift-6.2-RELEASE", commit = "1ff1cc1170617ab23ab74aa8b741c8daca1903f6",
-         url = "https://github.com/swiftlang/swift.git", sparse = {"/stdlib/public/Platform/", "/LICENSE.txt"}},
-        {name = "overlays", tag = "swift-5.4.3-RELEASE", commit = "282fe25d1757ff9974ade028d92111acdae6876a",
-         url = "https://github.com/swiftlang/swift.git",
-         sparse = {"/stdlib/public/Darwin/ObjectiveC/", "/stdlib/public/Darwin/Dispatch/", "/stdlib/public/Darwin/CoreFoundation/",
-                   "/stdlib/public/Darwin/CoreGraphics/", "/stdlib/public/SwiftShims/ObjectiveCOverlayShims.h",
-                   "/stdlib/public/SwiftShims/DispatchOverlayShims.h", "/stdlib/public/Darwin/Foundation/",
-                   "/stdlib/public/SwiftShims/Foundation*.h", "/stdlib/public/SwiftShims/NS*Shims.h",
-                   "/stdlib/public/SwiftShims/CoreFoundationOverlayShims.h", "/stdlib/public/SwiftShims/CF*Shims.h", "/LICENSE.txt"}},
-        {name = "uikit", tag = "swift-5.2.5-RELEASE", commit = "71d85a7c28eed8f46241649a723ddf23989139c6",
-         url = "https://github.com/swiftlang/swift.git",
-         sparse = {"/stdlib/public/Darwin/UIKit/", "/stdlib/public/Darwin/QuartzCore/", "/stdlib/public/Darwin/CoreData/",
-                   "/stdlib/public/Darwin/CoreMedia/", "/stdlib/public/Darwin/Photos/", "/stdlib/public/Darwin/AVFoundation/",
-                   "/stdlib/public/Darwin/MediaPlayer/", "/stdlib/public/Darwin/CoreAudio/",
-                   "/stdlib/public/SwiftShims/UIKitOverlayShims.h",
-                   "/LICENSE.txt"}}
-    }
-
-    on_download(function (package, opt)
-        local checkout = import("@addon.revenant.checkout", {anonymous = true})
-        checkout.pinned(opt.sourcedir, sources)
+    on_source(function (package)
+        import("@addon.revenant.package_recipes", {anonymous = true}).own_cache(package)
     end)
 
     includes(path.join(os.scriptdir(), "port", "digest.lua"))
@@ -82,7 +69,10 @@ package("swift-runtime")
         package:setenv("SWIFT_EXEC", swiftc)
         package:setenv("SWIFT_PLUGIN_PATH", path.join(compiler:installdir("lib"), "swift", "host", "plugins"))
         package:setenv("REVENANT_SWIFT_RUNTIME_MARK", package:data("mark"))
-        os.cd(import("@addon.revenant.checkout", {anonymous = true}).keyed(os.curdir(), package:buildhash()))
+        local recipes = import("@addon.revenant.package_recipes", {anonymous = true})
+        local platform_root, overlays, uikit = os.curdir(), path.absolute("overlays"), path.absolute("uikit")
+        recipes.place_resource(package, "overlays", overlays)
+        recipes.place_resource(package, "uikit", uikit)
         local parallel = import("@addon.revenant.parallel", {anonymous = true})
 
         local marked = os.getenv("SWIFTRT_PROFILE") and {} or nil
@@ -98,57 +88,34 @@ package("swift-runtime")
         end
         local install = path.join(package:installdir("lib"), "swift")
 
-        local stdlib_key = string.format("compiler=%s\nrecipe=%s\nminimum=%s\narch=%s\n",
-                                         compiler:buildhash(), package:buildhash(), minimum, package:arch())
-        local stdlib_stamp = path.absolute(".stdlib.key")
-        local stdlib_kept = os.isfile(stdlib_stamp) and io.readfile(stdlib_stamp) == stdlib_key
-                           and os.isdir(path.join(path.absolute("build"), "core"))
-                           and os.isdir(path.absolute("swift-source"))
-        if stdlib_kept then
-            for _, scratch in ipairs({"overlay", "resources", "simd", "synchronization", "observation", "stringprocessing"}) do
-                os.tryrm(path.join(path.absolute("build"), scratch))
-            end
-            print("swift-runtime: the standard library's build tree answers for these inputs and is kept")
-        else
-            os.tryrm(stdlib_stamp)
-            os.tryrm(path.absolute("build"))
-        end
-
         local source = path.absolute("swift-source")
         local pointer_size = "CMAKE_SIZEOF_VOID_P=" .. (package:arch() == "arm64" and "8" or "4")
         local function expand(template, output)
             gyb.expand(source, template, output, pointer_size)
             return output
         end
-        if not stdlib_kept then
-            os.tryrm(source)
-            os.vcp(path.join(compiler:installdir("share"), "swift-source"), source)
-            local patches = os.files(path.join(package:scriptdir(), "patches", "*.patch"))
-            table.sort(patches)
-            for _, patch in ipairs(patches) do
-                os.vrunv("patch", {"-p1", "-i", patch}, {curdir = source})
-            end
+        os.vcp(path.join(compiler:installdir("share"), "swift-source"), source)
+        local patches = os.files(path.join(package:scriptdir(), "patches", "*.patch"))
+        table.sort(patches)
+        for _, patch in ipairs(patches) do
+            os.vrunv("patch", {"-p1", "-i", patch}, {curdir = source})
         end
 
-        if not stdlib_kept then
-            io.writefile(path.join(source, "utils", "availability-macros.def"), swift.bundled_availability(source))
-        end
+        io.writefile(path.join(source, "utils", "availability-macros.def"), swift.bundled_availability(source))
 
-        if not stdlib_kept then
-            local overlay_shims = path.join(source, "stdlib", "public", "SwiftShims", "swift", "shims", "LibcOverlayShims.h")
-            local renamed_shims, calls = io.readfile(overlay_shims):gsub("return openat%(", "return revenant_openat(")
-            assert(calls == 1, "the shims of Swift " .. package:version_str() ..
-                   " no longer call openat exactly once, and this runtime would ship a header that does not say what it does")
-            local declared, declarations = renamed_shims:gsub("(int static inline _swift_stdlib_openat)",
-                                                              "extern int revenant_openat(int directory, const char *path, int flags, ...);\n%1", 1)
-            assert(declarations == 1, "the shims of Swift " .. package:version_str() .. " no longer declare _swift_stdlib_openat as they did")
-            io.writefile(overlay_shims, declared)
+        local overlay_shims = path.join(source, "stdlib", "public", "SwiftShims", "swift", "shims", "LibcOverlayShims.h")
+        local renamed_shims, calls = io.readfile(overlay_shims):gsub("return openat%(", "return revenant_openat(")
+        assert(calls == 1, "the shims of Swift " .. package:version_str() ..
+               " no longer call openat exactly once, and this runtime would ship a header that does not say what it does")
+        local declared, declarations = renamed_shims:gsub("(int static inline _swift_stdlib_openat)",
+                                                          "extern int revenant_openat(int directory, const char *path, int flags, ...);\n%1", 1)
+        assert(declarations == 1, "the shims of Swift " .. package:version_str() .. " no longer declare _swift_stdlib_openat as they did")
+        io.writefile(overlay_shims, declared)
 
-            os.vrunv("cmake", {"-DStringProcessing_ROOT_DIR=" .. compiler:installdir("share"), "-P",
-                               path.join(source, "Runtimes", "Resync.cmake")})
-            assert(os.isdir(path.join(source, "Runtimes", "Supplemental", "StringProcessing", "_RegexParser")),
-                   "the resync left the regular expression libraries without sources; the swift package installs them beside the release's")
-        end
+        os.vrunv("cmake", {"-DStringProcessing_ROOT_DIR=" .. compiler:installdir("share"), "-P",
+                           path.join(source, "Runtimes", "Resync.cmake")})
+        assert(os.isdir(path.join(source, "Runtimes", "Supplemental", "StringProcessing", "_RegexParser")),
+               "the resync left the regular expression libraries without sources; the swift package installs them beside the release's")
 
         local mark = package:data("mark")
         io.writefile("mark.c", string.format("/* The build of the Swift runtime a program was compiled against. */\n__attribute__((visibility(\"default\")))\nconst char %s = 0;\n", mark))
@@ -202,32 +169,27 @@ package("swift-runtime")
 
         local no_interface = "-DSwiftCore_NO_MODULE_INTERFACE=" .. (package:config("library_evolution") and "ON" or "OFF")
 
-        if stdlib_kept then
-            os.vrunv("cmake", {"--install", path.absolute(path.join("build", "core")), "--prefix", package:installdir()})
-        else
-            configure("core", path.join(source, "Runtimes", "Core"), {
-                cxxflags = {"-DSWIFT_CLASS_IS_SWIFT_MASK=1ULL"},
-                swiftflags = {"-Xfrontend", "-disable-legacy-type-info"},
-                shflags = table.join({path.absolute("mark.o")},
-                                     package:is_arch("arm64") and {"-Xlinker", "-U", "-Xlinker", "_xl_guest_image_low",
-                                                                   "-Xlinker", "-U", "-Xlinker", "_xl_guest_image_high",
-                                                                   "-Xlinker", "-U", "-Xlinker", "_xl_guest_arena_low",
-                                                                   "-Xlinker", "-U", "-Xlinker", "_xl_guest_arena_high"} or {})
-            }, {
-                "-DSwiftCore_SWIFTC_SOURCE_DIR=" .. source,
-                "-DSwiftCore_ARCH_SUBDIR=" .. package:arch(), "-DSwiftCore_PLATFORM_SUBDIR=iphoneos",
-                "-DSwiftCore_MODULE_TRIPLE=" .. package:arch() .. "-apple-ios",
-                "-Ddispatch_IMPLIB=" .. path.join(toolchain:config("sdkdir"), "usr", "lib", "libSystem.tbd"),
-                "-Ddispatch_INCLUDE_DIR=" .. path.join(toolchain:config("sdkdir"), "usr", "include"),
-                "-DSwiftCore_ENABLE_CRASH_REPORTER_CLIENT=OFF", "-DSwiftCore_ENABLE_BACKTRACING=OFF",
-                "-DSwiftCore_ENABLE_STDLIB_TRACING=OFF", "-DSwiftCore_ENABLE_CONCURRENCY=ON",
-                "-DSwiftCore_ENABLE_STRICT_AVAILABILITY=OFF", "-DSwiftCore_ENABLE_LIBRARY_EVOLUTION=" .. (package:config("library_evolution") and "ON" or "OFF"),
-                no_interface,
-                "-DSwiftCore_ENABLE_OBJC_INTEROP=ON", "-DSwiftCore_ENABLE_TYPE_PRINTING=ON", "-DSwiftCore_ENABLE_REFLECTION=ON",
-                "-DSwiftCore_ENABLE_VECTOR_TYPES=ON",
-                "-DSwiftCore_INSTALL_NESTED_SUBDIR=OFF"})
-        end
-        io.writefile(stdlib_stamp, stdlib_key)
+        configure("core", path.join(source, "Runtimes", "Core"), {
+            cxxflags = {"-DSWIFT_CLASS_IS_SWIFT_MASK=1ULL"},
+            swiftflags = {"-Xfrontend", "-disable-legacy-type-info"},
+            shflags = table.join({path.absolute("mark.o")},
+                                 package:is_arch("arm64") and {"-Xlinker", "-U", "-Xlinker", "_xl_guest_image_low",
+                                                               "-Xlinker", "-U", "-Xlinker", "_xl_guest_image_high",
+                                                               "-Xlinker", "-U", "-Xlinker", "_xl_guest_arena_low",
+                                                               "-Xlinker", "-U", "-Xlinker", "_xl_guest_arena_high"} or {})
+        }, {
+            "-DSwiftCore_SWIFTC_SOURCE_DIR=" .. source,
+            "-DSwiftCore_ARCH_SUBDIR=" .. package:arch(), "-DSwiftCore_PLATFORM_SUBDIR=iphoneos",
+            "-DSwiftCore_MODULE_TRIPLE=" .. package:arch() .. "-apple-ios",
+            "-Ddispatch_IMPLIB=" .. path.join(toolchain:config("sdkdir"), "usr", "lib", "libSystem.tbd"),
+            "-Ddispatch_INCLUDE_DIR=" .. path.join(toolchain:config("sdkdir"), "usr", "include"),
+            "-DSwiftCore_ENABLE_CRASH_REPORTER_CLIENT=OFF", "-DSwiftCore_ENABLE_BACKTRACING=OFF",
+            "-DSwiftCore_ENABLE_STDLIB_TRACING=OFF", "-DSwiftCore_ENABLE_CONCURRENCY=ON",
+            "-DSwiftCore_ENABLE_STRICT_AVAILABILITY=OFF", "-DSwiftCore_ENABLE_LIBRARY_EVOLUTION=" .. (package:config("library_evolution") and "ON" or "OFF"),
+            no_interface,
+            "-DSwiftCore_ENABLE_OBJC_INTEROP=ON", "-DSwiftCore_ENABLE_TYPE_PRINTING=ON", "-DSwiftCore_ENABLE_REFLECTION=ON",
+            "-DSwiftCore_ENABLE_VECTOR_TYPES=ON",
+            "-DSwiftCore_INSTALL_NESTED_SUBDIR=OFF"})
         timed("stdlib")
 
         local resources = path.absolute(path.join("build", "resources"))
@@ -249,9 +211,9 @@ package("swift-runtime")
         local platform_patches = os.files(path.join(package:scriptdir(), "patches", "platform", "*.patch"))
         table.sort(platform_patches)
         for _, patch in ipairs(platform_patches) do
-            os.vrunv("patch", {"-p1", "-i", patch}, {curdir = path.absolute("platform")})
+            os.vrunv("patch", {"-p1", "-i", patch}, {curdir = platform_root})
         end
-        local platform_source = path.join(path.absolute("platform"), "stdlib", "public", "Platform")
+        local platform_source = path.join(platform_root, "stdlib", "public", "Platform")
         local generated = path.absolute(path.join("build", "overlay"))
         local module_cache = path.join(generated, "module-cache")
         os.mkdir(module_cache)
@@ -322,7 +284,6 @@ package("swift-runtime")
 
         do
             local arm64 = package:is_arch("arm64")
-            local overlays = path.absolute("overlays")
             local runtime_reads = import("@addon.revenant.apple.runtime_reads", {anonymous = true})
             local lookup_check = runtime_reads.lookup_check()
             local overlay_patches = os.files(path.join(package:scriptdir(), "patches", "overlays", "*.patch"))
@@ -348,7 +309,6 @@ package("swift-runtime")
                 os.vcp(header, installed_shims .. "/")
             end
             os.vcp(path.join(overlays, "stdlib", "public", "SwiftShims", "FoundationShimSupport.h"), installed_shims .. "/")
-            local uikit = path.absolute("uikit")
             local revenant_overlay = path.join(package:scriptdir(), "..", "..", "..", "toolchain", "src", "swift-runtime", "overlay")
             if not arm64 then
                 local uikit_patches = os.files(path.join(package:scriptdir(), "patches", "uikit", "*.patch"))
@@ -641,7 +601,7 @@ package("swift-runtime")
             os.tryrm(path.join(install, entry))
             os.vcp(path.join(compiler:installdir("lib"), "swift", entry), path.join(install, entry))
         end
-        os.vcp(path.join(path.absolute("platform"), "LICENSE.txt"), package:installdir("licenses") .. "/")
+        os.vcp(path.join(platform_root, "LICENSE.txt"), package:installdir("licenses") .. "/")
         timed("install:layout")
         if package:config("shared") then
             local runtime = import("@addon.revenant.apple.shared_runtime", {anonymous = true})
@@ -798,7 +758,4 @@ package("swift-runtime")
         assert(not links("revenant_swift_runtime_not_this_build"),
                "a port must not link against a runtime whose mark it does not name; the mark is what keeps builds apart")
         os.tryrm(folder)
-        os.tryrm(path.absolute("build"))
-        os.tryrm(path.absolute("swift-source"))
-        os.tryrm(path.absolute(".stdlib.key"))
     end)

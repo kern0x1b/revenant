@@ -7,8 +7,8 @@ package("woff2")
     end
     set_policy("package.strict_compatibility", true)
 
-    add_urls("https://github.com/google/woff2.git")
-    add_versions("2026.06.29", "fb9c3379f2605b10f3e8f1d9636664ab5576775c")
+    add_urls("https://github.com/google/woff2/archive/fb9c3379f2605b10f3e8f1d9636664ab5576775c.tar.gz")
+    add_versions("2026.06.29", "f32f80941d621632fd668a00f3e30b00cde69df04ccb4730afb1809144bc6299")
     add_deps("cmake", "ninja", {kind = "binary"})
     add_deps("revenant@brotli")
     add_deps("revenant@libcxx", {alias = "libcxx"})
