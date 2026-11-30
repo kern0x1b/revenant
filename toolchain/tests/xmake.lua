@@ -104,7 +104,8 @@ local packages = {"ld64", "ldid", "iphoneos-sdk", "llvm"}
 suites("toolchain_light", light, {})
 suites("toolchain_packages", packaged, packages)
 suites("toolchain_packages", {"sincospi_test"}, packages)
-suites("toolchain_packages", {"bazel_test"}, packages, nil, {bazel_test = {"bazel"}})
+suites("toolchain_packages", {"bazel_test", "bazel_toolchain_test"}, packages, nil,
+       {bazel_test = {"bazel"}, bazel_toolchain_test = {"bazel"}})
 if get_config("tests") == "device" then
     suites("toolchain_device", device, table.join(packages, {"swift"}), "device", {swift_sdk_test = {"swift-bootstrap"}})
 

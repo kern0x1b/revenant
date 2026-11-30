@@ -48,8 +48,12 @@ which is outside the application's checkout and outside `.cache/sources/`:
   its toolchains with `--extra_toolchains`, which Bazel tries before those the workspace registers; the patched rule
   sets and modules with `--override_module`, which wins over the workspace's own overrides; `--ios_multi_cpus=armv7`
   and apple_support's `ios_armv7_platform` flag naming the repository's platform, because rules_apple's transition
-  derives `--platforms` from them and overwrites any `--platforms` given; and the compiler and linker flags the addon
-  gives.
+  derives `--platforms` from them and overwrites any `--platforms` given.
+
+The C and Objective-C toolchain is a rule of revenant's on `cc_common.create_cc_toolchain_config_info`, not rules_cc's
+`unix_cc_toolchain_config.bzl`: that file has no action config for an Objective-C compilation, and Bazel 9.2.0 refuses
+an `objc_library` under it. The compiler and linker flags the addon gives are in that toolchain, not in the rc file, so
+they reach the actions of this toolchain and no other.
 
 `--config=revenant` is the last argument of the command line. Options of the command line win over every rc file,
 and a `--config` expands where it stands, so the configuration's values come after any the application passes.
@@ -59,6 +63,10 @@ module gives them, which the task reads with `bazel mod dump_repo_mapping ""`; i
 canonical one. A root module that does not name rules_cc as its own dependency is refused with that message. The Swift
 toolchain is written only when the root module names rules_swift. An application without a `MODULE.bazel` is not
 served.
+
+The root module must name `platforms` too, and is refused without it. The `ios_armv7` platform takes its constraint
+values from that module, and an injected repository sees no repository the root module does not name: with rules_cc
+alone, Bazel 9.2.0 answers `@platforms` with an unknown repository.
 
 The application's workspace is not edited and is not mirrored.
 
@@ -144,11 +152,12 @@ without the device, and a fixture application with its device suite.
 - No Xcode, `xcrun` or developer directory is meant to take part in a Bazel build, so 0023's `--xcode_version` and
   `xcode_config` patches are not made. The `xcode-toolchain` task of 0023 stays for `xcodebuild`.
 - `--inject_repository` came with Bazel 8, so an application that pins an earlier Bazel is not served.
-- Read from Bazel's source, not yet run: that an injected repository sees the root module's repositories
-  (`ModuleFileFunction.injectRepos` declares it through the root module's `use_repo_rule`); that apple_support's
-  repository rules (`local_config_xcode`, `apple_cc_configure`) need no Xcode once the toolchains are revenant's; and
-  that the macOS sandbox lets an action's xmake run. The issues below prove each part, and a part that fails gets a new
-  decision.
+- Run with Bazel 9.2.0 on the C and Objective-C fixture: an injected repository sees the repositories the root module
+  names (`ModuleFileFunction.injectRepos` declares it through the root module's `use_repo_rule`); and with
+  apple_support in the module graph and revenant's toolchain, `local_config_xcode` and `local_config_apple_cc` are not
+  loaded, and the one apple_support extension that runs needs no Xcode. rules_apple is not part of that run.
+- Read from Bazel's source, not yet run: that the macOS sandbox lets an action's xmake run. The issues below prove each
+  part, and a part that fails gets a new decision.
 - Every patch the out-of-repository driver applies to an application's source or to a module of its graph, and every
   flag it adds for iOS 6, marks a gap of revenant, and becomes an issue here before the acceptance can pass without it.
 - The rule set and module patches follow the commits an application pins; a new pin is a new package version.

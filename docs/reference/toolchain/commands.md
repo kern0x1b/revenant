@@ -13,6 +13,33 @@ The xmake verbs the toolchain adds, their options and defaults, the verdicts and
 | `xmake check [--staged \| --changed] [NAMES]` | Runs the project's checks. `--staged` and `--changed` limit them to the staged or changed files. |
 | `xmake check --install-hook` | Makes the git pre-commit hook run the staged checks. |
 | `xmake swift-sdk DIRECTORY` | Writes `DIRECTORY/revenant-ios.artifactbundle`, a Swift SDK for `armv7-apple-ios6.0`. |
+| `xmake bazel-toolchain DIRECTORY WORKSPACE` | Writes into `DIRECTORY` a Bazel repository and `revenant.bazelrc`, with which the Bazel workspace `WORKSPACE` builds C and Objective-C for `armv7-apple-ios6.0`. |
+
+## bazel-toolchain
+
+The project it runs in needs `add_repositories` and `add_addons` for revenant, with a repository that holds `toolchain/`.
+`WORKSPACE` has a `MODULE.bazel` whose root module names `rules_cc` and `platforms` with `bazel_dep`, under any
+`repo_name`; the task refuses one without them. `DIRECTORY` is outside `WORKSPACE`, which is not written to, and outside
+`.cache/sources/`.
+
+The task configures two projects in `DIRECTORY`, `bazel.project` and `project`, which installs the packages, and writes
+`repository/`, with the `ios_armv7` platform and the C and Objective-C toolchain, and `revenant.bazelrc`. The compiler,
+the archiver, `strip`, the SDK and the lowered overlay are named by their paths in the package store and in `DIRECTORY`, so both
+have to stay in place; the task is run again after either changes. To read the names the root module gives its modules
+it runs the `bazel` package in `WORKSPACE` with the output root `WORKSPACE.out`, and shuts that server down.
+
+Bazel is the `bazel` package ([packages](packages.md)), started with no rc file of the machine, and `--config=revenant`
+is the last argument:
+
+    bazel --nohome_rc --nosystem_rc --bazelrc=DIRECTORY/revenant.bazelrc --output_user_root=WORKSPACE.out build TARGET --config=revenant
+
+The workspace's own `.bazelrc` still takes part. Bazel needs no Xcode for these toolchains. A `.stripped` target of
+`cc_binary` is stripped by the `cctools-strip` package, which signs nothing. What they do not do:
+
+- link a program with a thread-local variable: the thread-locals are emulated, as in an xmake build, and the C++
+  runtime that holds `__emutls_get_address` is not linked yet (revenant issue 79);
+- compile Swift;
+- strip object files: `strip` takes linked images only.
 
 ## swift-sdk
 
