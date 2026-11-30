@@ -9,6 +9,7 @@ if is_plat("iphoneos") then
         add_requires("revenant@libcxx", {alias = "libcxx"})
     end
     add_requires("revenant@combine", {alias = "combine", configs = {shared = component == "" or nil}})
+    add_requires("revenant@swift 6.4.0", {alias = "swift", host = true, system = false})
 
     local function sources(target, ...)
         return path.join(target:pkg("combine"):installdir(), "src", ...)
@@ -51,10 +52,11 @@ if is_plat("iphoneos") then
     target("CombineGenerated")
         set_kind("phony")
         set_default(false)
-        add_packages("combine")
+        add_packages("combine", "swift")
         add_tests("templates")
         on_test(function (target)
-            local gyb = import("@addon.revenant.gyb.main", {anonymous = true})
+            local gyb = import("@addon.revenant.apple.gyb", {anonymous = true})
+            local swift_source = path.join(target:pkg("swift"):installdir(), "share", "swift-source")
             local header = io.readfile(sources(target, "utils", "template_header.txt")):gsub("\n$", "")
             local templates = os.files(sources(target, "Combine", "**.gyb"))
             assert(#templates > 0, "revenant@combine installed no gyb templates")
@@ -62,7 +64,7 @@ if is_plat("iphoneos") then
                 local generated = path.join(path.directory(template), "GENERATED-" .. path.basename(template))
                 local expanded = path.join(target:autogendir(), path.filename(generated))
                 os.mkdir(path.directory(expanded))
-                gyb.main("-Dtemplate_header=" .. header, "--line-directive", "", "-o", expanded, template)
+                gyb.expand(swift_source, template, expanded, "template_header=" .. header, sources(target, "utils"))
                 if io.readfile(expanded, {encoding = "binary"}) ~= io.readfile(generated, {encoding = "binary"}) then
                     raise("%s is not what %s expands to", generated, template)
                 end

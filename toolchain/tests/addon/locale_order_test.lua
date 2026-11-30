@@ -24,7 +24,6 @@ local NOT_STRINGS = {
     ["modules/cache.lua|table.sort(candidates, function (a, b)"] = "eviction classes, then times",
     ["modules/cache.lua|table.sort(list, function (a, b) return a.used > b.used end)"] = "times",
     ["modules/cache.lua|table.sort(rows, function (a, b) return a.bytes > b.bytes end)"] = "sizes",
-    ["modules/gyb/runtime.lua|table.sort(keyed, function(a, b)"] = "Python's order, byteorder.less on strings, then the index",
 }
 
 local function unsorted_strings(root)

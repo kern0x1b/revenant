@@ -23,7 +23,7 @@ found by `frameworks/Combine/tools/discover.lua` and leaves out what `frameworks
 names. With the project configured `--emulate=y`, `./xmakew emulate -P . -d iPhone4,1 -r 6.1.3 install`
 and `./xmakew emulate -P . -d iPhone4,1 -r 6.1.3 run /usr/libexec/CombineTests` start it in the guest
 (skill `emulator-session`), and its exit status is the verdict. `./xmakew test -P . CombineGenerated`
-expands each gyb template with Revenant's gyb (`toolchain/modules/gyb`) and checks the `GENERATED-*`
+expands each gyb template with the `gyb.py` of `revenant@swift` and checks the `GENERATED-*`
 source beside it is that expansion byte for byte.
 
 The results of the run on iOS 6.1.3, and the tests it leaves out, are in

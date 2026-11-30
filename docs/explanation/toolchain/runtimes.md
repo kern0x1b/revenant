@@ -65,9 +65,9 @@ A program that an SDK's Swift compiled and that binds to Apple's resilient symbo
 
 Embedded Swift is the subset of the language without a runtime library of its own: classes, structures, protocols, generics, closures, `any` existentials, `throws`, arrays, dictionaries and strings, with no Objective-C interoperation, reflection, `Codable` or `async`. The result loads nothing but libSystem. C calls it through `@_cdecl` functions, and a `main.swift` is the entry point. The rule has swiftc write LLVM bitcode and clang make the object, because the LLVM inside Swift 6.4 loads the stack guard of armv7 code through an absolute address, which loses PIE for an executable that has such text relocations.
 
-### The templates are expanded in Lua
+### The templates are expanded by Swift's gyb
 
-The runtime's `.gyb` templates, and Embedded Swift's module and Combine's, are expanded by `modules/gyb`, a port of Swift's `gyb.py` to Lua that predates [0013](../decisions/0013-upstream-builds-keep-their-python.md) and stays while it is correct and tested. An interpreter covers the Python its code blocks use, down to float formatting, arbitrary-precision integers and the Mersenne Twister of `random.Random`. A construct it does not implement raises an error rather than being guessed at.
+The runtime's `.gyb` templates, Embedded Swift's module and Combine's are expanded by `utils/gyb.py` of the release the compiler comes from, which `revenant@swift` installs beside its sources, as [0013](../decisions/0013-upstream-builds-keep-their-python.md) has an upstream's scripts run. The runtime's CMake files find Python 3 and run it themselves; the recipes that expand a template on their own go through `modules/apple/gyb.lua`. The build machine needs a `python3`.
 
 ## Backports: the newest behaviour, and absence where it is unsafe
 

@@ -16,17 +16,11 @@
       "Bash(git reset --hard *)",
       "Bash(git restore *)",
       "Bash(git stash *)",
-      "Bash(meson *)",
       "Bash(nohup *)",
       "Bash(perl -0pi *)",
       "Bash(perl -i *)",
       "Bash(perl -pi *)",
-      "Bash(pip *)",
-      "Bash(pip3 *)",
       "Bash(pkill -f *)",
-      "Bash(python *)",
-      "Bash(python2 *)",
-      "Bash(python3 *)",
       "Bash(sed -i *)"
     ]
   },

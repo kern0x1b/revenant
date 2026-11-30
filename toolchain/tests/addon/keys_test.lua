@@ -27,8 +27,8 @@ local PUBLISHED = {
 }
 
 local GUEST_KEYS = {
-    "libcxx 23.1.1 c2878f695948b849cea836dfe2d8c140 iphoneos-arm64",
-    "swift-runtime 6.4.0 dfc554d1d4f15d59e7f1e301f2eb6624 iphoneos-arm64",
+    "libcxx 23.1.1 4f914d53f12862ceab22c43a2b42f4fd iphoneos-arm64",
+    "swift-runtime 6.4.0 c0e39572e932b5411a7d9607e128bbba iphoneos-arm64",
 }
 
 local function package(row)
