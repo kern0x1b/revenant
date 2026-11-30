@@ -61,11 +61,11 @@ The build outputs and the scratch of the checkouts go with `tools/clean.lua` (th
 packages that no project refers to go with xmake's own clean. See the list first; this answers every question with no and
 removes nothing:
 
-    ./xmakew require --clean --clean_modes=package </dev/null
+    ./xmakew require -P . --clean --clean_modes=package </dev/null
 
 Then remove them, only when no build runs on this machine, in any checkout (a build may be using what the list names):
 
-    ./xmakew require --clean --clean_modes=package -y
+    ./xmakew require -P . --clean --clean_modes=package -y
 
 xmake keeps an install that the configuration of a project on this machine refers to (the project's `.xmake`). It does not
 know of the installs that other tools build against by path: the Bazel build of Telegram links the ones in its

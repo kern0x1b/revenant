@@ -12,7 +12,7 @@ installs without anyone asking for it.
 ## Decision
 
 - Nothing trims the store by itself, and `./xmakew` runs no other command around the one it is given.
-- Packages are removed with `./xmakew require --clean`, by a person, when no build runs.
+- Packages are removed with `./xmakew require -P . --clean`, by a person, when no build runs.
 - What xmake's command does not reach, the old source folders by month, is removed by hand
   ([the machine guide](../../guides/machine.md#how-to-free-disk)).
 
