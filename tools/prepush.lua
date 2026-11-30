@@ -56,13 +56,6 @@ local function gate_tree(folder)
     return path.join(folder, "tree")
 end
 
-local function gate_environment()
-    return {
-        REVENANT_PREBUILT = os.getenv("REVENANT_PREBUILT") or "kern0x1b/revenant",
-        REVENANT_PREBUILT_ONLY = os.getenv("REVENANT_PREBUILT_ONLY") or "llvm,swift,ld64",
-    }
-end
-
 local function git_records(folder, args, what)
     return memo.git_records(folder, args, what)
 end
@@ -146,7 +139,7 @@ local function backports_build()
     local ok = os.execv("rsync", gate_sync_arguments(tree, ignored), {try = true, stdout = output, stderr = output}) == 0
     if ok then
         for _, command in ipairs(gate_commands(tree)) do
-            if not succeeded(command, {curdir = tree, envs = gate_environment(), output = output}) then
+            if not succeeded(command, {curdir = tree, output = output}) then
                 ok = false
                 break
             end
@@ -282,7 +275,6 @@ local CODE_READS = {"**/*.c", "**/*.cc", "**/*.cpp", "**/*.cxx", "**/*.h", "**/*
                     "**/*.lua", "**/*.m", "**/*.mm", "**/*.sh", "**/*.swift", "**/*.yml", "**/*.yaml"}
 local GRAPH = {"xmake.lua", "xmakew", ".gitattributes", ".gitignore", "toolchain/**", "frameworks/**",
                "packages/**", "addons/**", "emulator/**", "recompiler/**", "neon/**", "tools/**"}
-local PREBUILT_ENV = {"REVENANT_PREBUILT", "REVENANT_PREBUILT_ONLY"}
 local ALWAYS = {"tools/prepush.lua"}
 local AMBIENT_SKIPS = {REVENANT_CACHE = true, REVENANT_LIGHT_SUITES_VERDICT = true}
 
@@ -599,14 +591,14 @@ local STEPS = {
     {name = "analysis cache test", reads = {"tools/analysis_cache.lua", "toolchain/modules/*.lua"}, inline = function () return call("tools/analysis_cache.lua", "test") end},
     {name = "skeleton publish test", reads = {"frameworks/Backports/tools/", "frameworks/Backports/tests/skeleton_publish_test.lua", "toolchain/modules/apple/", "toolchain/modules/*.lua"}, run = function () return lua("frameworks/Backports/tests/skeleton_publish_test.lua", "test") end},
     {name = "export baseline test", reads = {"frameworks/Backports/tests/export_baseline_test.lua", "toolchain/modules/apple/", "toolchain/modules/*.lua"}, run = function () return lua("frameworks/Backports/tests/export_baseline_test.lua", "test") end},
-    {name = "lowered members", heavy = true, skips = UNBUILT, env = PREBUILT_ENV, facts = installed_facts, run = function () return lua("frameworks/Backports/tests/lowered_members_test.lua") end},
-    {name = "lowered exports", heavy = true, skips = UNBUILT, env = PREBUILT_ENV, facts = installed_facts, run = function () return lua("frameworks/Backports/tests/lowered_exports_test.lua") end},
-    {name = "light suites", heavy = true, env = PREBUILT_ENV, facts = installed_facts, run = light_suites},
-    {name = "backports build", reads = GRAPH, heavy = true, env = PREBUILT_ENV, facts = device_facts, run = backports_build},
-    {name = "backports exports", reads = GRAPH, heavy = true, env = PREBUILT_ENV, facts = device_facts, run = backports_exports},
-    {name = "backports device imports", reads = GRAPH, heavy = true, env = PREBUILT_ENV, facts = device_facts, run = backports_device_imports},
-    {name = "backports init order", reads = GRAPH, heavy = true, env = PREBUILT_ENV, facts = device_facts, run = backports_init_order},
-    {name = "backports device globals", reads = GRAPH, heavy = true, env = PREBUILT_ENV, facts = device_facts, run = backports_device_globals},
+    {name = "lowered members", heavy = true, skips = UNBUILT, facts = installed_facts, run = function () return lua("frameworks/Backports/tests/lowered_members_test.lua") end},
+    {name = "lowered exports", heavy = true, skips = UNBUILT, facts = installed_facts, run = function () return lua("frameworks/Backports/tests/lowered_exports_test.lua") end},
+    {name = "light suites", heavy = true, facts = installed_facts, run = light_suites},
+    {name = "backports build", reads = GRAPH, heavy = true, facts = device_facts, run = backports_build},
+    {name = "backports exports", reads = GRAPH, heavy = true, facts = device_facts, run = backports_exports},
+    {name = "backports device imports", reads = GRAPH, heavy = true, facts = device_facts, run = backports_device_imports},
+    {name = "backports init order", reads = GRAPH, heavy = true, facts = device_facts, run = backports_init_order},
+    {name = "backports device globals", reads = GRAPH, heavy = true, facts = device_facts, run = backports_device_globals},
 }
 
 local function test_suite()
@@ -627,8 +619,6 @@ local function test_suite()
         .. 'target("b")\n    add_files("tests/unit/b_test.cpp")\n    add_tests("negative", {runargs = {"--negative"}, expect_failure = true})\ntarget_end()\n'
     check("only a target that declares a negative run is a negative source", table.concat(emulator_negative(emulator), ","), "emulator/tests/unit/b_test.cpp")
 
-    local environment = gate_environment()
-    check("the gate names the prebuilt toolchain it may install, so it never builds llvm from source", #environment.REVENANT_PREBUILT_ONLY > 0 and #environment.REVENANT_PREBUILT > 0, true)
     local sync = gate_sync_arguments("/g/tree")
     check("the gate copies the checkout into its own tree and deletes what the checkout dropped", table.concat(sync, " ", 1, 2), "-a --delete")
     check("the gate copies from the checkout's folder to its tree", table.concat(sync, " ", #sync - 1), root .. "/ /g/tree/")

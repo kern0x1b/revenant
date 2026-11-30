@@ -6,9 +6,8 @@ and what has not been measured. The cold and warm times on the Paseo bundle are 
 
 ## The engine
 
-The engine is the prebuilt `webkit-engine` `fe668b538a34b49e5d7fd9f875262a7c` from the `kern0x1b/revenant` release
-`prebuilt-webkit-engine-fe668b538a34b49e5d7fd9f875262a7c`. Its asset is `webkit-engine-fe668b538a34b49e5d7fd9f875262a7c-iphoneos-armv7.tar.xz`,
-38,561,572 bytes, and its `.sha256` matches the download.
+The engine is a `webkit-engine` release tarball, `webkit-engine-fe668b538a34b49e5d7fd9f875262a7c-iphoneos-armv7.tar.xz`. The
+hex string is the key of that release archive, not a key of the local package store, and the release no longer exists.
 
 The tarball lays the engine out as `batteries/Frameworks/JavaScriptCore.framework/JavaScriptCore` (43,682,464 bytes), with
 `batteries/jsc`, `batteries/Frameworks/libc++*.dylib`, `stage/usr/lib` and `licenses/`. The `rn-jsc-engine` package of the
@@ -91,4 +90,4 @@ The measurement may use `/var/tmp`, but nothing that depends on it may ship with
 2. Run three evaluates on the phone: no cache (the existing JSI path, for the baseline), a cold run with the cache written,
    and a warm run that loads it. Record the `rn-host: bytecode:` lines and the `evaluated in` times.
 3. Repeat the DFG reproduction on the same host with `JSC_useDFGJIT=true` and the lowered thresholds, to see whether the
-   prebuilt engine faults as the earlier engine did.
+   installed engine faults as the earlier engine did.

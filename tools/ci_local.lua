@@ -8,7 +8,6 @@ local HARD_TOTAL_GB = 12
 local KEEP_RUNS = 5
 local DEFAULT_JOBS = "6"
 local PARALLEL_JOBS = "3"
-local PREBUILT = "kern0x1b/revenant"
 local XCODE_DEFAULT = "/Applications/Xcode.app/Contents/Developer"
 local BUDGET_MINUTES = 20
 local ORDER = {"quick", "checks", "backports", "swift", "package", "repository"}
@@ -35,10 +34,10 @@ local SWIFT_TARGETS = {"AppIntents", "ActivityKit", "TipKit", "WidgetKit", "swif
 local SWIFT_PACKAGES = {"revenant@appintents", "revenant@activitykit", "revenant@tipkit", "revenant@storekit", "revenant@authenticationservices", "revenant@widgetkit", "revenant@swiftui", "revenant@spatial", "revenant@cloudkit", "revenant@weatherkit", "revenant@uniformtypeidentifiers", "revenant@cryptokit"}
 
 local JOBS = {
-    quick = {prebuilt = "llvm,swift,ld64", steps = {
+    quick = {steps = {
         {name = "Run the prepush checks", argv = x("l", "-P", ".", "tools/prepush.lua")},
     }},
-    checks = {prebuilt = "llvm,swift,ld64", steps = {
+    checks = {steps = {
         {name = "Install the packages", argv = HOST_CONFIGURE},
         {name = "Install the firmware tools through the Backports configuration", when = "no_inventory", argv = BACKPORTS_CONFIGURE},
         {name = "Fetch the iOS 6.0 armv7 shared cache", when = "no_dyld", argv = DYLD_FETCH},
@@ -47,7 +46,7 @@ local JOBS = {
         {name = "Assert the iOS 6.0 inventory is in place", assert = "inventory"},
         {name = "Run the tests", argv = x("test", "-P", ".", "--output-on-failure")},
     }},
-    backports = {prebuilt = "llvm,swift,ld64", steps = {
+    backports = {steps = {
         {name = "Configure the Backports component", argv = BACKPORTS_CONFIGURE},
         {name = "Extract the facts of every framework", argv = x("l", "-P", ".", "frameworks/Backports/tools/generate.lua")},
         {name = "Build the Backports component", argv = x("build", "-P", ".")},
@@ -56,25 +55,25 @@ local JOBS = {
         {name = "Probe the Backports libraries", argv = x("l", "-P", ".", "frameworks/Backports/tools/probe.lua", "build/iphoneos/armv7/release/BackportsProbe")},
         {name = "Check the exports and count the implemented members", argv = x("l", "-P", ".", "frameworks/Backports/tools/exports.lua")},
     }},
-    swift = {prebuilt = "llvm,swift,ld64,swift-runtime,libcxx", steps = {
+    swift = {steps = {
         {name = "Install the firmware tools through the Backports configuration", when = "no_dyld", argv = BACKPORTS_CONFIGURE},
         {name = "Fetch the iOS 6.0 armv7 shared cache", when = "no_dyld", argv = DYLD_FETCH},
         {name = "Configure the Swift component", argv = SWIFT_CONFIGURE},
         {name = "Build the Swift targets", argv = table.join(x("build", "-P", "."), SWIFT_TARGETS)},
         {name = "Install the Swift packages through their wrappers", argv = table.join(x("require", "-P", ".", "-y"), SWIFT_PACKAGES)},
     }},
-    package = {prebuilt = "llvm,swift,ld64,swift-runtime,libcxx", steps = {
+    package = {steps = {
         {name = "Update the package repositories for the keys", argv = x("repo", "-u")},
         {name = "Fetch the iOS 6.0 armv7 shared cache", when = "no_dyld", argv = DYLD_FETCH},
         {name = "Configure the SwiftUI demo's component", argv = SWIFTUI_CONFIGURE},
         {name = "Build the demo and package it with its platform package", argv = x("deb", "-P", ".", "SwiftUIDemo")},
         {name = "Check the demo's Depends and the platform package's file list", argv = x("l", "-P", ".", "toolchain/tools/deb_check.lua", "build", "space.kern0x1b.swiftui", "org.revenant.backports")},
     }},
-    repository = {prebuilt = "llvm,swift,ld64", steps = {
+    repository = {steps = {
         {name = "Install the packages", argv = HOST_CONFIGURE},
         {name = "Run the repository checks", argv = x("test", "-P", ".", "repository/*", "--output-on-failure")},
     }},
-    prepare = {prebuilt = "llvm,swift,ld64", steps = {
+    prepare = {steps = {
         {name = "Install the firmware tools through the Backports configuration", when = "no_inventory_or_dyld", argv = BACKPORTS_CONFIGURE},
         {name = "Fetch the iOS 6.0 armv7 shared cache", when = "no_dyld", argv = DYLD_FETCH},
         {name = "Write the iOS 6.0 inventory from the shared cache", when = "no_inventory", argv = INVENTORY},
@@ -209,8 +208,7 @@ end
 
 local function light_recall()
     return try { function ()
-        return os.iorunv(os.programfile(), {"l", "-P", ROOT, path.join(ROOT, "tools", "prepush.lua"), "--recall", "light suites"},
-                         {envs = {REVENANT_PREBUILT = PREBUILT, REVENANT_PREBUILT_ONLY = JOBS.checks.prebuilt}})
+        return os.iorunv(os.programfile(), {"l", "-P", ROOT, path.join(ROOT, "tools", "prepush.lua"), "--recall", "light suites"})
     end }
 end
 
@@ -264,8 +262,6 @@ local function run_job(name, dir, limit_kb)
     local job = JOBS[name]
     local began = os.mclock()
     local peak = 0
-    os.setenv("REVENANT_PREBUILT", PREBUILT)
-    os.setenv("REVENANT_PREBUILT_ONLY", job.prebuilt)
     for index, step in ipairs(job.steps) do
         local label = string.format("%s %d/%d %s", name, index, #job.steps, step.name)
         if free_bytes() < MIN_FREE then

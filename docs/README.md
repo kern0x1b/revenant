@@ -35,7 +35,6 @@ The documents of revenant, by kind ([Diátaxis](https://diataxis.fr)): tutorials
 | [Below the driver: the SGX543 GL path on the iPhone 4S](explanation/backports/below-the-driver.md) | the stack from glDrawElements to the kernel, the in-process shader compiler, whether Apple's compiled shaders are reachable, and the ranked options below the driver |
 | [From a clean clone](guides/getting-started.md) | the steps from a clone to a green test run and a built Backports library |
 | [The machine: one cache, one clean](guides/machine.md) | where the build keeps its cache, and how to give it back |
-| [Prebuilt packages](guides/prebuilt.md) | packages built elsewhere, and how to use them |
 | [Proving code unused](guides/unused-code.md) | the ways code is reached besides its name, and how to check a removal for them |
 
 ## Toolchain
@@ -251,7 +250,7 @@ The documents of revenant, by kind ([Diátaxis](https://diataxis.fr)): tutorials
 | [JavaScriptCore startup on the Paseo bundle](explanation/react-native/jsc-startup.md) | where the nine seconds of `evaluateJavaScript` go on the iPhone 4S: parsing first, then lazy parsing, the collector and the compiler |
 | [JavaScriptCore startup sampler](reference/react-native/jsc-sampler.md) | the native sampler's method, output format, symbolication, the phase and thread numbers and their limits |
 | [SIGBUS from JIT code on the Paseo bundle](reference/react-native/jsc-dfg-fault.md) | the reproduction with lowered tier-up thresholds, the fault record at the JIT pool's end, the DFG-off controls and what is still open |
-| [JavaScriptCore bytecode cache for the host](reference/react-native/jsc-bytecode-cache.md) | the prebuilt engine's JSScript and bytecode-cache API, how the host reaches its context, the build that did not finish, and what is not measured |
+| [JavaScriptCore bytecode cache for the host](reference/react-native/jsc-bytecode-cache.md) | the installed engine's JSScript and bytecode-cache API, how the host reaches its context, the build that did not finish, and what is not measured |
 
 ## WebKit
 

@@ -412,5 +412,5 @@ against the overlay, so they are upstream's again.
   (`tests/device_probe/pdfview_main.m`) runs 32 checks on a device: the generated document, the find, the defaults, the
   automatic scale, the navigation and its history, the conversions, the limits of the scale, the two-up row and the
   drawing of a page. It compiles at armv7 against the lowered SDK, but it has not been built or run: a device build of
-  the Backports needs `webkit-engine`, `swift-runtime` and the other packages of its target, which have no prebuilt
+  the Backports needs `webkit-engine`, `swift-runtime` and the other packages of its target, which were not built
   here. The tiles, the scrolling, the pinch and the tap handling are therefore not exercised anywhere yet.

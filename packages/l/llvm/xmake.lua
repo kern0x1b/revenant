@@ -23,9 +23,6 @@ package("llvm")
     add_configs("sdk", {description = "The digest of the iPhoneOS SDK's recipe and the files it adds, which the iOS builtins are compiled against, so a changed SDK is a different compiler.", default = hash.strhash128(table.concat(sdk, ";")), type = "string", readonly = true})
 
     on_download(function (package, opt)
-        if import("@addon.revenant.prebuilt", {anonymous = true}).fetch(package) then
-            return
-        end
         local checkout = import("@addon.revenant.checkout", {anonymous = true})
         checkout.pinned(opt.sourcedir, {{url = opt.url, tag = inputs.tag_prefix .. package:version_str(),
                                          commit = package:revision(opt.url_alias) or package:commit(),
@@ -33,10 +30,6 @@ package("llvm")
     end)
 
     on_install("@macosx", function (package)
-        local prebuilt = import("@addon.revenant.prebuilt", {anonymous = true})
-        if prebuilt.install(package) then
-            return
-        end
         os.cd(import("@addon.revenant.checkout", {anonymous = true}).keyed(os.curdir(), package:buildhash()))
         local function expand(flags, values)
             local expanded = {}
@@ -85,7 +78,6 @@ package("llvm")
         for _, project in ipairs({"llvm", "clang", "compiler-rt"}) do
             os.vcp(path.join(project, "LICENSE.TXT"), path.join(package:installdir("licenses"), project, "LICENSE.TXT"))
         end
-        prebuilt.pack(package)
     end)
 
     on_test(function (package)

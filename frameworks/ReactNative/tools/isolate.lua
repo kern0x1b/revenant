@@ -279,9 +279,7 @@ function build_environment(options)
         RN_ONLY = "1",
         RN_EXPO = "1",
         REVENANT_PATH = options.checkout,
-        REVENANT_CACHE = options.cache,
-        REVENANT_PREBUILT = "kern0x1b/revenant",
-        REVENANT_PREBUILT_ONLY = os.getenv("REVENANT_PREBUILT_ONLY") or "1"
+        REVENANT_CACHE = options.cache
     }
     if options.real and options.real ~= "" then
         env.RN_EXPO_REAL = options.real

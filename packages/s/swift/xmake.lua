@@ -45,19 +45,12 @@ package("swift")
     add_configs("recipe", {description = "The digest of this recipe and the changes it makes to the compiler's sources, so a changed flag or patch is a different compiler.", default = hash.strhash128(table.concat(digests, ";")), type = "string", readonly = true})
 
     on_download(function (package, opt)
-        if import("@addon.revenant.prebuilt", {anonymous = true}).fetch(package) then
-            return
-        end
         local checkout = import("@addon.revenant.checkout", {anonymous = true})
         checkout.pinned(opt.sourcedir, assert(sources[package:version_str()],
                         "this package knows no sources for Swift " .. package:version_str()))
     end)
 
     on_install("@macosx", function (package)
-        local prebuilt = import("@addon.revenant.prebuilt", {anonymous = true})
-        if prebuilt.install(package) then
-            return
-        end
         os.cd(import("@addon.revenant.checkout", {anonymous = true}).keyed(os.curdir(), package:buildhash()))
         local swift = import("@addon.revenant.apple.swift", {anonymous = true})
         local bootstrap = assert(package:dep("swift-bootstrap"), "revenant@swift is built with the swift.org toolchain of the same release")
@@ -172,7 +165,6 @@ package("swift")
         os.vcp(path.join("swift", "LICENSE.txt"), package:installdir("licenses") .. "/")
 
         os.tryrm(build)
-        prebuilt.pack(package)
     end)
 
     on_test(function (package)

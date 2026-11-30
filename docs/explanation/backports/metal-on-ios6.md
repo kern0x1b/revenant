@@ -288,7 +288,7 @@ Compute and MPS (coordinator decision, 2026-10-29):
     `libEGL`, `libGLESv2` and `libvk_swiftshader` files differ from the official archive's, so the pins were changed to the
     official files (`vk_swiftshader_icd.json` is the same in both). The tolerance is not stated yet.
 13. **Oracle AIR.** Development needs AIR from Metal's compiler, and this Mac has no Metal compiler. The planned source is
-    an AIR build on a CI macOS runner with a pinned Xcode, keyed by source digest and published like the other prebuilts.
+    an AIR build on a CI macOS runner with a pinned Xcode, keyed by source digest.
     Local tools only download it. It is designed, not dispatched; CI order belongs to the coordinator.
 
 **Not sourced:** "telegram-build wiring" is not in air2es's NOTES or in any of the five notes. It is needed before v1

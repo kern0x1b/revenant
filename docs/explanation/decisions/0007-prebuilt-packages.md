@@ -1,6 +1,6 @@
 # 0007: Prebuilt packages, and the keys that name them
 
-Status: accepted
+Status: superseded by [0022](0022-local-packages-only.md)
 
 ## Context
 

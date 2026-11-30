@@ -9,7 +9,7 @@ whose removal has not landed. A removed entry stays below, with the commit that 
 ### C2. Armv7 iOS 6.0 proof is a typecheck with a known reproduction gap
 
 - Stands in for: a full CI compile of the Foundation overlay. The local proof typechecks the overlay sources with the same compiler, target, stdlib and patched shims as CI; it does not run IR generation or emit objects.
-- Gaps: `NSValue.swift` and `CGFloat.swift` are gyb templates that were not expanded; the `ObjectiveC`, `CoreFoundation`, `CoreGraphics` and `Dispatch` swiftmodules come from release `prebuilt-swift-runtime-b3c2a6ae…`.
+- Gaps: `NSValue.swift` and `CGFloat.swift` are gyb templates that were not expanded; the `ObjectiveC`, `CoreFoundation`, `CoreGraphics` and `Dispatch` swiftmodules come from the `swift-runtime` build `b3c2a6ae…`.
 - Measurement: the same reproduction reproduced CI's `Measurement.swift:23:15` errors before the fix, and reports zero errors after.
 - Removed by: the CI full build of the head (the `swift-runtime` prebuild and its check).
 

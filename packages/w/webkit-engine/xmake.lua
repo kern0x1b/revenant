@@ -42,11 +42,7 @@ package("webkit-engine")
     add_deps("revenant@llvm 23.1.3", {alias = "llvm", host = true, configs = {libraries = true}})
 
     on_install("iphoneos", function (package)
-        if import("@addon.revenant.prebuilt", {anonymous = true}).install(package) then
-            return
-        end
         import("engine", {rootdir = modules, anonymous = true}).install(package)
-        import("@addon.revenant.prebuilt", {anonymous = true}).pack(package)
     end)
 
     on_test(function (package)
