@@ -35,6 +35,9 @@ package("swift")
                   "https://github.com/swiftlang/swift-toolchain-sqlite/archive/b45b80b943e88db3cb8ddea798fa3fa9912375ff.tar.gz",
                   "fcc0424385cd5f2a95263acca353590a85490f5a68d0a16a783bc52a57820998")
 
+    add_deps("revenant@swift-bootstrap 6.4.0", {host = true, private = true, system = false})
+    add_deps("cmake", "ninja", {kind = "binary", host = true})
+
     local host_deployment = "13.0"
 
     local digests = {"xmake.lua=" .. hash.sha256(path.join(os.scriptdir(), "xmake.lua"))}
