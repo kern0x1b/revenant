@@ -102,12 +102,12 @@ local function test_suite()
     check("its first real diagnostic is kept", swift.modules[1] and swift.modules[1].diagnostics[1]:find("invalid redeclaration", 1, true) ~= nil, true)
     check("the module's diagnostic is listed under the module only", contains(swift.errors, "invalid redeclaration"), false)
     check("the AppIntents probe errors are dropped", contains(swift.errors, "/probes/"), false)
-    check("the generic.swift probe is dropped", contains(swift.errors, "generic.swift"), false)
 
     local runtime = report(read("runtime.log"))
     check("the libplist probe is dropped", contains(runtime.errors, "libplist"), false)
     check("the linker failure of the libplist probe is dropped", contains(runtime.errors, "linker command failed"), false)
     check("the curl 404 probe is dropped", contains(runtime.errors, "404"), false)
+    check("the generic.swift probe is dropped", contains(runtime.errors, "generic.swift"), false)
     check("the probe names no module", #runtime.modules, 0)
 
     local checks = report(read("checks.log"))
