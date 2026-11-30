@@ -23,7 +23,7 @@ downloadable component, so it has to come from Apple's component service.
 
 ## What it compiles
 
-- **Input:** Telegram's `.metal` files from the read-only reference checkout `~/Git/reference/Telegram-iOS-release-13.0.0`.
+- **Input:** Telegram's `.metal` files from [Telegram-iOS](https://github.com/TelegramMessenger/Telegram-iOS) at tag `release-13.0.0`.
   Of the 30 `.metal` files there, the two under `build-system/bazel-rules/rules_apple/test/` are test samples and are not
   counted. The remaining 28 are `MetalUsage.md`'s set, provided the checkout matches the revision that the usage scan
   used. One of the 28 is ffmpeg's `vf_yadif_videotoolbox.metal`, which is not Telegram's shader; the coverage count

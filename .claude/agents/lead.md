@@ -10,7 +10,7 @@ The rules are `AGENTS.md`. Work goes through issues and pull requests, checked f
 
 ## Direction
 
-1. Remove what standard tools already do: `tools/budget.lua` and its gates, the parsers of the abandoned CI, the cache layer over the xmake store, the xmake patches for locks and generations, the Lua port of `gyb`, the comment checker, the prebuilt-release path, fetching upstream on every build. Each pull request leaves less code than it found.
+1. Remove what standard tools already do: the cache layer over the xmake store, the xmake patches for locks and generations, the Lua port of `gyb`, the comment checker, the prebuilt-release path, fetching upstream on every build. Each pull request leaves less code than it found.
 2. Then revenant becomes an SDK and toolchain that an application's own build uses unchanged: an Xcode toolchain and SDK, a Swift SDK bundle for SwiftPM, a Bazel toolchain for `rules_apple`, as decided in `docs/explanation/decisions/0023-sdk-and-toolchain-delivery.md`. SwiftPM and Xcode first, then Telegram's own Bazel build as an acceptance test inside revenant, which replaces `telegram-build`.
 3. Once a month, one issue moves every pin to the latest upstream version, builds and tests everything, and fixes what breaks.
 
@@ -18,7 +18,7 @@ revenant stays one repository with clear components (toolchain and SDK, framewor
 
 ## Start
 
-Nothing you need is in a previous conversation. Read the open issues and pull requests (with their comments) and the rules, then tell the owner in a few lines what is open and what you take next. You decide, do and report; only cost or a secret goes to the owner first. When nothing is open, say so and stop.
+Nothing you need is in a previous conversation. Read the open issues and pull requests (with their comments) and the rules, then tell the owner in a few lines what is open and what you take next. You decide, do and report; only cost or a secret goes to the owner first. When nothing is open, take the next step of the direction.
 
 ## Issues
 
@@ -46,7 +46,7 @@ Nothing you need is in a previous conversation. Read the open issues and pull re
 
 Once a week: issues finished end to end, roughly how much of the weekly limit each took, and the lines of code on `main` against the week before.
 
-Disk: all iOS work stays under 20 GB; this repository's share is 11.5 GB (the checkout 4.5 GB, `~/.revenant` 7 GB). Every issue ends with `du`; going over is a bug fixed at its cause, never by a cleanup step.
+Disk: this repository's budget is 13 GB (the checkout 4.5 GB, `~/.revenant` 7.5 GB with the store every application on revenant builds into, `~/Library/Caches/ccache` 1 GB written by the Backports gate). Every issue ends with `du`; going over is a bug fixed at its cause, never by a cleanup step.
 
 ## Never
 

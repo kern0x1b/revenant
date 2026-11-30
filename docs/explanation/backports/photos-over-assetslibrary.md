@@ -4,7 +4,7 @@ The backport exists: `frameworks/Backports/src/Photos` maps PhotoKit to AssetsLi
 `docs/reference/backports/Photos/README.md` describes its design. This page checks that design against Telegram
 13.0.0. It says what the source files show, not what a device run would show, and it records each gap's status.
 
-Method: word counts over the reference checkout (`~/Git/reference/Telegram-iOS-release-13.0.0`, Swift, Objective-C
+Method: word counts over [Telegram-iOS](https://github.com/TelegramMessenger/Telegram-iOS) at tag `release-13.0.0` (Swift, Objective-C
 and headers). A word count includes comments and identifiers, so it measures reach, not calls. Each class was then
 matched to its file in `src/Photos`.
 

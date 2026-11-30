@@ -226,7 +226,7 @@ in the owner's Google Cloud project).
 
 ## 8. Telegram's call pattern
 
-**Measured,** in the read-only reference checkout `~/Git/reference/Telegram-iOS-release-13.0.0`:
+**Measured,** in [Telegram-iOS](https://github.com/TelegramMessenger/Telegram-iOS) at tag `release-13.0.0`:
 
 - `submodules/TelegramUI/Sources/AppDelegate.swift` lines 613 to 660: `Recaptcha.fetchClient(withSiteKey:)` once per site key,
   cached as promises; `execute(withAction:)` runs only for method `signup` (`RecaptchaAction.signup`), and any other method
