@@ -680,8 +680,8 @@ when it was remembered and `ok layout 3s` when it ran; `--fresh` runs every chec
 
 What a check reads is declared on the check in `tools/prepush.lua` (`reads`, a list of files, directories ending in `/`, and globs with
 `*` inside a directory and `**` across them, and `skips`, which takes files out). A check that declares nothing reads every file,
-so an undeclared check is slower, never stale. The narrow ones: the
-tests of `tools/private_cache.lua` and `tools/ci/log.lua` (the tool or its folder, and the addon
+so an undeclared check is slower, never stale. The narrow ones: the tests of
+`tools/private_cache.lua` and `tools/ci/log.lua` (the tool or its folder, and the addon
 modules for the first), `credentials` and `copied_text` (`agent-skills/tests/`), `negative shape` (the Backports tests and `emulator/`),
 `open_gaps` (`tools/open_gaps.lua`, `frameworks/Backports/src/Swift/xmake.lua` and `frameworks/Backports/README.md`),
 `dyld caches test` (`tools/dyld_caches.lua`, `toolchain/modules/apple/dyld_caches.lua` and the addon modules), `analysis cache test`

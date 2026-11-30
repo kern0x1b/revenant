@@ -750,14 +750,12 @@ local function test_cache()
         return key_of({files = files, tool = "tool", host = "host"}, declared_step(name))
     end
     local sample = {["tools/prepush.lua"] = "file 1",
-                    ["docs/d.md"] = "doc", ["tools/a.lua"] = "code",
+                    ["docs/d.md"] = "doc",
                     ["frameworks/Backports/src/CallKit/tweak/a.m"] = "source"}
     local moved_doc = table.clone(sample)
     moved_doc["docs/d.md"] = "doc changed"
     local moved_source = table.clone(sample)
     moved_source["frameworks/Backports/src/CallKit/tweak/a.m"] = "source changed"
-    local moved_code = table.clone(sample)
-    moved_code["tools/a.lua"] = "code changed"
     for _, name in ipairs({"open_gaps", "host install test", "isolate test", "example projects test",
                            "backports build", "backports exports", "backports device imports", "backports init order"}) do
         check(name .. " keeps its key when a document it does not read changes", declared_key(name, moved_doc), declared_key(name, sample))

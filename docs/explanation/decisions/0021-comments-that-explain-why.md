@@ -9,13 +9,8 @@ from the line it explains.
 
 ## Decision
 
-Comments that explain why are allowed. Nothing in the build or the checks rejects a comment.
-
-## Consequences
-
-- The tool that found, removed and verified comments is gone, with its check, its tests and the `comments` attribute.
-- Existing code is not rewritten: this decision adds no comment and removes none.
+Comments that explain why are allowed.
 
 ## Not enforced
 
-No check reads comments.
+Nothing in the build or the checks rejects a comment.
