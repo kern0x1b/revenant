@@ -661,14 +661,6 @@ local EXTRA = {
         "toolchain/tests/addon/fixtures.lua",
         "toolchain/tests/addon/requires_sources_test.lua",
     },
-    recalled_test = {
-        "toolchain/modules/**",
-        "toolchain/modules/apple/sdk.lua",
-        "toolchain/tests/light_suites.lua",
-        "toolchain/tests/xmake.lua",
-        "toolchain/tests/addon/fixtures.lua",
-        "toolchain/tests/addon/recalled_test.lua",
-    },
     data_test = {
         "toolchain/LICENSE",
         "toolchain/src/apple-compat/**",
