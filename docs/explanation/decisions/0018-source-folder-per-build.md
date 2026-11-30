@@ -17,15 +17,19 @@ growing by trees nothing reads.
 ## Decision
 
 - A source is a pinned archive: `add_urls` and `add_versions` with its sha256, and `add_resources` for each further
-  upstream. Nothing is cloned into the store. xmake keeps the downloaded archive, unpacks it for an install and removes
-  the unpacked tree itself once the install has passed its test.
+  upstream. xmake keeps the downloaded archive, unpacks it for an install and removes the unpacked tree itself once the
+  install has passed its test.
+- Two recipes are still git clones: `packages/w/webkit`, a partial checkout of the trees it names, and
+  `packages/x/xmake`, with its submodules. xmake removes only what it unpacked from an archive, so their clones stay in
+  the cache after the install.
 - llvm, libcxx, swift-runtime and swift, whose builds are long and patch their own sources, call
   `own_cache(package)` (`modules/package_recipes.lua`) from `on_source`. It sets the package's `cachedir` to a folder
   named by a hash of the platform, the architecture, the requested version and configs, and every file of the recipe's
   folder, so two builds that differ in any of these do not share a folder. Every other recipe works in the folder xmake
   gives it.
-- Nothing copies a source tree. A recipe that needs a resource at a place in its tree moves it there
-  (`place_resource`), or moves it into the build folder (`take_resource`).
+- No recipe copies its own source tree. A recipe that needs a resource at a place in its tree moves it there
+  (`place_resource`), or moves it into the build folder (`take_resource`). swift-runtime copies the `share/swift-source`
+  of the installed compiler into its build tree (`os.vcp`) to patch it, and the copy leaves with that tree.
 - A build tree is inside the unpacked source, or is a folder the recipe names to xmake as `cleanable_sourcedir`
   (`build_folder`; swift moves its whole tree into one, because its build script writes beside the sources), which xmake
   removes with the sources.
@@ -38,10 +42,13 @@ growing by trees nothing reads.
 - An archive is downloaded and stored once for each such folder, not once for each version.
 - An install that fails keeps its tree, which is what a developer reads; the next install of that package unpacks it
   anew, so an interrupted build starts again from the beginning. The compile cache is what makes that cheap.
-- What remains of the race: the folder is named before the dependencies are resolved, so two builds with the same recipe
-  and the same requested configs but different versions of a dependency have different build hashes and still share it.
-  Two builds of one build hash never meet: xmake holds `<installdir>.lock` from the download through the install.
-- webkit-engine takes a partial git checkout, not an archive of its repository.
+- Open ([#29](https://github.com/kern0x1b/revenant/issues/29)): every recipe without `own_cache` still works in
+  `<name>/<version>/source`. Two builds of one version with different build hashes, installed at once on one store,
+  unpack there over each other, and a successful install of one removes the source while the other is still building.
+- What remains of the race for the recipes with `own_cache`: the folder is named before the dependencies are resolved,
+  so two builds with the same recipe and the same requested configs but different versions of a dependency have
+  different build hashes and still share it.
+- Two builds of one build hash never meet: xmake holds `<installdir>.lock` from the download through the install.
 
 ## Enforced by
 
