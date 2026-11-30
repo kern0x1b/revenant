@@ -212,10 +212,3 @@ function prune_firmware(base, opt)
     end
     return removed
 end
-
-function guard()
-    return {evicted = {}}
-end
-
-function record()
-end
