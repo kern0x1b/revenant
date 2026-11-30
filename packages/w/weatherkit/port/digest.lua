@@ -1,1 +1,1 @@
-weatherkit_sources_digest = "d88b014ef15327f8460d60ec9b6d3a0f"
+weatherkit_sources_digest = "824578e32dba0b13885d42dc995b007c"

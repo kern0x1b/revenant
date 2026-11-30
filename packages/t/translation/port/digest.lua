@@ -1,1 +1,1 @@
-translation_sources_digest = "38aba55421b30010d550888f1a603fbc"
+translation_sources_digest = "6be953298b1b7def0c86581f2624d536"
