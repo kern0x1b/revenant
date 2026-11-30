@@ -7,8 +7,9 @@
   `REVENANT_PREBUILT_ONLY=llvm,swift,ld64`; one component: `./xmakew test -P . 'toolchain_*/*'`.
 - A device configure stays in the checkout, and then the test run prints `nothing to test` and exits 0, which is not a
   pass: `./xmakew show -P .` must print `plat: macosx`, else run `./xmakew f -P . -c`.
-- Before every push `./xmakew l -P . tools/prepush.lua` passes; before handing over, the component's gate too, where it
-  has one.
+- Tests that need a device, an emulator image or firmware are declared only by `./xmakew f -P . --tests=device`, and
+  fail naming what is missing.
+- Before every push `./xmakew l -P . tools/prepush.lua` passes.
 
 ## Where things go
 
