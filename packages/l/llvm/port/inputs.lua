@@ -1,13 +1,8 @@
 llvm_build_inputs = {
     procedure = 1,
-    url = "https://github.com/llvm/llvm-project.git",
+    url = "https://github.com/llvm/llvm-project/archive/0d261d1ca552c95a8f007e061c787ac7132fbcbc.tar.gz",
     version = "23.1.3",
-    commit = "0d261d1ca552c95a8f007e061c787ac7132fbcbc",
-    tag_prefix = "llvmorg-",
-    sparse = {"/*", "!/*/", "/cmake/", "/third-party/", "/libc/", "!/libc/test/",
-              "/llvm/", "!/llvm/test/", "!/llvm/unittests/", "!/llvm/docs/",
-              "/clang/", "!/clang/test/", "!/clang/unittests/", "!/clang/docs/", "!/clang/www/",
-              "/compiler-rt/", "!/compiler-rt/test/"},
+    sha256 = "789daf32fa2cd2ee844fc0262bacf84bc0edaebe780ec2d1669e9b0b047dd410",
     patches = {"clang-emulated-tls-without-dyld.patch", "builtins-leave-emutls-to-the-runtime.patch", "clang-atomic-libcalls-from-the-runtime.patch",
                "configure-and-build-without-python.patch", "llvm-sjlj-demote-phis-in-block-order.patch"},
     apply = {"apply", "{patch}", "-p2"},
@@ -50,8 +45,10 @@ llvm_build_inputs = {
     }
 }
 
+-- The commit is the one recipe 4c6acdde was built from; only how it is delivered
+-- changed, from a git checkout to its archive.
 llvm_recipe_aliases = {
-    ["04f818966f1d914741fa2f3adff234a0"] = "4c6acdde5d0e3e4b5da9051c33454e22"
+    ["94b781db14980d3589bede68fd3e2633"] = "4c6acdde5d0e3e4b5da9051c33454e22"
 }
 
 local function ordered(a, b)

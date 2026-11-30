@@ -1,1 +1,1 @@
-apple_compat_sources_digest = "6c73fc3fa22d0b07b4adc10d553e7e5d"
+apple_compat_sources_digest = "92b043dfdee2c4611b094eae6ea9d445"
