@@ -2,8 +2,8 @@
 
 Status: armv7 iOS 6.0 builds and links with `-cxx-interoperability-mode=default` against the bundled libc++ (LLVM 23.1.1
 shared pair), once the `swift-runtime` carries the `CxxStdlib` overlays. The `std::string`, container and `std::function`
-probe is `toolchain_device/swift_cxx_test`. On `main`'s runtime (`99d684eb`) it stops at the `std.string` initializer, and no
-installed runtime carries the overlays yet. The `thread_local` probe is `toolchain_device/swift_cxx_thread_local_test`:
+probe is `toolchain_device/swift_cxx_test`. On a runtime without the overlays it stops at the `std.string` initializer, and no
+installed runtime carries them yet. The `thread_local` probe is `toolchain_device/swift_cxx_thread_local_test`:
 on the patched compiler it compiles with the consumer flags and imports `___emutls_get_address` and not `__tlv_bootstrap`
 (host-checked; the device run has not happened). arm64 is not covered.
 
@@ -11,7 +11,7 @@ on the patched compiler it compiles with the consumer flags and imports `___emut
 
 - `swift-runtime` builds the `Cxx` and `CxxStdlib` overlays for armv7 and offers them as `libswiftCxx.dylib` and
   `libswiftCxxStdlib.dylib` beside the other overlays in `lib/swift/iphoneos`. The SDK has neither overlay for iOS 6, so
-  `import CxxStdlib` failed before this. The flags are the ones the Swift stdlib build gives them (`BuiltinModule`,
+  `import CxxStdlib` fails without them. The flags are the ones the Swift stdlib build gives them (`BuiltinModule`,
   `Lifetimes`, `AllowUnsafeAttribute`, `-strict-memory-safety`, `-empty-abi-descriptor`).
 - The `std::string` initializers of the `CxxStdlib` overlay spell the three-parameter `basic_string` constructor on every
   platform. libc++ 23 declares only that form, with a defaulted allocator Swift does not import, so the two-parameter form
@@ -74,7 +74,7 @@ and is the fallback only if `Runtime` cannot serve.
 Each row is a host compile (`-c`, no link) for armv7 iOS 6.0, with the flags `apple.swift.runtime_flags` gives when
 `cxx_headers` is set, `has_main` true and the module `probe`. Each compile gets a fresh `-module-cache-path`. This matters:
 with a shared clang module cache, the pre-patch compiler reused a module the patched compiler had built and passed the
-header it refuses, so earlier runs without a fresh cache were wrong. Compilers: the pre-patch 6.4.0 package (recipe
+header it refuses. Compilers: the pre-patch 6.4.0 package (recipe
 `aa42d3e4`), and the patched one (recipe `e75ce6bf`, which applies `packages/s/swift/patches/clang-emulated-tls-without-dyld.patch`).
 
 | Compiler | `-femulated-tls` | Class template `Tls<int>::value` (`toolchain/tests/swift_cxx/thread_local`) | Plain struct `S::v` (paseo repro) |
@@ -114,9 +114,8 @@ pinned LLVM fork, so the rest of the check is not a build. The compiler build an
 
 ## Open items
 
-- The compiler patch is built by CI (package=swift, run 41072834350), and the table above is the host evidence for it. The
-  `thread_local` device test has not run yet. The runtime build that carries the overlays for the `std` probe (run
-  41103082464) was cancelled, so no installed runtime has them.
+- The compiler patch is built by CI (package=swift), and the table above is the host evidence for it. The
+  `thread_local` device test has not run yet. No installed runtime has the overlays for the `std` probe.
 - arm64: the SDK has no `CxxStdlib` overlay either, so the same two overlays are needed there. They are not built for arm64.
 - `-clang-target armv7-apple-ios9.0` makes the importer accept `thread_local`, but it changes the availability the importer
   sees. It is not a fix.

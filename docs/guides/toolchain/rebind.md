@@ -73,7 +73,7 @@ The app rule therefore links every executable it builds, and the library rule li
 
 ## Classicgram
 
-Classicgram's `libTGCallsEngine.dylib` is a prebuilt image. Measured on a copy of a Classicgram armv7 build of `Telegram.app`, against the iOS 6.1.3 cache and the libraries this worktree builds: the image has 1,776 bytes of header room, and the new load command needs 100 bytes. The rebind moves four imports the release does not export: the three weak AVFoundation imports (`_AVAudioSessionMediaServicesWereLostNotification`, `_AVAudioSessionSilenceSecondaryAudioHintNotification` and `_AVAudioSessionSilenceSecondaryAudioHintTypeKey`) to `libAVFoundationBackports.dylib`, and the weak libSystem import `___darwin_check_fd_set_overflow` to `libSystemBackports.dylib`. After the rebind and signing, the import check passes for the app's images and the provided libraries together, with no waiver.
+Classicgram's `libTGCallsEngine.dylib` is a prebuilt image with enough header room for the new load command. The rebind moves four imports the release does not export: the three weak AVFoundation imports (`_AVAudioSessionMediaServicesWereLostNotification`, `_AVAudioSessionSilenceSecondaryAudioHintNotification` and `_AVAudioSessionSilenceSecondaryAudioHintTypeKey`) to `libAVFoundationBackports.dylib`, and the weak libSystem import `___darwin_check_fd_set_overflow` to `libSystemBackports.dylib`. After the rebind and signing, the import check passes for the app's images and the provided libraries together, with no waiver.
 
 The image also has `__availability_version_check`, a weak libSystem import. The import check reports it as a warning, not a refusal. The toolchain's guarded table explains it: compiler-rt's `__isPlatformVersionAtLeast` tests the pointer before it calls it, and below the release that has the function it reads the version from SystemVersion.plist. That guard was not confirmed in this binary, because the helper is stripped and the tools used here do not show its callers. So the warning stands as explained, and it is not carried.
 
@@ -84,4 +84,4 @@ target("Classicgram")
     set_values("revenant.rebind", "Frameworks/libTGCallsEngine.dylib")
 ```
 
-No waiver is set. The rebind of this image has been measured on a copy, not on a device. The `-Wl,-headerpad_max_install_names` flag that was added to this target by hand is now supplied by the library rule for every dylib the toolchain builds, so the app-side target no longer has to name it.
+No waiver is set. The rebind of this image is verified on a copy, not on a device. The library rule supplies `-Wl,-headerpad_max_install_names` to every dylib the toolchain builds, so the app-side target does not name it.
