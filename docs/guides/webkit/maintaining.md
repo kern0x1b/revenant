@@ -1,7 +1,7 @@
 # Carrying this port against a moving engine
 
 The engine under this port is not ours, and the platform it targets was deleted
-from it: upstream removed the ARMv7 JIT on 2026-08-01 and, with it, the whole
+from it: upstream removed the ARMv7 JIT and, with it, the whole
 32-bit JSValue world — `main` today has no `LowLevelInterpreter32_64.asm`, no
 `ARMv7Assembler.h`, and no `USE(JSVALUE32_64)` left in `Source/JavaScriptCore/runtime`.
 
@@ -109,11 +109,8 @@ covers an exported, a missing and an unheld `@rpath` import. The rule holds whil
 `librev-c++` exports what the cache's `libc++.1` does for the engine's imports. For a new
 C++ import, check it with `nm -gU` on the `librev-c++` build as well before pinning it.
 
-The first time this ran in anger, on 2026-09-11, it was the second case: an
-ANGLE roll had started calling `crc32_z`, which zlib gained in 1.2.9 and this
-system's 1.2.5 does not have. Nothing in a build would have said so. On the
-device it is a refusal at load, with no crash log and no output - the failure
-this port has spent the most time chasing blind.
+A new dependency of this kind (for example `crc32_z`, which zlib gained in 1.2.9 and this system's 1.2.5 does not have)
+is a refusal at load on the device, with no crash log and no output, and nothing in a build says so.
 
 ## The test pyramid, and what needs the phone
 
@@ -176,48 +173,21 @@ branch is allowed to be red for as long as it takes — that is what it is for.
   with the device.
 - **Before anything is published**: tier 5 as well.
 
-How far the series is from upstream today can be measured without moving it: applying
+How far the series is from upstream can be measured without moving it: applying
 each patch in turn to a tree of the current `main`, with `git apply --3way`, counts the
-files each patch would conflict in. Against `main` of 2026-10-19 the series of 26 patches,
-measured before its configure-without-Python patch was dropped, conflicts in 261 files, in
-19 of the patches; WebCore above the platform layer (patch 11,
-86 files) and the WebKit1 API iOS links (patch 22, 48 files) are half of it.
+files each patch would conflict in. WebCore above the platform layer and the WebKit1 API iOS links conflict the most.
 
 Nothing that moves the base may push on its own: a series nobody has read is not a
 release, and the only thing that makes it shippable is a person looking at the device.
 
-## What tracking `main` costs today, measured
+## What tracking `main` needs
 
-`git merge-tree` computes the merge without touching a working tree, so the
-question can be answered before anyone commits to it. Merging this port's `main`
-with upstream's, on 2026-09-11:
-
-```
-337 files conflict
-  150  Source/ThirdParty      ANGLE rolled forward on trunk
-   99  Source/WebCore
-   30  Source/JavaScriptCore
-   16  Source/WebKit
-   15  Source/WTF
-```
-
-Of those 337, **143 are files this port changed**. The rest is the year of
-divergence between the 2.54 branch and trunk, which any base change would have
-to absorb once and then never again.
-
-## What tracking `main` turned out to need
-
-`main` has no 32-bit JSValue, and the plan here used to be that basing on it
-required a 64-bit NaN-boxed JSValue on ARMv7 first. That proved wrong in
-practice: the 32-bit world is a set of files and build entries, and carrying them
-onto trunk is mechanical enough that the branch now runs on the phone. What the
-merge really costs is written up in
-[core-update.md](../../explanation/webkit/core-update.md#the-trunk-branch-runs-2026-09-12), together with
-the five bugs that only the device found.
-
-That is not a dependency on someone's goodwill: the base is one commit named in the
-recipe, and every piece of the port, including the 32-bit engine world, is a patch in
-this repository. The base commit is the one thing fetched from upstream.
+`git merge-tree` computes a merge without touching a working tree, so the cost of a merge can be read before anyone
+commits to it. `main` has no 32-bit JSValue; the 32-bit world is a set of files and build entries, which the series
+carries onto it without a 64-bit NaN-boxed JSValue on ARMv7. What a base change costs, and the bugs that only the device
+finds, are in [core-update.md](../../explanation/webkit/core-update.md). The base is one
+commit named in the recipe, fetched from upstream; every piece of the port, the 32-bit engine world included, is a patch
+in this repository.
 
 ## Order of work
 
@@ -226,17 +196,11 @@ this repository. The base commit is the one thing fetched from upstream.
    frozen graft. Then `main` is ours, `upstream` is a remote, and merges are
    merges.
 2. **The manifest and its check.** Cheapest tier, largest return.
-3. **Topic branches.** Split the carry by concern so a merge conflict lands in
-   one subject at a time. Done as the patch series: the fork's 176 commits and its
-   merge of the 2.54 branch, grouped into 24 patches that applied to upstream
-   `c70a794b03` give the fork's tree exactly; then this port's own comments were
-   taken out of them and one build patch added, keeping the configured compiler. The
-   build runs WebKit's own Python generators as WebKit ships them, through the
-   `Python_EXECUTABLE` the engine passes to CMake.
+3. **Topic patches.** The carry is split by concern, so a conflict lands in one subject at a time. The build runs
+   WebKit's own Python generators as WebKit ships them, through the `Python_EXECUTABLE` the engine passes to CMake.
 4. **32-bit JSC coverage on the host.** The container, the build, the suites.
 5. **The integration branch against `main`**, to measure the real cost and to
    host the 64-bit JSValue work.
-6. **Guards.** Of 1309 changed files under `Source`, 375 announce themselves with
-   `WEBKIT_IOS6` and 934 do not. Every file moved into that column makes every
-   future merge cheaper; this is the work that decides whether tracking `main`
-   is sustainable.
+6. **Guards.** Every changed file under `Source` that announces itself with
+   `WEBKIT_IOS6` makes every future merge cheaper; this is the work that decides
+   whether tracking `main` is sustainable.

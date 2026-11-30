@@ -30,8 +30,7 @@ A loader is injected into the launching app, sets `DYLD_FRAMEWORK_PATH` /
 | `packages/w/webkit` and its patches | package `webkit-engine`, its `stage/usr/lib/rev-fw` | `/usr/lib/rev-fw/*.framework` | The WebKit engine itself. |
 
 **The loader and the compat dylib are different files.** Deploying the compat
-dylib over `RevSafari.dylib` (or vice versa) drops Safari to the system engine —
-this has happened. The package puts each in its own place.
+dylib over `RevSafari.dylib` (or vice versa) drops Safari to the system engine. The package puts each in its own place.
 
 ## The Settings pane
 

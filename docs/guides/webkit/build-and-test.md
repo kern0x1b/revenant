@@ -351,14 +351,13 @@ NEON-dispatching module reads, and a single such object in an archive kills the
 link whether or not anything references it. The toolchain's `openssl` package patches
 the generator - the ios32 branch of `$comm` in `crypto/perlasm/arm-xlate.pl` -
 to emit a plain data word instead. Same address, same label name, no GOT atom.
-Eight objects were affected; all of them link now, with the assembly kept.
+The assembly is kept.
 
 **Reach.** WebCore's `__text` is about 25MB. A Thumb branch reaches 16MB, and
 the call stubs are placed after all text, so code in the low third cannot reach
 a stub at all. Apple's current linker gives up there. ld64-956.6 does not: it
 inserts branch islands that bridge the distance, and it is what links the
-engine. It was once recorded here as failing the same way; that came from
-appending the test flags to the wrong command in a `&&` chain, and was wrong.
+engine.
 
 Things that do not work, so nobody tries them twice: `-ld_classic` is ignored
 and the binary is gone; `-branch_island_region_size` governs island regions
