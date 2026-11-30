@@ -20,6 +20,7 @@ local memo = import("memo", {rootdir = modules, anonymous = true})
 local suite_guard = import("suite_guard", {rootdir = modules, anonymous = true})
 local suite_reads = import("suite_reads", {rootdir = tests, anonymous = true})
 local cache = import("cache", {rootdir = modules, anonymous = true})
+local parallel = import("parallel", {rootdir = modules, anonymous = true})
 
 local VERSION = "light suite memo 1"
 local ALWAYS = {"xmake.lua", ".gitignore", "xmakew", "toolchain/addon.lua", "toolchain/includes/**", "toolchain/rules/**", "toolchain/toolchains/**", "toolchain/plugins/**",
@@ -28,8 +29,8 @@ local ALWAYS = {"xmake.lua", ".gitignore", "xmakew", "toolchain/addon.lua", "too
                 "toolchain/tests/light_suites.lua", "toolchain/tests/suite_reads.lua", "toolchain/modules/byteorder.lua", "toolchain/modules/workspace.lua",
                 "toolchain/modules/tmp_guard.lua", "toolchain/modules/cache.lua", "toolchain/modules/retention.lua", "toolchain/modules/generations.lua",
                 "toolchain/modules/exclusive.lua", "toolchain/modules/apple/lowered.lua", "toolchain/modules/apple/runtime_guards.lua", "toolchain/modules/apple/compat.lua", "toolchain/modules/apple/flat_classes.lua", "toolchain/modules/apple/architectures.lua",
-                "toolchain/modules/memo.lua", "toolchain/modules/suite_guard.lua"}
-local AMBIENT_SKIPS = {REVENANT_CACHE = true, REVENANT_TASK = true, REVENANT_BUDGET_POOL = true, REVENANT_BUDGET_PATIENCE = true, REVENANT_BUDGET_HELD = true, REVENANT_BUDGET_DISK_GB = true, REVENANT_PREPUSH_BUDGET_CLASS = true, REVENANT_LIGHT_SUITES_VERDICT = true, REVENANT_SUITE_TRACE = true, REVENANT_SUITE_ROOT = true, REVENANT_SUITE_SANDBOX = true}
+                "toolchain/modules/memo.lua", "toolchain/modules/suite_guard.lua", "toolchain/modules/parallel.lua"}
+local AMBIENT_SKIPS = {REVENANT_CACHE = true, REVENANT_TASK = true, REVENANT_LIGHT_SUITES_VERDICT = true, REVENANT_SUITE_TRACE = true, REVENANT_SUITE_ROOT = true, REVENANT_SUITE_SANDBOX = true}
 local ENV_NAMES = {"DEVELOPER_DIR", "DEVICE_HOST", "DEVICE_UDID", "FAKE_FAIL", "FAKE_GENERATION", "GIT_CEILING_DIRECTORIES", "HOME", "PATH", "RACE_MARKERS", "RACE_NAME", "RACE_SAME", "SOURCE_DATE_EPOCH", "TMPDIR", "XMAKE_GLOBALDIR", "XMAKE_MAX_JOBS"}
 local WORKERS = 4
 
@@ -150,8 +151,8 @@ function partition(suites, count)
     return used
 end
 
-function workers(granted)
-    return math.max(1, math.min(tonumber(granted) or 1, WORKERS))
+function workers(jobs)
+    return math.max(1, math.min(jobs, WORKERS))
 end
 
 local function run_serial(names)
@@ -295,7 +296,7 @@ function main(...)
     local names = {...}
     local suites = declared()
     if #names == 0 then
-        run_with_memo(suites, workers(os.getenv("REVENANT_BUDGET_HELD")))
+        run_with_memo(suites, workers(parallel.width()))
         return
     end
     local known = {}
