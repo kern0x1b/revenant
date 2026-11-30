@@ -107,7 +107,7 @@ expo-media-library is a recipe with an iOS 6 patch (packages/e/expo-media-librar
 
 An application that has an Expo module of its own, outside the SDK, names its package in the `modules` list of `host.json`
 (`frameworks/ReactNative/examples/paseo/host.json`); the host compiles it as published, from the application's `node_modules`. The
-module's `expo-module.config.json` may name its Swift classes under `apple` or under `ios`; the provider reads both. What the module needs from iOS 7 and later comes from the Backports,
+module's `expo-module.config.json` may name its Swift classes under `apple` or under `ios`; the provider reads both, because a module with its classes under `ios` is otherwise compiled and never registered. What the module needs from iOS 7 and later comes from the Backports,
 not from a patch of the application: `@getpaseo/expo-two-way-audio` needs `AVAudioEngine`, which `AVFoundationBackports` supplies, so the
 application's Backports library list (`frameworks/ReactNative/examples/paseo/xmake.lua` for Paseo; the host takes the list from the application and only checks that it holds what the host links) holds `AVFoundationBackports`, `CoreMediaBackports` and
 `AccelerateBackports`. Without `AVFoundationBackports` in the list the module's `AVAudioFormat` is nil on iOS 6 and `initialize`

@@ -14,7 +14,7 @@ overlay/      files that replace the same path in the application's tree
 `overlay/` over the clone. The checkout is never written. A file in `overlay/` that the application does not have stops the
 command: the overlay is for another version.
 
-After the overlay, `apply` runs the application's own `scripts/postinstall-patches.mjs` in the clone, with the clone's `node_modules/.bin` first on PATH, as npm does after an install. The application is installed with `npm ci --ignore-scripts`, which skips it, and without its patches the bundle is not the application (an unpatched Paseo lacks an export its root screen needs and stops at "Element type is invalid"). The script leaves a patch that is already applied alone, and a patch that does not apply stops `apply`. `tests/overlay_test.lua` checks the place, the PATH, that the application folder is not written, and the failure.
+After the overlay, `apply` runs the application's own `scripts/postinstall-patches.mjs` in the clone, with the clone's `node_modules/.bin` first on PATH, as npm does after an install. The application is installed with `npm ci --ignore-scripts`, which skips it, and without its patches the bundle is not the application (an unpatched Paseo has no `BottomSheetModalInternalProvider` export, and its root screen stops at "Element type is invalid"). The script leaves a patch that is already applied alone, and a patch that does not apply stops `apply`. `tests/overlay_test.lua` checks the place, the PATH, that the application folder is not written, and the failure.
 
 ```sh
 ./xmakew l -P . frameworks/ReactNative/tools/overlay.lua apply <checkout> frameworks/ReactNative/examples/<name> <project>/build/ref/app
@@ -27,16 +27,14 @@ revenant names an application; `examples/paseo` is the first one.
 ## The Paseo example: always the latest upstream
 
 - Checkout: `<checkout>`, a folder outside revenant that holds the open-source repository https://github.com/getpaseo/paseo, shallow, read only:
-  nothing is committed or pushed there and its push url is unset. Before each build of Paseo the operator runs
+  nothing is committed or pushed there and its push url is unset. Before each build of Paseo run
 
   ```sh
   ./xmakew l -P . frameworks/ReactNative/tools/overlay.lua update <checkout> https://github.com/getpaseo/paseo [--main]
   ```
 
   which fetches, checks out the newest release tag detached (`--main`: the head of the default branch) and prints the tag and
-  commit, which the build's report records. No build step calls it and no daemon or schedule keeps the checkout fresh: it is the operator's first command of a build. First run: v0.16.1,
-  commit c09a3d81e772a747dd11bca43d860f3518f07c2d; latest built: v0.16.2, commit 2ee30f4164af42ba209236ab3a31bf9532592fc3 (the overlay
-  applies unchanged, the isolated host builds, every pod of the manifest matches its recipe version).
+  commit, which the build's report records. No build step calls it and no daemon or schedule keeps the checkout fresh.
 - A newer upstream that breaks the overlay (a patched file is gone, React Native or Expo changed) is a finding: the overlay in
   `examples/paseo/` is corrected, never the checkout. `apply` stops when an overlay file has no counterpart.
 - `npm ci` runs in a clone of the checkout, never in the checkout.

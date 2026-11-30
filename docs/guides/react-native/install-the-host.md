@@ -39,7 +39,7 @@ launch) and one the host loads from `Frameworks` and does not carry, refuses a p
 loads and no description names, and writes `OUT/host-packages.json` with the version each description gives and every Backports
 symbol that the host and the packages it loads import, by library. `deploy --packages` asks the phone for each version with
 `dpkg-query` and stops, naming the package, when one is missing or another version; install the packages of the build first. The
-Backports package is the exception: it has one name on every phone and a colleague depends on its version, so another version only
+Backports package is the exception: it has one name on every phone and other apps depend on its version, so another version only
 prints a warning with both versions. What `deploy` checks instead is the state the phone is in: it copies the Backports libraries the host
 loads from the phone, reads their exported symbols and stops, naming the library and the symbol, when one of the imports is not
 exported. A host built against another Backports build starts when the installed libraries export everything it imports.

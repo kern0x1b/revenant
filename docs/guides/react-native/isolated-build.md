@@ -12,8 +12,10 @@ includes the host and which holds the application's manifest). `isolate.lua` mak
 
 `<project>` is the application project, whose `build/` holds the inputs that [`inputs.lua make`](build-inputs.md) made.
 
-The folder is new, and its path must not contain `test` or `Example` (the pod source filter reads the whole path). The
-command copies the hand-made inputs of `build/` with their absolute paths rewritten to the folder, links `build/ref` (the
+The folder is new, and `isolate.lua` refuses a path that contains `test`, `Test` or `Example`. Some source filters of
+the host build match the whole path of a file (`/tests/` and `Test` in `src/core/xmake.lua`, `Tests` in
+`src/expo/xmake.lua`), so such a folder name would drop sources from the build. The command copies the hand-made inputs
+of `build/` with their absolute paths rewritten to the folder, links `build/ref` (the
 application's `node_modules`, read only) and installs the `react-native` package with all its patches into the private cache.
 `build/rn-src` links to those patched sources and `build/rn-headers` is relinked to them, so nothing is read from another
 tree. The sources are the install the recipe reports for this build, not another recipe's install that happens to
