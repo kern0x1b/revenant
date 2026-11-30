@@ -1,136 +1,104 @@
 # The machine: one cache, one clean
 
-How a build uses this machine's disk, what the cache holds and how it is capped, and how to give space back.
+How a build uses this machine's disk, what lives where, and how to give space back.
 
-## Two folders, two caps
+## What lives where
 
 Everything revenant writes outside its sources goes into two folders.
 
-The **store** holds the packages: the pinned and patched xmake binaries and the package store (`XMAKE_GLOBALDIR`, with the
-installs, the sources and the build folders of every package), and the lowered SDK overlays (`lowered/<digest>`, one per
-input, built once for the machine, so the packages that link one all point at the same absolute path). It is one folder for the whole machine, `~/.revenant/store`
-(`REVENANT_STORE` names another, as an absolute path), and every checkout and worktree reads and writes it, so a package
-key is built once per machine and the absolute paths in an install never move (the section "The shared store" below).
+The **store** holds the packages. It is one folder for the whole machine, `~/.revenant/store` (`REVENANT_STORE` names
+another, as an absolute path), and every checkout and worktree reads and writes it, so a package key is built once per
+machine and the absolute paths in an install never move (the section "The shared store" below).
 
-The **cache** holds the rest: the shared caches of the firmware, the emulator images and
-the scratch of each task. It is `.cache` in the main checkout and `.cache` in a linked worktree (git ignores both,
+| Folder of the store | What it is |
+| --- | --- |
+| `xmake/<key>` | the pinned and patched xmake, one folder per pin and patch set (`<key>.build.*` and `<key>.log` are `xmakew`'s build folders and logs) |
+| `xmake-global/.xmake/packages` | the installed packages, `<letter>/<package>/<version>/<hash>` |
+| `xmake-global/.xmake/cache/packages/<yymm>` | the package sources and build folders, one folder per month |
+| `lowered/<digest>` | the lowered SDK overlay of one input, built once for the machine |
+| `backports/<key>`, `modcache/<key>` | the Backports analysis the worktrees share ("Which analysis to share") |
+| `ccache` | the compile cache of the Backports gate, capped by ccache itself (`REVENANT_CCACHE_GB`) |
+| `memo`, `suite-memo` | the remembered verdicts of prepush |
+| `roots/*.txt` | the installs that other tools build against (below) |
+
+The **cache** holds the rest. It is `.cache` in the main checkout and `.cache` in a linked worktree (git ignores both,
 `.gitignore`); `REVENANT_CACHE` names another folder. `toolchain/modules/cache.lua` finds the checkout from any worktree
 with `git rev-parse --git-common-dir`. `./xmakew` exports both folders it uses, so each tool and test it runs reads the
 same ones, and it links `xmake` and `xmake-global` of the cache to the store, so a tool that reads
 `<cache>/xmake-global/.xmake/packages` reads the store's.
 
-The cache is capped at 50 GB, and the cap counts the build outputs as well: each `build/` and `.xmake/` that git ignores,
-in the main checkout, in every worktree, and in every framework of each. `REVENANT_CACHE_GB` sets the cap in decimal
-gigabytes. The store is capped at 80 GB (`REVENANT_STORE_GB`) and counts nothing else. The size is counted with `du`,
-which counts an APFS clone at its full size although the clone takes no room; the count can be above what the disk holds,
-so a write can be refused that would fit.
+| Folder of the cache | What it is |
+| --- | --- |
+| `scratch/<task>` | the scratch of one task, written by the task and deleted when it ends |
+| `dyld/<release>` | the shared caches and libraries of an iOS release, taken out of decrypted firmware |
+| `firmware` | the firmware catalogue, downloads that resume, the root file systems (`rootfs/<device>/<release>_<build>`) and `work` |
+| `emulator` | golden images, which took a first boot to make, the images cloned from them and their host caches |
+| `emulator-slots`, `devices` | the lock files that bound how many emulators run at once, and which run holds which device |
+| `backports/<key>`, `modcache/<key>` | this checkout's copy of the Backports analysis |
+| `corpus` | data read from applications and devices |
 
-Each folder falls in one of these classes. The rows that begin `xmake/` or `xmake-global/` are folders of the store, the
-others of the cache. Only the package, source, scratch and build classes can be evicted, and only to make room for a write:
+`REVENANT_EMULATOR_ROOT` and `REVENANT_CORPUS_ROOT` name folders elsewhere for the emulator and the corpus. The build
+outputs are outside both folders: each `build/` and `.xmake/` that git ignores, in the main checkout, in every worktree,
+and in every framework of each.
 
-| Folder | What it is | Class |
-| --- | --- | --- |
-| `xmake/<key>` | the pinned and patched xmake, one folder per pin and patch set | kept |
-| `xmake/<key>.build.*`, `xmake/<key>.log` | xmake's build folders and logs from `xmakew` | scratch |
-| `xmake-global/.xmake/packages` | the package store: one folder per install, `<letter>/<package>/<version>/<hash>` | package |
-| `xmake-global/.xmake/cache/packages/<yymm>/<letter>/<package>` | the package sources and build folders, one folder per package | source |
-| `lowered/<digest>` and `lowered/<digest>.lock` of the store | the lowered SDK overlay of one input and the lock held while it is built; an overlay that is gone is built again by the next call | scratch |
-| the rest of `xmake-global/.xmake/cache` | xmake's other caches | scratch |
-| the rest of `xmake-global/.xmake` | the repositories and xmake's state, through `XMAKE_GLOBALDIR`, which `xmakew` sets to the store's `xmake-global` | kept |
-| `roots/*.txt` of the store | the installs that other tools build against and that must stay (below) | kept |
-| `backports/<key>`, `modcache/<key>` (and `<key>.lock`) | the Backports facts of one SDK key and the digester's module cache; each is in the cache of a checkout and in the store, where `prepush` shares them between worktrees ("Which analysis to share"); a key that is gone is computed again | scratch |
-| `scratch/<task>` | the scratch of one task, written by the task and deleted when it ends | scratch |
-| `dyld/<release>` | the shared caches and libraries of each iOS release, taken out of decrypted firmware; 6.1.3 and 6.0 are kept, other releases are scratch | kept or scratch |
-| `firmware/rootfs/<device>/<release>_<build>` | root file systems; 6.1.3 and 6.0 are kept, other releases are scratch | kept or scratch |
-| `firmware/work` | extraction work | scratch |
-| the rest of `firmware` | the firmware catalogue and downloads that resume | kept |
-| `emulator/images.noindex/<owner>/<identifier>_<build>` | emulator images cloned from a golden root file system | scratch |
-| `<worktree>/build`, `<worktree>/.xmake`, `<worktree>/frameworks/*/build` | the build outputs of each worktree, which git ignores | build, evicted like scratch |
-| `emulator/cache.noindex/<device>_<build>` | the host cache of one emulator image, shared by every run of that image | scratch |
-| `emulator/tmp.noindex` | TMPDIR folders left by older runs; runs now keep theirs in their run folder | scratch |
-| the rest of `emulator`, including `golden.noindex` | golden images, which took a first boot to make | kept |
-| `emulator-slots` | the lock files that bound how many emulators run at once; a held lock file must stay | kept |
-| `devices` | which run holds which device | kept |
-| `cache-index` | the index of `dyld`, which its readers find beside it | kept |
-| `corpus` | data read from applications and devices | kept |
+The firmware keeps only 6.1.3 and 6.0, and only armv7 within them; the daily scratch sweep (below) removes what is beyond
+that in the cache.
 
-`REVENANT_EMULATOR_ROOT` and `REVENANT_CORPUS_ROOT` name folders elsewhere for the emulator and the corpus; those folders
-are not counted in the cap.
-
-## When a write does not fit
-
-Before a large write, the code that makes it reserves its bytes first: a firmware download (the firmware's size, for each
-attempt), a root file system (three times the firmware, since the image expands), and an emulator clone (the size of the
-image it copies, a conservative figure since a clone takes no room).
-
-If the write would take the cache past the cap, entries are evicted whole, in this order, least recently used first
-within each group, and stopping as soon as the write fits:
-
-1. the sources of packages, one package folder at a time;
-2. scratch;
-3. the build outputs of each worktree;
-4. installed packages, last, and only when the groups before them cannot make room.
-
-An evicted entry takes its lock files with it, and each folder of the package store that it leaves empty, so that nothing
-is left for xmake to take for an install. An entry with a file open in some process is never evicted, and if `lsof` cannot list the open files nothing is evicted.
-The list of open files is a snapshot, so eviction also takes the entry's lock files (`<installdir>.lock`, `<sourcedir>.lock`) for
-the moment of removal: an entry whose lock another process holds, an install or a source folder in use, is skipped and the
-next candidate goes instead.
-If the write still does not fit once nothing more can go, it fails before anything is removed. The message names the
-write, the cap, and the five biggest entries.
-
-The firmware keeps only 6.1.3 and 6.0, and only armv7 within them. The daily sweep and `tools/cache.lua prune` remove
-what is beyond that in the cache.
-
-The store has its own cap and the same order of eviction, and it never evicts what a roots file names. A tool that builds
-against particular installs (the Bazel build of Telegram links the ones in its `bazel/store-pins.txt`) gives the store a
-file `roots/<name>.txt`, one install per line, the path under `xmake-global/.xmake/packages` (`s/swift-runtime/6.4.0/<hash>`), blank lines and `#` comments
-allowed. A listed install is pinned: neither eviction nor `prune` removes it, and `status` marks it
-`(pinned)`. A symbolic link `roots/<name>.txt` to the tool's own file keeps the list in the tool's repository. If a write
-could be made to fit only by evicting a pinned install, it fails and removes nothing of it.
-
-## A build and an emulator run
-
-Before a build starts (`./xmakew f -P .`, `build`, `rebuild`, `test`, `install`, `run`, `package`, `deb`), `xmakew` runs
-`tools/cache.lua guard`. It reserves the room the build is expected to add: the size its worktree's build outputs had
-after the last build, less what is there now, and 2 GB before the first build. A build that cannot get that room
-does not start. After the build, `tools/cache.lua record` stores the worktree's build-output size for the next guard. A
-build that grows beyond its reservation is caught at its next start. The guard also keeps the store within its cap, at
-most once in ten minutes (the stamp `.cap-checked` in the store), because counting the store with `du` takes as long as
-the store has files, and in one process at a time (`<store>/.trim.lock`: a process that finds it held leaves the trim to the
-holder). A store that cannot be brought under `REVENANT_STORE_GB`, because what is left is pinned or in use, is reported
-and the build goes on; only the room for the worktree's own build can stop it.
-
-An emulator run clones the golden root file system, which reserves the full size of the image first, so a run whose
-clone would pass the cap does not start. Its TMPDIR is `tmp` inside its run folder. When the run ends, pass or fail,
-its root file system clone, its TMPDIR and its runtime folders are removed, unless `--keep` is given; the run folder
+An emulator run clones the golden root file system. Its TMPDIR is `tmp` inside its run folder. When the run ends, pass or
+fail, its root file system clone, its TMPDIR and its runtime folders are removed, unless `--keep` is given; the run folder
 keeps its results and verdict. `emulator.remove` makes the files writable before it removes them, and a removal that
 fails raises.
 
-## Status and prune
+## How to free disk
 
-    ./xmakew l -P . tools/cache.lua status
-    ./xmakew l -P . tools/cache.lua prune [--dry-run]
+Look first at what takes the room:
 
-`status` prints the cache and then the store: the folder, the cap, what is used, and each entry with its size, class, last
-use, `(in use)` when a process has files open in it, and `(pinned)` when a roots file names it. `prune` removes the firmware
-the configured releases do not need.
+    du -sh ~/.revenant/store/* .cache/*
+
+`du` counts an APFS clone at its full size although the clone takes no room, so the sum can be above what the disk holds.
+
+The build outputs and the scratch of the checkouts go with `tools/clean.lua` (the next two sections). The installed
+packages that no project refers to are named by xmake's own clean. See the list first; this answers every question with
+no and removes only empty version and package folders:
+
+    ./xmakew require -P . --clean --clean_modes=package </dev/null
+
+A store that an earlier xmake patch set wrote, or that a checkout on an older revenant pin still writes, holds installs as
+folders `<hash>.g<token>` with a link `<hash>` to each. A listed `<hash>.g<token>` is an install in use: xmake looks for
+the folder's own path in the references of a project, which record `<hash>`, so it calls the folder `unused`, and
+removing it leaves the link pointing at nothing. See whether the store has such folders:
+
+    find ~/.revenant/store/xmake-global/.xmake/packages -mindepth 4 -maxdepth 4 -type d -name '*.g*'
+
+While it prints any, do not run the clean with `-y`. Remove by hand only folders that the list names without a `.g`
+suffix, under `xmake-global/.xmake/packages/<letter>/<package>/<version>`. When it prints none, xmake removes the list:
+
+    ./xmakew require -P . --clean --clean_modes=package -y
+
+Either way, remove only when no build runs on this machine, in any checkout (a build may be using what the list names).
+
+xmake keeps an install that the configuration of a project on this machine refers to (the project's `.xmake`). It does not
+know of the installs that other tools build against by path: the Bazel build of Telegram links the ones in its
+`bazel/store-pins.txt`, which it gives the store as `roots/<name>.txt`, one install per line, the path under
+`xmake-global/.xmake/packages` (`s/swift-runtime/6.4.0/<hash>`). Read the list against those files before removing
+anything. At the question about an install on a terminal, Enter means yes.
+
+The sources of past months, `~/.revenant/store/xmake-global/.xmake/cache/packages/<yymm>`, are removed by hand, when no
+build runs; a package that needs its source again fetches it.
 
 ## One clean
 
     ./xmakew l -P . tools/clean.lua [--dry-run]
-    ./xmakew l -P . tools/clean.lua --packages [--dry-run]
     ./xmakew l -P . tools/clean.lua --all [--dry-run]
 
 | Level | Removes | Keeps |
 | --- | --- | --- |
-| default | each worktree's ignored `.xmake` and `build`, every tool cache and scratch folder of the cache | the store, the kept folders |
-| `--packages` | the same | the store, the kept folders |
-| `--all` | everything under the cache, the kept folders included, and its links to the store | the store |
+| default | each worktree's ignored `.xmake` and `build`, and the scratch folders of the cache | the store, the other folders of the cache |
+| `--all` | the build outputs, everything under the cache and its links to the store | the store |
 
 Only ignored and untracked build folders are removed: `git check-ignore` decides. The store is shared by every checkout
 of the machine, and a build in another worktree may be using a source or build folder in it, so `clean` never removes
-from it; `tools/cache.lua prune` and the cap remove from it, and never what a process has open or a roots file names.
+from it.
 
 ## Scratch: kept while it is used, removed when it is not
 
@@ -145,9 +113,8 @@ The sweep is `--scratch`, and it is safe while workers run. It removes a folder 
 - nothing in it was modified in the last 7 days (`find -mtime`);
 - no process has a file open in it (`lsof -F n` lists every open path once, and the folder is matched against them).
 
-In the same run it removes the firmware the configured releases do not need (`tools/cache.lua prune`), with the same
-open-file check. It touches nothing else: not the xmake binaries, the
-package store and its locks, or the kept folders. If `lsof` fails, nothing is removed. The sweep records its run in
+In the same run it removes the firmware the configured releases do not need, with the same
+open-file check. If `lsof` fails, nothing is removed. The sweep records its run in
 `.cache/.scratch-swept`, and the wrapper runs the sweep again only when that file is more than a day old.
 
 Seven days: a paused task, a weekend, or a worker that has come back to a branch keeps its scratch; a folder that no
@@ -179,7 +146,7 @@ patch declares no build-output change and no package key moves.
 ## The shared store
 
 **There is one package store per machine, and a worktree needs no clone of it.** Until 2026-11-20 each worktree had a
-cache of its own with a store inside, made by cloning another one with `tools/private_cache.lua`: 75 stores on one machine,
+cache of its own with a store inside, made by cloning another one: 75 stores on one machine,
 the same keys built two to four times (libcxx three times in a morning), 16 million files that every create and delete
 passed through the file-system event daemon, and a cold build of every package, 63 minutes on 2026-11-16, when a cache was
 made by hand. The store is one folder at a fixed path, so an install's absolute paths (a CMake cache, a manifest, a
@@ -198,25 +165,22 @@ children (`make`, the compiler) and run it again. A linked worktree takes `<work
 unset, and any folder `REVENANT_CACHE` names, empty or not, with no marker. What it holds is small: the
 scratch of its tasks, and (when a task needs them) `dyld` and `firmware`.
 
-**The cache and the store are two folders, and the cache is never the store or inside it.** The cache is trimmed to
-`REVENANT_CACHE_GB` (50), and a trim that takes the store for the cache evicts the store's installs, oldest
-first. On 2026-11-22 a worker set `REVENANT_CACHE=~/.revenant/store` for one lint, after reading the xmakew of an older
-checkout that kept the packages in the cache, and the trim removed five old generations (boringssl, leptonica, tesseract,
-zxing-cpp, libcxx) from the shared store. `./xmakew` now refuses to start when `REVENANT_CACHE` is the store, a folder
-inside it, or a link into it (the paths are compared after resolving links, also for folders that do not exist yet), and
-`cache.root()` and `cache.reserve()` raise in the same case, naming `REVENANT_CACHE`, the store and `REVENANT_STORE`, before
-anything is evicted. The one trim that may name the store is the store's own (`cache.guard` marks it `shared`). A store
-somewhere else than `~/.revenant/store` is `REVENANT_STORE`, never `REVENANT_CACHE`.
+**The cache and the store are two folders, and the cache is never the store or inside it.** `tools/clean.lua --all`
+removes the whole cache, so with a cache that is the store it would delete the store. On 2026-11-22 a worker set
+`REVENANT_CACHE=~/.revenant/store` for one lint, after reading the xmakew of an older checkout that kept the packages in
+the cache, and five generations of packages were removed from the shared store. `./xmakew` refuses to start when
+`REVENANT_CACHE` is the store, a folder inside it, or a link into it (the paths are compared after resolving links, also
+for folders that do not exist yet), and `cache.root()` raises in the same case, naming `REVENANT_CACHE`, the store and
+`REVENANT_STORE`. A store somewhere else than `~/.revenant/store` is `REVENANT_STORE`, never `REVENANT_CACHE`.
 
 **A cache that still holds an `xmake` or `xmake-global` folder of its own is refused, and `~/.revenant` itself can be such a
-cache.** On 2026-11-23 every `./xmakew` call with `REVENANT_CACHE=~/.revenant` (the home that holds the device lease table
-`devices/<udid>.lease` for every session: the table is `<REVENANT_CACHE>/devices`) ended with "is a package store of its
-own, made before the shared store" and a seed command, because `~/.revenant/xmake` (two keys of 2026-11-14) lay beside
-`~/.revenant/store`. A window that claimed the phone with that home stopped at its first call ("phone does not answer"),
-with no other message. Do not run the seed command (it copies into a store that exists). Remove `<cache>/xmake` and
-`<cache>/xmake-global` once every key is in the store: compare `ls <cache>/xmake` with `ls <store>/xmake` and `diff -rq` the
-trees (here the same 1919 files per key; only the ad hoc signature of `bin/xmake` differed); the next `./xmakew` makes the
-links to the store itself. Nothing was freed by `df`: the files were APFS clones.
+cache.** A real `xmake-global` in a cache would be read by the tools that read it beside the store's, and it is not the
+store's, so `./xmakew` stops before it makes anything and says to remove `<cache>/xmake` and `<cache>/xmake-global`; the
+installs they held are built again, once, and the next `./xmakew` makes the links to the store. On 2026-11-23 every
+`./xmakew` call with `REVENANT_CACHE=~/.revenant` (the home that holds the device lease table `devices/<udid>.lease` for
+every session: the table is `<REVENANT_CACHE>/devices`) was refused this way, because `~/.revenant/xmake` (two keys of
+2026-11-14) lay beside `~/.revenant/store`. A window that claimed the phone with that home stopped at its first call
+("phone does not answer"), with no other message.
 
 **Start every build with the `xmakew` of the checkout whose recipes it builds** (`$REVENANT_PATH/xmakew`), not with one found
 on `PATH` or in another checkout. On 2026-11-22 two Classicgram workers ran the `xmakew` of the main checkout, a detached
@@ -251,25 +215,6 @@ the pin. A lock without `revenant@` entries is not read further, and `--patchset
 Two builds of one package key never run at once, because the install is locked by its folder (`<installdir>.lock`); two
 different keys of one package, built at once by two processes, each patch and build in their own copy of the sources
 (`checkout.keyed`, [ADR 0018](../explanation/decisions/0018-source-folder-per-build.md)).
-
-**A cache from before the store is refused**, because a real `xmake-global` in it would be read by the tools that read it
-beside the store's, and it is not the store's. `xmakew` stops before it makes anything (no store, no link) and names two ways
-out: remove `xmake` and `xmake-global` of that cache (the installs are built again, once),
-or make that cache the store while the store does not exist yet, which keeps its installs and the names a roots file pins. The second is run with an xmake binary of the old cache, because `./xmakew` would build one into the store and
-the seeding refuses a store that has anything in it; `xmakew` prints the whole command on a line that starts with
-`xmakew: seed:`:
-
-```
-cd <checkout> && <old cache>/xmake/<key>/bin/xmake l -P . tools/private_cache.lua ~/.revenant/store --from <old cache> --only xmake,xmake-global
-```
-
-After it, remove `xmake` and `xmake-global` of the old cache; the next `./xmakew` links the cache to the store.
-
-The tool clones the two folders `--only` names with APFS clones (without `--only` it clones the whole cache) and rewrites every absolute link, every `CMakeCache.txt` and the text state under
-`xmake-global/.xmake/cache` to name the store, then writes its `.private-cache` marker. It refuses a destination that exists
-and is not empty, inside the source or holding it, or on another volume. A clone is only as warm as its source: choose the
-cache that holds the packages the pins and the tasks need, and read `status` of the store before using it. Its older
-`xmake/<key>` binaries come with it, and the key of this `xmakew` is built beside them on first use.
 
 ### What a new cache lacks
 
@@ -309,32 +254,6 @@ selectors and the libraries outside the cache. A clone taken while another check
 again. Nothing is fetched: a release no checkout holds is still fetched with
 `./xmakew firmware -P . --arch=armv7 fetch <release>`, and `firmware/rootfs` is cloned as the section above says.
 
-`tools/private_cache.lua` is now the way to seed the store once, and nothing a worktree does at its start. Without `--only` it
-takes the whole of the source cache except four folders that hold the state of the machine and of the tasks that were running in the source:
-`devices` (which run holds which device), `emulator-slots` (the locks that bound how many
-emulators run at once), `scratch` (the scratch of the tasks running there) and `sizes` (the measured sizes of the source's
-paths, which would be wrong for the clone). The new store therefore claims no device and no emulator slot of the source.
-
-An absolute link into the source is pointed into the clone; a relative link, or a link to a path outside the cache, is kept.
-A link into one of the five left-out folders stays dangling in the clone, and the tool reports those apart from the links
-that were already dangling in the source. A `CMakeCache.txt` has every source path replaced with the clone's path. Other
-files that name the source are copied unchanged, since the tool does not look for them. After the rewrite it checks that no
-link and no CMake cache still names the source; if one does, it removes the clone and fails.
-
-The tool refuses a destination that exists and is not empty, one inside the source or holding it, and one on another volume,
-where a copy would take the full size of the source. The destination is the store, so the roots file of a project that pins
-installs by name (Telegram's `bazel/store-pins.txt`, linked into `<store>/roots/`) keeps naming installs
-that exist in it.
-
-```
-./xmakew l -P . tools/private_cache.lua --remove <folder>
-```
-
-removes a folder only when it holds the `.private-cache` marker that the tool wrote, and never the folder that holds the
-checkout. Never run it on the store while a roots file names its installs: `tools/cache.lua` drops a part no root names when
-the cap is reached, and nothing else deletes from the store. Apple's directories are copied read-only, so removal makes the
-directories writable before it deletes them, and it does not follow links.
-
 ### Which analysis to share
 
 The Backports analysis is what a new worktree would compute from nothing although no file of it differs from the file any
@@ -360,9 +279,7 @@ the heavy checks, also after a failed one, the files the store lacks are cloned 
 name under the same key is the same content), so a partial folder is as good as a full one and two worktrees that publish at
 once add up. Every file arrives by a rename out of a staging folder `.analysis-<id>` next to its destination, so no reader
 sees a half-written file. A merge holds the `<key>.lock` of the folder it reads and of the folder it writes, taken in the
-order of their paths (two merges that go opposite ways cannot wait for each other), and the cap takes the same lock before it
-evicts a folder, so it cannot evict the source or the destination in the middle of a merge; the staging folder is no entry
-of the cache for the cap. For the facts, `<key>.lock` is the lock the facts extraction holds, so a restore waits for an
+order of their paths (two merges that go opposite ways cannot wait for each other). For the facts, `<key>.lock` is the lock the facts extraction holds, so a restore waits for an
 extraction that is running; the module cache is written by the digester without it, which clang's module cache tolerates,
 because our files arrive whole and are never overwritten. A staging folder an aborted run left is removed an hour later, and a
 merge that fails removes its own. A failure of either direction is one line, not a failed check (the checks compute what they
@@ -404,8 +321,7 @@ one).
 ```
 
 does the same by hand, for a test run on its own (`frameworks/Backports/tests/lowered_members_test.lua` in a new worktree
-takes 13 minutes without it). Both folders are scratch in the cache and in the store, so the cap can evict a key that nothing
-uses and the next run computes it again; a key moves only when the SDK, the toolchain or one of the four tools changes, and
+takes 13 minutes without it). A key that is removed is computed again by the next run; a key moves only when the SDK, the toolchain or one of the four tools changes, and
 the first checkout to run after that fills the store for the others.
 
 Measured 2026-11-23 on a machine at a load of 21 on 12 cores, in a worktree that held no `.cache/backports`, no
@@ -528,8 +444,8 @@ reinstall a changed dependency causes; patch `0010` waits for a lock without sto
 An install is written into the package's folder `<hash>`. The hash covers the recipe and its patches, so a changed
 recipe installs beside the old one; only a forced or repeated install of one key replaces a folder, in place, and a
 reader of the store takes no lock. A store made by an earlier xmake patch set holds `<hash>` as a link to a folder
-`<hash>.g<token>`: such an install reads as before, the link and its folder are one entry of the cap, and a folder that no
-link names any more is an entry of its own.
+`<hash>.g<token>`: a build reads such an install through the link, and xmake's clean does not see that it is in use
+([How to free disk](#how-to-free-disk)).
 
 The emulator's golden images under `golden.noindex` are published by swapping a link to a generation folder
 (`toolchain/modules/generations.lua`): a new image is built beside the old one, the name is swapped to it in one rename,
@@ -644,9 +560,8 @@ when it was remembered and `ok layout 3s` when it ran; `--fresh` runs every chec
 
 What a check reads is declared on the check in `tools/prepush.lua` (`reads`, a list of files, directories ending in `/`, and globs with
 `*` inside a directory and `**` across them, and `skips`, which takes files out). A check that declares nothing reads every file,
-so an undeclared check is slower, never stale. The narrow ones: the tests of
-`tools/private_cache.lua` and `tools/ci/log.lua` (the tool or its folder, and the addon
-modules for the first), `credentials` and `copied_text` (`agent-skills/tests/`), `negative shape` (the Backports tests and `emulator/`),
+so an undeclared check is slower, never stale. The narrow ones: the test of
+`tools/ci/log.lua` (its folder), `credentials` and `copied_text` (`agent-skills/tests/`), `negative shape` (the Backports tests and `emulator/`),
 `open_gaps` (`tools/open_gaps.lua`, `frameworks/Backports/src/Swift/xmake.lua` and `frameworks/Backports/README.md`),
 `dyld caches test` (`tools/dyld_caches.lua`, `toolchain/modules/apple/dyld_caches.lua` and the addon modules), `analysis cache test`
 (`tools/analysis_cache.lua` and the addon modules), `skeleton publish test` (`frameworks/Backports/tools/`, its test and the addon modules),
@@ -736,8 +651,7 @@ compiles ccache accepts hit, 2747 in direct mode and 90 through the preprocessed
 All 2954 objects of the second tree are the same bytes as the first tree's. A tree compiled with `REVENANT_CCACHE=off` (xmake's builtin cache) differs in
 one place: the `sdk` field of the version load command of its objects reads `n/a` where ccache's reads `26.2` (702 objects of 30 targets
 compared, 2 bytes each); the linked dylibs of those targets are the same bytes as the ccache tree's, so the difference does not survive the link.
-After that gate the ccache folder held 131 MB. The store trim counts `<store>/ccache/cache` as scratch, the only part of the `ccache` folder the cap can evict, and keeps the
-shims and the settings, which a running build executes. `REVENANT_CCACHE=off` compiles without ccache; without ccache installed nothing changes.
+After that gate the ccache folder held 131 MB. `REVENANT_CCACHE=off` compiles without ccache; without ccache installed nothing changes.
 
 Where a cold `backports build` spends its time (2026-11-16, 63 minutes by the install times of the packages): the packages
 46 minutes (`libcxx` 10, `tessdata` with every language 12, `openssl-host` 5, `tesseract`, `leptonica`, `zxing-cpp`,
