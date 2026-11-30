@@ -193,8 +193,10 @@ Both deliveries belong to the toolchain component and are tested in `toolchain/t
 - `--build-system native` is [marked deprecated](https://github.com/swiftlang/swift-package-manager/blob/release/6.4.0/Sources/SPMBuildCore/BuildSystem/BuildSystem.swift).
   The pinned version has it; an upgrade that removes it needs a new decision.
 - A Swift package builds libraries and executables, not an installable application.
-- Clang has no availability floor: an unchanged build that makes `-Wunguarded-availability` an error fails on its
-  own declarations. The fix is the floor in clang, never a weaker warning.
+- An unchanged build that makes `-Wunguarded-availability` an error fails on its own declarations at the 6.0
+  deployment target. The fix is the floor in clang, never a weaker warning: revenant's clang takes
+  `-fapplication-availability-floor=<version>`, which checks declarations outside system headers against that
+  version. Neither delivery passes it yet.
 - With a path as the Xcode version, a rule that reads the build number out of the version fails: rules_apple's App
   Intents processing does. The test application declares none through it.
 - The rule set patches follow the commits the application pins; a new pin means a new recipe version.
@@ -204,7 +206,8 @@ Both deliveries belong to the toolchain component and are tested in `toolchain/t
 
 ## Enforced by
 
-`swift_sdk_test`, in `toolchain/tests/addon/`, holds the Swift SDK bundle. Each other suite above arrives with its issue.
+`swift_sdk_test`, in `toolchain/tests/addon/`, holds the Swift SDK bundle, and `availability_floor_test` the floor of
+clang. Each other suite above arrives with its issue.
 
 ## Not enforced
 

@@ -130,6 +130,21 @@ function main()
         table.insert(errors, file .. ": " .. why)
     end
     local files = os.iorunv("git", {"-C", root, "-c", "core.quotepath=false", "ls-files"})
+    -- Home folders, mounted volumes and temporary folders of a machine; the CI logs kept as test data hold the runner's,
+    -- and this file holds the patterns.
+    local grep = {"-C", root, "-c", "core.quotepath=false", "grep", "-n", "-I", "-E",
+        "-e", "(~|\\$HOME|\\$\\{HOME\\})\"?/(Git|Downloads|Desktop)/", "-e", "(^|[^A-Za-z])/Volumes/[A-Za-z]",
+        "-e", "/Users/[A-Za-z]", "-e", "/var/folders/", "--", ".", ":(exclude)tools/ci/data", ":(exclude)tools/layout.lua"}
+    local listing = os.tmpfile()
+    local status = os.execv("git", grep, {try = true, stdout = listing})
+    if status ~= 0 and status ~= 1 then
+        raise("git grep for paths of this machine failed with %d", status)
+    end
+    for line in io.readfile(listing):gmatch("[^\n]+") do
+        local file, number = line:match("^([^:]+):(%d+):")
+        wrong(file .. ":" .. number, "names a path of this machine: name the upstream and its version, or a path inside the repository")
+    end
+    os.rm(listing)
     local launcher = io.readfile(path.join(root, "xmakew"))
     if launcher:find("LC_COLLATE", 1, true) then
         wrong("xmakew", "pins a collation: the build hash sorts by byte (xmake patch 0025), so no locale may be needed to compute a key")
@@ -166,7 +181,9 @@ function main()
                 if destination and not destination:match("^%a[%w+.-]*:") and not destination:match("^//") then
                     local relative = destination:match("^([^#]*)")
                     local linked = relative ~= "" and path.normalize(path.join(root, path.directory(file), relative)) or path.join(root, file)
-                    if not os.isfile(linked) and not os.isdir(linked) then
+                    if linked ~= root and not linked:startswith(root .. "/") then
+                        wrong(file, "links outside the repository: " .. destination)
+                    elseif not os.isfile(linked) and not os.isdir(linked) then
                         wrong(file, "broken local link: " .. destination)
                     end
                 end
