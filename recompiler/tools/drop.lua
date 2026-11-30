@@ -7,22 +7,20 @@ function main(name, ...)
     local corpus = import("corpus", {rootdir = scripts, anonymous = true})
     local build = import("recaptcha_build", {rootdir = scripts, anonymous = true})
     local arguments = {...}
-    local destination, verify, runtime_key = nil, true, nil
+    local destination, runtime_key = nil, nil
     for index, argument in ipairs(arguments) do
         if argument == "--out" then
             destination = arguments[index + 1]
-        elseif argument == "--no-verify" then
-            verify = false
         elseif argument == "--runtime-key" then
             runtime_key = arguments[index + 1]
         end
     end
     if not name or name == "" then
-        raise("usage: drop.lua NAME [--out DIR] [--no-verify] [--runtime-key BUILDHASH]")
+        raise("usage: drop.lua NAME [--out DIR] [--runtime-key BUILDHASH]")
     end
     local sdk = build.sdk_file()
     if not sdk then
-        raise("no SDK: set XL_RECAPTCHA_SDK or put RecaptchaEnterprise.dylib in telegram-build/.agent-work/recaptcha-sdk beside this checkout")
+        raise("XL_RECAPTCHA_SDK must name the RecaptchaEnterprise.dylib file")
     end
     local libs = build.libraries_folder()
     if not libs then
@@ -31,12 +29,9 @@ function main(name, ...)
     if not os.getenv("BACKPORTS_DIR") or os.getenv("BACKPORTS_DIR") == "" then
         raise("BACKPORTS_DIR must name the folder with the lib*Backports.dylib the library links against")
     end
-    local runtime = build.check_runtime(libs, path.absolute(path.join(scripts, "..", "..")), runtime_key)
-    local telegram = build.telegram_build()
-    destination = destination or (telegram and path.join(telegram, ".agent-work", "recaptcha-real", name))
-    if not destination then
-        raise("no destination: pass --out DIR, or place this checkout beside telegram-build")
-    end
+    local checkout = path.absolute(path.join(scripts, "..", ".."))
+    local runtime = build.check_runtime(libs, checkout, runtime_key)
+    destination = destination or path.join(checkout, "build", "recaptcha-drops", name)
     local started = os.time()
     local function step(text)
         print("drop: %s (%d s)", text, os.time() - started)
@@ -94,18 +89,12 @@ function main(name, ...)
     io.writefile(path.join(destination, "helper.txt"), string.format("protocol_version=%s\n%s\n", protocol, table.concat(helper, "\n")))
     local sha, registry_sha = hash.sha256(path.join(destination, "RecaptchaEnterprise.dylib")), hash.sha256(path.join(destination, "RecaptchaEnterprise-classes.dylib"))
     io.writefile(path.join(destination, "runtime.txt"), string.format("runtime_key=%s\nruntime_recipe=%s\nlibswiftcore_sha256=%s\n", runtime.key, tostring(runtime.recipe), runtime.core_sha256))
-    local checkout = path.absolute(path.join(scripts, "..", ".."))
     local commit = os.iorunv("git", {"-C", checkout, "rev-parse", "HEAD"}):trim()
     local changed = os.iorunv("git", {"-C", checkout, "status", "--porcelain", "--untracked-files=no"}):trim()
     io.writefile(path.join(destination, "source.txt"), string.format("commit=%s\nuncommitted_changes=%s\n", commit, changed == "" and "none" or "yes"))
     local entry = path.join(destination, "recaptcha-sdk.txt")
     io.writefile(entry, string.format("dir=%s\nlibrary=RecaptchaEnterprise.dylib\nsha256=%s\nregistry_sha256=%s\nbase=0x%x\ninstall=Frameworks/RecaptchaEnterprise.dylib\n",
                                       destination, sha, registry_sha, build.guest_base()))
-    if verify and telegram and os.isfile(path.join(telegram, "tools", "recaptcha_sdk.lua")) then
-        local sdk_module = import("recaptcha_sdk", {rootdir = path.join(telegram, "tools"), anonymous = true})
-        sdk_module.verify(sdk_module.read(entry))
-        print("drop verified: %s", entry)
-    end
     step("ready")
     print("drop: %s", destination)
     print("sha256: %s", sha)

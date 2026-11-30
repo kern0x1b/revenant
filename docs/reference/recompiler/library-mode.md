@@ -1071,8 +1071,8 @@ class (the mutexes allowed that; no run is known to have hit it). A message take
 shadow method, the variant) where it took four or five mutexes, about 1.3 us alone and 2 us beside another sender, by
 the table above.
 
-On the phone the queue is gone (pass124, drop40, 2026-11-19, two launches of 165 s under `xl-stats`,
-`telegram-build/.agent-work/runs/m4-pass124/xlstats-1/`): a message costs 5.3 to 8.1 us of routing in every window but
+On the phone the queue is gone (pass124, drop40, 2026-11-19, two launches of 165 s under `xl-stats`):
+a message costs 5.3 to 8.1 us of routing in every window but
 the first of each launch (16 and 19 us, the window of the load), and `__psynch_mutexdrop` is among the top samples
 of one window of the 56, with one sample. The load on demand and
 `fetchClient` together took 1.89 and 1.62 s and the 20 `execute` calls 0.36 to 0.69 s, near where they were before
@@ -1181,7 +1181,7 @@ computed from drop36 before the translation (55.3 and 25.22 MiB). The phone has 
 sum is made by, on the fixture (the reservation is the header's range and nothing more, the room of the host part is
 the size of its image, a guest stack is the thread's own size and a page, 2026-11-19). The first whole
 run of the statistics on the SDK with this layout (pass123 with drop37 on the 4S, 2026-11-19, two launches, `fetchClient`
-and ten `execute` each, 57 windows, `telegram-build/.agent-work/runs/m4-pass123/xlstats-1`) measured the rest, the same
+and ten `execute` each, 57 windows) measured the rest, the same
 in every window of both launches: `metadata arena 0 of 1280 KiB touched, opaque words 4 of 262144, aliases 13 of 4096
 KiB`, at most 15 guest stacks live (8,248 KiB), the deepest use of one 24 KiB. The arena's 0 is the SDK and not the
 meter: the same meter counted the byte the fixture's host wrote on this phone (20 of 32 KiB), and the region maps of
@@ -1325,8 +1325,8 @@ four threads) lose nothing, and a pair update alone costs 6.5 ns. On the 4S the 
 on one pair take 0.34 and 0.37 us of wall time an update between them, with no queue on the lock (the table is in
 [the corpus](corpus.md), `llscpair`).
 
-In the app (pass124, drop40, 2026-11-19, two launches of 165 s with one `fetchClient` and ten `execute` calls each,
-`telegram-build/.agent-work/runs/m4-pass124/xlstats-1/windows-table.txt`) the line is in each of the 56 windows:
+In the app (pass124, drop40, 2026-11-19, two launches of 165 s with one `fetchClient` and ten `execute` calls each)
+the line is in each of the 56 windows:
 15,455 and 15,661 pair stores a launch, 1,230 to 1,716 in a window of 5 s while the SDK works, none failed, one
 waited for its lock, once, none gave up the processor, and no lock was held at any report. So the lock costs nothing
 there, and in these two launches no store-pair met another thread's update: the lifter of before would have run them

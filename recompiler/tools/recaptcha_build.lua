@@ -28,32 +28,10 @@ function guest_base()
     return GUEST_BASE
 end
 
-function telegram_build()
-    local directory = path.absolute(os.scriptdir())
-    for _ = 1, 12 do
-        local candidate = path.join(directory, "telegram-build")
-        if os.isdir(path.join(candidate, ".agent-work")) then
-            return candidate
-        end
-        local parent = path.directory(directory)
-        if parent == directory then
-            break
-        end
-        directory = parent
-    end
-end
-
 function sdk_file()
     local named = os.getenv("XL_RECAPTCHA_SDK")
     if named and named ~= "" then
         return named
-    end
-    local build = telegram_build()
-    if build then
-        local candidate = path.join(build, ".agent-work", "recaptcha-sdk", "RecaptchaEnterprise.dylib")
-        if os.isfile(candidate) then
-            return candidate
-        end
     end
 end
 

@@ -121,7 +121,7 @@ function main(out, ...)
         local sdk = build.sdk_file()
         local libs = build.libraries_folder()
         if not sdk or not os.isfile(sdk) or not libs then
-            print("skip: recaptchareal needs the real SDK (XL_RECAPTCHA_SDK, or telegram-build/.agent-work/recaptcha-sdk/RecaptchaEnterprise.dylib beside this checkout) and XL_SWIFTOBJC_LIBS")
+            print("skip: recaptchareal needs the real SDK (XL_RECAPTCHA_SDK names the file) and XL_SWIFTOBJC_LIBS")
             return
         end
         local xl = build.translate_sdk(e, out, sdk, libs)
