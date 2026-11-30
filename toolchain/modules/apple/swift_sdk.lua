@@ -1,3 +1,4 @@
+import("core.base.bit")
 import("core.base.json")
 import("core.base.task")
 import("core.project.project")
@@ -46,7 +47,29 @@ local function compiler_flags(target, source, neon, triple)
     return kept
 end
 
-local function swift_flags(target)
+-- Of two equal definitions ld takes the one of the library named first, so the Backports are named first; a stronger one wins
+-- anyway, as the runtime's does for the symbols libFoundationBackports shares with it today, weak there. The SDK's .tbd files
+-- declare the overlays' symbols, so the runtime is named ahead of every other flag of the link.
+local function in_link_order(target, linked, runtime)
+    local backported = {}
+    for _, name in ipairs(import("backports", {rootdir = os.scriptdir(), anonymous = true}).package_names()) do
+        local package = target:pkg(name)
+        for _, link in ipairs(package and table.wrap(package:get("links")) or {}) do
+            backported["-l" .. link] = true
+        end
+    end
+    local first, rest = {}, {}
+    for _, flag in ipairs(linked) do
+        if backported[flag] then
+            table.join2(first, {"-Xclang-linker", flag})
+        elseif not flag:startswith("-miphoneos-version-min=") then
+            table.join2(rest, {"-Xclang-linker", flag})
+        end
+    end
+    return table.join(first, runtime, rest)
+end
+
+local function swift_flags(target, runtime_flags)
     local toolchain = target:toolchain("apple-ios")
     toolchain:load()
     local runtime = target:pkg("swift-runtime")
@@ -64,12 +87,7 @@ local function swift_flags(target)
     table.join2(flags, modules, plugins)
     local linked = without(linker.linkflags(target:kind(), target:sourcekinds(), {target = target}),
                            table.join({["-target"] = 2}, SET_BY_THE_SDK))
-    for _, flag in ipairs(linked) do
-        if not flag:startswith("-miphoneos-version-min=") then
-            table.join2(flags, {"-Xclang-linker", flag})
-        end
-    end
-    return flags
+    return table.join(flags, in_link_order(target, linked, runtime_flags))
 end
 
 local function link(source, destination)
@@ -77,6 +95,28 @@ local function link(source, destination)
         raise("the bundle links %s, which is not there; reinstall the package it belongs to", source)
     end
     os.ln(source, destination)
+end
+
+-- The SDK's .tbd files declare the Swift symbols of the overlays, so ld binds them to the system framework, which has none on
+-- iOS 6, unless the runtime is named ahead of it. The bundle cannot know which libraries a package imports: it names a copy of
+-- every one, marked MH_DEAD_STRIPPABLE_DYLIB so that ld records only those the product takes a symbol from. The copies are for
+-- linking only: their file names are not those of the runtime, so -l finds no other library, and the product records the
+-- install names, which are unchanged.
+local function runtime_link_flags(runtime, folder)
+    local flags = {}
+    os.mkdir(folder)
+    for _, library in ipairs(os.files(path.join(runtime, "iphoneos", "*.dylib"))) do
+        local data = io.readfile(library, {encoding = "binary"})
+        if data:sub(1, 4) ~= "\xce\xfa\xed\xfe" then
+            raise("the bundle marks %s for linking, which is not a thin 32-bit Mach-O", library)
+        end
+        -- MH_DEAD_STRIPPABLE_DYLIB, 0x00400000, in the third byte of the little-endian flags at offset 24 of mach_header.
+        local name = "linkonly_" .. path.basename(library):sub(4)
+        local marked = data:sub(1, 26) .. string.char(bit.bor(data:byte(27), 0x40)) .. data:sub(28)
+        io.writefile(path.join(folder, "lib" .. name .. ".dylib"), marked, {encoding = "binary"})
+        table.join2(flags, {"-Xclang-linker", "-l" .. name})
+    end
+    return flags
 end
 
 function main(directory)
@@ -96,6 +136,7 @@ function main(directory)
     local tools = path.join(sdk, "bin")
     os.tryrm(bundle)
     os.mkdir(tools)
+    local runtime_flags = runtime_link_flags(path.join(runtime:installdir(), "lib", "swift"), path.join(sdk, "link-only"))
     for _, name in ipairs({"swiftc", "swift", "swift-driver", "swift-frontend", "swift-plugin-server"}) do
         link(path.join(swift, "bin", name), path.join(tools, name))
     end
@@ -116,7 +157,7 @@ function main(directory)
     json.savefile(path.join(sdk, "swift-sdk.json"), {
         schemaVersion = "4.0",
         targetTriples = {[triple] = {sdkRootPath = toolchain:config("sdkdir"), swiftResourcesPath = "resources", toolsetPaths = {"toolset.json"},
-                                     includeSearchPaths = {"neon"}}}
+                                     includeSearchPaths = {"neon"}, librarySearchPaths = {"link-only"}}}
     })
     local neon = path.normalize(path.join(os.scriptdir(), "..", "..", "..", "neon", "include"))
     os.cp(neon, path.join(sdk, "neon"))
@@ -131,7 +172,7 @@ function main(directory)
     json.savefile(path.join(sdk, "toolset.json"), {
         schemaVersion = "1.0",
         rootPath = "bin",
-        swiftCompiler = {extraCLIOptions = table.join(from_store(swift_flags(target)), BESIDE_THE_PRODUCT)},
+        swiftCompiler = {extraCLIOptions = table.join(from_store(swift_flags(target, runtime_flags)), BESIDE_THE_PRODUCT)},
         cCompiler = {extraCLIOptions = from_store(compiler_flags(target, "bundle.c", neon, triple))},
         cxxCompiler = {extraCLIOptions = from_store(compiler_flags(target, "bundle.cpp", neon, triple))}
     })

@@ -38,7 +38,9 @@ the format of the [Linux](https://github.com/swiftlang/swift-sdk-generator),
   puts their dylibs into it.
 - [`toolset.json`](https://github.com/swiftlang/swift-package-manager/blob/release/6.4.0/Sources/PackageModel/Toolset.swift)
   names revenant's compilers and linker (`rootPath` is where SwiftPM looks for `swiftc`) and gives the flags the
-  addon gives: the lowered overlay and emulated TLS. It links no Backports; issue 3 below decides how. It also gives
+  addon gives: the lowered overlay and emulated TLS. It links the backport packages that the project writing the bundle
+  requires, by their install names under `/usr/lib/revenant/`, which the phone must have installed. The bundle names
+  the copies of the runtime it links against after the Backports and before the system frameworks. It also gives
   `-target armv7-apple-ios6.0`: for Apple platforms
   [SwiftPM takes the version from the manifest](https://github.com/swiftlang/swift-package-manager/blob/release/6.4.0/Sources/Build/BuildPlan/BuildPlan.swift),
   and the toolset's flags come after it.
