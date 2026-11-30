@@ -7,7 +7,7 @@ local function significant_lines(text)
     text = (string.gsub(text, "\226\128\169", "\n"))
     local lines = {}
     for line in string.gmatch(text .. "\n", "(.-)\n") do
-        local norm = string.match(string.gsub(line, "%s+", " "), "^ ?(.-) ?$")
+        local norm = string.match(string.gsub(line, "[ \t]+", " "), "^ ?(.-) ?$")
         if utf8.len(norm) >= 8 then
             lines[#lines + 1] = norm
         end
