@@ -31,7 +31,7 @@ A5 speed and memory are part of correctness: a change on a hot path carries a be
 
 ## Platform and applications
 
-- revenant is the platform of classicgram, telegram-build, soundcloud-fix and kindle-sync-fix. What an application
+- revenant is the platform of applications that each live in their own repository. What an application
   needs from revenant is an issue here; an application takes a new revenant by moving its own pin.
 - An application's own source is never changed to fit revenant; the levers are the backport libraries and the
   toolchain.
