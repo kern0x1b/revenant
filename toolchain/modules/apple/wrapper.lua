@@ -24,7 +24,8 @@ function install(package, opt)
     local toolchain = assert(package:toolchains(), package:name() .. " is built with the apple-ios toolchain")[1]
     toolchain:load()
     local revenant = addon.addons()[addon.dirname("revenant")] or raise("%s is built with the revenant addon's rules, and no revenant addon is installed", package:name())
-    local project = path.absolute(package:name())
+    local recipes = import("@addon.revenant.package_recipes", {anonymous = true})
+    local project = path.join(recipes.build_folder(package), package:name())
     os.mkdir(project)
     local sdk = package:config("apple_sdk") or raise("%s names no iPhoneOS SDK: the apple-ios include gives every wrapper its SDK through add_requireconfs", package:name())
     local lines = {

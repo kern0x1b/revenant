@@ -12,7 +12,8 @@ package("emulator")
 
     on_install("macosx|arm64", function (package)
         local root = path.translate(path.join(package:scriptdir(), "..", "..", ".."))
-        local project = path.absolute("project")
+        local recipes = import("@addon.revenant.package_recipes", {anonymous = true})
+        local project = path.join(recipes.build_folder(package), "project")
         os.mkdir(project)
         io.writefile(path.join(project, "xmake.lua"), table.concat({
             "set_project(\"emulator\")",

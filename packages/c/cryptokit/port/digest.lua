@@ -1,1 +1,1 @@
-cryptokit_sources_digest = "834011be8e31f7f7b2cb8f608aa740de"
+cryptokit_sources_digest = "e8f128c12e4ed9b0ba2e4512710656db"

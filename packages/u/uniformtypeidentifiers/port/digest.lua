@@ -1,1 +1,1 @@
-uniformtypeidentifiers_sources_digest = "a4e9f05a46f76c0696cd1e021e91e587"
+uniformtypeidentifiers_sources_digest = "6905817650dcddffd29741c87652733c"

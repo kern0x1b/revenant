@@ -9,8 +9,18 @@ function dependency_flags(dep)
     }
 end
 
+-- The folder a recipe without a download generates and builds in. xmake removes it when the install succeeds
+-- (cleanable_sourcedir). A failed install keeps it, and the folder is named by the build hash, so the next attempt of
+-- the same build works in it again and failed attempts do not pile up; the install lock of the build hash keeps two
+-- processes out of it.
+function build_folder(package)
+    local folder = path.absolute("build_" .. package:buildhash())
+    package:data_set("cleanable_sourcedir", folder)
+    return folder
+end
+
 function compat_project(package)
-    return path.absolute(path.join(package:builddir(), "compat"))
+    return path.join(build_folder(package), "compat")
 end
 
 function missing_inventory_error(release, file)

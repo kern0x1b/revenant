@@ -1,1 +1,1 @@
-activitykit_sources_digest = "bbd0aab39fed2411b80e9ee7c4fb062b"
+activitykit_sources_digest = "4b977ed966f42110090702dc93e421fb"
