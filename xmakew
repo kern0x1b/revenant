@@ -53,7 +53,7 @@ physical() {
 }
 case "$(physical "$cache")/" in
     "$(physical "$store")"/*)
-        echo "xmakew: REVENANT_CACHE is $cache, which is the shared store $store or lies inside it: the cache is trimmed to REVENANT_CACHE_GB and would evict the installs of the store, so nothing was started. REVENANT_CACHE is the cache of one checkout (by default <checkout>/.cache); the store is REVENANT_STORE, and the two are different folders" >&2
+        echo "xmakew: REVENANT_CACHE is $cache, which is the shared store $store or lies inside it: 'tools/clean.lua --all' removes the whole cache and would delete the store, so nothing was started. REVENANT_CACHE is the cache of one checkout (by default <checkout>/.cache); the store is REVENANT_STORE, and the two are different folders" >&2
         exit 1
         ;;
 esac
@@ -284,19 +284,7 @@ fi
 
 for part in xmake xmake-global; do
     if [ ! -L "$cache/$part" ] && [ -e "$cache/$part" ]; then
-        seeder=""
-        for candidate in "$cache"/xmake/*/bin/xmake "$store"/xmake/*/bin/xmake; do
-            if [ -x "$candidate" ]; then
-                seeder=$candidate
-                break
-            fi
-        done
-        echo "xmakew: $cache/$part is a package store of its own, made before the shared store $store, and nothing reads it any more: remove $cache/xmake and $cache/xmake-global (the installs are built again, once), or keep the installs by seeding the shared store from this cache, once, while $store does not exist, with the seed command below; never point REVENANT_CACHE or REVENANT_STORE at the other one's folder (docs/guides/machine.md, 'The shared store')" >&2
-        if [ -n "$seeder" ]; then
-            echo "xmakew: seed: cd '$root' && '$seeder' l -P . tools/private_cache.lua '$store' --from '$cache' --only xmake,xmake-global" >&2
-        else
-            echo "xmakew: $cache/xmake holds no xmake to run the seeding with, so remove the folders" >&2
-        fi
+        echo "xmakew: $cache/$part is a package store of its own, not a link to the shared store $store: remove $cache/xmake and $cache/xmake-global (the installs are built again, once) and run this again" >&2
         exit 1
     fi
 done
@@ -339,13 +327,4 @@ run_xmake() {
     esac
 }
 
-case ${1:-} in
-    f | build | rebuild | test | install | run | package | deb)
-        "$prefix/bin/xmake" l -P "$root" "$root/tools/cache.lua" guard "$root" || exit 1
-        status=0
-        run_xmake "$@" || status=$?
-        "$prefix/bin/xmake" l -P "$root" "$root/tools/cache.lua" record "$root" || echo "xmakew: the cache record did not finish" >&2
-        exit $status
-        ;;
-esac
 run_xmake "$@"
