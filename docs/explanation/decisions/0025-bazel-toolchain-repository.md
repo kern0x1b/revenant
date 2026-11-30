@@ -48,8 +48,12 @@ which is outside the application's checkout and outside `.cache/sources/`:
   its toolchains with `--extra_toolchains`, which Bazel tries before those the workspace registers; the patched rule
   sets and modules with `--override_module`, which wins over the workspace's own overrides; `--ios_multi_cpus=armv7`
   and apple_support's `ios_armv7_platform` flag naming the repository's platform, because rules_apple's transition
-  derives `--platforms` from them and overwrites any `--platforms` given; and the compiler and linker flags the addon
-  gives.
+  derives `--platforms` from them and overwrites any `--platforms` given.
+
+The C and Objective-C toolchain is a rule of revenant's on `cc_common.create_cc_toolchain_config_info`, not rules_cc's
+`unix_cc_toolchain_config.bzl`: that file has no action config for an Objective-C compilation, and Bazel 9.2.0 refuses
+an `objc_library` under it. The compiler and linker flags the addon gives are in that toolchain, not in the rc file, so
+they reach the actions of this toolchain and no other.
 
 `--config=revenant` is the last argument of the command line. Options of the command line win over every rc file,
 and a `--config` expands where it stands, so the configuration's values come after any the application passes.
