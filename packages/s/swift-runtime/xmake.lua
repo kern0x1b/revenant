@@ -68,7 +68,7 @@ package("swift-runtime")
     on_install("iphoneos", function (package)
         local swift = import("@addon.revenant.apple.swift", {anonymous = true})
         local interfaces = import("@addon.revenant.apple.swift_interface", {anonymous = true})
-        local gyb = import("@addon.revenant.gyb.template", {anonymous = true})
+        local gyb = import("@addon.revenant.apple.gyb", {anonymous = true})
         local cmake = import("@addon.revenant.apple.cmake", {anonymous = true})
         local compat = import("@addon.revenant.apple.compat", {anonymous = true})
         local compiler = assert(package:dep("swift"), "the runtime is built with revenant@swift")
@@ -121,12 +121,11 @@ package("swift-runtime")
         end
 
         local source = path.absolute("swift-source")
-        local gyb_defines = {CMAKE_SIZEOF_VOID_P = package:arch() == "arm64" and "8" or "4"}
+        local pointer_size = "CMAKE_SIZEOF_VOID_P=" .. (package:arch() == "arm64" and "8" or "4")
         local function expand(template, output)
-            gyb.expand_to(template, output, {defines = gyb_defines, line_directive = "", paths = {path.join(source, "utils")}})
+            gyb.expand(source, template, output, pointer_size)
             return output
         end
-        local gyb_command = "-DGYB_COMMAND=" .. table.concat({os.programfile(), "l", import("@addon.revenant.data", {anonymous = true}).modules("gyb", "main.lua")}, ";")
         if not stdlib_kept then
             os.tryrm(source)
             os.vcp(path.join(compiler:installdir("share"), "swift-source"), source)
@@ -221,7 +220,7 @@ package("swift-runtime")
                                                                    "-Xlinker", "-U", "-Xlinker", "_xl_guest_arena_low",
                                                                    "-Xlinker", "-U", "-Xlinker", "_xl_guest_arena_high"} or {})
             }, {
-                "-DSwiftCore_SWIFTC_SOURCE_DIR=" .. source, gyb_command,
+                "-DSwiftCore_SWIFTC_SOURCE_DIR=" .. source,
                 "-DSwiftCore_ARCH_SUBDIR=" .. package:arch(), "-DSwiftCore_PLATFORM_SUBDIR=iphoneos",
                 "-DSwiftCore_MODULE_TRIPLE=" .. package:arch() .. "-apple-ios",
                 "-Ddispatch_IMPLIB=" .. path.join(toolchain:config("sdkdir"), "usr", "lib", "libSystem.tbd"),
@@ -603,7 +602,7 @@ package("swift-runtime")
             configure(library:lower(), path.join(source, "Runtimes", "Supplemental", library),
                       {swiftflags = {"-resource-dir", resources, "-Xcc", "-I" .. core_include}, cxxflags = {"-I" .. core_include}}, {
                 "-DSwiftCore_DIR=" .. path.absolute(path.join("build", "core", "cmake", "SwiftCore")),
-                "-DCMAKE_FIND_PACKAGE_PREFER_CONFIG=YES", no_interface, gyb_command})
+                "-DCMAKE_FIND_PACKAGE_PREFER_CONFIG=YES", no_interface})
             offer(path.join(install, "*.swiftmodule"))
             offer(path.join(install, "iphoneos", "*.swiftmodule"))
             offer(path.join(install, "iphoneos", package:arch(), "*.dylib"))
