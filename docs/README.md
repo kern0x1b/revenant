@@ -44,7 +44,7 @@ The documents of revenant, by kind ([Diátaxis](https://diataxis.fr)): tutorials
 | [Write a port](tutorials/toolchain/port.md) | a tutorial: an xmake project from an empty directory to a `.deb` |
 | [Checks and waivers](guides/toolchain/checks.md) | the checks a port runs, the waivers it states, and the release's libraries |
 | [Rebind a prebuilt image's imports](guides/toolchain/rebind.md) | `revenant.rebind`: moving a prebuilt armv7 image's imports to the Backports library that exports them, its limits, and the lines for Classicgram |
-| [Carry a framework and order the Backports](guides/toolchain/frameworks-and-link-order.md) | a framework from a package in the bundle, and the Backports libraries before the Swift runtime in an application's link line |
+| [Carry a framework and order the Backports](guides/toolchain/frameworks-and-link-order.md) | a framework from a package in the bundle, and the Backports libraries ahead of the other libraries in an application's link line |
 | [Run a port on an emulated device](guides/toolchain/emulate.md) | the emulator, for a port |
 | [Build a Rust crate for iOS 6](guides/toolchain/rust.md) | a Rust staticlib for armv7 on iOS 6.0, built by the `rust` rule |
 | [Build libsql for iOS 6](guides/toolchain/libsql.md) | the libsql package for armv7 iOS 6.0: its Rust build with the pinned nightly, the link checks and the test |
