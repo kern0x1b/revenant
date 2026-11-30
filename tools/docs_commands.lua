@@ -52,21 +52,25 @@ local function declarations(files)
     return options
 end
 
+local function menu_of(file)
+    local text = io.readfile(file)
+    local menu = {shorts = {}, longs = {}}
+    for short, long, kind in text:gmatch('{["\'](%w)["\'],%s*"([%w_%-]+)",%s*"(k%a*)"') do
+        menu.shorts[short] = kind
+        menu.longs[long] = kind
+    end
+    for long, kind in text:gmatch('{nil,%s*"([%w_%-]+)",%s*"(k%a*)"') do
+        menu.longs[long] = kind
+    end
+    return menu
+end
+
 local function menus(files)
-    local plugins = {}
+    local plugins = {require = menu_of(path.join(os.programdir(), "actions", "require", "xmake.lua"))}
     for _, file in ipairs(files) do
         local name = file:match("^toolchain/plugins/([^/]+)/xmake%.lua$")
         if name then
-            local text = io.readfile(path.join(root, file))
-            local menu = {shorts = {}, longs = {}}
-            for short, long, kind in text:gmatch('{"(%w)", "([%w_%-]+)", "(k%a*)"') do
-                menu.shorts[short] = kind
-                menu.longs[long] = kind
-            end
-            for long, kind in text:gmatch('{nil, "([%w_%-]+)", "(k%a*)"') do
-                menu.longs[long] = kind
-            end
-            plugins[name] = menu
+            plugins[name] = menu_of(path.join(root, file))
         end
     end
     return plugins

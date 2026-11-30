@@ -64,7 +64,7 @@ With LLVM, Swift and ld64 already in the store it takes about four minutes on a 
 `libcxx` package's `lib`. The key changes when the recipe or one of its patches changes, so look it up, do not copy it.
 
 A worker needs the branch `recaptcha-sdk-feasibility` (the recipe takes its install prefix from the package, and the
-patch for the guest's raw `isa` reads is in it) and its own private cache (`tools/private_cache.lua`).
+patch for the guest's raw `isa` reads is in it) and its own private cache.
 
 ## A. arm64 overlays: Foundation, Dispatch, Darwin
 
