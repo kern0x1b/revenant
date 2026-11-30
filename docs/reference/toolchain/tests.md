@@ -40,8 +40,8 @@ set `REVENANT_EMULATOR_ROOT` to a folder of their run, so they write no golden i
 written bundle once it is installed, so the build reads the installed copy. The host is the swift.org toolchain of the
 `swift-bootstrap` package, in the compiler's version.
 
-It then runs the product on the phone that `REVENANT_DEVICE_HOLDER` holds, and fails, naming `./xmakew device claim`,
-when no phone is claimed. It packages the product as [decision 0023](../../explanation/decisions/0023-sdk-and-toolchain-delivery.md)
+It then runs the product on the phone that `REVENANT_DEVICE_HOLDER` holds, and fails when no phone
+is claimed, naming the command that claims one (`./xmakew device -P . claim`). It packages the product as [decision 0023](../../explanation/decisions/0023-sdk-and-toolchain-delivery.md)
 says: every `@rpath/` library that `otool -L` names for the product, and for the libraries it copies, goes into one folder
 with the product. The Swift libraries come from the installed bundle's `resources/iphoneos`, and libc++ and libc++abi
 from the `libcxx` folder that the bundle's toolset links. The folder goes to
