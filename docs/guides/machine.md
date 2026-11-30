@@ -122,9 +122,9 @@ touched for a week is rebuilt in minutes if it is needed again.
 
 The freed size is the change in free space on the volume, read with `df` before and after the sweep, not the sum of
 `du`. Clones share their blocks, so `du` counts a clone's full size although it frees nothing. A clone (`cp -c -p`, or
-`ditto` within one volume) takes no free space; `cp -p` and a copy out of a mounted disk image take the full size.
+`ditto` within one volume) takes no free space; `cp -p` takes the full size.
 
-So a clone is made only on the same volume, and a copy from a disk image is always real. Every emulator image is a
+There is no clone across volumes, so a copy from a disk image is real. Every emulator image is a
 clone (`emulator.clone` is `cp -c -R`), and the files the emulator copies into its image use `cp -c -p` too. The
 firmware's root filesystem is copied once per release out of its disk image, with `ditto`, and no clone can be made
 from there; each emulator image after that is a clone of it.
@@ -175,8 +175,9 @@ phone with that home stops at its first call ("phone does not answer"), with no 
 on `PATH` or in another checkout. The recipes come from `REVENANT_PATH`, the launcher and its xmake from the checkout
 whose `xmakew` runs. An older launcher puts the packages in a private store that can lie inside the application's git
 work tree, and there xmake's `git apply` of the recipe patches skips every patch without an error (`Skipped patch`,
-exit 0, "install ok"): the packages then fail to compile for iOS 6, or build what the shared store already holds. Two
-things keep that from looking like a platform defect.
+exit 0, "install ok"): glslang, spirv-cross and apple-compat then fail with `'absolute' is unavailable: introduced in
+iOS 13.0`, because the patch that removes `std::filesystem` is not applied, and the run builds what the shared store
+already holds. Two things keep that from looking like a platform defect.
 `./xmakew` sets `GIT_CEILING_DIRECTORIES` to the cache and the store, so git never looks above them. And
 `@addon/revenant/apple-ios` checks at load (`toolchain/modules/launch.lua`) that `REVENANT_STORE` is set, which only the
 launcher of the shared store does, and that the package sources under `XMAKE_GLOBALDIR` do not lie inside a git work tree
@@ -189,7 +190,8 @@ patching xmake, which would move the xmake key of every checkout, so the check r
 **A project's `xmake-requires.lock` names the revenant repository of the `xmakew` that builds it.** With
 `set_policy("package.requires_lock", true)` xmake takes the recipes of every `revenant@...` package from the repository and
 commit the lock records, not from `REVENANT_PATH`: a lock that names another checkout or commit mixes its recipes with
-this toolchain, which fails on a package the store does not hold or builds an old one from source for an hour.
+this toolchain, which fails on a package the store does not hold (`apple-compat`: `the ld64 956.6 package is required
+but has no install folder`) or builds an old one from source for an hour.
 `./xmakew` reads the `xmake-requires.lock` of the project
 it is asked to build (`-P`, `--project`, else the checkout itself) and refuses, before anything starts, when a `revenant@`
 entry names a local repository other than this checkout (paths compared after resolving links) or any repository at a
@@ -346,7 +348,7 @@ build: `{build}` (the cmake build folder), `{install}`, `{arch}` (the host's), `
 file), `{clang}` (the clang just built), `{host_linker}`, `{llvm_cmake_dir}`, `{resource_install}` (where the iOS
 builtins go) and `{sysroot}` and `{sdk_version}` (the iPhoneOS SDK).
 
-`llvm_recipe_aliases` in `port/inputs.lua` keeps installs whose digest does not come from the table: an
+`llvm_recipe_aliases` in `port/inputs.lua` keeps the installs made before the digest came from the table: an
 entry is a statement that the inputs whose digest is the entry's key produced the install whose `recipe` config is its
 value, and it is used only when the digest of the inputs is exactly that key. Today it names the llvm of recipe
 `4c6acdde` (installed as `82efc6d6`, the `libraries = false` build that `apple-ios` programs use), so those programs
