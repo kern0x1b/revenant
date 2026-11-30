@@ -18,10 +18,11 @@ The xmake verbs the toolchain adds, their options and defaults, the verdicts and
 
 The project it runs in needs `add_repositories` and `add_addons` for revenant, with a repository that holds `toolchain/`.
 The task writes `DIRECTORY/revenant-ios.project`, configures it for iphoneos armv7, which installs the packages, and
-writes the bundle with the flags the addon gives that project. The bundle links the compilers, the linker and the SDK of
-the package store, holds a copy of revenant's NEON headers and names the lowered overlay in the store and the framework
-stubs in `DIRECTORY/revenant-ios.project`, so the store and that folder have to stay in place. It holds Apple's SDK and
-is not for publishing.
+writes the bundle with the flags the addon gives that project. The bundle links the compilers and the linker of the
+package store, names the SDK and the lowered overlay in the store and the framework stubs in
+`DIRECTORY/revenant-ios.project`, so the store and that folder have to stay in place. It holds a copy of revenant's NEON
+headers, which it adds through `includeSearchPaths`: they come as `-I`, not `-isystem`, and Swift sees them too. It is
+made for this machine's copy of Apple's SDK and is not for publishing.
 
 A package is built with the swift.org toolchain of the version of revenant's compiler as the host:
 

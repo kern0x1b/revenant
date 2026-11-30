@@ -202,7 +202,7 @@ Both deliveries belong to the toolchain component and are tested in `toolchain/t
 
 ## Enforced by
 
-Nothing yet. Each suite above arrives with its issue.
+`swift_sdk_test`, in `toolchain/tests/addon/`, holds the Swift SDK bundle. Each other suite above arrives with its issue.
 
 ## Not enforced
 

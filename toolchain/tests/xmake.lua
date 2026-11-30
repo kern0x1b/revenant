@@ -28,14 +28,14 @@ local device = {"callkit_screen_test", "compat_device_test", "emulator_test", "l
 if get_config("tests") == "device" then
     local compiler = "6.4.0"
     add_requires("revenant@swift " .. compiler, {alias = "swift", system = false})
-    add_requires("revenant@swift-bootstrap " .. compiler, {alias = "swift-bootstrap", host = true, system = false})
+    add_requires("revenant@swift-bootstrap " .. compiler, {alias = "swift-bootstrap", host = true, system = false, optional = true})
 end
 
 local install_hints = {
     ["iphoneos-sdk"] = "configure the project with ./xmakew f -P . first, which installs it",
 }
 
-local function suites(name, list, packages, group)
+local function suites(name, list, packages, group, own)
     target(name)
         set_kind("phony")
         set_default(false)
@@ -44,6 +44,9 @@ local function suites(name, list, packages, group)
         end
         if #packages > 0 then
             add_packages(table.unpack(packages))
+        end
+        for _, needed in pairs(own or {}) do
+            add_packages(table.unpack(needed))
         end
         for _, suite in ipairs(list) do
             add_tests(suite)
@@ -55,7 +58,7 @@ local function suites(name, list, packages, group)
                 cprint("${green}%s: %s", suite, recalled)
                 return true
             end
-            for _, name in ipairs(packages) do
+            for _, name in ipairs(table.join(packages, own and own[suite] or {})) do
                 if not target:pkg(name) then
                     raise("%s is not installed on this machine, so %s cannot run; %s", name, suite,
                           install_hints[name] or "install it from the requirement of that name in toolchain/tests/xmake.lua")
@@ -102,7 +105,7 @@ suites("toolchain_light", light, {})
 suites("toolchain_packages", packaged, packages)
 suites("toolchain_packages", {"sincospi_test"}, packages)
 if get_config("tests") == "device" then
-    suites("toolchain_device", device, table.join(packages, {"swift", "swift-bootstrap"}), "device")
+    suites("toolchain_device", device, table.join(packages, {"swift"}), "device", {swift_sdk_test = {"swift-bootstrap"}})
 
     local bench = path.join(os.scriptdir(), "bench")
     local workloads = {"msgsend", "alloc", "collections", "strings", "compute"}

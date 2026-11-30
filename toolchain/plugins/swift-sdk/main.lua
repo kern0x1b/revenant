@@ -18,14 +18,18 @@ function main()
     if not revenant or not installed then
         raise("the project needs add_repositories(\"revenant ...\") and add_addons(\"revenant\"), which the bundle is built from")
     end
-    local root = path.absolute(revenant:directory(), os.projectdir())
+    local root = path.normalize(path.absolute(revenant:directory(), os.projectdir()))
+
+    local arch = "armv7"
+    local architectures = import("architectures", {rootdir = path.join(os.scriptdir(), "..", "..", "modules", "apple"), anonymous = true})
 
     local project = path.join(directory, "revenant-ios.project")
     os.mkdir(project)
     io.writefile(path.join(project, "xmake.lua"), table.concat({
-        "add_repositories(\"revenant " .. root .. "\")",
-        "add_addons(\"revenant\", {sourcedir = \"" .. path.join(root, "toolchain") .. "\"})",
-        "set_config(\"apple_minimum\", \"6.0\")",
+        -- xmake splits a repository line at spaces, so the folder goes in rootdir.
+        string.format("add_repositories(\"revenant .\", {rootdir = %q})", root),
+        string.format("add_addons(\"revenant\", {sourcedir = %q})", path.join(root, "toolchain")),
+        string.format("set_config(\"apple_minimum\", %q)", architectures.device_release(arch)),
         "includes(\"@addon/revenant/apple-ios\")",
         "add_requires(\"revenant@swift-runtime\", {alias = \"swift-runtime\"})",
         "add_requires(\"revenant@libcxx\", {alias = \"libcxx\"})",
@@ -36,14 +40,14 @@ function main()
         "    add_packages(\"libcxx\")",
         "target_end()",
         "set_defaultplat(\"iphoneos\")",
-        "set_defaultarchs(\"iphoneos|armv7\")",
+        string.format("set_defaultarchs(%q)", "iphoneos|" .. arch),
         ""}, "\n"))
     io.writefile(path.join(project, "bundle.c"), "")
     io.writefile(path.join(project, "bundle.cpp"), "")
     io.writefile(path.join(project, "main.swift"), "")
     io.save(path.join(project, "xmake-addons.lock"), {__meta__ = {version = "1.0"}, revenant = {version = installed.version}})
 
-    os.vrunv(os.programfile(), {"f", "-P", project, "-p", "iphoneos", "-a", "armv7", "-m", "release", "-y"}, {curdir = project})
+    os.vrunv(os.programfile(), {"f", "-P", project, "-p", "iphoneos", "-a", arch, "-m", "release", "-y"}, {curdir = project})
     local writer = path.join(os.scriptdir(), "..", "..", "modules", "apple", "swift_sdk.lua")
     os.execv(os.programfile(), {"l", "-P", project, path.normalize(writer), directory}, {curdir = project})
 end

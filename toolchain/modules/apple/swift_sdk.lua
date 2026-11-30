@@ -5,7 +5,6 @@ import("core.tool.compiler")
 import("core.tool.linker")
 
 local IDENTIFIER = "revenant-ios"
-local TRIPLE = "armv7-apple-ios6.0"
 
 -- A list, not a split of runtime_flags: swift.lua is hashed into every store package's toolchain, so editing it rebuilds them all.
 local PER_MODULE = {["-wmo"] = 1, ["-module-name"] = 2, ["-module-cache-path"] = 2, ["-Onone"] = 1}
@@ -25,14 +24,14 @@ local function without(flags, dropped)
     return kept
 end
 
-local function compiler_flags(target, source, neon)
+local function compiler_flags(target, source, neon, triple)
     local kept = {}
     local flags = without(compiler.compflags(path.join(os.projectdir(), source), {target = target}), SET_BY_THE_SDK)
     local index = 1
     while index <= #flags do
         local flag = flags[index]
         if flag == "-target" then
-            table.join2(kept, {"-target", TRIPLE})
+            table.join2(kept, {"-target", triple})
             index = index + 1
         elseif flag == "-isystem" and path.normalize(flags[index + 1]) == neon then
             index = index + 1
@@ -102,7 +101,6 @@ function main(directory)
     end
     link(path.join(ld64, "ld"), path.join(tools, "ld"))
     link(path.join(swift, "lib"), path.join(sdk, "lib"))
-    link(toolchain:config("sdkdir"), path.join(sdk, "SDK"))
     link(path.join(runtime:installdir(), "lib", "swift"), path.join(sdk, "resources"))
 
     json.savefile(path.join(bundle, "info.json"), {
@@ -110,9 +108,11 @@ function main(directory)
         artifacts = {[IDENTIFIER] = {type = "swiftSDK", version = "1.0.0",
                                      variants = {{path = "sdk", supportedTriples = {os.arch() .. "-apple-macosx"}}}}}
     })
+    local triple = import("swift", {rootdir = os.scriptdir(), anonymous = true}).triple(target:arch(), toolchain:config("deployment"))
+    -- The SDK by its store path, not through a link: the overlay names the headers it replaces by that path, and clang compares them as text.
     json.savefile(path.join(sdk, "swift-sdk.json"), {
         schemaVersion = "4.0",
-        targetTriples = {[TRIPLE] = {sdkRootPath = "SDK", swiftResourcesPath = "resources", toolsetPaths = {"toolset.json"},
+        targetTriples = {[triple] = {sdkRootPath = toolchain:config("sdkdir"), swiftResourcesPath = "resources", toolsetPaths = {"toolset.json"},
                                      includeSearchPaths = {"neon"}}}
     })
     local neon = path.normalize(path.join(os.scriptdir(), "..", "..", "..", "neon", "include"))
@@ -129,8 +129,8 @@ function main(directory)
         schemaVersion = "1.0",
         rootPath = "bin",
         swiftCompiler = {extraCLIOptions = from_store(swift_flags(target))},
-        cCompiler = {extraCLIOptions = from_store(compiler_flags(target, "bundle.c", neon))},
-        cxxCompiler = {extraCLIOptions = from_store(compiler_flags(target, "bundle.cpp", neon))}
+        cCompiler = {extraCLIOptions = from_store(compiler_flags(target, "bundle.c", neon, triple))},
+        cxxCompiler = {extraCLIOptions = from_store(compiler_flags(target, "bundle.cpp", neon, triple))}
     })
     print(bundle)
 end

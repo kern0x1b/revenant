@@ -1,9 +1,31 @@
+import("core.base.json")
 import("fixtures")
 
 local CONSUMER = [[
 add_repositories("revenant %s")
 add_addons("revenant", {sourcedir = "%s"})
 ]]
+
+local function toolset_failures(file, root, project)
+    local found = {}
+    local stubs = path.join(project, "build", "generated", "flat-stubs")
+    local toolset = json.loadfile(file)
+    for _, tool in ipairs({"swiftCompiler", "cCompiler", "cxxCompiler"}) do
+        local targets = 0
+        for _, flag in ipairs(toolset[tool].extraCLIOptions) do
+            if flag == "-target" then
+                targets = targets + 1
+            end
+            if flag ~= stubs and (flag:find(root, 1, true) or flag:find(project, 1, true)) then
+                table.insert(found, tool .. " must name no folder of the checkout or of the project but the framework stubs: " .. flag)
+            end
+        end
+        if targets ~= 1 then
+            table.insert(found, tool .. " must have one -target, not " .. targets)
+        end
+    end
+    return found
+end
 
 function failures(opt)
     local host = path.join(opt.swift_bootstrap, "bin")
@@ -29,7 +51,8 @@ function failures(opt)
     fixtures.run(package, path.join(host, "swift-build"), {"--build-system", "native", "--disable-sandbox",
                                                           "--swift-sdks-path", sdks, "--swift-sdk", "revenant-ios"})
 
-    local found = {}
+    local found = toolset_failures(path.join(sdks, "revenant-ios.artifactbundle", "sdk", "toolset.json"), root,
+                                   path.join(out, "revenant-ios.project"))
     local product = path.join(package, ".build", "armv7-apple-ios", "debug", "app")
     if not os.isfile(product) then
         return {"swift build left no " .. product}
