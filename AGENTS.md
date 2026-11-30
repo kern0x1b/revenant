@@ -28,3 +28,32 @@
 ## Performance
 
 A5 speed and memory are part of correctness: a change on a hot path carries a before and after measurement.
+
+## Platform and applications
+
+- revenant is the platform of classicgram, telegram-build, soundcloud-fix and kindle-sync-fix. What an application
+  needs from revenant is an issue here; an application takes a new revenant by moving its own pin.
+- An application's own source is never changed to fit revenant; the levers are the backport libraries and the
+  toolchain.
+- An upstream's own build and scripts (its Python, shell or perl, `gyb.py`) run as the upstream ships them and are never
+  ported.
+- The cause is fixed where it is: no stubs, hard-coded answers or special cases for one test, no silenced error or
+  loosened check.
+- Before writing an API or a tool, look for an open-source implementation. MIT, BSD, Apache-2.0, zlib or public-domain
+  code is used with its licence in `LICENSES/` and `REUSE.toml`; GPL, LGPL and leaked code is read, never copied.
+- Every upstream is pinned to an exact version; a build never fetches a newer one by itself.
+
+## Git, the machine and devices
+
+- No rebase, amend, reset, stash or force push. Commit messages are in English.
+- The repository is public: nothing personal or secret is committed (phone numbers, device identifiers, Wi-Fi names,
+  account data, keys).
+- Stop only processes you started, by pid. Volumes, partitions, quotas and system settings (`diskutil`, `mdutil`,
+  `tmutil` and the like) change only after the owner's explicit yes; nothing temporary is left at the system level.
+- Delete your own scratch and builds when the task ends; never delete a cache a build will use again.
+- Disk: all iOS work stays under 20 GB; revenant's share is 11.5 GB, the checkout 4.5 GB (a worktree goes when its pull
+  request merges) and `~/.revenant` 7 GB. Going over is a bug, fixed by a change after which the extra is not created,
+  never by a cleanup step.
+- Never print the Wi-Fi password or the login number; never touch the owner's personal data, photos, files or accounts.
+- Remove a test app or probe and its data, and any screenshot, when its check is done; rnhost, Telegram13 and the
+  owner's apps stay installed.
