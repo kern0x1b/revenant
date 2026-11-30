@@ -2,8 +2,6 @@ import("core.base.option")
 import("core.package.addon")
 import("core.package.repository")
 
-local BAZEL = "9.2.0"
-
 local function inside(folder, other)
     local relative = path.relative(folder, other)
     return relative == "." or not (relative == ".." or relative:startswith("../") or path.is_absolute(relative))
@@ -59,10 +57,12 @@ function main()
 
     -- The application's module names come first: a refusal must not wait for the iOS packages and the overlay.
     run_in_project(path.join(directory, "bazel.project"), table.join(head, {
-        string.format("add_requires(\"revenant@bazel %s\", {alias = \"bazel\", system = false})", BAZEL),
+        "add_requires(\"revenant@bazel\", {alias = \"bazel\", system = false})",
+        -- strip runs on this machine, so it is required here and not under the apple-ios toolchain.
+        "add_requires(\"revenant@cctools-strip\", {alias = \"strip\", system = false})",
         "target(\"bazel\")",
         "    set_kind(\"phony\")",
-        "    add_packages(\"bazel\")",
+        "    add_packages(\"bazel\", \"strip\")",
         "target_end()"
     }), installed.version, {}, {"repository", directory, workspace})
 

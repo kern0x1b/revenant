@@ -24,7 +24,7 @@ The project it runs in needs `add_repositories` and `add_addons` for revenant, w
 
 The task configures two projects in `DIRECTORY`, `bazel.project` and `project`, which installs the packages, and writes
 `repository/`, with the `ios_armv7` platform and the C and Objective-C toolchain, and `revenant.bazelrc`. The compiler,
-the archiver, the SDK and the lowered overlay are named by their paths in the package store and in `DIRECTORY`, so both
+the archiver, `strip`, the SDK and the lowered overlay are named by their paths in the package store and in `DIRECTORY`, so both
 have to stay in place; the task is run again after either changes. To read the names the root module gives its modules
 it runs the `bazel` package in `WORKSPACE` with the output root `WORKSPACE.out`, and shuts that server down.
 
@@ -33,12 +33,13 @@ is the last argument:
 
     bazel --nohome_rc --nosystem_rc --bazelrc=DIRECTORY/revenant.bazelrc --output_user_root=WORKSPACE.out build TARGET --config=revenant
 
-The workspace's own `.bazelrc` still takes part. Bazel needs no Xcode for these toolchains. What they do not do:
+The workspace's own `.bazelrc` still takes part. Bazel needs no Xcode for these toolchains. A `.stripped` target of
+`cc_binary` is stripped by the `cctools-strip` package, which signs nothing. What they do not do:
 
 - link a program with a thread-local variable: the thread-locals are emulated, as in an xmake build, and the C++
   runtime that holds `__emutls_get_address` is not linked yet (revenant issue 79);
 - compile Swift;
-- strip: a `.stripped` target of `cc_binary` fails.
+- strip object files: `strip` takes linked images only.
 
 ## swift-sdk
 

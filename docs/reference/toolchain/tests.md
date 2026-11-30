@@ -44,9 +44,10 @@ It stops the server it started with `bazel shutdown`.
 
 `bazel_toolchain_test` writes the toolchain of `tests/data/bazel_toolchain/` with `xmake bazel-toolchain` and builds its
 `//lib:all`, a `cc_library`, an `objc_library` and a `cc_binary`, then reads the architecture and
-`LC_VERSION_MIN_IPHONEOS` of the products. Every process of it has the Command Line Tools as `DEVELOPER_DIR`. It checks
-the refusals of the task, that the written files and the actions of the build name no Xcode, and that apple_support's
-`local_config_xcode` and `local_config_apple_cc` are not loaded. Bazel resolves the fixture's modules from the Bazel
+`LC_VERSION_MIN_IPHONEOS` of the products. It then builds `//lib:app.stripped` with `--stripopt=-x` and checks that a
+local symbol of the program is gone from it. Every process of it has the Command Line Tools as `DEVELOPER_DIR`. It
+checks the refusals of the task, that the written files name no Xcode and the actions of the build name neither Xcode
+nor a macOS SDK, and that apple_support's `local_config_xcode` and `local_config_apple_cc` are not loaded. Bazel resolves the fixture's modules from the Bazel
 Central Registry into the scratch output root, so the suite needs the network. It stops its server with `bazel shutdown`
 and removes its scratch folder.
 

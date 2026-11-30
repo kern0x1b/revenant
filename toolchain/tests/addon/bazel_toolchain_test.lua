@@ -3,7 +3,7 @@ import("fixtures")
 -- The build must not need a selected Xcode, so every process of the suite is given the Command Line Tools.
 local COMMAND_LINE_TOOLS = "/Library/Developer/CommandLineTools"
 local XCODE = {"Xcode.app", "XcodeDefault", "xcrun", "xcode-select", "xcode-locator"}
-local UNWANTED_IN_ACTIONS = table.join(XCODE, {"DEVELOPER_DIR", "SDKROOT"})
+local UNWANTED_IN_ACTIONS = table.join(XCODE, {"DEVELOPER_DIR", "SDKROOT", "MacOSX.sdk", "CommandLineTools/SDKs"})
 -- apple_support's repositories that run Xcode's tools.
 local XCODE_REPOSITORIES = {"local_config_xcode", "local_config_apple_cc"}
 
@@ -148,6 +148,15 @@ function failures(opt)
         end
         if not app:find("Greeter", 1, true) then
             table.insert(found, "app must carry the Objective-C class of the alwayslink library")
+        end
+
+        -- fastbuild has the link drop the debug symbols, so -x, which takes the local ones, shows the strip at work.
+        run({"build", "//lib:app.stripped", "--stripopt=-x", "--config=revenant"})
+        local stripped = path.join(binaries, "app.stripped")
+        describe("app.stripped", six, macho.recorded_minimums(stripped, "armv7"))
+        local method = "-[Greeter greeting]"
+        if not macho.read(path.join(binaries, "app")):find(method, 1, true) or macho.read(stripped):find(method, 1, true) then
+            table.insert(found, "app must name the local symbol " .. method .. " and app.stripped, stripped with -x, must not")
         end
     end
 

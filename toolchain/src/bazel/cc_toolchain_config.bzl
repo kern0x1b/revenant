@@ -31,6 +31,7 @@ load(
     "OBJCXX_FLAGS",
     "OBJC_FLAGS",
 )
+load(":strip.bzl", "STRIP")
 
 _ASSEMBLE = [ACTION_NAMES.assemble, ACTION_NAMES.preprocess_assemble]
 _C = [ACTION_NAMES.c_compile, ACTION_NAMES.linkstamp_compile]
@@ -79,6 +80,19 @@ def _actions(names, program, implies):
         action_config(action_name = name, enabled = True, tools = [tool(path = program)], implies = implies)
         for name in names
     ]
+
+# The command line of Bazel's own strip action, which it writes only for a toolchain with tool_paths.
+def _strip_action():
+    return action_config(
+        action_name = ACTION_NAMES.strip,
+        enabled = True,
+        tools = [tool(path = STRIP)],
+        flag_sets = [flag_set(flag_groups = [
+            flag_group(flags = ["-S", "-o", "%{output_file}"]),
+            flag_group(flags = ["%{stripopts}"], iterate_over = "stripopts"),
+            flag_group(flags = ["%{input_file}"]),
+        ])],
+    )
 
 def _flags(actions, flags):
     return flag_set(actions = actions, flag_groups = [flag_group(flags = flags)] if flags else [])
@@ -134,8 +148,8 @@ def _impl(ctx):
         ),
     ]
 
-    # Every action names its tool here. With a tool_paths list instead, rules_cc also demands nm, objdump and strip,
-    # which the store has not; and it has no action for the two Objective-C compilations at all.
+    # Every action names its tool here. With a tool_paths list instead, rules_cc also demands nm and objdump, which
+    # this toolchain does not give; and it has no action for the two Objective-C compilations at all.
     action_configs = (
         _actions(_COMPILE, CLANG, _COMPILE_IMPLIES) +
         _actions([ACTION_NAMES.cpp_link_executable], CLANG, _EXECUTABLE_IMPLIES) +
@@ -144,7 +158,8 @@ def _impl(ctx):
             CLANG,
             _LIBRARY_IMPLIES,
         ) +
-        _actions([ACTION_NAMES.cpp_link_static_library], AR, ["archiver_flags", "linker_param_file"])
+        _actions([ACTION_NAMES.cpp_link_static_library], AR, ["archiver_flags", "linker_param_file"]) +
+        [_strip_action()]
     )
 
     return cc_common.create_cc_toolchain_config_info(

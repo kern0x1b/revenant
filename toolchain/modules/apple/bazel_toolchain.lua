@@ -14,6 +14,11 @@ local function toolchain_module(name)
     return import(name, {rootdir = path.join(os.scriptdir(), ".."), anonymous = true})
 end
 
+-- A Starlark literal and a JSON one are written alike for a string and a list of strings.
+local function assignment(name, value)
+    return name .. " = " .. json.encode(value):replace("\\/", "/", {plain = true})
+end
+
 -- The repository's Starlark, with the modules under the names the application's root module gives them.
 local function write_repository(directory, workspace)
     task.run("config", {}, {disable_dump = true})
@@ -46,6 +51,8 @@ local function write_repository(directory, workspace)
     os.tryrm(repository)
     os.mkdir(repository)
     io.writefile(path.join(repository, "REPO.bazel"), "")
+    local strip = path.join(project.required_package("strip"):installdir(), "bin", "strip")
+    io.writefile(path.join(repository, "strip.bzl"), assignment("STRIP", strip) .. "\n")
     local sources = path.join(os.scriptdir(), "..", "..", "src", "bazel")
     for _, file in ipairs(STARLARK) do
         local text = io.readfile(path.join(sources, file))
@@ -143,8 +150,7 @@ local function write_toolchain(directory)
     })
     local lines = {"# Written by xmake bazel-toolchain: the paths of this machine's store, and the addon's flags."}
     for _, name in ipairs(byteorder.keys(values)) do
-        -- A Starlark literal and a JSON one are written alike for a string and a list of strings.
-        table.insert(lines, name .. " = " .. json.encode(values[name]):replace("\\/", "/", {plain = true}))
+        table.insert(lines, assignment(name, values[name]))
     end
     io.writefile(path.join(repository, "paths.bzl"), table.concat(lines, "\n") .. "\n")
 
