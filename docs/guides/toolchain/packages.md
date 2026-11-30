@@ -74,11 +74,18 @@ A package reaches a dependency by the dependency's own name, `package:dep("swift
 
 `package:dep(name)` is keyed by name, so a host tool and a target that depend on the same library meet under one key, and the later one wins. Keep a host tool out of any package that other packages depend on. Where a dependency's folder goes to CMake or a linker, the dependency in `package:orderdeps()` whose name, plat and arch match the package is the right one.
 
-## Checkouts
+## Sources
 
-A package that builds from git repositories takes them with `checkout.pinned(sourcedir, repositories)` from `modules/checkout.lua`. It clones each repository, verifies it against the commit its tag names, and keeps the clones across installs. Before each install, what the last one changed is undone. The sources of a compiler are gigabytes, so an install that fails halfway, or a second architecture, does not clone them again.
+A package takes each upstream as a pinned archive: `add_urls` and `add_versions` with its sha256, `add_resources` for every further one. It does not clone a repository. xmake keeps the downloaded archive, unpacks it for an install and removes the tree after the test ([ADR 0018](../../explanation/decisions/0018-source-folder-per-build.md)).
 
-Because the clones are kept, a recipe patches them in place and keeps its build tree beside the repositories, never inside one. The package manager of Swift 6.4 reads its resource bundles from `usr/share/pm`, which a toolchain cut to the compiler does not have.
+`modules/package_recipes.lua` holds what a recipe needs around that:
+
+- `place_resource(package, name, folder)` moves the one folder a resource's archive unpacks into to `folder`.
+- `take_resource(package, name)` moves a resource into the build folder.
+- `build_folder(package)` names a build folder outside the unpacked source that xmake removes after the install.
+- `own_cache(package)`, called from `on_source`, gives a build that patches its sources a cache folder of its own.
+
+An install that fails keeps its tree, and the next one unpacks it anew. The package manager of Swift 6.4 reads its resource bundles from `usr/share/pm`, which a toolchain cut to the compiler does not have.
 
 ## Swift libraries
 
