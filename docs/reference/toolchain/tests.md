@@ -9,7 +9,7 @@ reference says what runs where.
 | Target | Tests | Needs | Declared |
 | --- | --- | --- | --- |
 | `toolchain_light` | the suites of `tests/addon/` that need no package builds | the repository | always |
-| `toolchain_packages` | the suites of `tests/addon/` that compile with `ld64`, `ldid`, `iphoneos-sdk` and `llvm` | the installed packages | always |
+| `toolchain_packages` | the suites of `tests/addon/` that compile with `ld64`, `ldid`, `iphoneos-sdk` and `llvm`, and `bazel_test`, which runs the `bazel` package | the installed packages | always |
 | `toolchain_device` | the suites `callkit_screen_test`, `compat_device_test`, `emulator_test`, `launchd_home_test`, `overlay_enums_test`, `port_test`, `swift_cxx_test`, `swift_cxx_thread_local_test`, `swift_sdk_test`, `swift_test`, `swift_underlying_module_test` and `tweak_test` | the packages, firmware data and device or emulator state each suite needs (`overlay_enums_test` needs the installed `swift-runtime` for iphoneos and compares each of its overlay modules with the SDK's enumerations) | only with `./xmakew f -P . --tests=device` |
 | `recompiler_corpus` | the host suites `jumptable`, `tsdscan`, `tsdguard`, `int128`, `weakimport`, `lse`, `llsc` and `crypto` | the installed packages | always |
 | `recompiler_device` | `classpair` and `ordinal` | the installed packages and a claimed device | only with `./xmakew f -P . --tests=device` |
@@ -34,6 +34,11 @@ release held under `.cache/dyld`, and when they are not held it fails and names
 `./xmakew firmware -P . --arch=<arch> fetch <release>`. `emulator_test` checks its own xmake addon install: the addon lands in
 the store the run names, and the machine's own addons are left alone. The `emulate` tests under `toolchain/tests/emulate`
 set `REVENANT_EMULATOR_ROOT` to a folder of their run, so they write no golden image to the machine's emulator folder.
+
+`bazel_test` checks the version of the `bazel` package, then reads `bazel info` in an empty workspace, with `HOME`
+and the output root in a folder of its own: a `~/.bazelrc` there changes nothing under the startup options of
+`toolchain/modules/bazel.lua`, a `--host_jvm_args` on the command line reaches the server, and without `--nohome_rc`
+the same file does take effect. It stops the server it started with `bazel shutdown`.
 
 `swift_sdk_test` writes the Swift SDK bundle, installs it in its scratch folder and builds the package of
 `tests/data/swift_sdk/` with it, then reads the architecture and the minimum release of the product. It removes the

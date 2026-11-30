@@ -1,0 +1,20 @@
+package("bazel")
+    set_kind("binary")
+    set_homepage("https://bazel.build")
+    set_description("Bazel 8.9.0, the build tool of an application that ships its own Bazel graph, as the bazel binary of the official darwin-arm64 release with its embedded JDK")
+    set_license("Apache-2.0")
+    set_policy("package.strict_compatibility", true)
+
+    add_urls("https://github.com/bazelbuild/bazel/releases/download/$(version)/bazel-$(version)-darwin-arm64")
+    add_versions("8.9.0", "ee8a797896720bbda590461ae4f9e6a20c2105eccfc6b8ca4274db0555a73ac5")
+
+    on_install("@macosx|arm64", function (package)
+        local bazel = path.join(package:installdir("bin"), "bazel")
+        os.cp(package:originfile(), bazel)
+        os.runv("chmod", {"755", bazel})
+    end)
+
+    on_test(function (package)
+        local version = os.iorunv(path.join(package:installdir("bin"), "bazel"), {"--version"}):trim()
+        assert(version == "bazel " .. package:version_str(), "bazel reports " .. version .. ", not " .. package:version_str())
+    end)
