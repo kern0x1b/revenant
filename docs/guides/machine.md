@@ -698,7 +698,7 @@ source when the store does not hold them. It reads
 the package store and the lowered overlays of the store, and the iOS 6.0 shared cache of `REVENANT_CACHE`, which are caches and not part of its key (the installs it builds against are). On
 a failure it prints the compiler's errors and the path of the whole log, `build/backports-gate/prepush.log`. The first run builds
 all libraries (about six minutes on a 12-core Mac), a later one only what changed, and a run on an unchanged tree is remembered like the
-others. For the same build from a fresh configuration, run `./xmakew f -P . -c -y` and then `prepush`.
+others. To run the checks again, run `./xmakew l -P . tools/prepush.lua --fresh`, after `./xmakew f -P . -c -y` where a fresh configuration is wanted.
 
 Order and flags. The cheap checks run first and the heavy ones (`lowered members`, `lowered exports`, `light suites`,
 `backports build`, `backports exports`, `backports device imports`, `backports init order`, `backports device globals`) last, and the run stops at the first check that fails, so a two-second `layout` failure does not wait
