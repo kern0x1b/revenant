@@ -175,13 +175,13 @@ local function checks(opt, owner)
 
     check("the memo holds an ok verdict of a check by its name", recalled.holds(memo, "light suites", KEY), true)
     check("the memo does not hold a verdict it has none of", recalled.holds(memo, "light suites", "000000"), false)
-    check("the memo does not hold another check's verdict as this one's", recalled.holds(memo, "comments", KEY), false)
+    check("the memo does not hold another check's verdict as this one's", recalled.holds(memo, "layout", KEY), false)
     check("the memo does not hold a verdict that is not ok", recalled.holds(memo, "light suites", failed_key), false)
 
     local line, key = recalled.parse("\27[0mnoise\n" .. LINE .. "\nkey " .. KEY .. "\n")
     check("the line is taken from prepush's output", line, LINE)
     check("the key is taken from prepush's output", key, KEY)
-    check("another check's recall is not the light suites'", (recalled.parse("recalled comments memo (ran 1 s in w at h, 1 s ago)\nkey " .. KEY .. "\n")), nil)
+    check("another check's recall is not the light suites'", (recalled.parse("recalled layout memo (ran 1 s in w at h, 1 s ago)\nkey " .. KEY .. "\n")), nil)
     check("a line without a key is not a verdict", (recalled.parse(LINE .. "\n")), nil)
     check("no output is no verdict", (recalled.parse(nil)), nil)
 

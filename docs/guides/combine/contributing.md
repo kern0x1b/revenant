@@ -84,8 +84,8 @@ Work in a clone of OpenCombine at the pinned commit with the series applied
 series with `git format-patch --zero-commit --no-renames` from the pinned
 commit. Put the new `sha256` of each file in the recipe's `patches` list. A
 change to a gyb template is followed by its expansion with the `gyb.py` of
-`revenant@swift`, never another one. Patches carry no comments of ours: why a change is made goes in the
-patch's message.
+`revenant@swift`, never another one. Why a change is made goes in the patch's
+message.
 
 ## 4. Conventions
 

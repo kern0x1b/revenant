@@ -1119,8 +1119,6 @@ local EXTRA = {
         "toolchain/tools/order_file/order_file.lua",
         "tools/**",
         "tools/ci/log.lua",
-        "tools/comments/lexers.lua",
-        "tools/comments/verify.lua",
         "tools/snapshot/decode.lua",
     },
     nsdata_fallback_test = {

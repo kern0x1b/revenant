@@ -30,7 +30,7 @@ to build on. Every block's worker starts from this page and the study alone.
 - The check of the object model is `recompiler/tests/swiftobjc` (device, see [the corpus](../reference/recompiler/corpus.md)).
   A block's own check is a fixture beside it, in the same shape: a Swift program compiled for `arm64-apple-ios12.0`, translated
   with the guest images, run on the phone, and a list of `ok <name>` lines that the check wants.
-- The rules of the repository hold: no comments, forward-only git, one commit per component, `tools/prepush.lua` before a push,
+- The rules of the repository hold: forward-only git, one commit per component, `tools/prepush.lua` before a push,
   scratch and build output under the private cache, the phone claimed through the skill `device-session`.
 
 ## Building the guest runtime
