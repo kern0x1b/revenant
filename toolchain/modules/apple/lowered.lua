@@ -746,7 +746,10 @@ local function replaced(text, lowering, where, member)
     return table.concat(parts)
 end
 
-local function write_if_changed(file, text)
+local function write_if_changed(file, text, written)
+    if written then
+        written[path.absolute(file)] = true
+    end
     if os.isfile(file) and io.readfile(file) == text then
         return
     end
@@ -2778,31 +2781,37 @@ function third_party_modules(text)
     return modules
 end
 
+local function remove_unwritten(folder, written)
+    for _, file in ipairs(os.files(path.join(folder, "**"))) do
+        if not written[path.absolute(file)] then
+            os.rm(file)
+        end
+    end
+end
+
 local function built_into(sdk, folder, digest, set, mapped, modules, target, reads)
+    -- A checkout built before the overlay lived in its own folder holds a link to a folder other checkouts read.
+    if os.islink(folder) then
+        os.rm(folder)
+    end
     os.mkdir(folder)
     local stamp = path.join(folder, "input.digest")
     local vfs = path.join(folder, "vfs.yaml")
     local marked = digest .. "\n" .. folder
     if not (os.isfile(vfs) and os.isfile(stamp) and io.readfile(stamp) == marked) then
-        vfs = build_overlay(sdk, folder, set or read_all_members(), mapped, modules or {}, target, reads)
+        -- No stamp while the folder is being rewritten, so an interrupted rebuild is not taken for a current one.
+        os.tryrm(stamp)
+        local written
+        vfs, written = build_overlay(sdk, folder, set or read_all_members(), mapped, modules or {}, target, reads)
+        remove_unwritten(folder, written)
         io.writefile(stamp, marked)
     end
     return vfs
 end
 
-function shared_overlay_folder(digest)
-    return path.join(import("@addon.revenant.cache", {anonymous = true}).store(), "lowered", digest)
-end
-
-local function linked(out, shared)
-    if os.islink(out) then
-        if os.readlink(out) == shared then
-            return
-        end
-        os.rm(out)
-    end
-    os.mkdir(path.directory(out))
-    os.ln(shared, out)
+-- One folder per target: the slices of a universal build take turns, and in one folder each would rebuild the other's.
+function build_folder(projectdir, target)
+    return path.join(projectdir, "build", "generated", "backports", "overlay-" .. target)
 end
 
 function overlay(sdk, out, set, subtrees, modules, target, reads)
@@ -2810,29 +2819,13 @@ function overlay(sdk, out, set, subtrees, modules, target, reads)
     local mapped = subtrees or VFS_SUBTREES
     local placed = module_digest(modules or {})
     local closed = reads and hash.strhash128(table.concat(table.orderkeys(reads), "\n")) or ""
-    local key = table.concat({sdk, out, hash.strhash128(text), table.concat(table.orderkeys(mapped), ","), placed, target or "", closed}, "|")
-    if built[key] then
-        return built[key]
+    local key = table.concat({sdk, hash.strhash128(text), table.concat(table.orderkeys(mapped), ","), placed, target or "", closed}, "|")
+    if built[out] and built[out].key == key then
+        return built[out].vfs
     end
     local digest = input_digest(sdk, text .. table.concat(table.orderkeys(mapped), ",") .. placed .. (target or "") .. closed)
-    local shared = shared_overlay_folder(digest)
-    os.mkdir(path.directory(shared))
-    local lock = io.openlock(shared .. ".lock")
-    if not lock then
-        raise("cannot lock the shared overlay folder %s", shared)
-    end
-    lock:lock()
-    local vfs
-    if os.isdir(out) and not os.islink(out) then
-        vfs = built_into(sdk, out, digest, set, mapped, modules, target, reads)
-    else
-        built_into(sdk, shared, digest, set, mapped, modules, target, reads)
-        linked(out, shared)
-        vfs = path.join(out, "vfs.yaml")
-    end
-    lock:unlock()
-    lock:close()
-    built[key] = vfs
+    local vfs = built_into(sdk, out, digest, set, mapped, modules, target, reads)
+    built[out] = {key = key, vfs = vfs}
     return vfs
 end
 
@@ -2940,7 +2933,7 @@ local function photos_armv7_interface(text, target)
     return table.concat(lines, "\n") .. "\n"
 end
 
-local function armv7_overlays(sdk, out, roots, target)
+local function armv7_overlays(sdk, out, roots, target, written)
     if not target or not target:match("^armv7%-") then
         return
     end
@@ -2951,7 +2944,7 @@ local function armv7_overlays(sdk, out, roots, target)
         if os.isfile(source) then
             local copy = path.join(out, path.relative(dir, sdk), "armv7-apple-ios.swiftinterface")
             os.mkdir(path.directory(copy))
-            write_if_changed(copy, lower(io.readfile(source), target))
+            write_if_changed(copy, lower(io.readfile(source), target), written)
             roots[dir] = roots[dir] or {}
             roots[dir]["armv7-apple-ios.swiftinterface"] = copy
         end
@@ -3104,17 +3097,18 @@ function build_overlay(sdk, out, set, subtrees, modules, target, reads)
     end
     local roots = {}
     local file_roots = {}
+    local written = {}
     for file, text in pairs(changed) do
         local relative = system_include_relative(file, sdk)
         if relative then
             local copy = path.join(include_directory(out), relative)
             os.mkdir(path.directory(copy))
-            write_if_changed(copy, text)
+            write_if_changed(copy, text, written)
         end
         if not relative or vfs_subtree(relative, subtrees) or VFS_FILES[relative] then
             local copy = path.join(out, path.relative(file, sdk))
             os.mkdir(path.directory(copy))
-            write_if_changed(copy, text)
+            write_if_changed(copy, text, written)
             if VFS_FILES[relative] then
                 table.insert(file_roots, string.format([[{"name": "%s", "type": "file", "external-contents": "%s"}]], file, copy))
             else
@@ -3129,11 +3123,11 @@ function build_overlay(sdk, out, set, subtrees, modules, target, reads)
     for _, entry in ipairs(headers) do
         local copy = path.join(out, "modules", entry.name, entry.file)
         os.mkdir(path.directory(copy))
-        write_if_changed(copy, third_party_lowering(entry, consulted, set.markers))
+        write_if_changed(copy, third_party_lowering(entry, consulted, set.markers), written)
         roots[entry.directory] = roots[entry.directory] or {}
         roots[entry.directory][entry.file] = copy
     end
-    armv7_overlays(sdk, out, roots, target)
+    armv7_overlays(sdk, out, roots, target, written)
     for dir in pairs(roots) do
         local relative = system_include_relative(dir, sdk)
         if (relative and not vfs_subtree(relative, subtrees)) or dir == path.join(sdk, "usr", "include") then
@@ -3154,8 +3148,8 @@ function build_overlay(sdk, out, set, subtrees, modules, target, reads)
 %s
   ]
 }
-]], table.concat(entries, ",\n")))
-    return vfs
+]], table.concat(entries, ",\n")), written)
+    return vfs, written
 end
 
 local function swift_base(selector)

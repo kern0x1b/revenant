@@ -15,7 +15,6 @@ machine and the absolute paths in an install never move (the section "The shared
 | `xmake/<key>` | the pinned and patched xmake, one folder per pin and patch set (`<key>.build.*` and `<key>.log` are `xmakew`'s build folders and logs) |
 | `xmake-global/.xmake/packages` | the installed packages, `<letter>/<package>/<version>/<hash>` |
 | `xmake-global/.xmake/cache/packages/<yymm>` | the downloaded archives of the packages, one folder per month; a source tree is there while its install runs, and stays when it fails |
-| `lowered/<digest>` | the lowered SDK overlay of one input, built once for the machine |
 | `backports/<key>` | the Backports analysis the worktrees share ("Which analysis to share") |
 | `ccache` | the compile cache of the Backports gate |
 | `memo`, `suite-memo` | the remembered verdicts of prepush |
@@ -567,7 +566,7 @@ the files the key covers and no others), so the host configuration of the checko
 `XMAKE_CONFIGDIR` would not do: the configure starts nested xmake processes that inherit it and wait on the project lock the
 configure holds. The check builds `llvm`, `swift` and `ld64` from
 source when the store does not hold them. It reads
-the package store and the lowered overlays of the store, and the iOS 6.0 shared cache of `REVENANT_CACHE`, which are caches and not part of its key (the installs it builds against are). On
+the package store and the iOS 6.0 shared cache of `REVENANT_CACHE`, which are caches and not part of its key (the installs it builds against are). On
 a failure it prints the compiler's errors and the path of the whole log, `build/backports-gate/prepush.log`. The first run builds
 all libraries (about six minutes on a 12-core Mac), a later one only what changed, and a run on an unchanged tree is remembered like the
 others. To run the checks again, run `./xmakew l -P . tools/prepush.lua --fresh`, after `./xmakew f -P . -c -y` where a fresh configuration is wanted.
@@ -618,9 +617,9 @@ xmake's builtin cache off for the target, so that one cache owns the compile and
 an edit of `neon/include`, which the toolchain passes as `-isystem`, leave a stale hit, and `time_macros` would cache what depends on the clock.
 Objects are the same bytes at any tree path and hold no path of the tree: xmake gives the compiler its sources relative to the
 project, so an object ccache makes equals one clang makes on its own (a source named by an absolute path would differ, because ccache hands clang
-the source relative to its working directory and `__FILE__` then reads differently). The compiles that pass `-ivfsoverlay` (about 5%, the generated `build/generated/backports/overlay/vfs.yaml`) are not cached:
-ccache refuses them without the `ivfsoverlay` sloppiness, which would make it ignore the overlay's content; the overlay is content-keyed
-(`lowered/<digest>`), so putting its digest into the key would let them be cached safely, which is not done. A first tree takes about 50 minutes on a loaded
+the source relative to its working directory and `__FILE__` then reads differently). The compiles that pass `-ivfsoverlay` (about 5%, the generated `build/generated/backports/overlay-<triple>/vfs.yaml`) are not cached:
+ccache refuses them without the `ivfsoverlay` sloppiness, which would make it ignore the overlay's content; the overlay records a digest of its inputs
+(`input.digest`), so putting its digest into the key would let them be cached safely, which is not done. A first tree takes about 50 minutes on a loaded
 12-core Mac and a second tree, with the cache warm, about 6. With `REVENANT_CCACHE=off` (xmake's builtin cache) the objects differ in
 the `sdk` field of the version load command (`n/a` where ccache's reads the SDK version), and the linked dylibs are the same bytes.
 `REVENANT_CCACHE=off` compiles without ccache; without ccache installed nothing changes.

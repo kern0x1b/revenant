@@ -733,14 +733,6 @@ local EXTRA = {
         "toolchain/tests/xmake.lua",
         "toolchain/tests/addon/lowered_overlay_introduced_test.lua",
     },
-    lowered_store_test = {
-        "toolchain/modules/**",
-        "toolchain/modules/apple/sdk.lua",
-        "toolchain/tests/light_suites.lua",
-        "toolchain/tests/xmake.lua",
-        "toolchain/tests/addon/fixtures.lua",
-        "toolchain/tests/addon/lowered_store_test.lua",
-    },
     nested_project_test = {
         "emulator/xmake.lua",
         "emulator/src/app/xmake.lua",

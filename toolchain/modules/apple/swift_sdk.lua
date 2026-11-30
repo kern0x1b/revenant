@@ -161,20 +161,12 @@ function main(directory)
     })
     local neon = path.normalize(path.join(os.scriptdir(), "..", "..", "..", "neon", "include"))
     os.cp(neon, path.join(sdk, "neon"))
-    local overlay = path.join(os.projectdir(), "build", "generated", "backports", "overlay")
-    local stored = os.readlink(overlay)
-    local function from_store(flags)
-        for index, flag in ipairs(flags) do
-            flags[index] = flag:replace(overlay, stored, {plain = true})
-        end
-        return flags
-    end
     json.savefile(path.join(sdk, "toolset.json"), {
         schemaVersion = "1.0",
         rootPath = "bin",
-        swiftCompiler = {extraCLIOptions = table.join(from_store(swift_flags(target, runtime_flags)), BESIDE_THE_PRODUCT)},
-        cCompiler = {extraCLIOptions = from_store(compiler_flags(target, "bundle.c", neon, triple))},
-        cxxCompiler = {extraCLIOptions = from_store(compiler_flags(target, "bundle.cpp", neon, triple))}
+        swiftCompiler = {extraCLIOptions = table.join(swift_flags(target, runtime_flags), BESIDE_THE_PRODUCT)},
+        cCompiler = {extraCLIOptions = compiler_flags(target, "bundle.c", neon, triple)},
+        cxxCompiler = {extraCLIOptions = compiler_flags(target, "bundle.cpp", neon, triple)}
     })
     print(bundle)
 end
