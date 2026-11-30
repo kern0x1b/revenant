@@ -1,0 +1,31 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: kern0x1b <kern0x1b@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 22:51:30 +0100
+Subject: [PATCH] strip: do not sign what it writes with a codesign found on
+ PATH
+
+cctools-port ran any codesign on PATH over each ARM image. The build signs with its own signer, and a tool of it runs no program of the machine.
+---
+ cctools/misc/strip.c | 2 --
+ 1 file changed, 2 deletions(-)
+
+diff --git a/cctools/misc/strip.c b/cctools/misc/strip.c
+index a40d2f4..d9e5902 100644
+--- a/cctools/misc/strip.c
++++ b/cctools/misc/strip.c
+@@ -779,7 +779,6 @@ enum bool no_optionss)
+ 		     toc64flag,
+ #endif
+ 		     FALSE, deterministic_archives, NULL);
+-	    FAKE_SIGN_ARM_BINARY(archs, narchs, output_file); /* cctools-port */
+ 	}
+ 	else{
+ 	    unix_standard_mode = get_unix_standard_mode();
+@@ -838,7 +837,6 @@ enum bool no_optionss)
+ 		     toc64flag,
+ #endif
+ 		     FALSE, deterministic_archives, NULL);
+-	    FAKE_SIGN_ARM_BINARY(archs, narchs, output_file); /* cctools-port */
+ 	    if(rename_file != NULL){
+ 		if(rename(output_file, rename_file) == -1)
+ 		    system_error("can't move temporary file: %s to file: %s",

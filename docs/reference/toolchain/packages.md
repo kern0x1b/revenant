@@ -15,6 +15,7 @@ These run on the build machine. Only the compiler runtimes reach the device.
 | `swift-bootstrap` | 6.4.0 | the swift.org release that builds the compiler, cut to the driver and frontend |
 | `swift-syntax` | | the SwiftSyntax library for a port's macro plugin |
 | `ld64` | 956.6 | the linker, from cctools-port with libtapi; reads `LLVM_PREFIX` |
+| `cctools-strip` | 1030.6.3 | Apple's `strip`, from the same cctools-port commit as `ld64`, for linked images: it does not strip object files, which it would hand to an `ld` the package does not carry. It signs nothing: the signature cctools-port adds with a `codesign` from `PATH` is patched out. `bazel-toolchain` gives it to Bazel's `strip` action |
 | `ldid` | 2.1.5-procursus7+23.gaf86971 | the signer. Signing runs the binary of this package, never one found on `PATH` |
 | `libplist` | | the plist library `ldid` and the emulator use |
 | `iphoneos-sdk` | 26.2 (16.4 with `apple_sdk`) | the iOS SDK from theos/sdks, laid out as Xcode lays it out, with the `crt1` and `libgcc_s` files of iPhone OS 2 to iOS 6 and the library stubs of older releases |
