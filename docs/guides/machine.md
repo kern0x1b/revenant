@@ -350,14 +350,12 @@ builtins go) and `{sysroot}` and `{sdk_version}` (the iPhoneOS SDK).
 
 `llvm_recipe_aliases` in `port/inputs.lua` keeps the installs made before the digest came from the table: an
 entry is a statement that the inputs whose digest is the entry's key produced the install whose `recipe` config is its
-value, and it is used only when the digest of the inputs is exactly that key. Today it names the llvm of recipe
-`4c6acdde` (installed as `82efc6d6`, the `libraries = false` build that `apple-ios` programs use), so those programs
-need no second llvm build. Delete the entry, and do not edit its key, in the change that first alters an
-input: a flag, a patch, the url, the version, `procedure`. That llvm is a new key then, and the test fails until the
-entry is gone. The alias does not look at the `libraries` config: the `recipe` config's default is computed when the
-recipe is read, before any config is known, so a `libraries = true` build of these inputs gets recipe `4c6acdde` too. That
-is harmless, since `libraries` is part of the build hash as well, so the `true` install is a different directory with its
-own key, but no `libraries = true` install was ever made under the old key, and the alias says nothing about one.
+value, and it is used only when the digest of the inputs is exactly that key. The table is empty today. Delete an
+entry, and do not edit its key, in the change that first alters an input: a flag, a patch, the url, the version,
+`procedure`. That llvm is a new key then, and the test fails until the entry is gone. The alias does not look at the
+`libraries` config: the `recipe` config's default is computed when the recipe is read, before any config is known, so
+an entry gives both builds of those inputs the same `recipe`; `libraries` is part of the build hash as well, so they
+stay different directories.
 
 `swift-runtime`'s digest does not take the whole member set (`lowered-members.txt`, `device-members.txt`). The runtime
 builds against the SDK headers lowered for iOS 6, and most members lower headers it never reads, so a member of an

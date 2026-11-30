@@ -51,9 +51,7 @@ llvm_build_inputs = {
     }
 }
 
-llvm_recipe_aliases = {
-    ["04f818966f1d914741fa2f3adff234a0"] = "4c6acdde5d0e3e4b5da9051c33454e22"
-}
+llvm_recipe_aliases = {}
 
 local function ordered(a, b)
     if type(a) == type(b) then
