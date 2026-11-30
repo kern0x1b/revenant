@@ -35,7 +35,6 @@ others of the cache. Only the package, generation, source, scratch and build cla
 | `xmake-global/.xmake/packages` | the package store: a package's folder, its link `<hash>`, and its install generations `<hash>.g<token>` | package, generation |
 | `xmake-global/.xmake/cache/packages/<yymm>/<letter>/<package>` | the package sources and build folders, one folder per package | source |
 | `lowered/<digest>` and `lowered/<digest>.lock` of the store | the lowered SDK overlay of one input and the lock held while it is built; an overlay that is gone is built again by the next call | scratch |
-| `lowered/swift-link-<digest>` and its `.lock` of the store | the copies of the Swift runtime that a Swift SDK bundle links against; `xmake swift-sdk` writes them again | scratch |
 | the rest of `xmake-global/.xmake/cache` | xmake's other caches | scratch |
 | the rest of `xmake-global/.xmake` | the repositories and xmake's state, through `XMAKE_GLOBALDIR`, which `xmakew` sets to the store's `xmake-global` | kept |
 | `roots/*.txt` of the store | the installs that other tools build against and that must stay (below) | kept |

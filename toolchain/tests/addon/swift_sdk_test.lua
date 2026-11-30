@@ -13,6 +13,9 @@ set_defaultarchs("iphoneos|armv7")
 
 local ANSWERS = "5\nREVENANT"
 
+-- The package imports Foundation and no other overlay, and the debug build adds SwiftOnoneSupport.
+local RUNTIME = "libswiftCore libswiftFoundation libswiftSwiftOnoneSupport"
+
 local function toolset_failures(file, root, project)
     local found = {}
     local stubs = path.join(project, "build", "generated", "flat-stubs")
@@ -159,6 +162,14 @@ function failures(opt)
     local libraries = fixtures.run(folder, "xcrun", {"otool", "-L", product})
     if not libraries:find("/usr/lib/revenant/org.revenant.backports/libFoundationBackports.dylib", 1, true) then
         table.insert(found, "the product must link libFoundationBackports of org.revenant.backports, but it names " .. libraries)
+    end
+    local named = {}
+    for name in libraries:gmatch("\n%s+%S-/(libswift[^%s/]*)%.dylib") do
+        table.insert(named, name)
+    end
+    table.sort(named)
+    if table.concat(named, " ") ~= RUNTIME then
+        table.insert(found, "the product must name " .. RUNTIME .. " of the Swift runtime and no more, but it names " .. libraries)
     end
     local packaged = path.join(folder, "packaged")
     local missing = package_beside(folder, product, path.join(installed, "resources", "iphoneos"), libcxx_folder(toolset), packaged)
