@@ -291,7 +291,7 @@ for part in xmake xmake-global; do
                 break
             fi
         done
-        echo "xmakew: $cache/$part is a package store of its own, made before the shared store $store, and nothing reads it any more: remove $cache/xmake and $cache/xmake-global (the installs come again from the prebuilt releases or are built once), or keep the installs by seeding the shared store from this cache, once, while $store does not exist, with the seed command below; never point REVENANT_CACHE or REVENANT_STORE at the other one's folder (docs/guides/machine.md, 'The shared store')" >&2
+        echo "xmakew: $cache/$part is a package store of its own, made before the shared store $store, and nothing reads it any more: remove $cache/xmake and $cache/xmake-global (the installs are built again, once), or keep the installs by seeding the shared store from this cache, once, while $store does not exist, with the seed command below; never point REVENANT_CACHE or REVENANT_STORE at the other one's folder (docs/guides/machine.md, 'The shared store')" >&2
         if [ -n "$seeder" ]; then
             echo "xmakew: seed: cd '$root' && '$seeder' l -P . tools/private_cache.lua '$store' --from '$cache' --only xmake,xmake-global" >&2
         else

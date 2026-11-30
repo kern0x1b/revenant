@@ -18,7 +18,7 @@ add_repositories("revenant " .. (os.getenv("REVENANT_REPO") or "."))
 add_addons("revenant", {sourcedir = "toolchain"})
 
 option("tests", {type = "string", default = "host", values = {"host", "device"}, showmenu = true,
-                 description = "Which tests are declared: host, the default, is what a host with the prebuilt packages can run; device adds the tests that need a device, an emulator image or firmware."})
+                 description = "Which tests are declared: host, the default, is what a host can run once the packages are installed; device adds the tests that need a device, an emulator image or firmware."})
 
 option("emulate", {default = false, showmenu = true,
                    description = "Require the emulator, so that ./xmakew emulate installs this project's packages into an emulated device and runs them there."})

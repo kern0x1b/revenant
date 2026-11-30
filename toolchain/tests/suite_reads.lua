@@ -678,16 +678,6 @@ local EXTRA = {
         "toolchain/tests/xmake.lua",
         "toolchain/tests/addon/data_test.lua",
     },
-    keys_test = {
-        "packages/l/llvm/port/inputs.lua",
-        "packages/l/llvm/patches/**",
-        "toolchain/modules/**",
-        "toolchain/modules/apple/**",
-        "toolchain/tests/light_suites.lua",
-        "toolchain/tests/xmake.lua",
-        "toolchain/tests/addon/keys_test.lua",
-        "tools/keys.lua",
-    },
     launch_test = {
         "packages/l/llvm/port/inputs.lua",
         "packages/l/llvm/patches/**",

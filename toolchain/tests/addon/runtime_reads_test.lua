@@ -158,11 +158,9 @@ function failures(opt)
     end) == nil, "a complete build that made every listed lookup is reported")
 
     local variable = reads.record_variable()
-    local before = {record = os.getenv(variable), out = os.getenv("REVENANT_PREBUILT_OUT")}
+    local before = os.getenv(variable)
     local recorded = path.join(root, "recorded")
-    local release = path.join(root, "release")
     os.setenv(variable, recorded)
-    os.setenv("REVENANT_PREBUILT_OUT", release)
     local recorder = reads.lookup_check(pair)
     recorder.note("name secondCall")
     recorder.note("name unlistedCall")
@@ -171,15 +169,7 @@ function failures(opt)
     end) == nil, "a recording run reports a listed lookup it never made")
     local written = path.join(recorded, "swift-overlay-reads.txt")
     check(os.isfile(written) and io.readfile(written) == "name secondCall\nname unlistedCall\n", "the recording does not hold the sorted lookups the run made")
-    local prebuilt = import("prebuilt", {rootdir = opt.modules, anonymous = true})
-    local refused = raises(function ()
-        prebuilt.pack({name = function () return "swift-runtime" end})
-    end)
-    check(refused ~= nil and refused:find(variable, 1, true) and refused:find("must not be packed", 1, true),
-          "a build that records the lookups can pack a prebuilt archive: " .. tostring(refused))
-    check(not os.isdir(release), "the refused pack created the release folder")
-    os.setenv(variable, before.record or "")
-    os.setenv("REVENANT_PREBUILT_OUT", before.out or "")
+    os.setenv(variable, before or "")
 
     local sdks = {a = path.join(root, "sdk-a"), b = path.join(root, "sdk-b"), c = path.join(root, "sdk-c")}
     for name, folder in pairs(sdks) do

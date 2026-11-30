@@ -1,7 +1,7 @@
 import("fixtures")
 
 local ALLOWED = {
-    ["@addon.revenant.prebuilt"] = true, ["@addon.revenant.checkout"] = true, ["@addon.revenant.parallel"] = true,
+    ["@addon.revenant.checkout"] = true, ["@addon.revenant.parallel"] = true,
     ["git"] = true, ["cmake"] = true,
     ["patches"] = true, ["libraries"] = true, ["iphoneos-sdk"] = true,
     ["build-clang"] = true, ["build-builtins"] = true,

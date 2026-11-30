@@ -8,7 +8,7 @@ local function explanation(name, version, used)
                          .. "(a nil folder would become the text 'nil/...' in a flag, and the compiler would say 'invalid linker name'). "
                          .. "Either this cache does not hold the build of it that this checkout asks for (its key covers the recipe and its patches, "
                          .. "so a cache made before a change to them holds the older key only), or it was registered without being located (--require=n). "
-                         .. "Install it first, by a configure that installs requirements or from its prebuilt (REVENANT_PREBUILT), and configure again",
+                         .. "Install it first, by a configure that installs requirements, and configure again",
                          name, version, used)
 end
 
