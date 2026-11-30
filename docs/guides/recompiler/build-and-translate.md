@@ -99,7 +99,8 @@ compare is a line `xi-compare:` of `report.txt`; both settings are part of the k
 A guest that uses a class which iOS 6.1.3 lacks (`NSURLComponents`, `NSURLQueryItem` and the other iOS 7+ classes the Foundation
 overlay refers to) needs the Backports at translation: `BACKPORTS_DIR=<folder with lib*Backports.dylib>`
 ([how the Backports load](../../explanation/backports-loading.md)). Without it the class reference is weak and stays nil on the
-phone, so `URLComponents(string:)` returns nil (`uncovered-classes.txt` of the translation lists the weak references).
+phone, so `URLComponents(string:)` returns nil (the checks `components.create` and `components.items` fail;
+`uncovered-classes.txt` of the translation lists the weak references).
 The Backports that the app loads have to be built from a source in which the class adopts the protocols the Swift overlay
 requires of it (`REVENANT_ALIAS_ADOPTS`, [the protocols of a class](../../explanation/backports-loading.md)): otherwise
 `URLComponents(string:)` works and the process dies when the value is released (signal 11, fault `0xfffffff0`), because
