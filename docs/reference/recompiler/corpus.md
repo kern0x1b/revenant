@@ -1383,12 +1383,13 @@ conformance, see `stepDlsymGuest` above) and the double free of drop16 both repr
 
 `./xmakew l -P . recompiler/tools/drop.lua NAME [--out DIR]` builds a drop in one command and stops at the first step that
 fails: it builds `xlate` and `xlgen`, translates the SDK with the same recipe as the check, copies the library, its registry,
-the loader files and the reports to `build/recaptcha-drops/NAME` of the checkout (or DIR), and with them the two sources of
-the helper process, `helper.m` and `protocol.h` of `tests/recaptchahelper`, which the app's build compiles with its own flags as it
-compiles the loader; `helper.txt` beside them has `protocol_version` and the sha256 of each (`helper_m_sha256`,
-`protocol_h_sha256`), so that the app's build can show that what it compiled is what the drop carried. It writes
-`recaptcha-sdk.txt` with the two sha256 of the library. It prints the path and both
-digests. It needs `XL_RECAPTCHA_SDK`, `XL_SWIFTOBJC_LIBS` and `BACKPORTS_DIR` in the environment (and `REVENANT_CACHE` in a worktree); the second translation of an
+the loader files and the reports to `build/recaptcha-drops/NAME` of the checkout (or DIR; a drop made in a worktree
+without `--out` disappears with the worktree), and with them the two sources of the helper process, `helper.m` and
+`protocol.h` of `tests/recaptchahelper`, which the app's build compiles with its own flags as it compiles the loader;
+`helper.txt` beside them has `protocol_version` and the sha256 of each (`helper_m_sha256`, `protocol_h_sha256`), so
+that the app's build can show that what it compiled is what the drop carried. It writes `recaptcha-sdk.txt` with the
+two sha256 of the library. It prints the path and both digests. It needs `XL_RECAPTCHA_SDK`, `XL_SWIFTOBJC_LIBS` and
+`BACKPORTS_DIR` in the environment (and `REVENANT_CACHE` in a worktree); the second translation of an
 unchanged lift reuses the lifted objects (`lift.stamp`).
 
 The guest Swift runtime of a drop is the install of the current recipe and nothing else (drop17 to drop21 were lifted from the install of an

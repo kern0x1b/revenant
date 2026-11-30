@@ -1071,10 +1071,9 @@ class (the mutexes allowed that; no run is known to have hit it). A message take
 shadow method, the variant) where it took four or five mutexes, about 1.3 us alone and 2 us beside another sender, by
 the table above.
 
-On the phone the queue is gone (pass124, drop40, 2026-11-19, two launches of 165 s under `xl-stats`):
-a message costs 5.3 to 8.1 us of routing in every window but
-the first of each launch (16 and 19 us, the window of the load), and `__psynch_mutexdrop` is among the top samples
-of one window of the 56, with one sample. The load on demand and
+On the phone the queue is gone (pass124, drop40, 2026-11-19, two launches of 165 s under `xl-stats`): a message costs
+5.3 to 8.1 us of routing in every window but the first of each launch (16 and 19 us, the window of the load), and
+`__psynch_mutexdrop` is among the top samples of one window of the 56, with one sample. The load on demand and
 `fetchClient` together took 1.89 and 1.62 s and the 20 `execute` calls 0.36 to 0.69 s, near where they were before
 drop31; the process spent 2.4 and 1.9 s of processor time on the first, where pass123 spent 5.7 and 5.3 s on two
 cores for 3.9 and 3.7 s of waiting.
@@ -1180,11 +1179,10 @@ is the header of its guest image as `xlate` prints it (`0x2e000000-0x2f938000`).
 computed from drop36 before the translation (55.3 and 25.22 MiB). The phone has confirmed the rules the rest of the
 sum is made by, on the fixture (the reservation is the header's range and nothing more, the room of the host part is
 the size of its image, a guest stack is the thread's own size and a page, 2026-11-19). The first whole
-run of the statistics on the SDK with this layout (pass123 with drop37 on the 4S, 2026-11-19, two launches, `fetchClient`
-and ten `execute` each, 57 windows) measured the rest, the same
-in every window of both launches: `metadata arena 0 of 1280 KiB touched, opaque words 4 of 262144, aliases 13 of 4096
-KiB`, at most 15 guest stacks live (8,248 KiB), the deepest use of one 24 KiB. The arena's 0 is the SDK and not the
-meter: the same meter counted the byte the fixture's host wrote on this phone (20 of 32 KiB), and the region maps of
+run of the statistics on the SDK with this layout (pass123 with drop37 on the 4S, 2026-11-19, two launches,
+`fetchClient` and ten `execute` each, 57 windows) measured the rest, the same in every window of both launches:
+`metadata arena 0 of 1280 KiB touched, opaque words 4 of 262144, aliases 13 of 4096 KiB`, at most 15 guest stacks live
+(8,248 KiB), the deepest use of one 24 KiB. The arena's 0 is the SDK and not the meter: the same meter counted the byte the fixture's host wrote on this phone (20 of 32 KiB), and the region maps of
 drop36 had shown the same by another way (`res=0K` of its 64 MiB); the metadata the guest's Swift runtime builds for
 this SDK fits the runtime's first pool. drop38 is drop37 with the two tables sized by the rule above from that run
 (2,048 words, 896 KiB of aliases), nothing else changed in its layout:
@@ -1326,11 +1324,10 @@ on one pair take 0.34 and 0.37 us of wall time an update between them, with no q
 [the corpus](corpus.md), `llscpair`).
 
 In the app (pass124, drop40, 2026-11-19, two launches of 165 s with one `fetchClient` and ten `execute` calls each)
-the line is in each of the 56 windows:
-15,455 and 15,661 pair stores a launch, 1,230 to 1,716 in a window of 5 s while the SDK works, none failed, one
-waited for its lock, once, none gave up the processor, and no lock was held at any report. So the lock costs nothing
-there, and in these two launches no store-pair met another thread's update: the lifter of before would have run them
-correctly too.
+the line is in each of the 56 windows: 15,455 and 15,661 pair stores a launch, 1,230 to 1,716 in a window of 5 s while
+the SDK works, none failed, one waited for its lock, once, none gave up the processor, and no lock was held at any
+report. So the lock costs nothing there, and in these two launches no store-pair met another thread's update: the
+lifter of before would have run them correctly too.
 
 That leaves the crash of `rb-release21-1` where it was. It (drop37, one launch in four: a `String` whose object word
 was two small integers, in a part of an async function that ran on a frame another part had finished with) is what a
