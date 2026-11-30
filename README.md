@@ -20,8 +20,8 @@ Names: the repository and the platform are revenant; a folder is named for what 
 `recompiler/`, `agent-skills/`); a group of products is named by its role (`frameworks/`); a member that implements
 an Apple framework is named after that framework (`frameworks/SwiftUI`, `frameworks/Combine`, `frameworks/WebKit`).
 
-Applications built on the platform (telegram-build, cydia, soundcloud-fix, kindle-sync-fix) are not members: they
-consume the toolchain as an xmake repository.
+Applications built on the platform are not members and are not named here: they live outside it and consume the
+toolchain as an xmake repository.
 
 ## Build and test
 

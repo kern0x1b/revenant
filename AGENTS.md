@@ -31,7 +31,7 @@ A5 speed and memory are part of correctness: a change on a hot path carries a be
 
 ## Platform and applications
 
-- revenant is the platform of classicgram, telegram-build, soundcloud-fix and kindle-sync-fix. What an application
+- revenant is the platform of applications that live outside it and are not named in it. What an application
   needs from revenant is an issue here; an application takes a new revenant by moving its own pin.
 - An application's own source is never changed to fit revenant; the levers are the backport libraries and the
   toolchain.
@@ -50,9 +50,9 @@ A5 speed and memory are part of correctness: a change on a hot path carries a be
   account data, keys).
 - Stop only processes you started, by pid. Volumes, partitions, quotas and system settings (`diskutil`, `mdutil`,
   `tmutil` and the like) change only after the owner's explicit yes; nothing temporary is left at the system level.
-- Delete your own scratch and builds when the task ends; never delete a cache a build will use again.
+- Scratch and builds of a task live in its worktree and go with it; never delete a cache a build will use again.
 - Tracked files hold no path of this machine and no link to a file outside the repository; an upstream is named by
   its version or commit. Describing where a tool keeps its cache (`~/.revenant`, `~/.xmake`) is fine.
 - Never print the Wi-Fi password or the login number; never touch the owner's personal data, photos, files or accounts.
-- Remove a test app or probe and its data, and any screenshot, when its check is done; rnhost, Telegram13 and the
-  owner's apps stay installed.
+- Remove a test app or probe and its data, and any screenshot, when its check is done; rnhost and the owner's
+  apps stay installed.
