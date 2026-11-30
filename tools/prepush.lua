@@ -276,7 +276,7 @@ local CODE_READS = {"**/*.c", "**/*.cc", "**/*.cpp", "**/*.cxx", "**/*.h", "**/*
 local GRAPH = {"xmake.lua", "xmakew", ".gitattributes", ".gitignore", "toolchain/**", "frameworks/**",
                "packages/**", "addons/**", "emulator/**", "recompiler/**", "neon/**", "tools/**"}
 local ALWAYS = {"tools/prepush.lua"}
-local AMBIENT_SKIPS = {REVENANT_CACHE = true, REVENANT_LIGHT_SUITES_VERDICT = true}
+local AMBIENT_SKIPS = {REVENANT_CACHE = true}
 
 local function call(script, ...)
     local arguments = table.pack(...)
@@ -448,20 +448,6 @@ end
 
 local function provenance(record)
     return string.format("ran %s s in %s at %s, %s", record.seconds, record.worktree, (record.head or ""):sub(1, 9), age_of(record.at))
-end
-
-local function recall_line(store, step, key)
-    local record = recalled(store, step, key)
-    if record then
-        return string.format("recalled %s memo (%s)", step.name, provenance(record))
-    end
-end
-
-local function recall_report(store, step, key)
-    local line = recall_line(store, step, key)
-    if line then
-        return line .. "\nkey " .. key
-    end
 end
 
 local function batch(steps, keep_going)
@@ -702,10 +688,6 @@ local function test_cache()
     os.setenv("REVENANT_CACHE", path.join(base, "another-worktree", ".cache"))
     check("the cache folder of a worktree changes no key", key(narrow), base_keys.narrow)
     os.setenv("REVENANT_CACHE", saved_cache or "")
-    local saved_verdict = os.getenv("REVENANT_LIGHT_SUITES_VERDICT")
-    os.setenv("REVENANT_LIGHT_SUITES_VERDICT", "0123456789abcdef@/a/run/light-suites.verdict")
-    check("the hand-off of a verdict from ci_local to its tests is not an input of the verdict", key(narrow), base_keys.narrow)
-    os.setenv("REVENANT_LIGHT_SUITES_VERDICT", saved_verdict or "")
     check("a tool is keyed by its version and not only by where it resolves", resolved_tools():find("git=%S*git git version") ~= nil, true)
     local saved_global = os.getenv("XMAKE_GLOBALDIR")
     os.setenv("XMAKE_GLOBALDIR", "/another/store")
@@ -820,16 +802,6 @@ local function test_cache()
     check("a step that passed ran once", runs.a + runs.c + runs.d + runs.e, 4)
     check("a failing step is not remembered", recalled(store, steps[2], key(steps[2])), nil)
     check("a passing step is remembered with where it ran", recalled(store, steps[1], key(steps[1])).worktree, "w")
-    local reader = import("@addon.revenant.recalled", {anonymous = true})
-    check("the reader that ci_local's tests use agrees that a passed step is remembered", reader.holds(store, steps[1].name, key(steps[1])), true)
-    check("the reader agrees that a failed step is not", reader.holds(store, steps[2].name, key(steps[2])), false)
-    check("the reader agrees that another key is not", reader.holds(store, steps[1].name, "0000"), false)
-    check("a recall says where the verdict came from", (recall_line(store, steps[1], key(steps[1])) or ""):find("^recalled a memo %(ran %d+ s in w at h, ") ~= nil, true)
-    check("a step that failed has no recall", recall_line(store, steps[2], key(steps[2])), nil)
-    check("a recall asks for the inputs it is given", recall_line(store, steps[1], "0000"), nil)
-    local report = recall_report(store, steps[1], key(steps[1])) or ""
-    check("a recall report is the line and then the key it was found under", report:find("^recalled a memo %(.-%)\nkey " .. key(steps[1]) .. "$") ~= nil, true)
-    check("a step that failed has no recall report", recall_report(store, steps[2], key(steps[2])), nil)
     pass()
     check("a passing step is not run again on unchanged inputs", runs.a, 1)
     check("a spawned step is not run again on unchanged inputs", runs.c, 1)
@@ -890,7 +862,7 @@ local function test_cache()
 end
 
 local function parse_arguments(arguments)
-    local parsed = {keep_going = false, list = false, only = nil, fresh = false, inline = nil, results = nil, recall = nil}
+    local parsed = {keep_going = false, list = false, only = nil, fresh = false, inline = nil, results = nil}
     local function names(argument, value)
         assert(value, argument .. " needs a comma-separated list of check names; --list prints them")
         local found = {}
@@ -914,16 +886,12 @@ local function parse_arguments(arguments)
         elseif argument == "--inline" then
             index = index + 1
             parsed.inline = names(argument, arguments[index])
-        elseif argument == "--recall" then
-            index = index + 1
-            parsed.recall = arguments[index]
-            assert(parsed.recall, "--recall needs the name of one check; --list prints them")
         elseif argument == "--results" then
             index = index + 1
             parsed.results = arguments[index]
             assert(parsed.results, "--results needs the file the verdicts are written to")
         else
-            raise("unknown argument %s; the arguments are test, --list, --only <check,...>, --recall <check>, --keep-going and --fresh", argument)
+            raise("unknown argument %s; the arguments are test, --list, --only <check,...>, --keep-going and --fresh", argument)
         end
         index = index + 1
     end
@@ -971,8 +939,6 @@ local function test_arguments()
     check("--results without a value is an error", raises({"--results"}), true)
     check("--only splits on commas and keeps the spaces of a name", table.concat(parse_arguments({"--only", "layout,light suites"}).only, "|"), "layout|light suites")
     check("--only without a value is an error", raises({"--only"}), true)
-    check("--recall names one check", parse_arguments({"--recall", "light suites"}).recall, "light suites")
-    check("--recall without a value is an error", raises({"--recall"}), true)
     check("an unknown argument is an error", raises({"--fast"}), true)
 
     local steps = {{name = "a"}, {name = "b"}, {name = "c"}}
@@ -1433,15 +1399,6 @@ function main(command, ...)
     end
     if not parsed.inline then
         provide_device_caches()
-    end
-    if parsed.recall then
-        local step = select_steps(STEPS, {parsed.recall})[1]
-        local report = recall_report(path.join(cache().store(), "memo"), step, key_of(inputs(root), step))
-        if not report then
-            raise("no verdict of %s is remembered for these inputs", step.name)
-        end
-        say("%s", report)
-        return
     end
     if parsed.inline then
         local results = batch(select_steps(STEPS, parsed.inline), parsed.keep_going)
