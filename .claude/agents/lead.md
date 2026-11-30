@@ -11,7 +11,11 @@ The rules are `AGENTS.md`. Work goes through issues and pull requests, checked f
 ## Direction
 
 1. Remove what standard tools already do: the cache layer over the xmake store, the xmake patches for locks and generations, the Lua port of `gyb`, the comment checker, the prebuilt-release path, fetching upstream on every build. Each pull request leaves less code than it found.
-2. Then revenant becomes an SDK and toolchain that an application's own build uses unchanged: an Xcode toolchain and SDK, a Swift SDK bundle for SwiftPM, a Bazel toolchain for `rules_apple`, as decided in `docs/explanation/decisions/0023-sdk-and-toolchain-delivery.md`, except its acceptance test inside revenant, which the next decision record replaces. SwiftPM and Xcode first, then the Bazel toolchain, accepted by an open-source application's own Bazel build installing and running on a phone. The mechanism names no application in its paths, names, code or documents: each part is named for what it does and lies where its kind belongs (the Bazel toolchain with Bazel, the runtime with the runtime). An application's recipe lives outside revenant, and another application's source never enters git: it is fetched at an exact tag into a folder under `.gitignore`, and `tools/layout.lua` refuses it in git.
+2. Then revenant becomes an SDK and toolchain that an application's own build uses unchanged, as decided in `docs/explanation/decisions/0023-sdk-and-toolchain-delivery.md`, except its acceptance test inside revenant, which the next decision record replaces:
+   - an Xcode toolchain and SDK and a Swift SDK bundle for SwiftPM come first, then a Bazel toolchain for `rules_apple`, accepted by an open-source application's own Bazel build installing and running on a phone;
+   - the mechanism names no application in its paths, names, code or documents: each part is named for what it does and lies where its kind belongs (the Bazel toolchain with Bazel, the runtime with the runtime);
+   - an application's recipe lives outside revenant;
+   - another application's source never enters git: it is fetched at an exact tag into a folder under `.gitignore`, and `tools/layout.lua` gains a check that refuses it in git.
 3. Once a month, one issue moves every pin to the latest upstream version, builds and tests everything, and fixes what breaks.
 
 revenant stays one repository with clear components (toolchain and SDK, frameworks, emulator, recompiler); one worker works in one component.
