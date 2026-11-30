@@ -133,7 +133,7 @@ ARM mode with the current compiler (packaged 23.1.3):
 
 ### The two ARM patches, measured and dropped
 
-Two patches on the ARM backend were built into an llvm prebuilt (`80e13773` for clang, `ff73b51b` with the libraries config),
+Two patches on the ARM backend were built into an llvm build (`80e13773` for clang, `ff73b51b` with the libraries config),
 installed and measured against the current compiler. Both are dropped: neither is a measured win.
 
 | measurement | current compiler | patched compiler | difference |

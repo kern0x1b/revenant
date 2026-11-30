@@ -27,8 +27,8 @@ and say in the commit message what was searched.
 1. Confirm the file or the function is on the base the removal is made from: `git cat-file -e origin/main:<path>`. A
    path that is not on the base is not removed by the change.
 2. Search the tree after the removal with each form above.
-3. Run the tests of the area: `./xmakew test -P . 'repository/*'`, and the suite of the area. A package that only a
-   prebuilt job builds is not proved by a local test, so check that job's inputs as well.
-4. If the file is an input to a package's digest, run `./xmakew l -P . tools/keys.lua <package>` before and after the
-   change, to see what the change rebuilds. The digest configs are in [the machine guide](machine.md#build-each-package-once).
+3. Run the tests of the area: `./xmakew test -P . 'repository/*'`, and the suite of the area. A package that no local
+   test builds is not proved by these, so build it as well.
+4. If the file is an input to a package's digest, run `./xmakew l -P . toolchain/tools/recipe_digests.lua` and read
+   which `port/digest.lua` files move, to see what the change rebuilds. The digest configs are in [the machine guide](machine.md#build-each-package-once).
 5. Put the search in the commit message in one sentence: which forms were searched, and where.

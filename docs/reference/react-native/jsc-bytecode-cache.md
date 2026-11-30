@@ -6,15 +6,13 @@ and what has not been measured. The cold and warm times on the Paseo bundle are 
 
 ## The engine
 
-The engine is the prebuilt `webkit-engine` `fe668b538a34b49e5d7fd9f875262a7c` from the `kern0x1b/revenant` release
-`prebuilt-webkit-engine-fe668b538a34b49e5d7fd9f875262a7c`. Its asset is `webkit-engine-fe668b538a34b49e5d7fd9f875262a7c-iphoneos-armv7.tar.xz`,
-38,561,572 bytes, and its `.sha256` matches the download.
+The engine is the `webkit-engine` build `fe668b538a34b49e5d7fd9f875262a7c`.
 
-The tarball lays the engine out as `batteries/Frameworks/JavaScriptCore.framework/JavaScriptCore` (43,682,464 bytes), with
+The build lays the engine out as `batteries/Frameworks/JavaScriptCore.framework/JavaScriptCore` (43,682,464 bytes), with
 `batteries/jsc`, `batteries/Frameworks/libc++*.dylib`, `stage/usr/lib` and `licenses/`. The `rn-jsc-engine` package of the
 host's `xmake.lua` takes the folder named by `RN_JSC_ENGINE` and copies its `bundle/` subfolder, so the engine has to sit in a
 folder with a `bundle/Frameworks/` inside. The layout the coordinator named, `<engine>/bundle/frameworks`, is not what the
-tarball contains: the folder is `batteries/`, and it has to be renamed or linked as `bundle` for the package to find it.
+build contains: the folder is `batteries/`, and it has to be renamed or linked as `bundle` for the package to find it.
 
 ## The API the engine exports
 
@@ -91,4 +89,4 @@ The measurement may use `/var/tmp`, but nothing that depends on it may ship with
 2. Run three evaluates on the phone: no cache (the existing JSI path, for the baseline), a cold run with the cache written,
    and a warm run that loads it. Record the `rn-host: bytecode:` lines and the `evaluated in` times.
 3. Repeat the DFG reproduction on the same host with `JSC_useDFGJIT=true` and the lowered thresholds, to see whether the
-   prebuilt engine faults as the earlier engine did.
+   installed engine faults as the earlier engine did.

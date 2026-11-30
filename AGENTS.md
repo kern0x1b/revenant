@@ -3,8 +3,7 @@
 ## Build and check
 
 - Use `./xmakew`, never the system `xmake`: `./xmakew f -p iphoneos -a armv7`, then `./xmakew build <target>`.
-- Host tests: `./xmakew test -P .` with `REVENANT_PREBUILT=kern0x1b/revenant` and
-  `REVENANT_PREBUILT_ONLY=llvm,swift,ld64`; one component: `./xmakew test -P . 'toolchain_*/*'`.
+- Host tests: `./xmakew test -P .`; one component: `./xmakew test -P . 'toolchain_*/*'`.
 - A device configure stays in the checkout, and then the test run prints `nothing to test` and exits 0, which is not a
   pass: `./xmakew show -P .` must print `plat: macosx`, else run `./xmakew f -P . -c`.
 - Tests that need a device, an emulator image or firmware are declared only by `./xmakew f -P . --tests=device`, and
