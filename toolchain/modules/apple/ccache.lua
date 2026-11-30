@@ -1,4 +1,4 @@
-local DEFAULT_GIGABYTES = 1
+local DEFAULT_GIGABYTES = 4
 local SLOPPINESS = "include_file_ctime,include_file_mtime"
 local KINDS = {"cc", "cxx", "mm", "mxx"}
 local KEPT = {"CCACHE_LOGFILE", "CCACHE_DEBUG", "CCACHE_DEBUGDIR", "CCACHE_DISABLE"}
