@@ -584,7 +584,7 @@ The probe's three sources are kept byte-for-byte from commit 15f69b10d, as a dis
 
 Their targets are `MetalDeviceTrace`, `MetalDeviceProbe` and `MetalQueueProbe` in `frameworks/Backports/xmake.lua`. All three
 are `set_default(false)` and sit inside the `iphoneos` branch, so a default or host build does not compile them. Building
-or running them waits for the decision in section 5.2. The sources carry no comments, as ADR 0006 requires.
+or running them waits for the decision in section 5.2.
 
 ## 8. CoreImage over the GL-backed Metal device
 
