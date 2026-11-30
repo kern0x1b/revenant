@@ -16,7 +16,7 @@ local STORE_CHECK_SECONDS = 600
 local ARCHITECTURE = "armv7"
 local RELEASES = {"6.1.3", "6.0"}
 local BUILD_OUTPUTS = {".xmake", "build"}
-local ORDER = {generation = 1, source = 2, scratch = 3, build = 4, package = 5}
+local ORDER = {source = 1, scratch = 2, build = 3, package = 4}
 local resolved = {}
 
 local function checkout_of(from)
@@ -160,10 +160,6 @@ function last_used(folder)
     return newest
 end
 
-local function generation_base(name)
-    return name:match("^(.-)%.g%x+$")
-end
-
 local function kept_release(release)
     return table.contains(RELEASES, release)
 end
@@ -249,21 +245,21 @@ local function children(folder)
 end
 
 local function package_entries(base, found)
-    local store = path.join(base, "xmake-global", ".xmake", "packages")
-    for _, folder in ipairs(os.filedirs(path.join(store, "*", "*", "*", "*"))) do
-        if not generation_base(path.filename(folder)) and (os.islink(folder) or os.isdir(folder)) then
+    local folders = os.filedirs(path.join(base, "xmake-global", ".xmake", "packages", "*", "*", "*", "*"))
+    local targets = {}
+    for _, folder in ipairs(folders) do
+        local target = os.islink(folder) and generations.resolve(folder)
+        if target then
+            targets[target] = true
+        end
+    end
+    for _, folder in ipairs(folders) do
+        if not targets[folder] and (os.islink(folder) or os.isdir(folder)) then
             local current = generations.resolve(folder)
             local members = os.islink(folder) and {folder, current} or {folder}
             local listed = entry(base, folder, "package", members)
             listed.touched = current or folder
             table.insert(found, listed)
-            for _, generation in ipairs(os.dirs(folder .. ".g*")) do
-                if generation ~= current then
-                    local listed = entry(base, generation, "generation")
-                    listed.published = folder
-                    table.insert(found, listed)
-                end
-            end
         end
     end
 end
@@ -658,29 +654,6 @@ local function drop(members, removed, dry, paths)
     table.insert(removed, members[1])
 end
 
-function prune_generations(base, opt)
-    opt = opt or {}
-    local removed = {}
-    local paths = retention.open_paths()
-    local byname = {}
-    for _, listed in ipairs(entries(base)) do
-        if listed.class == "generation" and not listed.pinned and not held_by(listed.members, paths) then
-            byname[listed.published] = byname[listed.published] or {}
-            table.insert(byname[listed.published], listed)
-        end
-    end
-    for _, list in pairs(byname) do
-        for _, listed in ipairs(list) do
-            listed.used = last_used(listed.touched or listed.folder)
-        end
-        table.sort(list, function (a, b) return a.used > b.used end)
-        for index = 2, #list do
-            drop(list[index].members, removed, opt.dry, paths)
-        end
-    end
-    return removed
-end
-
 function prune_firmware(base, opt)
     opt = opt or {}
     local removed = {}
@@ -707,10 +680,6 @@ function prune_firmware(base, opt)
         drop({folder}, removed, opt.dry, paths)
     end
     return removed
-end
-
-function prune(base, opt)
-    return prune_generations(base, opt), prune_firmware(base, opt)
 end
 
 function status(base, opt)

@@ -31,12 +31,12 @@ local ALWAYS = {"xmake.lua", ".gitignore", "xmakew", "toolchain/addon.lua", "too
                 "toolchain/modules/exclusive.lua", "toolchain/modules/apple/lowered.lua", "toolchain/modules/apple/runtime_guards.lua", "toolchain/modules/apple/compat.lua", "toolchain/modules/apple/flat_classes.lua", "toolchain/modules/apple/architectures.lua",
                 "toolchain/modules/memo.lua", "toolchain/modules/suite_guard.lua", "toolchain/modules/parallel.lua"}
 local AMBIENT_SKIPS = {REVENANT_CACHE = true, REVENANT_TASK = true, REVENANT_LIGHT_SUITES_VERDICT = true, REVENANT_SUITE_TRACE = true, REVENANT_SUITE_ROOT = true, REVENANT_SUITE_SANDBOX = true}
-local ENV_NAMES = {"DEVELOPER_DIR", "DEVICE_HOST", "DEVICE_UDID", "FAKE_FAIL", "FAKE_GENERATION", "GIT_CEILING_DIRECTORIES", "HOME", "PATH", "RACE_MARKERS", "RACE_NAME", "RACE_SAME", "SOURCE_DATE_EPOCH", "TMPDIR", "XMAKE_GLOBALDIR", "XMAKE_MAX_JOBS"}
+local ENV_NAMES = {"DEVELOPER_DIR", "DEVICE_HOST", "DEVICE_UDID", "GIT_CEILING_DIRECTORIES", "HOME", "PATH", "RACE_MARKERS", "RACE_NAME", "RACE_SAME", "SOURCE_DATE_EPOCH", "TMPDIR", "XMAKE_GLOBALDIR", "XMAKE_MAX_JOBS"}
 local WORKERS = 4
 
 local WEIGHTS = {
-    digest_test = 44, golden_generation_test = 35, shared_store_test = 31, store_race_test = 26, compat_test = 18,
-    source_lock_test = 18, requires_sources_test = 10, cache_test = 10, store_test = 7,
+    digest_test = 44, golden_generation_test = 35, shared_store_test = 31, compat_test = 18,
+    source_lock_test = 18, requires_sources_test = 10, cache_test = 10,
 }
 
 local function declared()

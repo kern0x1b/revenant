@@ -38,13 +38,12 @@ local function status()
 end
 
 local function prune(dry)
-    local generations, firmware = cache().prune(cache().root(), {dry = dry})
-    local shared = cache().prune(cache().store(), {dry = dry})
-    for _, folder in ipairs(table.join(generations, firmware, shared)) do
+    local firmware = cache().prune_firmware(cache().root(), {dry = dry})
+    for _, folder in ipairs(firmware) do
         print("%s %s", dry and "would remove" or "removed", folder)
     end
-    print("%s %d package generations (%d of them in the shared store) and %d firmware folders or files that the configured releases do not need",
-          dry and "would remove" or "removed", #generations + #shared, #shared, #firmware)
+    print("%s %d firmware folders or files that the configured releases do not need",
+          dry and "would remove" or "removed", #firmware)
 end
 
 local function guard(from)

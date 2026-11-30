@@ -113,28 +113,17 @@ function failures(arguments)
     local tree = path.join(folder, "cache")
     local package = package_of(tree, "bbb")
     file_of(path.join(tree, "dyld", "6.0", "dyld_shared_cache_armv7"), 2 * MEGABYTE)
-    folder_of(package .. ".g1", MEGABYTE, OLDEST)
-    folder_of(package .. ".g2", MEGABYTE, OLDER)
-    folder_of(package .. ".g3", MEGABYTE, OLD)
-    os.execv("ln", {"-s", "bbb.g3", package})
+    folder_of(package, MEGABYTE, OLDEST)
     folder_of(path.join(tree, "scratch", "old-task"), 2 * MEGABYTE, OLDER)
     folder_of(path.join(tree, "scratch", "new-task"), MEGABYTE, RECENT)
 
-    local first = cache.reserve(2.5 * MEGABYTE, "the first write", {root = tree, limit = CAP, builds = {}})
-    if names(first, tree) ~= "xmake-global/.xmake/packages/t/bbb/1.0/bbb.g1" then
-        table.insert(found, "the oldest package generation goes first: " .. names(first, tree))
+    local first = cache.reserve(4.5 * MEGABYTE, "the first write", {root = tree, limit = CAP, builds = {}})
+    if names(first, tree) ~= "scratch/old-task" or not exists(package) then
+        table.insert(found, "scratch goes before an installed package, however old: " .. names(first, tree))
     end
-    local second = cache.reserve(3.5 * MEGABYTE, "the second write", {root = tree, limit = CAP, builds = {}})
-    if names(second, tree) ~= "xmake-global/.xmake/packages/t/bbb/1.0/bbb.g2" then
-        table.insert(found, "the next generation goes before any unused package: " .. names(second, tree))
-    end
-    local third = cache.reserve(4.5 * MEGABYTE, "the third write", {root = tree, limit = CAP, builds = {}})
-    if names(third, tree) ~= "scratch/old-task" or not exists(package) or not exists(package .. ".g3") then
-        table.insert(found, "scratch goes before an installed package, which keeps its link and its generation: " .. names(third, tree))
-    end
-    local fourth = cache.reserve(6.5 * MEGABYTE, "the fourth write", {root = tree, limit = CAP, builds = {}})
-    if names(fourth, tree) ~= "scratch/new-task" or not exists(package) then
-        table.insert(found, "the remaining scratch goes before the installed package: " .. names(fourth, tree))
+    local second = cache.reserve(6.5 * MEGABYTE, "the second write", {root = tree, limit = CAP, builds = {}})
+    if names(second, tree) ~= "scratch/new-task" or not exists(package) then
+        table.insert(found, "the remaining scratch goes before the installed package: " .. names(second, tree))
     end
     if not os.isfile(path.join(tree, "dyld", "6.0", "dyld_shared_cache_armv7")) then
         table.insert(found, "the shared cache of a configured release is never evicted")
@@ -146,18 +135,6 @@ function failures(arguments)
     end
     if not os.isfile(path.join(tree, "dyld", "6.0", "dyld_shared_cache_armv7")) or not exists(package) then
         table.insert(found, "a write past the cap removed something before it failed")
-    end
-
-    local store = path.join(folder, "generations")
-    local ccc = package_of(store, "ccc")
-    folder_of(ccc .. ".g1", MEGABYTE, OLDEST)
-    folder_of(ccc .. ".g2", MEGABYTE, OLDER)
-    folder_of(ccc .. ".g3", MEGABYTE, OLD)
-    folder_of(ccc .. ".g4", MEGABYTE, RECENT)
-    os.execv("ln", {"-s", "ccc.g4", ccc})
-    local pruned = cache.prune_generations(store)
-    if #pruned ~= 2 or exists(ccc .. ".g1") or exists(ccc .. ".g2") or not exists(ccc .. ".g3") or not exists(ccc .. ".g4") then
-        table.insert(found, "the package store keeps one previous generation: " .. #pruned .. " pruned")
     end
 
     local firmware = path.join(folder, "firmware-cache")
@@ -355,20 +332,18 @@ function failures(arguments)
     local leaving = package_of(left, "ggg")
     folder_of(leaving .. ".g1", MEGABYTE, OLDEST)
     file_of(leaving .. ".g1.lock", 0)
-    folder_of(leaving .. ".g2", MEGABYTE, OLD)
-    file_of(leaving .. ".g2.lock", 0)
-    os.execv("ln", {"-s", "ggg.g2", leaving})
+    os.execv("ln", {"-s", "ggg.g1", leaving})
     file_of(leaving .. ".lock", 0)
     local gone = cache.reserve(7.5 * MEGABYTE, "a write that evicts a package", {root = left, limit = CAP, builds = {}})
     local remnants = {}
-    for _, item in ipairs({leaving, leaving .. ".g1", leaving .. ".g2", leaving .. ".lock", leaving .. ".g1.lock", leaving .. ".g2.lock",
+    for _, item in ipairs({leaving, leaving .. ".g1", leaving .. ".lock", leaving .. ".g1.lock",
                            path.join(left, "xmake-global", ".xmake", "packages", "t", "ggg")}) do
         if exists(item) then
             table.insert(remnants, path.relative(item, left))
         end
     end
-    if classes(gone) ~= "generation,package" or #remnants > 0 or not os.isfile(path.join(left, "dyld", "6.0", "dyld_shared_cache_armv7")) then
-        table.insert(found, "an evicted package leaves no published path, generation, lock or empty folder: " .. classes(gone) .. " " .. table.concat(remnants, ","))
+    if classes(gone) ~= "package" or #remnants > 0 or not os.isfile(path.join(left, "dyld", "6.0", "dyld_shared_cache_armv7")) then
+        table.insert(found, "an evicted install that is a link goes with the folder it links to, its locks and the emptied folders, as one entry: " .. classes(gone) .. " " .. table.concat(remnants, ","))
     end
 
     local named_store = path.join(folder, "named-store")
@@ -392,18 +367,11 @@ function failures(arguments)
     local shared = path.join(folder, "shared")
     local pinned_package = package_of(shared, "ppp")
     folder_of(pinned_package .. ".g1", MEGABYTE, OLDEST)
-    folder_of(pinned_package .. ".g2", MEGABYTE, OLDER)
-    folder_of(pinned_package .. ".g3", MEGABYTE, OLD)
     folder_of(pinned_package .. ".g4", MEGABYTE, RECENT)
     os.execv("ln", {"-s", "ppp.g4", pinned_package})
     local roots = path.join(shared, "roots")
     os.mkdir(roots)
     io.writefile(path.join(roots, "telegram-build.txt"), "# the installs the Bazel build links\n\nt/ppp/1.0/ppp.g1  \n")
-    local kept = cache.prune_generations(shared)
-    if #kept ~= 1 or exists(pinned_package .. ".g2") or not exists(pinned_package .. ".g1") or not exists(pinned_package .. ".g3") or not exists(pinned_package .. ".g4") then
-        table.insert(found, "pruning generations keeps the oldest one a roots file names, and removes the others: " .. #kept .. " pruned")
-    end
-
     local fixed = package_of(shared, "qqq")
     folder_of(fixed .. ".g1", 2 * MEGABYTE, OLDEST)
     os.execv("ln", {"-s", "qqq.g1", fixed})
@@ -420,10 +388,10 @@ function failures(arguments)
     end
     table.sort(pinned_names)
     if table.concat(pinned_names, ",") ~= "xmake-global/.xmake/packages/t/ppp/1.0/ppp.g1,xmake-global/.xmake/packages/t/qqq/1.0/qqq" then
-        table.insert(found, "status marks what the roots files pin, a generation by its name and a package by its published path: " .. table.concat(pinned_names, ","))
+        table.insert(found, "status marks what the roots files pin, a folder by its name and a linked package by its published path: " .. table.concat(pinned_names, ","))
     end
     local trimmed = cache.reserve(3.5 * MEGABYTE, "a write into the shared store", {root = shared, limit = 8 * MEGABYTE, builds = {}})
-    if classes(trimmed) ~= "generation,package" or exists(loose) or not exists(fixed) or not exists(pinned_package .. ".g1") then
+    if classes(trimmed) ~= "package" or exists(loose) or not exists(fixed) or not exists(pinned_package .. ".g1") then
         table.insert(found, "an eviction from the store takes the install no roots file names, and keeps the pinned ones: " .. classes(trimmed))
     end
     local blocked = fixtures.refusal(function () cache.reserve(20 * MEGABYTE, "a write that needs the pinned installs", {root = shared, limit = 8 * MEGABYTE, builds = {}}) end)
@@ -492,8 +460,7 @@ function failures(arguments)
     if not store_trimmed or not exists(path.join(shared, cache.store_stamp())) then
         table.insert(found, "guard keeps the shared store within its cap and records when it did")
     end
-    folder_of(package_of(shared, "sss") .. ".g1", 6 * MEGABYTE, OLD)
-    os.execv("ln", {"-s", "sss.g1", package_of(shared, "sss")})
+    folder_of(package_of(shared, "sss"), 6 * MEGABYTE, OLD)
     local again = cache.guard(guarded, {root = home, limit = CAP, builds = {}, store = shared, store_limit = 3.5 * MEGABYTE, store_interval = 3600})
     if #again.evicted > 0 or not exists(package_of(shared, "sss")) then
         table.insert(found, "guard looks at the shared store once in its interval, not before every build")
@@ -559,12 +526,12 @@ function failures(arguments)
 
     local vault = path.join(folder, "vault-store")
     local victim = package_of(vault, "vvv")
-    folder_of(victim .. ".g1", 3 * MEGABYTE, OLDEST)
-    folder_of(victim .. ".g2", 3 * MEGABYTE, RECENT)
-    os.execv("ln", {"-s", "vvv.g2", victim})
+    local newer = package_of(vault, "www")
+    folder_of(victim, 3 * MEGABYTE, OLDEST)
+    folder_of(newer, 3 * MEGABYTE, RECENT)
     local through = path.join(folder, "link-to-vault")
     os.execv("ln", {"-s", vault, through})
-    local spared = function () return exists(victim .. ".g1") and exists(victim .. ".g2") and exists(victim) end
+    local spared = function () return exists(victim) and exists(newer) end
     for label, named in pairs({["the store itself"] = vault, ["a folder inside the store"] = path.join(vault, "inner", "cache"),
                                ["a link to the store"] = through, ["a folder inside the store through a link"] = path.join(through, "inner")}) do
         with_env("REVENANT_STORE", vault, function ()
@@ -584,7 +551,7 @@ function failures(arguments)
             end)
         end)
         if not spared() then
-            table.insert(found, "nothing in the store is evicted by a cache that is " .. label .. ": " .. tostring(exists(victim .. ".g1")) .. " " .. tostring(exists(victim)))
+            table.insert(found, "nothing in the store is evicted by a cache that is " .. label .. ": " .. tostring(exists(victim)) .. " " .. tostring(exists(newer)))
         end
     end
     local direct = fixtures.refusal(function () with_env("REVENANT_STORE", vault, function () cache.reserve(1, "a write", {root = vault, limit = 1, builds = {}}) end) end)
@@ -599,8 +566,8 @@ function failures(arguments)
         end)
         cache.reserve(0, "keeping the shared store within its cap", {root = vault, limit = 4 * MEGABYTE, builds = {}, shared = true})
     end)
-    if exists(victim .. ".g1") or not exists(victim .. ".g2") then
-        table.insert(found, "the trim of the store itself still evicts its old generations")
+    if exists(victim) or not exists(newer) then
+        table.insert(found, "the trim of the store itself still evicts its oldest install")
     end
 
     os.tryrm(folder)
