@@ -47,6 +47,7 @@ local EXTRA = {
         "toolchain/tests/xmake.lua",
         "toolchain/tests/addon/cache_test.lua",
         "toolchain/tests/addon/fixtures.lua",
+        "tools/clean.lua",
     },
     ccache_test = {
         "toolchain/modules/**",

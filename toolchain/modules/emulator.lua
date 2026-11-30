@@ -7,7 +7,6 @@ import("gdb")
 import("apple.firmware")
 import("byteorder")
 import("generations")
-import("cache")
 
 RESULTS = "private/var/revenant"
 REPORTS = "private/var/logs/CrashReporter"
@@ -313,7 +312,6 @@ end
 function clone(source, destination)
     remove(destination)
     os.mkdir(path.directory(destination))
-    cache.reserve(cache.bytes_of(source), "an emulator image cloned from " .. source)
     os.vrunv("cp", {"-c", "-R", source, destination})
 end
 
