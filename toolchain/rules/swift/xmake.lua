@@ -38,6 +38,15 @@ rule("swift")
         end
         import("@self.apple.platform").verify_one_runtime(target)
         local runtime = target:pkg("swift-runtime")
+        -- libc++ and libapple-compat.a provide symbols the Backports export too, and the linker takes the first provider.
+        -- xmake applies no linkorders to this link and names the libraries in the packages' order, so the runtime
+        -- packages move behind every other one, whenever the Backports package was named
+        if runtime then
+            local others = table.remove_if(table.clone(table.wrap(target:get("packages"))), function (_, name)
+                return name == "swift-runtime" or name == "libcxx"
+            end)
+            target:set("packages", table.unpack(table.join(others, {"swift-runtime", "libcxx"})))
+        end
         if runtime and not runtime:requireconf("configs", "shared") then
             for _, carried in ipairs({"swift-runtime", "libcxx"}) do
                 target:add("values", "revenant.libraries", carried)
