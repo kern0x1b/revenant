@@ -26,13 +26,13 @@ which counts an APFS clone at its full size although the clone takes no room; th
 so a write can be refused that would fit.
 
 Each folder falls in one of these classes. The rows that begin `xmake/` or `xmake-global/` are folders of the store, the
-others of the cache. Only the package, generation, source, scratch and build classes can be evicted, and only to make room for a write:
+others of the cache. Only the package, source, scratch and build classes can be evicted, and only to make room for a write:
 
 | Folder | What it is | Class |
 | --- | --- | --- |
 | `xmake/<key>` | the pinned and patched xmake, one folder per pin and patch set | kept |
 | `xmake/<key>.build.*`, `xmake/<key>.log` | xmake's build folders and logs from `xmakew` | scratch |
-| `xmake-global/.xmake/packages` | the package store: a package's folder, its link `<hash>`, and its install generations `<hash>.g<token>` | package, generation |
+| `xmake-global/.xmake/packages` | the package store: one folder per install, `<letter>/<package>/<version>/<hash>` | package |
 | `xmake-global/.xmake/cache/packages/<yymm>/<letter>/<package>` | the package sources and build folders, one folder per package | source |
 | `lowered/<digest>` and `lowered/<digest>.lock` of the store | the lowered SDK overlay of one input and the lock held while it is built; an overlay that is gone is built again by the next call | scratch |
 | the rest of `xmake-global/.xmake/cache` | xmake's other caches | scratch |
@@ -66,11 +66,10 @@ image it copies, a conservative figure since a clone takes no room).
 If the write would take the cache past the cap, entries are evicted whole, in this order, least recently used first
 within each group, and stopping as soon as the write fits:
 
-1. package generations that are not their package's current install;
-2. the sources of packages, one package folder at a time;
-3. scratch;
-4. the build outputs of each worktree;
-5. installed packages, last, and only when the groups before them cannot make room.
+1. the sources of packages, one package folder at a time;
+2. scratch;
+3. the build outputs of each worktree;
+4. installed packages, last, and only when the groups before them cannot make room.
 
 An evicted entry takes its lock files with it, and each folder of the package store that it leaves empty, so that nothing
 is left for xmake to take for an install. An entry with a file open in some process is never evicted, and if `lsof` cannot list the open files nothing is evicted.
@@ -80,15 +79,13 @@ next candidate goes instead.
 If the write still does not fit once nothing more can go, it fails before anything is removed. The message names the
 write, the cap, and the five biggest entries.
 
-The package store keeps at most one previous generation of each package, and the firmware keeps only 6.1.3 and 6.0, and
-only armv7 within them. The daily sweep and `tools/cache.lua prune` remove what is beyond that, in the store and in the
-cache.
+The firmware keeps only 6.1.3 and 6.0, and only armv7 within them. The daily sweep and `tools/cache.lua prune` remove
+what is beyond that in the cache.
 
 The store has its own cap and the same order of eviction, and it never evicts what a roots file names. A tool that builds
 against particular installs (the Bazel build of Telegram links the ones in its `bazel/store-pins.txt`) gives the store a
-file `roots/<name>.txt`, one install per line, the path under `xmake-global/.xmake/packages` (`s/swift-runtime/6.4.0/<hash>.g<token>`
-for one generation, `s/swift-runtime/6.4.0/<hash>` for a package and its current generation), blank lines and `#` comments
-allowed. A listed generation, or a package, is pinned: neither eviction nor `prune` removes it, and `status` marks it
+file `roots/<name>.txt`, one install per line, the path under `xmake-global/.xmake/packages` (`s/swift-runtime/6.4.0/<hash>`), blank lines and `#` comments
+allowed. A listed install is pinned: neither eviction nor `prune` removes it, and `status` marks it
 `(pinned)`. A symbolic link `roots/<name>.txt` to the tool's own file keeps the list in the tool's repository. If a write
 could be made to fit only by evicting a pinned install, it fails and removes nothing of it.
 
@@ -116,8 +113,8 @@ fails raises.
     ./xmakew l -P . tools/cache.lua prune [--dry-run]
 
 `status` prints the cache and then the store: the folder, the cap, what is used, and each entry with its size, class, last
-use, `(in use)` when a process has files open in it, and `(pinned)` when a roots file names it. `prune` removes the package
-generations beyond the one previous, and the firmware the configured releases do not need.
+use, `(in use)` when a process has files open in it, and `(pinned)` when a roots file names it. `prune` removes the firmware
+the configured releases do not need.
 
 ## One clean
 
@@ -148,8 +145,8 @@ The sweep is `--scratch`, and it is safe while workers run. It removes a folder 
 - nothing in it was modified in the last 7 days (`find -mtime`);
 - no process has a file open in it (`lsof -F n` lists every open path once, and the folder is matched against them).
 
-In the same run it removes the package generations beyond the one previous, and the firmware the configured releases do
-not need (`tools/cache.lua prune`), with the same open-file check. It touches nothing else: not the xmake binaries, the
+In the same run it removes the firmware the configured releases do not need (`tools/cache.lua prune`), with the same
+open-file check. It touches nothing else: not the xmake binaries, the
 package store and its locks, or the kept folders. If `lsof` fails, nothing is removed. The sweep records its run in
 `.cache/.scratch-swept`, and the wrapper runs the sweep again only when that file is more than a day old.
 
@@ -202,7 +199,7 @@ unset, and any folder `REVENANT_CACHE` names, empty or not, with no marker. What
 scratch of its tasks, and (when a task needs them) `dyld` and `firmware`.
 
 **The cache and the store are two folders, and the cache is never the store or inside it.** The cache is trimmed to
-`REVENANT_CACHE_GB` (50), and a trim that takes the store for the cache evicts the store's installs, oldest generations
+`REVENANT_CACHE_GB` (50), and a trim that takes the store for the cache evicts the store's installs, oldest
 first. On 2026-11-22 a worker set `REVENANT_CACHE=~/.revenant/store` for one lint, after reading the xmakew of an older
 checkout that kept the packages in the cache, and the trim removed five old generations (boringssl, leptonica, tesseract,
 zxing-cpp, libcxx) from the shared store. `./xmakew` now refuses to start when `REVENANT_CACHE` is the store, a folder
@@ -258,8 +255,7 @@ different keys of one package, built at once by two processes, each patch and bu
 **A cache from before the store is refused**, because a real `xmake-global` in it would be read by the tools that read it
 beside the store's, and it is not the store's. `xmakew` stops before it makes anything (no store, no link) and names two ways
 out: remove `xmake` and `xmake-global` of that cache (the installs are built again, once),
-or make that cache the store while the store does not exist yet, which keeps its installs and the generation names a roots
-file pins. The second is run with an xmake binary of the old cache, because `./xmakew` would build one into the store and
+or make that cache the store while the store does not exist yet, which keeps its installs and the names a roots file pins. The second is run with an xmake binary of the old cache, because `./xmakew` would build one into the store and
 the seeding refuses a store that has anything in it; `xmakew` prints the whole command on a line that starts with
 `xmakew: seed:`:
 
@@ -327,7 +323,7 @@ link and no CMake cache still names the source; if one does, it removes the clon
 
 The tool refuses a destination that exists and is not empty, one inside the source or holding it, and one on another volume,
 where a copy would take the full size of the source. The destination is the store, so the roots file of a project that pins
-generations by name (Telegram's `bazel/store-pins.txt`, linked into `<store>/roots/`) keeps naming installs
+installs by name (Telegram's `bazel/store-pins.txt`, linked into `<store>/roots/`) keeps naming installs
 that exist in it.
 
 ```
@@ -502,9 +498,8 @@ unmarked patch moves none. A binary without the file refuses to compute a build 
 build hash by byte instead of by the locale's collation ([decision 0017](../explanation/decisions/0017-build-hash-sorts-by-byte.md));
 it moved every key once. The others are not marked: the
 addon patches `0001` to `0003` and `0005` to `0007` change which addon version a build loads, which the second term
-keys, and `0015` publishes an install under its generation path, which is the store's design and the same for every
-build with a key; the others change locks, job counts, warnings, process waits, manifest checks, exports, fetches, the
-Lua parser or the keys, and no build output.
+keys; the others change locks, job counts, warnings, process waits, file copies, the Lua parser or the keys, and no
+build output.
 
 The second term, from patch `0022`, covers the addons a build runs under. A package's recipes run the code of the addon
 version the project pins: the installed addons which the process pins are in the hash, by name and version, for
@@ -530,34 +525,21 @@ the key, an installed addon which nothing pins and a folder of the project do no
 Two requests for one package build it once: xmake locks each package's cache folder while it fetches or
 installs, and checks again after the lock whether the package is installed (patch `0009` does the same for a
 reinstall a changed dependency causes; patch `0010` waits for a lock without stopping the process's other jobs).
-An install builds into a generation folder beside the package's folder, `<hash>.g<token>`, and publishes it by
-swapping the link `<hash>` to it in one rename (patch `0015`). A reader of the store takes no lock, and what it may
-assume depends on how it reads. A reader that resolves `<hash>` once and reads every file of the install from the
-generation it resolved sees the old install or the new one, whole, for as long as its reads last within the grace
-period below. A reader that resolves `<hash>` again for each file can read files of two generations across a publish,
-so a reader that needs one install resolves it once. A failed install leaves the published one as it was.
-The generation a publish replaces stays for a grace period, `REVENANT_GENERATION_GRACE` seconds (an hour by default),
-counted from the time it was replaced. So a path into it still reads through two publishes that come within the grace.
-After the grace it is removed at the next publish, and reading a file under it fails with "cannot open file" rather
-than returning old files. A consumer that keeps a generation's path, such as a CMake config it cached, must reconfigure
-once the grace has passed after two installs of the package. The hour is the longest CI run on main, 48 minutes, with
-margin; a read longer than the grace is not protected. Export copies the files the link names (patch `0016`), and
-import publishes them the same way, so an exported package imports whole.
+An install is written into the package's folder `<hash>`. The hash covers the recipe and its patches, so a changed
+recipe installs beside the old one; only a forced or repeated install of one key replaces a folder, in place, and a
+reader of the store takes no lock. A store made by an earlier xmake patch set holds `<hash>` as a link to a folder
+`<hash>.g<token>`: such an install reads as before, the link and its folder are one entry of the cap, and a folder that no
+link names any more is an entry of its own.
 
-The emulator's golden images under `golden.noindex` follow the same design (`toolchain/modules/generations.lua`). That
-module is a copy of the store's design in its own words, not shared code: the store's code is methods of xmake's package
-instances, which a toolchain module cannot call, so the two are kept to one design by the tests rather than by one
-implementation. Two things differ on purpose. A golden image's build lock `<name>.build.lock` goes with its name once
-nothing of the name is left; a session that was blocked on the old lock file when it went can build the same golden
-image once more, and since each build holds its generation's lock from its start to its publish, a sweep does not remove
-that build's generation, and the publish stays atomic, so no reader sees a partial image. A real golden folder from
-before generations keeps its reader lock, `<name>.lock`, which moves aside with the folder, so a reader that holds it
-keeps it.
+The emulator's golden images under `golden.noindex` are published by swapping a link to a generation folder
+(`toolchain/modules/generations.lua`): a new image is built beside the old one, the name is swapped to it in one rename,
+and the replaced generation stays for `REVENANT_GENERATION_GRACE` seconds (an hour by default) and while something holds
+it. A golden image's build lock `<name>.build.lock` goes with its name once nothing of the name is left; a session that
+was blocked on the old lock file when it went can build the same golden image once more, and since each build holds its
+generation's lock from its start to its publish, a sweep does not remove that build's generation, and the publish stays
+atomic, so no reader sees a partial image. A real golden folder from before generations keeps its reader lock,
+`<name>.lock`, which moves aside with the folder, so a reader that holds it keeps it.
 
-Two crutches are left in the store generation work. A process that dies between the fetch that validates a staged
-install and the fetch after its publish leaves the generation path in the detect cache until the next install of that
-package (patch `0017`). The store race test (`toolchain/tests/addon/store_race_test.lua`) reads the include and library
-folders only, so the bindir, rpath and pkgconfig paths of a package have no test.
 LLVM and Swift cap their link jobs at one for each 10 GiB of memory (`toolchain/modules/parallel.lua`,
 `REVENANT_LINK_JOBS` overrides it).
 
@@ -674,7 +656,7 @@ modules for the first), `credentials` and `copied_text` (`agent-skills/tests/`),
 `layout` still declares nothing, because it checks the names of all tracked files and the local links in every Markdown file.
 `host install test`, `isolate test` and `example projects test` key on the project graph, the ReactNative sources, tools, tests
 and examples they read, not on documents. The five Backports checks key on the project graph the gate builds and on the
-device-cache facts above. The light suites are remembered one by one in `<store>/suite-memo/<suite>/<key>`, with the same key as a prepush check (the manifest of what the suite's declaration reads, the code of the orchestrator and of the memo, the host and xmake, the `REVENANT_*` environment, the versions of the tools the suites run, and the installed toolchain, store packages and SDK through the same facts prepush uses, with the store's generation suffix normalised away for both). A suite that starts a child xmake also keys on the root `xmake.lua`, the addon, its rules, includes, toolchains and plugins, so a change a child loads moves its verdict; `light_suites_test` changes such a file and one imported module and checks that only the suites that read them move. A suite's declaration is in `toolchain/tests/suite_reads.lua`: its own source, the modules it imports directly and by closure, and the folders its fixtures and child processes read. A suite with no declaration reads the whole tree. `suite_guard.lua` checks the paths passed to `io.readfile`, `io.open`, the process commands and `os.getenv`; a read outside the declaration, except into the checkout's scratch and build folders, fails the suite instead of silently leaving the verdict stale. It does not intercept every reading interface or the reads of a child process: a suite's declaration must list those inputs, and that is checked by reading the suites and by the key tests in `light_suites_test`. The backstop is the operating system: the orchestrator starts each suite under `sandbox-exec` with a profile that denies `file-read*` throughout the checkout and allows only the paths in that suite's declaration, the store and the checkout's scratch, while directory metadata, system tools, process checks and the network stay allowed. The denial is inherited by every child, so a child `xmake` or `sh` cannot read an undeclared file; `toolchain/tests/addon/sandbox_profile_test.lua` measures that the same profile blocks an undeclared file and allows a declared one. An orchestrator already inside the sandbox does not apply a second one, so a suite that starts a nested orchestrator declares the nested suite's reads in its own profile. The verdict hand-off gets the owner's start and command from `ps` in the unsandboxed parent that issues it and writes them into the verdict; a suite only checks liveness with `/bin/kill -0`, so no setuid binary runs inside the sandbox. The one compromise is the test-only hand-off: when a suite issues a verdict for an already live owner while sandboxed, `ps` is unavailable and the owner's start is taken from the suite's clock; a reader then trusts the recorded owner and start together with liveness, so a reused process number is not distinguished in that case. Production hand-offs are issued outside the sandbox and keep the `ps`-derived check. The xmake build lock writes the start from `ps` when it is available and falls back to the holder file's own time inside the sandbox; `toolchain/tests/addon/sandbox_profile_test.lua` is the 68th light suite and checks that the profile tells a declared and an undeclared file apart. All 69 suites pass under the profiles, and an unchanged tree recalls all 69 in about 10 s. Two suites declare the whole tree, so their profiles carry the deny rule and allow the checkout's root as one subpath. The orchestrator reads one manifest for all 67 suites and starts only the ones with no verdict; a rerun on an unchanged tree starts no suite and takes about 3 s where a full run takes 70 to 80 s in four processes, and a change to one suite's own file reruns that suite alone. `backports build` skips
+device-cache facts above. The light suites are remembered one by one in `<store>/suite-memo/<suite>/<key>`, with the same key as a prepush check (the manifest of what the suite's declaration reads, the code of the orchestrator and of the memo, the host and xmake, the `REVENANT_*` environment, the versions of the tools the suites run, and the installed toolchain, store packages and SDK through the same facts prepush uses). A suite that starts a child xmake also keys on the root `xmake.lua`, the addon, its rules, includes, toolchains and plugins, so a change a child loads moves its verdict; `light_suites_test` changes such a file and one imported module and checks that only the suites that read them move. A suite's declaration is in `toolchain/tests/suite_reads.lua`: its own source, the modules it imports directly and by closure, and the folders its fixtures and child processes read. A suite with no declaration reads the whole tree. `suite_guard.lua` checks the paths passed to `io.readfile`, `io.open`, the process commands and `os.getenv`; a read outside the declaration, except into the checkout's scratch and build folders, fails the suite instead of silently leaving the verdict stale. It does not intercept every reading interface or the reads of a child process: a suite's declaration must list those inputs, and that is checked by reading the suites and by the key tests in `light_suites_test`. The backstop is the operating system: the orchestrator starts each suite under `sandbox-exec` with a profile that denies `file-read*` throughout the checkout and allows only the paths in that suite's declaration, the store and the checkout's scratch, while directory metadata, system tools, process checks and the network stay allowed. The denial is inherited by every child, so a child `xmake` or `sh` cannot read an undeclared file; `toolchain/tests/addon/sandbox_profile_test.lua` measures that the same profile blocks an undeclared file and allows a declared one. An orchestrator already inside the sandbox does not apply a second one, so a suite that starts a nested orchestrator declares the nested suite's reads in its own profile. The verdict hand-off gets the owner's start and command from `ps` in the unsandboxed parent that issues it and writes them into the verdict; a suite only checks liveness with `/bin/kill -0`, so no setuid binary runs inside the sandbox. The one compromise is the test-only hand-off: when a suite issues a verdict for an already live owner while sandboxed, `ps` is unavailable and the owner's start is taken from the suite's clock; a reader then trusts the recorded owner and start together with liveness, so a reused process number is not distinguished in that case. Production hand-offs are issued outside the sandbox and keep the `ps`-derived check. The xmake build lock writes the start from `ps` when it is available and falls back to the holder file's own time inside the sandbox; `toolchain/tests/addon/sandbox_profile_test.lua` is the 68th light suite and checks that the profile tells a declared and an undeclared file apart. All 69 suites pass under the profiles, and an unchanged tree recalls all 69 in about 10 s. Two suites declare the whole tree, so their profiles carry the deny rule and allow the checkout's root as one subpath. The orchestrator reads one manifest for all 67 suites and starts only the ones with no verdict; a rerun on an unchanged tree starts no suite and takes about 3 s where a full run takes 70 to 80 s in four processes, and a change to one suite's own file reruns that suite alone. `backports build` skips
 nothing, but declares the graph its configure and build read, and `backports exports`, `backports device imports` and
 `backports init order` and `backports device globals` declare the same graph because they read that build (and the baseline data, or the
 device caches). A check that starts to read a file outside its declaration, or an ignored file, must say so there; an ignored file is not
