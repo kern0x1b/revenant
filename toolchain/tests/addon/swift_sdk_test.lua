@@ -1,10 +1,21 @@
 import("core.base.json")
 import("fixtures")
 
+-- The alias of backports differs from the one in the bundle's own project: the bundle finds the package by its name.
 local CONSUMER = [[
 add_repositories("revenant %s")
 add_addons("revenant", {sourcedir = "%s"})
+set_config("apple_minimum", "6.0")
+includes("@addon/revenant/apple-ios")
+add_requires("revenant@backports", {alias = "foundation"})
+set_defaultplat("iphoneos")
+set_defaultarchs("iphoneos|armv7")
 ]]
+
+local ANSWERS = "5\nREVENANT"
+
+-- The package imports Foundation and no other overlay, and the debug build adds SwiftOnoneSupport.
+local RUNTIME = "libswiftCore libswiftFoundation libswiftSwiftOnoneSupport"
 
 local function toolset_failures(file, root, project)
     local found = {}
@@ -23,6 +34,24 @@ local function toolset_failures(file, root, project)
         if targets ~= 1 then
             table.insert(found, tool .. " must have one -target, not " .. targets)
         end
+    end
+    local last_backport, first_runtime, first_framework
+    for index, flag in ipairs(toolset.swiftCompiler.extraCLIOptions) do
+        if flag:match("^%-l.+Backports$") then
+            last_backport = index
+        elseif flag:startswith("-llinkonly_") and not first_runtime then
+            first_runtime = index
+        elseif (flag == "-framework" or flag == "-weak_framework") and not first_framework then
+            first_framework = index
+        end
+    end
+    if not last_backport or not first_runtime or last_backport > first_runtime then
+        table.insert(found, "swiftCompiler must name the Backports ahead of the runtime, but the last of them is flag "
+                            .. tostring(last_backport) .. " and the first of the runtime is flag " .. tostring(first_runtime))
+    end
+    if last_backport and first_framework and last_backport > first_framework then
+        table.insert(found, "swiftCompiler must name the Backports ahead of every framework, but the last of them is flag "
+                            .. last_backport .. " and the first framework is flag " .. first_framework)
     end
     local linked = table.concat(toolset.swiftCompiler.extraCLIOptions, " ")
     if not linked:find("-Xlinker -rpath -Xlinker @loader_path/", 1, true) then
@@ -65,7 +94,19 @@ local function package_beside(folder, product, resources, libcxx, destination)
     return missing
 end
 
-local function device_failures(modules, root, packaged)
+local function absent_libraries(device, settings, folder, product)
+    local absent = {}
+    for line in fixtures.run(folder, "xcrun", {"otool", "-L", product}):gmatch("[^\n]+") do
+        local library, package = line:match("^%s+(/usr/lib/revenant/([^/]+)/%S+)")
+        if library and not line:find(", weak)", 1, true)
+            and device.run(settings, "test -f " .. library .. " && echo present || echo absent", {capture = true}):trim() ~= "present" then
+            table.insert(absent, "the phone lacks " .. library .. ", which the product links: install the package " .. package .. " on it")
+        end
+    end
+    return absent
+end
+
+local function device_failures(modules, root, folder, packaged)
     local device = import("device", {rootdir = modules, anonymous = true})
     local settings, claimed
     local refused = fixtures.refusal(function ()
@@ -76,6 +117,10 @@ local function device_failures(modules, root, packaged)
         return {"the product runs on a phone that REVENANT_DEVICE_HOLDER holds: claim one with ./xmakew device -P . claim"
                 .. (refused and (": " .. refused) or "")}
     end
+    local absent = absent_libraries(device, settings, folder, path.join(packaged, "app"))
+    if #absent > 0 then
+        return absent
+    end
     local output = device.with_scratch(settings, "swift_sdk", function (scratch)
         for _, file in ipairs(os.files(path.join(packaged, "*"))) do
             device.copy(settings, file, scratch .. "/" .. path.filename(file))
@@ -83,8 +128,8 @@ local function device_failures(modules, root, packaged)
         return device.run(settings, scratch .. "/app", {capture = true})
     end)
     print("swift_sdk_test: the device printed " .. output:trim())
-    if output:trim() ~= "5" then
-        return {"the product must print 5 on the device, not " .. output}
+    if output:trim() ~= ANSWERS then
+        return {"the product must print " .. ANSWERS .. " on the device, not " .. output}
     end
     return {}
 end
@@ -133,11 +178,23 @@ function failures(opt)
     if not commands:find("path @loader_path/ (", 1, true) then
         table.insert(found, "the product must carry the rpath @loader_path/, but its load commands say " .. commands)
     end
+    local libraries = fixtures.run(folder, "xcrun", {"otool", "-L", product})
+    if not libraries:find("/usr/lib/revenant/org.revenant.backports/libFoundationBackports.dylib", 1, true) then
+        table.insert(found, "the product must link libFoundationBackports of org.revenant.backports, but it names " .. libraries)
+    end
+    local named = {}
+    for name in libraries:gmatch("\n%s+%S-/(libswift[^%s/]*)%.dylib") do
+        table.insert(named, name)
+    end
+    table.sort(named)
+    if table.concat(named, " ") ~= RUNTIME then
+        table.insert(found, "the product must name " .. RUNTIME .. " of the Swift runtime and no more, but it names " .. libraries)
+    end
     local packaged = path.join(folder, "packaged")
     local missing = package_beside(folder, product, path.join(installed, "resources", "iphoneos"), libcxx_folder(toolset), packaged)
     table.join2(found, missing)
     if #missing == 0 then
-        table.join2(found, device_failures(opt.modules, root, packaged))
+        table.join2(found, device_failures(opt.modules, root, folder, packaged))
     end
     return found
 end

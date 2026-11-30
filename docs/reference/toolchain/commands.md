@@ -29,11 +29,20 @@ A package is built with the swift.org toolchain of the version of revenant's com
     swift sdk install DIRECTORY/revenant-ios.artifactbundle
     swift build --swift-sdk revenant-ios --build-system native
 
-The bundle sets the deployment target 6.0, whatever the manifest declares, and no availability floor. It links no
-Backports. The program links the Swift runtime, libc++ and libc++abi as shared libraries by `@rpath`, and a debug build
-`libswiftSwiftOnoneSupport.dylib` too. Its `LC_RPATH` entries are `/usr/lib/swift`, SwiftPM's `@loader_path` and the
-bundle's `@loader_path/`. Of the last two, the dyld of iOS 6 expands only the form with the slash, to the folder of the
-program. The build does not put the libraries there: whoever packages the product does, as `swift_sdk_test` does
+The bundle sets the deployment target 6.0, whatever the manifest declares, and no availability floor. It links the
+backport packages that the project running `xmake swift-sdk` requires with `add_requires`, with the flags the addon
+gives an xmake target for them. It finds them by the package's name, under any alias, and stops when the project
+requires one of them twice. The program names those libraries by their install names under
+`/usr/lib/revenant/<package>/`, so the phone must have the packages installed; nothing copies them beside the program.
+
+The program links the Swift runtime, libc++ and libc++abi as shared libraries by `@rpath`, and a debug build
+`libswiftSwiftOnoneSupport.dylib` too. The toolset names the runtime with explicit `-l`, after the Backports and ahead
+of the system frameworks, because `Foundation.tbd` of a current SDK declares the overlay's Swift symbols and iOS 6 has
+none of them. It names every runtime library, as a copy marked `MH_DEAD_STRIPPABLE_DYLIB`, which `ld` records only when
+the program takes a symbol from it; the copies, `liblinkonly_*.dylib` in the bundle's `link-only/`, are for linking
+only and never go into the product. The program's `LC_RPATH` entries are `/usr/lib/swift`, SwiftPM's `@loader_path` and
+the bundle's `@loader_path/`. Of the last two, the dyld of iOS 6 expands only the form with the slash, to the folder of
+the program. The build does not put the libraries there: whoever packages the product does, as `swift_sdk_test` does
 ([the toolchain's tests](tests.md)).
 
 ## device

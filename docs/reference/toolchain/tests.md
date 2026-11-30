@@ -38,16 +38,21 @@ set `REVENANT_EMULATOR_ROOT` to a folder of their run, so they write no golden i
 `swift_sdk_test` writes the Swift SDK bundle, installs it in its scratch folder and builds the package of
 `tests/data/swift_sdk/` with it, then reads the architecture and the minimum release of the product. It removes the
 written bundle once it is installed, so the build reads the installed copy. The host is the swift.org toolchain of the
-`swift-bootstrap` package, in the compiler's version.
+`swift-bootstrap` package, in the compiler's version. The project that writes the bundle requires `backports` under
+another alias, and the package calls `NSString.localizedUppercase` (iOS 9), which only `libFoundationBackports` answers
+on iOS 6; the product must name that library by its install name. The toolset must name the Backports ahead of the
+runtime and of any `-framework`, and of the Swift runtime the product must name only `libswiftCore`,
+`libswiftFoundation` and `libswiftSwiftOnoneSupport`, although the toolset names every runtime library to the linker.
 
 It then runs the product on the phone that `REVENANT_DEVICE_HOLDER` holds, and fails when no phone is claimed, naming
-the command that claims one (`./xmakew device -P . claim`). It packages the product as
-[decision 0023](../../explanation/decisions/0023-sdk-and-toolchain-delivery.md) says: every `@rpath/` library that
+the command that claims one (`./xmakew device -P . claim`). Before it copies anything, it checks that the phone has every
+`/usr/lib/revenant/` library the product links, and fails naming the library and the package to install. It packages the
+product as [decision 0023](../../explanation/decisions/0023-sdk-and-toolchain-delivery.md) says: every `@rpath/` library that
 `otool -L` names for the product, and for the libraries it copies, goes into one folder with the product. The Swift
 libraries come from the installed bundle's `resources/iphoneos`, and libc++ and libc++abi from the `libcxx` folder that
 the bundle's toolset links. The folder goes to
-`/var/root/revenant-scratch/<holder>/swift_sdk`, the product must print `5` there, and the folder is erased when the run
-ends, also when it fails. Nothing is signed: the jailbroken phone runs the unsigned product and libraries.
+`/var/root/revenant-scratch/<holder>/swift_sdk`, the product must print `5` and `REVENANT` there, and the folder is
+erased when the run ends, also when it fails. Nothing is signed: the jailbroken phone runs the unsigned product and libraries.
 
 The rpath that finds those libraries is `@loader_path/`, given by the bundle's toolset. SwiftPM also writes
 `@loader_path`, without the slash, and the dyld of iOS 6 does not expand that form, so a product with SwiftPM's rpath
