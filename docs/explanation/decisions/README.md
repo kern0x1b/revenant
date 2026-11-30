@@ -11,7 +11,7 @@ A decision that changes gets a new record that supersedes the old one; the old o
 | [0003](0003-one-entry-point.md) | One entry point, `./xmakew` | `repository/layout` (no shell scripts or Makefiles) |
 | [0004](0004-addon-imports-via-revenant.md) | Addon modules are imported as `@addon.revenant.<module>` | `repository/layout` |
 | [0005](0005-lua-only.md) | Lua only, no Python | `repository/layout` (no `.py` files) |
-| [0006](0006-no-comments.md) | No comments, except a licence header | `repository/comments_check` |
+| [0006](0006-no-comments.md) | No comments, except a licence header; superseded by 0021 | none (superseded) |
 | [0007](0007-prebuilt-packages.md) | Prebuilt packages, and the keys that name them | `digest_test` (the digest files only) |
 | [0008](0008-backports-loud-stubs.md) | Backports live in `frameworks/Backports`; a gap is a loud stub | the build (`open_gap` raises); `repository/open_gaps` (every gap is named in the README) |
 | [0009](0009-app-under-test.md) | The Telegram test is read-only source plus an overlay outside the repository | `repository/layout` (no tracked path names it) |
@@ -26,3 +26,4 @@ A decision that changes gets a new record that supersedes the old one; the old o
 | [0018](0018-source-folder-per-build.md) | A build of a package patches and builds in its own APFS copy of the pinned sources, not in the folder two builds share | `toolchain_light/source_lock_test`, `toolchain_light/checkout_test` |
 | [0019](0019-one-package-store-per-machine.md) | One package store per machine at a fixed path, read by every worktree through links; no per-worktree clone, no path rewrite | `toolchain_light/shared_store_test`, `toolchain_light/cache_test` |
 | [0020](0020-dependent-hash-follows-strict-dependencies.md) | A package's key follows how its strict dependencies differ from their defaults | `toolchain_light/dependency_keys_test`, `toolchain_packages/dependency_images_test` |
+| [0021](0021-comments-that-explain-why.md) | Comments that explain why are allowed | not enforced |

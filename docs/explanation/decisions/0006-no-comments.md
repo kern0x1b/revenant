@@ -1,6 +1,6 @@
 # 0006: No comments in code, scripts or recipes
 
-Status: accepted
+Status: superseded by [0021](0021-comments-that-explain-why.md)
 
 ## Context
 
@@ -14,8 +14,8 @@ No comment in code, scripts or recipes. The one exception is a licence header th
 copied from upstream keeps its comments, and such files are marked in `.gitattributes` as `comments=upstream`;
 a test fixture whose comments are its data is marked `comments=fixture`.
 
-`tools/comments.lua` finds comments (`check`), removes them (`strip`), and proves that a change is comments only
-(`verify`): clang's raw tokens, Swift's parse tree, and Lua's bytecode.
+A tool of the repository's own finds comments, removes them, and proves that a change is comments only: clang's raw
+tokens, Swift's parse tree, and Lua's bytecode.
 
 ## Consequences
 
@@ -24,5 +24,4 @@ a test fixture whose comments are its data is marked `comments=fixture`.
 
 ## Enforced by
 
-`repository/comments_check` runs `comments.lua check` over the tracked files. `repository/comments_test` tests the
-tool itself. Both are in the `repository/*` group of `./xmakew test -P .`.
+Nothing: the decision is superseded and its check is removed.

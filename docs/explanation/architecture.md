@@ -17,7 +17,7 @@ revenant has three layers. Every top-level folder belongs to one of them, and ev
 | `AGENTS.md`, `README.md`, `CONTRIBUTING.md`, `SECURITY.md` | | the documents of the repository |
 | `LICENSES/`, `REUSE.toml` | | every licence text once, and which paths each covers |
 | `xmake.lua`, `xmakew` | | the one build graph, and the pinned xmake that runs it |
-| `tools/` | | the repository's Lua tools: layout, keys, comments, clean, publish |
+| `tools/` | | the repository's Lua tools: layout, keys, clean, publish |
 | `docs/` | | all documentation, by kind and then by component |
 | `emulator/`, `recompiler/`, `frameworks/`, `agent-skills/` | components | our code |
 | `toolchain/` | addon | the addon `revenant`, and the `src/` of the tools and shims it builds |

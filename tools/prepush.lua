@@ -335,21 +335,6 @@ local function ambient_environment()
     return memo.ambient_environment(AMBIENT_SKIPS)
 end
 
-local function attributes_facts(folder)
-    local locations = {path.join(folder, (git(folder, {"rev-parse", "--git-path", "info/attributes"}):trim()))}
-    local configured = try { function () return git(folder, {"config", "--get", "core.attributesFile"}):trim() end }
-    if configured and configured ~= "" then
-        table.insert(locations, (configured:gsub("^~/", (os.getenv("HOME") or "") .. "/")))
-    else
-        table.insert(locations, path.join(os.getenv("XDG_CONFIG_HOME") or path.join(os.getenv("HOME") or "", ".config"), "git", "attributes"))
-    end
-    local lines = {}
-    for index, file in ipairs(locations) do
-        table.insert(lines, (index == 1 and "local " or "global ") .. (os.isfile(file) and hash.sha256(file) or "none"))
-    end
-    return table.concat(lines, "\n")
-end
-
 local function analysis_cache()
     return import("@addon.revenant.analysis_cache", {anonymous = true})
 end
@@ -597,8 +582,6 @@ local function run_steps(steps, opt)
 end
 
 local STEPS = {
-    {name = "comments", reads = table.join(CODE_READS, {"tools/comments.lua", "tools/comments/", ".gitattributes"}), facts = function () return attributes_facts(root) end, inline = function () return call("tools/comments.lua", "check") end},
-    {name = "comments test", reads = {"tools/comments.lua", "tools/comments/"}, inline = function () return call("tools/comments.lua", "test") end},
     {name = "private cache test", reads = table.join({"tools/private_cache.lua"}, TOOLS), inline = function () return call("tools/private_cache.lua", "test") end},
     {name = "layout", env = {"LC_COLLATE"}, inline = function () return call("tools/layout.lua") end},
     {name = "docs_commands", reads = table.join(CODE_READS, {"**/*.md", "toolchain/plugins/"}), inline = function () return call("tools/docs_commands.lua") end},
@@ -768,17 +751,14 @@ local function test_cache()
     end
     local sample = {["tools/prepush.lua"] = "file 1",
                     ["docs/d.md"] = "doc", ["tools/a.lua"] = "code",
-                    ["frameworks/Backports/src/CallKit/tweak/a.m"] = "source",
-                    [".gitattributes"] = "*.m comments=upstream"}
+                    ["frameworks/Backports/src/CallKit/tweak/a.m"] = "source"}
     local moved_doc = table.clone(sample)
-    local moved_attributes = table.clone(sample)
-    moved_attributes[".gitattributes"] = "*.m comments=unspecified"
     moved_doc["docs/d.md"] = "doc changed"
     local moved_source = table.clone(sample)
     moved_source["frameworks/Backports/src/CallKit/tweak/a.m"] = "source changed"
     local moved_code = table.clone(sample)
     moved_code["tools/a.lua"] = "code changed"
-    for _, name in ipairs({"comments", "open_gaps", "host install test", "isolate test", "example projects test",
+    for _, name in ipairs({"open_gaps", "host install test", "isolate test", "example projects test",
                            "backports build", "backports exports", "backports device imports", "backports init order"}) do
         check(name .. " keeps its key when a document it does not read changes", declared_key(name, moved_doc), declared_key(name, sample))
     end
@@ -788,9 +768,6 @@ local function test_cache()
     for _, name in ipairs({"backports build", "backports exports", "backports device imports", "backports init order"}) do
         check(name .. " moves its key when a Backports source changes", declared_key(name, moved_source) ~= declared_key(name, sample), true)
     end
-    check("comments moves its key when a source it scans changes", declared_key("comments", moved_code) ~= declared_key("comments", sample), true)
-    check("comments moves its key when the worktree attributes change", declared_key("comments", moved_attributes) ~= declared_key("comments", sample), true)
-    check("the attributes are not part of an unrelated check's key", declared_key("open_gaps", moved_attributes), declared_key("open_gaps", sample))
 
     io.writefile(path.join(repo, "c.txt"), "new\n")
     check("an untracked file changes the key of a step that reads everything", key(everything) ~= base_keys.everything, true)
@@ -831,12 +808,6 @@ local function test_cache()
     check("an install that is made again under the same name changes the digest", installs() ~= installed, true)
     os.mkdir(path.join(packages, "o", "other", "1.0", "x"))
     check("a package the checks do not run against changes nothing", installs():find("other", 1, true), nil)
-
-    local attributes = attributes_facts(repo)
-    io.writefile(path.join(repo, ".git", "info", "attributes"), "*.m comments=upstream\n")
-    check("a local attribute file changes what the comments check is keyed on", attributes_facts(repo) ~= attributes, true)
-    os.rm(path.join(repo, ".git", "info", "attributes"))
-    check("removing the local attribute file restores it", attributes_facts(repo), attributes)
 
     local runs = {a = 0, b = 0, c = 0, d = 0, e = 0}
     local batches = 0
@@ -1006,7 +977,7 @@ local function test_arguments()
     check("--list lists", parse_arguments({"--list"}).list, true)
     check("--fresh ignores the memo", parse_arguments({"--fresh"}).fresh, true)
     check("a run without --fresh reads the memo", parse_arguments({}).fresh, false)
-    check("--inline names the checks one process runs", table.concat(parse_arguments({"--inline", "layout,comments"}).inline, "|"), "layout|comments")
+    check("--inline names the checks one process runs", table.concat(parse_arguments({"--inline", "layout,open_gaps"}).inline, "|"), "layout|open_gaps")
     check("--results names the file of the verdicts", parse_arguments({"--inline", "layout", "--results", "verdicts.tsv"}).results, "verdicts.tsv")
     check("--inline without a value is an error", raises({"--inline"}), true)
     check("--results without a value is an error", raises({"--results"}), true)
