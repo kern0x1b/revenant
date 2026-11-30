@@ -23,8 +23,9 @@ overlays it keeps for an app under test are Lua run by `./xmakew`, with no Pytho
 ## Consequences
 
 - dav1d is a meson package; WebKit's generators run as WebKit ships them, and no Lua port of them is made.
-- The Lua ports that already exist (`modules/gyb`, the ICU data trim) stay while they are correct and tested; a new
-  upstream generator or script is not ported.
+- Swift's `.gyb` templates are expanded by Swift's own `gyb.py`.
+- The Lua port that already exists (the ICU data trim) stays while it is correct and tested; a new upstream generator or
+  script is not ported.
 - An upstream that needs Python, perl or a shell needs it on the build machine and on CI, as it needs its other build
   tools.
 

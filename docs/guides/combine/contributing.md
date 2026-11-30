@@ -72,8 +72,8 @@ Consequences to respect:
   well, `./xmakew emulate -P . -d iPhone4,1 -r 6.1.3 install` and
   `./xmakew emulate -P . -d iPhone4,1 -r 6.1.3 run /usr/libexec/CombineTests` start
   them in the guest; the repository's skill `emulator-session` says how to use the emulator.
-- `./xmakew test -P . CombineGenerated` expands each `*.swift.gyb` with Revenant's gyb
-  (`toolchain/modules/gyb`) and checks the `GENERATED-*` file beside it.
+- `./xmakew test -P . CombineGenerated` expands each `*.swift.gyb` with the `gyb.py` of
+  `revenant@swift` and checks the `GENERATED-*` file beside it.
 - Outside revenant: `add_requires("revenant@combine")`, which compiles the module against
   `revenant@swift-runtime` with the runtime's compiler and flags.
 
@@ -83,8 +83,8 @@ Work in a clone of OpenCombine at the pinned commit with the series applied
 (`git am packages/c/combine/patches/*.patch`), commit, and regenerate the
 series with `git format-patch --zero-commit --no-renames` from the pinned
 commit. Put the new `sha256` of each file in the recipe's `patches` list. A
-change to a gyb template is followed by its expansion with Revenant's gyb, never
-another one. Patches carry no comments of ours: why a change is made goes in the
+change to a gyb template is followed by its expansion with the `gyb.py` of
+`revenant@swift`, never another one. Patches carry no comments of ours: why a change is made goes in the
 patch's message.
 
 ## 4. Conventions

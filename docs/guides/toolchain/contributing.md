@@ -21,7 +21,7 @@ What the toolchain is, and why it is built this way, is in [design](../../explan
 | `rules/` | the target rules: `app`, `apple-ios`, `check`, `daemon`, `library`, `macro`, `swift`, `tweak` |
 | `includes/apple-ios/`, `includes/emulate/` | what a port includes: `@addon/revenant/apple-ios` and `@addon/revenant/emulate` |
 | `plugins/` | the verbs: `check`, `compile-commands`, `deb`, `device`, `emulate`, `firmware`, `where` |
-| `modules/apple/` | the Lua the rules and verbs run; `modules/gyb/` expands Swift's `.gyb` templates in Lua |
+| `modules/apple/` | the Lua the rules and verbs run |
 | `packages/<letter>/<name>/` | package definitions, under the first letter of the name; [the packages reference](../../reference/toolchain/packages.md) groups them by role |
 | `tools/` | developer tools, see [tools](../../reference/toolchain/tools.md) |
 | `tests/` | `xmake.lua`, the test targets of the toolchain; `addon/` the suites, `common/` what they share, `emulate/` and `swiftui/` the device fixtures |

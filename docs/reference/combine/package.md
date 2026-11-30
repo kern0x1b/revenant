@@ -65,7 +65,7 @@ does not show whether the autolink records are right. `CombineHelpers/autolink` 
 | `0006` | `Publishers.CombineLatest`, `CombineLatest3`, `CombineLatest4`, the `combineLatest` operators, their equality |
 | `0007` | `Publishers.TimeGroupingStrategy`, `Publishers.CollectByTime`, `collect(_:options:)` |
 | `0008` | the `==`, `hash(into:)` and `hashValue` Apple's interface declares in the open, and `Publishers.MapError`'s labelled initializer |
-| `0009` | `MapKeyPath`'s gyb helpers defined in its template, so Revenant's gyb expands it |
+| `0009` | `MapKeyPath`'s gyb helpers defined in its template, so it expands with no support module beside it |
 | `0010` | the C module's map names its archive, `link "CombineHelpers"`, so a link that takes its archives from the objects' records finds the helper |
 
 ## What is measured
