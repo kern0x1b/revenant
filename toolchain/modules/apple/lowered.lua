@@ -2809,6 +2809,11 @@ local function built_into(sdk, folder, digest, set, mapped, modules, target, rea
     return vfs
 end
 
+-- One folder per target: the slices of a universal build take turns, and in one folder each would rebuild the other's.
+function build_folder(projectdir, target)
+    return path.join(projectdir, "build", "generated", "backports", "overlay-" .. target)
+end
+
 function overlay(sdk, out, set, subtrees, modules, target, reads)
     local text = set and serialize(set) or (io.readfile(members_file()) .. io.readfile(device_members_file()))
     local mapped = subtrees or VFS_SUBTREES
