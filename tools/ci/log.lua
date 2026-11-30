@@ -1,6 +1,6 @@
 local PROBE_TEXT = {"libplist", "-fuse-ld", "generic.swift:", "libfoo.a", "AR-NOTFOUND"}
 
-function clean(line)
+local function clean(line)
     local text = line:gsub("\27%[[%d;?]*%a", ""):gsub("\r", "")
     text = text:gsub("^%d+%-%d+%-%d+T%d+:%d+:%d+%.%d+Z ", "")
     return (text:gsub("^%d%d:%d%d:%d%d ", ""))
@@ -28,10 +28,6 @@ function primary(line)
     return nil
 end
 
-function marker(line)
-    return line:match("swiftc failed for (%S+) with: (.*)$")
-end
-
 local function add(list, seen, value)
     if not seen[value] then
         seen[value] = true
@@ -47,7 +43,7 @@ function report(text)
     local previous = false
     for line in text:gmatch("[^\n]+") do
         line = clean(line)
-        local module, argv = marker(line)
+        local module = line:match("swiftc failed for (%S+) with: ")
         local probing = probe(line)
         local failed = line:match("^%[%s*%d+%%%]: (%S+) .* failed %d")
         if module then
@@ -56,7 +52,7 @@ function report(text)
                 diagnostics[i] = pending[i]
                 attributed[pending[i]] = true
             end
-            table.insert(result.modules, {module = module, argv = argv, diagnostics = diagnostics})
+            table.insert(result.modules, {module = module, diagnostics = diagnostics})
             pending = {}
         elseif failed then
             add(result.failed, seen.failed, failed)
@@ -81,4 +77,52 @@ function report(text)
     end
     result.errors = errors
     return result
+end
+
+local function test_suite()
+    local count = 0
+    local function check(name, got, want)
+        count = count + 1
+        assert(got == want, string.format("test %s: got %s, want %s", name, tostring(got), tostring(want)))
+    end
+    local function read(name)
+        return io.readfile(path.join(os.scriptdir(), "data", name))
+    end
+    local function contains(list, value)
+        for _, item in ipairs(list) do
+            if item:find(value, 1, true) then
+                return true
+            end
+        end
+        return false
+    end
+
+    local swift = report(read("swift.log"))
+    check("the swiftc module is named", swift.modules[1] and swift.modules[1].module, "swiftSpatial")
+    check("its first real diagnostic is kept", swift.modules[1] and swift.modules[1].diagnostics[1]:find("invalid redeclaration", 1, true) ~= nil, true)
+    check("the module's diagnostic is listed under the module only", contains(swift.errors, "invalid redeclaration"), false)
+    check("the AppIntents probe errors are dropped", contains(swift.errors, "/probes/"), false)
+    check("the generic.swift probe is dropped", contains(swift.errors, "generic.swift"), false)
+
+    local runtime = report(read("runtime.log"))
+    check("the libplist probe is dropped", contains(runtime.errors, "libplist"), false)
+    check("the linker failure of the libplist probe is dropped", contains(runtime.errors, "linker command failed"), false)
+    check("the curl 404 probe is dropped", contains(runtime.errors, "404"), false)
+    check("the probe names no module", #runtime.modules, 0)
+
+    local checks = report(read("checks.log"))
+    check("the failed test is named", checks.failed[1], "repository/comments_check")
+    check("the comment finding is kept", contains(checks.errors, "error: 1 files carry comments"), true)
+    check("the stale lowered members are kept", contains(checks.errors, "lowered-members.txt no longer matches"), true)
+    check("the negative run that exited 0 is kept", contains(checks.errors, "exited 0, but a negative case must fail"), true)
+
+    print("ci log: %d tests passed", count)
+end
+
+function main(...)
+    local args = {...}
+    if args[1] ~= "test" or #args ~= 1 then
+        raise("usage: ./xmakew l -P . tools/ci/log.lua test")
+    end
+    test_suite()
 end

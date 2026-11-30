@@ -49,6 +49,7 @@ if whole or component == "emulator" then
         set_kind("phony")
         set_default(false)
         add_tests("layout")
+        add_tests("ci_log")
         add_tests("comments_check")
         add_tests("comments_test")
         add_tests("copied_text")
@@ -67,7 +68,8 @@ if whole or component == "emulator" then
                               snapshot_diff = {path.join(root, "tools", "snapshot_diff.lua"), "test"},
                               credentials = {path.join(root, "agent-skills", "tests", "credentials.lua"), "test"},
                               copied_text = {path.join(root, "agent-skills", "tests", "copied_text.lua"), "test"},
-                              prepush = {path.join(root, "tools", "prepush.lua"), "test"}}
+                              prepush = {path.join(root, "tools", "prepush.lua"), "test"},
+                              ci_log = {path.join(root, "tools", "ci", "log.lua"), "test"}}
             local ok = os.execv(os.programfile(), table.join({"l", "-P", root}, commands[path.filename(opt.name)]), {try = true, curdir = root})
             if ok ~= 0 then
                 opt.errors = path.filename(opt.name) .. " failed"

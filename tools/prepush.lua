@@ -607,6 +607,7 @@ local STEPS = {
     {name = "copied_text", reads = {"agent-skills/tests/"}, inline = function () return call("agent-skills/tests/copied_text.lua", "test") end},
     {name = "recipe digests", reads = digest_reads, facts = installed_facts, inline = function () return digests_stable(call) end},
     {name = "negative shape", reads = {"frameworks/Backports/xmake.lua", "frameworks/Backports/tests/", "emulator/"}, inline = negative_shape},
+    {name = "ci log test", reads = {"tools/ci/"}, inline = function () return call("tools/ci/log.lua", "test") end},
     {name = "host install test", reads = table.join(GRAPH, {"frameworks/ReactNative/src/**", "frameworks/ReactNative/tests/**"}), run = function () return lua("frameworks/ReactNative/tests/host_install_test.lua") end},
     {name = "isolate test", reads = table.join(GRAPH, {"frameworks/ReactNative/tests/**"}), run = function () return lua("frameworks/ReactNative/tests/isolate_test.lua") end},
     {name = "example projects test", reads = table.join(GRAPH, {"frameworks/ReactNative/examples/**"}), run = function () return lua("frameworks/ReactNative/tests/example_projects_test.lua") end},
