@@ -1,29 +1,33 @@
-# 0023: revenant ships as a Swift SDK and as Bazel toolchains
+# 0023: revenant ships as a Swift SDK, and as an Xcode toolchain and SDK
 
 Status: accepted
 
 ## Context
 
 An application must build for iOS 6 with its own, unchanged build system. Three build systems are in scope:
-SwiftPM, Xcode and Bazel. Each has its own format for a cross toolchain, and revenant already has the parts to
-put behind them: the patched `swift` compiler, `ld64`, `llvm`, `libcxx`, `swift-runtime`, the Backports, the
-SDK with its armv7 stubs, and the lowered SDK overlay (`toolchain/modules/apple/lowered.lua`).
+SwiftPM, Xcode and Bazel. revenant already has the parts to put behind them, as packages and in the addon.
 
 The stock tools do not target iOS 6. swift-driver rejects an iOS deployment target below 7.0 in
 [DarwinToolchain.swift](https://github.com/swiftlang/swift-driver/blob/release/6.4.0/Sources/SwiftDriver/Toolchains/DarwinToolchain.swift),
 which revenant patches. So every delivery carries revenant's own compiler.
 
+[theos](https://github.com/theos/theos) builds armv7 programs, Swift included, with its own Makefiles. It is not one
+of the three build systems, so it does not answer this.
+
 ## Decision
 
-The first target is `armv7-apple-ios6.0`. Another triple is another entry of the same artifact, added by an
-issue that tests it.
+The first target is `armv7-apple-ios6.0`. Another triple is another entry of the same artifacts, added by an issue
+that tests it.
 
-Both deliveries are made by xmake from the package store, on the machine that uses them. Neither is published:
-they hold Apple's SDK. Every upstream tool, rule set and host toolchain is pinned to an exact version.
+There are two deliveries: a Swift SDK bundle for SwiftPM, and one Xcode toolchain with an SDK for both Xcode and
+Bazel. xmake makes them from the package store, on the machine that uses them. Neither is published: they hold
+Apple's SDK. Both are made of the packages `llvm`, `ld64`, `swift`, `swift-runtime`, `libcxx`, `backports` and
+`iphoneos-sdk`, and the lowered SDK overlay (`toolchain/modules/apple/lowered.lua`). Every upstream tool, rule set
+and host toolchain is pinned to an exact version.
 
 ### SwiftPM: a Swift SDK bundle
 
-The artifact is a `.artifactbundle` in the format of
+The xmake task `swift-sdk`, in `toolchain/plugins/swift-sdk/`, writes an `.artifactbundle` in the format of
 [SE-0387](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0387-cross-compilation-destinations.md),
 the format of the [Linux](https://github.com/swiftlang/swift-sdk-generator),
 [Android](https://www.swift.org/documentation/articles/swift-sdk-for-android-getting-started.html) and
@@ -33,7 +37,7 @@ the format of the [Linux](https://github.com/swiftlang/swift-sdk-generator),
   runtime and libc++ are linked into the program.
 - [`toolset.json`](https://github.com/swiftlang/swift-package-manager/blob/release/6.4.0/Sources/PackageModel/Toolset.swift)
   names revenant's compilers and linker (`rootPath` is where SwiftPM looks for `swiftc`) and gives the flags the
-  addon gives today: the lowered overlay, emulated TLS, the Backports to link. It also gives
+  addon gives: the lowered overlay, emulated TLS, the Backports to link. It also gives
   `-target armv7-apple-ios6.0`: for Apple platforms
   [SwiftPM takes the version from the manifest](https://github.com/swiftlang/swift-package-manager/blob/release/6.4.0/Sources/Build/BuildPlan/BuildPlan.swift),
   and the toolset's flags come after it.
@@ -43,73 +47,115 @@ the format of the [Linux](https://github.com/swiftlang/swift-sdk-generator),
 The user installs it with `swift sdk install` and runs `swift build --swift-sdk <id> --build-system native`, with
 the swift.org toolchain of the version of revenant's compiler as the host, which cross compilation
 [requires](https://www.swift.org/documentation/articles/static-linux-getting-started.html). The default build
-system, [swift-build](https://github.com/swiftlang/swift-build), cannot be used: it treats an Apple iOS triple as
-the `iphoneos` platform, whose
-[armv7 specification](https://github.com/swiftlang/swift-build/blob/release/6.4.0/Sources/SWBApplePlatform/Specs/iOSDevice.xcspec)
-makes the architecture a deprecation error.
+system, [swift-build](https://github.com/swiftlang/swift-build), cannot be used: it refuses armv7, as below.
 
-The test is a fixture package declaring a current iOS: the suite installs the bundle in a scratch directory,
-builds it and reads the architecture and minimum version of the product; a device suite runs the product.
+The test is a fixture package declaring a current iOS: the suite installs the bundle in a scratch directory, builds
+it and reads the architecture and minimum version of the product; a device suite runs the product.
 
-### Xcode: not supported
+### Xcode and Bazel: a toolchain and a developer directory
 
-revenant ships no `.xctoolchain` and no SDK for Xcode. Xcode takes a
-[custom toolchain](https://www.swift.org/install/macos/package_installer/), but the compiler is not what refuses:
+The xmake task `xcode-toolchain`, in `toolchain/plugins/xcode-toolchain/`, writes:
 
-- Xcode [supports deployment targets from iOS 15](https://developer.apple.com/support/xcode/), and its build
-  system makes a target outside the platform's range an error.
-- armv7 is dropped from `ARCHS` with an error
-  ([Settings.swift](https://github.com/swiftlang/swift-build/blob/release/6.4.0/Sources/SWBCore/Settings/Settings.swift)).
+- an `.xctoolchain`: `clang`, `swiftc` and `ld` in `usr/bin`, the Swift resources, the runtime and `libarclite`.
+  Its identifier is what the standard `TOOLCHAINS` variable
+  [selects](https://www.swift.org/install/macos/package_installer/);
+- a developer directory: a view of the installed Xcode, made of links, that holds the toolchain and revenant's
+  iPhoneOS SDK. The standard `DEVELOPER_DIR` variable selects it. The installed Xcode is not modified.
 
-Both can be turned into non-errors only by
-[internal diagnostic settings](https://github.com/swiftlang/swift-build/blob/release/6.4.0/Sources/SWBCore/Specs/CoreBuildSystem.xcspec),
-which silences the check instead of removing its cause. What is chosen instead: code builds as a Swift package
-with the bundle, or through Bazel. An Xcode project that is neither is not covered.
+An SDK is needed beside the toolchain because `TOOLCHAINS` selects tools only: Bazel asks `xcrun` for the SDK of
+[its developer directory](https://github.com/bazelbuild/bazel/blob/9.2.0/src/main/java/com/google/devtools/build/lib/exec/local/XcodeLocalEnvProvider.java).
 
-### Bazel: registered toolchains
+### Xcode
 
-The artifact is a Bazel module in `toolchain/src/bazel/`: an `ios` armv7 platform and C and Swift
-[toolchains](https://bazel.build/extending/toolchains) for it, the Swift one on rules_swift's
-[`swift_toolchain`](https://github.com/bazelbuild/rules_swift/blob/master/swift/toolchains/swift_toolchain.bzl),
-as its [standalone toolchains](https://github.com/bazelbuild/rules_swift/blob/master/swift/internal/extensions/toolchains.bzl)
-for other targets are. Toolchains registered this way are the usual shape of a cross target
-([hermetic_cc_toolchain](https://github.com/uber/hermetic_cc_toolchain) is one example).
+`xcodebuild` takes both through `TOOLCHAINS` and `DEVELOPER_DIR`. One refusal is expected to remain, and it is in
+Xcode itself, not in the toolchain or the SDK. The build system's
+[armv7 specification](https://github.com/swiftlang/swift-build/blob/release/6.4.0/Sources/SWBApplePlatform/Specs/iOSDevice.xcspec),
+the same in Xcode 27.2, marks the architecture a deprecation error, and
+[Settings.swift](https://github.com/swiftlang/swift-build/blob/release/6.4.0/Sources/SWBCore/Settings/Settings.swift)
+then removes it from `ARCHS` with:
 
-The application's workspace is not edited. xmake writes an rc file, passed with `--bazelrc`, that adds the module,
-selects the platform with `--platforms` and the toolchains with `--extra_toolchains`, and replaces rule sets with
-[`--override_module`](https://bazel.build/reference/command-line-reference). Two rule sets need patches, kept in
-revenant against the upstream commit the application pins, applied to a copy outside its checkout:
+> The armv7 architecture is deprecated. You should update your ARCHS build setting to remove the armv7 architecture.
 
-- [apple_support](https://github.com/bazelbuild/apple_support/blob/master/configs/platforms.bzl) has no iOS armv7
-  platform.
-- [rules_apple](https://github.com/bazelbuild/rules_apple) takes the deployment target from each rule's
-  `minimum_os_version`, which no flag overrides. The patch adds a setting that sets the deployment target; the
-  declared minimum stays the availability floor.
+The same file checks the deployment target against the range of the SDK and platform. The
+[internal diagnostic settings](https://github.com/swiftlang/swift-build/blob/release/6.4.0/Sources/SWBCore/Specs/CoreBuildSystem.xcspec)
+that turn these into non-errors are not used: they silence a check and leave its cause. An issue runs `xcodebuild`
+with both variables and records what it refuses. Removing a refusal needs a new decision; the candidate is a patched
+swift-build, which `xcodebuild`
+[can be pointed at](https://github.com/swiftlang/swift-build/blob/release/6.4.0/Plugins/run-xcodebuild/run-xcodebuild.swift).
+
+### Bazel
+
+revenant defines no Bazel toolchain and ships no Bazel module. The rule sets already take an Xcode toolchain:
+
+- apple_support's compiler wrapper
+  [finds `clang` with `xcrun --toolchain $TOOLCHAINS`](https://github.com/bazelbuild/apple_support/blob/872de7149cfbcaaf854c7867e98b6d4798ba0d27/crosstool/wrapped_clang.cc);
+- rules_swift's
+  [`xcode_swift_toolchain`](https://github.com/bazelbuild/rules_swift/blob/dd10a2497a691237eb9716586acee1a9c4fe3e59/swift/toolchains/xcode_swift_toolchain.bzl)
+  honours `TOOLCHAINS`. rules_swift also makes a toolchain from an SE-0387 bundle, but
+  [only for Android and WebAssembly](https://github.com/bazelbuild/rules_swift/blob/dd10a2497a691237eb9716586acee1a9c4fe3e59/swift/internal/extensions/swift_sdks.bzl).
+
+Two upstream rule sets lack what iOS 6 needs. Each is a package: the commit the application pins, with patches,
+unpacked outside the application's checkout.
+
+- apple_support has no iOS armv7. The patch adds `ios_armv7` to
+  [`APPLE_PLATFORMS_CONSTRAINTS` and `CPU_TO_DEFAULT_PLATFORM_NAME`](https://github.com/bazelbuild/apple_support/blob/872de7149cfbcaaf854c7867e98b6d4798ba0d27/configs/platforms.bzl)
+  and to the CPU cases of the C toolchain configuration. The platform, the C toolchain and the Swift toolchain are
+  generated from these, so rules_swift needs no patch.
+- rules_apple [sets the deployment target](https://github.com/ali-fareed/rules_apple/blob/485016eb5b0948cc17307064e7977a6d68e94046/apple/internal/transition_support.bzl)
+  from each rule's `minimum_os_version`. The patch adds a setting that sets the deployment target; the declared
+  minimum stays the availability floor.
+
+The patches are the only Starlark revenant keeps. An upstream still builds with its own means
+([0005](0005-lua-only.md), [0013](0013-upstream-builds-keep-their-python.md)), and revenant's tool is Lua.
+
+The application's workspace is not edited. The same task writes an rc file, passed with `--bazelrc`:
+
+- `--override_module=apple_support=…` and `--override_module=rules_apple=…`, which take the place of the
+  workspace's own overrides;
+- `--ios_multi_cpus=armv7`. rules_apple's transition derives `--platforms` from it, through the
+  `ios_armv7_platform` flag of apple_support, and overwrites any `--platforms` given, so the file gives none;
+- `--action_env=TOOLCHAINS=<id>` and `--action_env=DEVELOPER_DIR=<dir>`;
+- the deployment target setting, and the compiler and linker flags the addon gives.
 
 Xcode on the host still supplies the tools the rules call for resources. rules_apple, not `swift build`, is what
 makes an `.app`.
 
-The acceptance test is a device suite that builds an application with its own Bazel graph and launches it. The
-workspace and the target are given by configuration and the suite fails naming what is missing, so no application
-code or name enters the repository. This replaces one clause of
-[0009](0009-app-under-test.md): the build driver is no longer an overlay outside the repository but this
-generic module. The application's source stays outside, read-only, as 0009 says. When the suite passes, the
-out-of-repository driver is retired.
+### The acceptance test
+
+A device suite builds an application with its own Bazel graph and launches it. It calls `bazel build` itself, not
+the application's build script: Telegram's script
+[passes `--ios_multi_cpus=arm64` on the command line](https://github.com/TelegramMessenger/Telegram-iOS/blob/24638bc69bd083981b178dd1e7f921eebbf7fc46/build-system/Make/Make.py),
+which wins over an rc file.
+
+Its configuration gives the workspace, the target, the directory of any repository the application generates for
+itself, and a file of the application's own Bazel arguments. For Telegram the generated repository is
+`build_configuration`, which its own script writes (the `query` command writes it without building), run in a copy
+of the checkout outside revenant; the suite passes it with `--override_module=build_configuration=<dir>`. The
+arguments file must not set `--ios_multi_cpus`. The Bazel version is the one the workspace names. The suite fails
+naming what is missing or forbidden, so no application code or name enters the repository.
+
+This replaces one clause of [0009](0009-app-under-test.md): the build driver is no longer an overlay outside the
+repository but revenant's generic task and suite. The application's source stays outside, read-only, as 0009 says.
+When the suite passes, the out-of-repository driver is retired.
 
 ### Components
 
-One repository, four components. An issue belongs to one component and carries its label; one worker works in
-one component at a time. Work that spans two is two issues.
+The components are those of [0001](0001-three-layers.md), which `COMPONENTS` in `tools/layout.lua` lists. An
+issue belongs to one component and carries its label; one worker works in one component at a time. Work that spans
+two is two issues. This is not the project's `component` configuration option, which picks a framework build.
 
 | Label | Paths | Tests (`./xmakew test -P .`) |
 |---|---|---|
-| `component:toolchain` | `toolchain/`, `packages/`, `addons/`, `neon/` | `'toolchain_*/*'` |
-| `component:frameworks` | `frameworks/`, the recipes in `packages/` that wrap it | targets of `frameworks/*/xmake.lua` |
-| `component:emulator` | `emulator/` | `'emulator_*/*'` |
-| `component:recompiler` | `recompiler/` | `'recompiler_corpus/*'` |
+| `component:toolchain` | `toolchain/`, `packages/`, `addons/`, `neon/` | `toolchain_*`, `codegen`, `libsql`, `packages`, `bench`, `neon_*` |
+| `component:frameworks` | `frameworks/`, the recipes in `packages/` that wrap it | `backports*` and the other targets of `frameworks/Backports/xmake.lua`, `swift_backports_tests`, `Combine*`, `SwiftUI*`, `frameworks/ReactNative/tests` |
+| `component:emulator` | `emulator/` | `emulator_*` |
+| `component:recompiler` | `recompiler/` | `recompiler_corpus`, `recompiler_device` |
+| `component:agent-skills` | `agent-skills/` | the `repository/*` suites |
 
-The Swift SDK writer is a task in `toolchain/plugins/swift-sdk/`; its sources and the Bazel module are under
-`toolchain/src/`. Both consumers are tested in `toolchain/tests/`.
+`tools/`, `docs/`, the root `xmake.lua` and the `repository/*` suites are no component. They change in the issue of
+the component they serve; an issue that serves none carries no component label.
+
+Both deliveries belong to the toolchain component and are tested in `toolchain/tests/`.
 
 ## Consequences
 
@@ -118,13 +164,15 @@ The Swift SDK writer is a task in `toolchain/plugins/swift-sdk/`; its sources an
 - A Swift package builds libraries and executables, not an installable application.
 - Clang has no availability floor: an unchanged build that makes `-Wunguarded-availability` an error fails on its
   own declarations. The fix is the floor in clang, never a weaker warning.
-- Read from sources and specifications, not yet run: that the toolset's `-target` and `rootPath` win in a Swift
-  SDK build, Xcode's refusals, and that the resource tools of the host Xcode accept a minimum of 6.0. The first
-  issue of each consumer proves its part, and a part that fails gets a new decision.
+- The rule set patches follow the commits the application pins; a new pin means a new recipe version.
+- Read from sources and specifications, not yet run: that the toolset's `-target` and `rootPath` win in a Swift SDK
+  build; that `xcrun`, `xcodebuild` and Bazel accept the developer directory; Xcode's refusals; that
+  `--override_module` wins over the workspace's override; and that the resource tools of the host Xcode accept a
+  minimum of 6.0. An issue below proves each part, and a part that fails gets a new decision.
 
 ## Enforced by
 
-Nothing yet. Each consumer's suite above arrives with its issue.
+Nothing yet. Each suite above arrives with its issue.
 
 ## Not enforced
 
@@ -134,10 +182,15 @@ One worker per component. That neither delivery is published.
 
 1. `swift build` links a C and Swift package for armv7 iOS 6 with a revenant Swift SDK bundle
 2. A program built with the Swift SDK bundle runs on iOS 6
-3. A Swift package that uses a backported system API builds unchanged and runs on iOS 6
+3. The Swift SDK bundle links the Backports into a package that uses a backported system API
 4. Clang checks declarations outside system headers against the application availability floor
-5. Bazel builds a C and Objective-C library for armv7 iOS 6 with a registered revenant toolchain
-6. Bazel builds a Swift library for armv7 iOS 6 with a registered revenant Swift toolchain
-7. rules_apple builds an armv7 iOS 6 application from an unchanged workspace
-8. The acceptance suite builds the test application from unchanged sources and launches it on iOS 6
-9. The acceptance suite replaces the out-of-repository build driver
+5. `xcrun` finds the revenant `.xctoolchain` through `TOOLCHAINS` and its compilers build armv7 iOS 6
+6. `xcrun` and `xcodebuild` accept the revenant developer directory and find its iOS 6 SDK
+7. A test records what `xcodebuild` refuses when building armv7 iOS 6 with the revenant toolchain and SDK
+8. Bazel builds a C and Objective-C library for armv7 iOS 6 through apple_support with the revenant toolchain
+9. Bazel builds a Swift library for armv7 iOS 6 through rules_swift with the revenant toolchain
+10. rules_apple builds an armv7 iOS 6 application from an unchanged workspace
+11. The acceptance suite builds the test application from unchanged sources and launches it on iOS 6
+12. The acceptance suite replaces the out-of-repository build driver
+
+All are `component:toolchain`. A missing backport that one of them finds is its own `component:frameworks` issue.
