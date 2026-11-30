@@ -20,6 +20,7 @@ local memo = import("memo", {rootdir = modules, anonymous = true})
 local suite_guard = import("suite_guard", {rootdir = modules, anonymous = true})
 local suite_reads = import("suite_reads", {rootdir = tests, anonymous = true})
 local cache = import("cache", {rootdir = modules, anonymous = true})
+local parallel = import("parallel", {rootdir = modules, anonymous = true})
 
 local VERSION = "light suite memo 1"
 local ALWAYS = {"xmake.lua", ".gitignore", "xmakew", "toolchain/addon.lua", "toolchain/includes/**", "toolchain/rules/**", "toolchain/toolchains/**", "toolchain/plugins/**",
@@ -295,7 +296,7 @@ function main(...)
     local names = {...}
     local suites = declared()
     if #names == 0 then
-        run_with_memo(suites, workers(os.default_njob()))
+        run_with_memo(suites, workers(parallel.width()))
         return
     end
     local known = {}
