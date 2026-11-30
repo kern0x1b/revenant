@@ -69,13 +69,9 @@ The workspace contract (`$HOME/Git/projects/ios/AGENTS.md`) applies. Inside reve
   checksum, our changes as `git format-patch` files in its `patches/`, applied in order by `add_patches`. Never
   commit a copy of upstream code. A member requires it through the package repository by name, as
   `revenant@<name>` (`add_requires("revenant@dynarmic 6.7.0")`), so that no other repository's package of the same
-  name is taken.
-- Every upstream (toolchain, SDK, packages, frameworks, test applications) is pinned to an exact version, and a build
-  never fetches anything newer on its own. The pins are moved to the latest upstream versions on purpose, in one update
-  change at a regular interval, which builds and tests everything and fixes what the upgrade breaks in our overlay or
-  patches. A pin left behind after an update needs a written reason (a measured break). A newer version that dropped
-  something we need (armv7, iOS 6, an API, a build mode) gets it back as a patch on that version. Moving a pin means
-  rebasing our patches onto the new version and dropping the ones upstream made unnecessary.
+  name is taken. Moving a pin means rebasing our patches onto the new version and dropping the ones upstream made
+  unnecessary.
+- Upstreams are pinned to exact versions, and a build never updates them by itself.
 - Skills live in `.agents/skills/` at the top of revenant (`.claude/skills` links there); a member keeps none of its
   own. xmake's own skills come from the `xmake-skills` plugin pinned in `.claude/settings.json`, and are not copied into `.agents/`. The `xmake-*` skills of `agent-skills/` are derived from those upstream skills and rewritten for the toolchain: `agent-skills/THIRD-PARTY.md` maps each one to its upstream skills and to the commit they were taken from.
   `agent-skills/` is the plugin `agent-skills` of the revenant marketplace (`.claude-plugin/marketplace.json`).
@@ -89,8 +85,7 @@ The workspace contract (`$HOME/Git/projects/ios/AGENTS.md`) applies. Inside reve
   the store at 80 GB (`REVENANT_STORE_GB`), apart from what a roots file (`<store>/roots/*.txt`) pins: a write that would
   pass a cap evicts old entries first, and `./xmakew l tools/cache.lua status` shows what is there. It is in
   `docs/guides/machine.md`.
-  A linked worktree takes `<worktree>/.cache` for its cache (`REVENANT_CACHE` names another folder; an empty one is fine, it
-  needs no marker). A cache from before the store, with a package store of its own, is refused before anything is made, and
+  A linked worktree takes `<worktree>/.cache` for its cache (`REVENANT_CACHE` names another folder). A cache from before the store, with a package store of its own, is refused before anything is made, and
   `./xmakew` prints the command that seeds the store from it (`<cache>/xmake/<key>/bin/xmake l -P . tools/private_cache.lua <store> --from <cache> --only xmake,xmake-global`,
   once, while the store does not exist); then remove `xmake` and `xmake-global` of that cache.
 - Tests: `./xmakew test -P .` is the one test entry point. It runs every test a host with the prebuilt packages can
