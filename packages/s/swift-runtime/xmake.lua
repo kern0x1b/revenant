@@ -201,7 +201,7 @@ package("swift-runtime")
             os.vrunv("cmake", table.join({"-G", "Ninja", "-S", sourcedir, "-B", builddir,
                 "-DCMAKE_TOOLCHAIN_FILE=" .. toolchain_file(name, extra), "-DCMAKE_POLICY_DEFAULT_CMP0195=NEW",
                 "-DCMAKE_BUILD_TYPE=Release", "-DBUILD_SHARED_LIBS=ON", "-DCMAKE_INSTALL_PREFIX=" .. package:installdir(),
-                "-DCMAKE_INSTALL_LIBDIR=lib", "-DCMAKE_MAKE_PROGRAM=" .. ninja}, configs))
+                "-DCMAKE_INSTALL_LIBDIR=lib", "-DCMAKE_MAKE_PROGRAM=" .. ninja, "-DPython3_EXECUTABLE=" .. gyb.python()}, configs))
             os.vrunv(ninja, table.join({"-C", builddir}, parallel.ninja(8, ninja)))
             os.vrunv("cmake", {"--install", builddir, "--prefix", package:installdir()})
         end
