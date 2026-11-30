@@ -1,6 +1,6 @@
 # 0025: Bazel builds for iOS 6 through a toolchain repository revenant writes
 
-Status: accepted; supersedes the Bazel part and the acceptance test of
+Status: accepted; supersedes the Bazel part, the acceptance test and issues 8 to 13 of
 [0023](0023-sdk-and-toolchain-delivery.md), and the overlay driver clause of [0009](0009-app-under-test.md)
 
 ## Context
@@ -34,7 +34,8 @@ revenant instead of fixing it:
 
 ### A toolchain repository
 
-The xmake task `bazel-toolchain`, in `toolchain/plugins/bazel-toolchain/`, writes two things into a folder it is given:
+The xmake task `bazel-toolchain`, in `toolchain/plugins/bazel-toolchain/`, writes two things into a folder it is given,
+which is outside the application's checkout and outside `.cache/sources/`:
 
 - a Bazel repository with the `ios_armv7` platform and the C, Objective-C and Swift toolchains for
   `armv7-apple-ios6.0`. Its Starlark is in `toolchain/src/bazel/`, and holds no path: the task writes the paths of the
@@ -45,38 +46,43 @@ The xmake task `bazel-toolchain`, in `toolchain/plugins/bazel-toolchain/`, write
 - an rc file whose lines all belong to one configuration, `common:revenant`. It gives the repository with
   [`--inject_repository`](https://github.com/bazelbuild/bazel/blob/8.0.0/src/main/java/com/google/devtools/build/lib/bazel/repository/RepositoryOptions.java);
   its toolchains with `--extra_toolchains`, which Bazel tries before those the workspace registers; the patched rule
-  sets with `--override_module`, which wins over the workspace's own overrides; `--ios_multi_cpus=armv7` and
-  apple_support's `ios_armv7_platform` flag naming the repository's platform, because rules_apple's transition
+  sets and modules with `--override_module`, which wins over the workspace's own overrides; `--ios_multi_cpus=armv7`
+  and apple_support's `ios_armv7_platform` flag naming the repository's platform, because rules_apple's transition
   derives `--platforms` from them and overwrites any `--platforms` given; and the compiler and linker flags the addon
   gives.
 
 `--config=revenant` is the last argument of the command line. Options of the command line win over every rc file,
 and a `--config` expands where it stands, so the configuration's values come after any the application passes.
 
-The repository loads rules_cc and rules_swift by the names the application's root module gives them, which the task
-reads with `bazel mod dump_repo_mapping ""`; it guesses no name and uses no canonical one. A root module that names
-neither as its own dependency is refused with that message. An application without a `MODULE.bazel` is not served.
+The repository loads rules_cc, and rules_swift when the application uses it, by the names the application's root
+module gives them, which the task reads with `bazel mod dump_repo_mapping ""`; it guesses no name and uses no
+canonical one. A root module that does not name rules_cc as its own dependency is refused with that message. The Swift
+toolchain is written only when the root module names rules_swift. An application without a `MODULE.bazel` is not
+served.
 
 The application's workspace is not edited and is not mirrored.
 
 Bazel is the package `revenant@bazel`: the release binaries by version and sha256, no `bazelisk`. The version is the
-one the application pins; a version the recipe does not list is added to it by an issue. Bazel is started with
-`--nohome_rc` and `--nosystem_rc` on its command line, where Bazel takes them only, so no rc file of the machine
-takes part. Its `--output_user_root` is a folder beside the application's checkout, not inside its workspace, so its
-outputs and downloads go with the worktree. No `--disk_cache` is given.
+one the application pins; a version the package does not list is added to it by an issue. Bazel is started with
+`--nohome_rc`, `--nosystem_rc` and `--bazelrc=<the written rc file>` on its command line, where Bazel takes the first
+two only, so no rc file of the machine takes part; the application's own workspace `.bazelrc` is read as the
+application ships it. Its `--output_user_root` is a folder beside the application's checkout, not inside its
+workspace, so its outputs and downloads go with the worktree. No `--disk_cache` is given. These startup options are
+revenant's: a recipe's startup options that name an rc file or an output root are refused.
 
-### Rule sets
+### Rule sets and modules
 
 apple_support, rules_apple and rules_swift are packages: the commit the application pins, with revenant's patches,
-unpacked outside the application's checkout, as in 0023. A patch exists only where a rule set has no setting or hook
-for what iOS 6 needs; each names that in its header. rules_rust is not patched until an application's graph compiles
+unpacked outside the application's checkout, as in 0023. So is any other module of an application's graph that needs a
+change for iOS 6, such as an older abseil-cpp (#75). A patch exists only where an upstream has no setting or hook for
+what iOS 6 needs; each names that in its header. rules_rust is not patched until an application's graph compiles
 Rust through it.
 
 ### Actions
 
 The steps a rule set calls for iOS 6 are tools of the toolchain, named for what they do, never for an application:
 
-- the copy of the Swift runtime and libc++ an image links into the bundle's `Frameworks/`, with the runtime;
+- the copy of the Swift runtime and libc++ an image links into the bundle's `Frameworks/`;
 - the asset catalog compiler for iOS 6: PDF through the host's CoreGraphics, SVG through a pinned package;
 - the Metal compiler step whose output the Metal backport runs;
 - the signature with the store's `ldid`.
@@ -90,19 +96,21 @@ The output of `bazel build` is what is installed: nothing runs after Bazel. An i
 action of the link fails the build for an import that iOS 6.1.3 and the linked Backports do not resolve.
 
 The Starlark of the repository and of the patches is the Starlark revenant keeps: Bazel takes a toolchain only as
-Starlark. The tools are Lua ([0005](0005-lua-only.md)).
+Starlark. It is an exception to [0005](0005-lua-only.md), which 0023 made for patches and this record widens to the
+toolchain repository. The tools are Lua.
 
 ### The application's source
 
 The xmake task `app-source`, in `toolchain/plugins/app-source/`, fetches an application's repository at a tag and the
 commit that tag must name into `.cache/sources/<name>/` of the worktree that builds it, which `.gitignore` covers;
-its Bazel output root is `.cache/sources/<name>.out/`. A later tag moves that checkout; nothing keeps the earlier one.
-The url, tag, commit and name are its arguments: none is in revenant.
+Bazel's `--output_user_root` for it is `.cache/sources/<name>.out/`. A later tag moves that checkout; nothing keeps
+the earlier one. The url, tag, commit and name are its arguments: none is in revenant. The issue that adds the task
+adds these two folders to `AGENTS.md`.
 
 `tools/layout.lua` refuses, in git, any file under `.cache/sources/`, a submodule, and a tracked file whose blob is
-the blob of a file of a fetched source, except empty files and the licence texts in `LICENSES/`. The last check is how
-a source committed under another name is found, which 0009 left to the owner; it sees the sources fetched on the
-machine where it runs.
+the blob of a file of a checkout `app-source` fetched (`.cache/sources/<name>/`, not `<name>.out/`), except empty
+files and the licence texts in `LICENSES/`. The last check is how a source committed under another name is found,
+which 0009 left to the owner; it sees the sources fetched on the machine where it runs.
 
 ### Device
 
@@ -115,19 +123,21 @@ application must pass is its recipe's.
 The recipe of an application lives outside revenant: its url, tag and commit, its Bazel target, its Bazel startup
 options and arguments, and any repository it generates for itself. What a build of it needs from Bazel's server, such
 as a heap size (`--host_jvm_args`) or `--discard_analysis_cache`, is the recipe's, given on the command line: no rc
-file of the machine carries it, and revenant's rc file holds only what targets iOS 6. The arguments are not reassembled from the application's build script by
-hand, which would port an upstream's script: they are the line the script prints before it calls Bazel, or else
-other output of the script itself. Where the recipe lives is the owner's decision, taken when the mechanism is in
-place. It holds no patch of the application's source and nothing of revenant: what the application needs from revenant
-is an issue here.
+file of the machine carries it, and revenant's rc file holds only what targets iOS 6. The arguments are not
+reassembled from the application's build script by hand, which would port an upstream's script: they are the line the
+script prints before it calls Bazel, or else other output of the script itself. Where the recipe lives is the owner's
+decision, taken when the mechanism is in place. It holds no patch of the application's source or of a module of its
+graph, and nothing of revenant: what the application needs from revenant is an issue here.
 
 ### The acceptance test
 
-A device suite, run with `--tests=device`, takes a recipe, fetches the source with `app-source`, writes the repository
-and the rc file with `bazel-toolchain`, runs the pinned Bazel with the recipe's startup options, on the recipe's target, with the
-recipe's arguments and `--config=revenant` last, installs the `.ipa`, checks its launches and removes it. It fails naming what is missing, so
-no application's name or code enters the repository. Inside revenant the same steps run on a fixture workspace in
-`toolchain/tests/data/`, without the device, and a fixture application with its device suite.
+A device suite, run with `--tests=device`, takes a recipe, fetches the source with `app-source` into a folder of
+`workspace.fresh(name)`, writes the repository and the rc file with `bazel-toolchain`, and runs the pinned Bazel with
+revenant's startup options, then the recipe's, on the recipe's target, with the recipe's arguments and
+`--config=revenant` last. It installs the `.ipa`, checks its launches, removes it, and stops the Bazel server it
+started with `bazel shutdown` under the same output root. It fails naming what is missing, so no application's name or
+code enters the repository. Inside revenant the same steps run on a fixture workspace in `toolchain/tests/data/`,
+without the device, and a fixture application with its device suite.
 
 ## Consequences
 
@@ -139,9 +149,9 @@ no application's name or code enters the repository. Inside revenant the same st
   repository rules (`local_config_xcode`, `apple_cc_configure`) need no Xcode once the toolchains are revenant's; and
   that the macOS sandbox lets an action's xmake run. The issues below prove each part, and a part that fails gets a new
   decision.
-- Every patch the out-of-repository driver applies to an application's source marks a gap of revenant, and becomes an
-  issue here before the acceptance can pass without it.
-- The rule set patches follow the commits an application pins; a new pin is a new package version.
+- Every patch the out-of-repository driver applies to an application's source or to a module of its graph, and every
+  flag it adds for iOS 6, marks a gap of revenant, and becomes an issue here before the acceptance can pass without it.
+- The rule set and module patches follow the commits an application pins; a new pin is a new package version.
 - When the acceptance passes, the out-of-repository driver is retired.
 
 ## Enforced by
@@ -170,4 +180,5 @@ That a patch of a rule set names what it lacks. That an action tool takes no loc
 12. The acceptance suite replaces the out-of-repository driver
 
 All are `component:toolchain`; issue 10's layout check serves the repository. A missing backport that one of them
-finds is its own `component:frameworks` issue.
+finds is its own `component:frameworks` issue. #74 (emulated TLS in explicit module builds) and #75 (abseil-cpp) came
+out of the same driver and stand beside them.

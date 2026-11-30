@@ -14,7 +14,7 @@ A decision that changes gets a new record that supersedes the old one; the old o
 | [0006](0006-no-comments.md) | No comments, except a licence header; superseded by 0021 | none (superseded) |
 | [0007](0007-prebuilt-packages.md) | Prebuilt packages, and the keys that name them; superseded by 0022 | none (superseded) |
 | [0008](0008-backports-loud-stubs.md) | Backports live in `frameworks/Backports`; a gap is a loud stub | the build (`open_gap` raises); `repository/open_gaps` (every gap is named in the README) |
-| [0009](0009-app-under-test.md) | The Telegram test is read-only source plus an overlay outside the repository; partly superseded by 0023 | `repository/layout` (no tracked path names it) |
+| [0009](0009-app-under-test.md) | The Telegram test is read-only source plus an overlay outside the repository; partly superseded by 0023 and 0025 | `repository/layout` (no tracked path names it) |
 | [0010](0010-collation-of-xmake.md) | xmake sorts with the collation `./xmakew` sets (`en_US.UTF-8`); superseded by 0017 | none (superseded) |
 | [0011](0011-shared-member-helpers.md) | One set of path and argument helpers for a member's tools | `repository/layout` (a member's `tree.lua` binds the shared module) |
 | [0012](0012-one-backports-package.md) | One package for every Backports library, depending on the shared packages it names | `toolchain_packages/backports_package_test` |
@@ -28,6 +28,6 @@ A decision that changes gets a new record that supersedes the old one; the old o
 | [0020](0020-dependent-hash-follows-strict-dependencies.md) | A package's key follows how its strict dependencies differ from their defaults | `toolchain_light/dependency_keys_test`, `toolchain_packages/dependency_images_test` |
 | [0021](0021-comments-that-explain-why.md) | Comments that explain why are allowed | not enforced |
 | [0022](0022-local-packages-only.md) | Packages are built locally and reused from the local xmake store only | `toolchain_light/digest_test` (the digest files only) |
-| [0023](0023-sdk-and-toolchain-delivery.md) | revenant ships as a Swift SDK bundle, and as an .xctoolchain and SDK that Xcode and Bazel take, all built locally; one worker per component; its Bazel part is superseded by 0025 | not enforced |
+| [0023](0023-sdk-and-toolchain-delivery.md) | revenant ships as a Swift SDK bundle, and as an .xctoolchain and SDK that Xcode takes, all built locally; one worker per component; partly superseded by 0025 | not enforced |
 | [0024](0024-no-own-store-trimming.md) | Nothing trims the store by itself; packages are removed with `./xmakew require -P . --clean --clean_modes=package` | not enforced |
-| [0025](0025-bazel-toolchain-repository.md) | Bazel builds for iOS 6 through a toolchain repository and an rc file that revenant writes from the store, with a pinned Bazel and patched rule sets; nothing runs after Bazel; an application's source is fetched at a tag under `.gitignore` | not enforced yet: each suite arrives with its issue |
+| [0025](0025-bazel-toolchain-repository.md) | Bazel builds for iOS 6 through a toolchain repository and an rc file that revenant writes from the store, with a pinned Bazel and patched rule sets; nothing runs after Bazel; an application's source is fetched at a tag under `.gitignore` | not enforced (each suite arrives with its issue) |
