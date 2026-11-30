@@ -24,6 +24,20 @@ local function human(kib)
     return string.format("%dK", kib)
 end
 
+local function physical(folder, real_path)
+    local head, rest = path.normalize(path.absolute(folder)), {}
+    while not os.isdir(head) do
+        table.insert(rest, 1, path.filename(head))
+        head = path.directory(head)
+    end
+    return (path.join(real_path(head), table.unpack(rest)):gsub("/+$", "")) .. "/"
+end
+
+function overlaps(root, store, real_path)
+    local cached, stored = physical(root, real_path), physical(store, real_path)
+    return cached:startswith(stored) or stored:startswith(cached)
+end
+
 local function plan(level)
     local root = cache().root()
     local targets = {}
@@ -98,7 +112,11 @@ function main(...)
     end
     local total = 0
     if level == "all" then
-        unlink_shared(cache().root(), dry)
+        local root, store = cache().root(), cache().store()
+        if overlaps(root, store, retention().real_path) then
+            raise("--all would delete the package store: the cache %s is the store %s, lies inside it or contains it", root, store)
+        end
+        unlink_shared(root, dry)
     end
     for _, target in ipairs(plan(level)) do
         local kib = size(target)
