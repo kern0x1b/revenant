@@ -1,6 +1,6 @@
 # 0009: The Telegram test is read-only source plus an overlay
 
-Status: accepted, by the owner of the repository
+Status: accepted, by the owner of the repository; the overlay driver clause is superseded by [0023](0023-sdk-and-toolchain-delivery.md)
 
 ## Context
 
