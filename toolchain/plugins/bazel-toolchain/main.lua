@@ -1,3 +1,4 @@
+import("core.base.json")
 import("core.base.option")
 import("core.package.addon")
 import("core.package.repository")
@@ -66,6 +67,21 @@ function main()
         "target_end()"
     }), installed.version, {}, {"repository", directory, workspace})
 
+    local names = json.loadfile(path.join(directory, "modules.json"))
+    local swift = {}
+    if names.rules_swift then
+        swift = {
+            "add_requires(\"revenant@swift-runtime\", {alias = \"swift-runtime\"})",
+            "add_requires(\"revenant@libcxx\", {alias = \"libcxx\"})",
+            "add_requires(\"revenant@rules-swift\", {alias = \"rules-swift\", system = false})",
+            -- Read for its flags only, which the swift rule adds when the target is configured.
+            "target(\"swiftflags\")",
+            "    set_kind(\"binary\")",
+            "    add_rules(\"@addon/revenant/swift\")",
+            "    add_files(\"flags.c\")",
+            "target_end()"
+        }
+    end
     local project = path.join(directory, "project")
     os.mkdir(project)
     for _, source in ipairs({"flags.c", "flags.cpp", "flags.m", "flags.mm", "flags.s"}) do
@@ -81,5 +97,5 @@ function main()
         "target_end()",
         "set_defaultplat(\"iphoneos\")",
         string.format("set_defaultarchs(%q)", "iphoneos|" .. arch)
-    }), installed.version, {"-p", "iphoneos", "-a", arch, "-m", "release"}, {"toolchain", directory})
+    }, swift), installed.version, {"-p", "iphoneos", "-a", arch, "-m", "release"}, {"toolchain", directory})
 end

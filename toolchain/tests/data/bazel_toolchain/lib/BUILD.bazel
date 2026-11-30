@@ -1,6 +1,7 @@
 load("@build_cc//cc:cc_binary.bzl", "cc_binary")
 load("@build_cc//cc:cc_library.bzl", "cc_library")
 load("@build_cc//cc:objc_library.bzl", "objc_library")
+load("@build_swift//swift:swift_library.bzl", "swift_library")
 
 cc_library(
     name = "counter",
@@ -24,4 +25,17 @@ cc_binary(
     name = "app",
     srcs = ["main.c"],
     deps = [":greeter"],
+)
+
+# Imports the Objective-C library above and Foundation.
+swift_library(
+    name = "hello",
+    srcs = ["hello.swift"],
+    deps = [":greeter"],
+)
+
+cc_binary(
+    name = "swift_app",
+    srcs = ["swift_main.c"],
+    deps = [":hello"],
 )

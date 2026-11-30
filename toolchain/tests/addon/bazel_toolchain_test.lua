@@ -2,10 +2,26 @@ import("fixtures")
 
 -- The build must not need a selected Xcode, so every process of the suite is given the Command Line Tools.
 local COMMAND_LINE_TOOLS = "/Library/Developer/CommandLineTools"
-local XCODE = {"Xcode.app", "XcodeDefault", "xcrun", "xcode-select", "xcode-locator"}
-local UNWANTED_IN_ACTIONS = table.join(XCODE, {"DEVELOPER_DIR", "SDKROOT", "MacOSX.sdk", "CommandLineTools/SDKs"})
--- apple_support's repositories that run Xcode's tools.
-local XCODE_REPOSITORIES = {"local_config_xcode", "local_config_apple_cc"}
+-- No action runs Xcode's selector or names a developer directory to it.
+local UNWANTED_IN_ACTIONS = {"xcrun", "xcode-select", "xcode-locator", "DEVELOPER_DIR"}
+-- What a target action may not name: it is built by the store alone.
+local HOST = {"Xcode.app", "XcodeDefault", "CommandLineTools", "MacOSX.sdk"}
+-- The repositories that run Xcode's tools, or configure this machine's toolchain behind the toolchain's back.
+local HOST_REPOSITORIES = {"local_config_xcode", "local_config_apple_cc", "local_config_cc"}
+-- What a link of GNU's or of the toolchain rules_swift assumes would carry.
+local UNWANTED_IN_LINKS = {"swiftrt.o", "--start-group", "--defsym", "--as-needed", "-static-libgcc"}
+
+-- The blocks of `aquery`'s text output, one per action, split by whether the action is for the exec platform.
+local function actions_of(listing)
+    local target, exec = {}, {}
+    for block in (listing .. "\naction '"):gmatch("(.-)\naction '") do
+        if block:find("Mnemonic:", 1, true) then
+            local configuration = block:match("Configuration: ([^\n]*)") or ""
+            table.insert(configuration:find("-exec", 1, true) and exec or target, block)
+        end
+    end
+    return target, exec
+end
 
 function failures(opt)
     local found = {}
@@ -48,7 +64,7 @@ function failures(opt)
         end
     end
 
-    local function without(module)
+    local function copy_without(module)
         local application = path.join(folder, "without-" .. module)
         os.cp(fixture, application)
         local declared = path.join(application, "MODULE.bazel")
@@ -58,7 +74,16 @@ function failures(opt)
                 table.insert(kept, line)
             end
         end
-        io.writefile(declared, table.concat(kept))
+        local text = table.concat(kept)
+        if module == "rules_swift" then
+            text = text:gsub("# [^\n]*\ngit_override%b()\n", "")
+        end
+        io.writefile(declared, text)
+        return application
+    end
+
+    local function without(module)
+        local application = copy_without(module)
         refused("a root module without " .. module, application .. ".toolchain", application,
                 "does not name " .. module .. " as its own dependency")
     end
@@ -90,14 +115,26 @@ function failures(opt)
         without("rules_cc")
         without("platforms")
 
+        local plain = path.join(folder, "plain.toolchain")
+        local served, written = task(plain, copy_without("rules_swift"))
+        if not served then
+            table.insert(found, "a root module without rules_swift must be served: " .. written)
+        elseif os.isdir(path.join(plain, "repository", "swift")) or
+               io.readfile(path.join(plain, "revenant.bazelrc")):find("rules_swift", 1, true) then
+            table.insert(found, "a root module without rules_swift must get no Swift toolchain")
+        end
+
         local done, log = task(out, workspace)
         if not done then
             table.insert(found, "the task must write the toolchain of the fixture workspace: " .. log)
             return
         end
-        for _, file in ipairs(table.join(os.files(path.join(out, "repository", "*.bzl")), {path.join(out, "revenant.bazelrc")})) do
+        local repository_files = table.join(os.files(path.join(out, "repository", "*.bzl")),
+                                            os.files(path.join(out, "repository", "swift", "*.bzl")),
+                                            {path.join(out, "revenant.bazelrc")})
+        for _, file in ipairs(repository_files) do
             local text = io.readfile(file)
-            for _, word in ipairs(XCODE) do
+            for _, word in ipairs(table.join(UNWANTED_IN_ACTIONS, HOST)) do
                 if text:find(word, 1, true) then
                     table.insert(found, string.format("%s must not name %s", path.relative(file, out), word))
                 end
@@ -105,14 +142,35 @@ function failures(opt)
         end
 
         run({"build", "//lib:all", "--config=revenant"})
-        local actions = run({"aquery", "deps(//lib:all)", "--config=revenant"})
-        if not actions:find("ObjcCompile", 1, true) or not actions:find("CppCompile", 1, true) then
-            table.insert(found, "aquery must list the C and Objective-C compilations, or the check of their environment proves nothing")
-        end
+        local actions = run({"aquery", "deps(//lib:all)", "--include_param_files", "--config=revenant"})
         for _, word in ipairs(UNWANTED_IN_ACTIONS) do
             if actions:find(word, 1, true) then
                 table.insert(found, "no action of the build may name " .. word)
             end
+        end
+        local target_actions, exec_actions = actions_of(actions)
+        local mnemonics = {}
+        for _, block in ipairs(target_actions) do
+            local mnemonic = block:match("Mnemonic: (%S+)")
+            mnemonics[mnemonic] = true
+            for _, word in ipairs(HOST) do
+                if block:find(word, 1, true) then
+                    table.insert(found, string.format("the target action %s must not name %s:\n%s", mnemonic, word, block))
+                end
+            end
+            for _, word in ipairs(UNWANTED_IN_LINKS) do
+                if mnemonic == "CppLink" and block:find(word, 1, true) then
+                    table.insert(found, "no link of the build may name " .. word)
+                end
+            end
+        end
+        for _, mnemonic in ipairs({"ObjcCompile", "CppCompile", "SwiftCompile", "CppLink"}) do
+            if not mnemonics[mnemonic] then
+                table.insert(found, "aquery must list a target action " .. mnemonic .. ", or the check of the target actions proves nothing")
+            end
+        end
+        if #exec_actions == 0 then
+            table.insert(found, "aquery must list the exec actions which build rules_swift's worker")
         end
 
         local base = run({"info", "output_base", "--config=revenant"}):trim()
@@ -121,9 +179,9 @@ function failures(opt)
         for _, one in ipairs(external) do
             local name = path.filename(one)
             injected = injected or name:endswith("+revenant_ios")
-            for _, unwanted in ipairs(XCODE_REPOSITORIES) do
+            for _, unwanted in ipairs(HOST_REPOSITORIES) do
                 if name:endswith("+" .. unwanted) then
-                    table.insert(found, "the build must not load apple_support's repository " .. name)
+                    table.insert(found, "the build must not load the repository " .. name)
                 end
             end
         end
@@ -145,6 +203,12 @@ function failures(opt)
         if image.architecture ~= "armv7" or image.minimum ~= six then
             table.insert(found, string.format("app must be an armv7 image for iOS 6.0, and is %s for %s",
                                               image.architecture, macho.version_text(image.minimum)))
+        end
+        local swift_app = path.join(binaries, "swift_app")
+        describe("swift_app", six, macho.recorded_minimums(swift_app, "armv7"))
+        describe("libhello.a", six, macho.recorded_minimums(path.join(binaries, "libhello.a"), "armv7"))
+        if not macho.read(swift_app):find("hello_length", 1, true) then
+            table.insert(found, "swift_app must carry the function of the Swift library")
         end
         if not app:find("Greeter", 1, true) then
             table.insert(found, "app must carry the Objective-C class of the alwayslink library")
