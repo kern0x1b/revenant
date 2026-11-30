@@ -6,7 +6,7 @@ The recompiler is part of the revenant xmake project; run everything from the to
 a package. LLVM 23 with its libraries comes from Revenant's `llvm` package (its `libraries` config), built from source
 on the first configure. Rellume, farmdec and BlocksRuntime are packages of the package repository. The iOS SDK (for the
 header-driven bridge generation), `ld64` and `ldid` are Revenant's packages. The first configure builds LLVM, which
-took 40 to 75 minutes on the machine it was measured on.
+takes 40 to 75 minutes.
 
 ```sh
 ./xmakew f -P . -y
@@ -99,19 +99,16 @@ compare is a line `xi-compare:` of `report.txt`; both settings are part of the k
 A guest that uses a class which iOS 6.1.3 lacks (`NSURLComponents`, `NSURLQueryItem` and the other iOS 7+ classes the Foundation
 overlay refers to) needs the Backports at translation: `BACKPORTS_DIR=<folder with lib*Backports.dylib>`
 ([how the Backports load](../../explanation/backports-loading.md)). Without it the class reference is weak and stays nil on the
-phone, so `URLComponents(string:)` returns nil (measured on the iPhone 4S on 2026-11-14: `components.create` and
-`components.items` fail without it and pass with it; `uncovered-classes.txt` of the translation lists the weak references).
+phone, so `URLComponents(string:)` returns nil (`uncovered-classes.txt` of the translation lists the weak references).
 The Backports that the app loads have to be built from a source in which the class adopts the protocols the Swift overlay
-requires of it (`REVENANT_ALIAS_ADOPTS`, [the protocols of a class](../../explanation/backports-loading.md)): a
-`libFoundationBackports.dylib` from before 2026-11-14 lets `URLComponents(string:)` work and then kills the process when the
-value is released (signal 11, fault `0xfffffff0`), because `_MutableHandle<NSURLComponents>` cannot be instantiated.
-A `libFoundationBackports.dylib` from before 2026-11-15 also leaves `JSONSerialization.data(withJSONObject:options: [.sortedKeys])` of a
-translated library unsorted (measured on the iPhone 4S: 16 keys come back in hash order): the library binds to the proxy class of
-`NSJSONSerialization`, and the wrapper that honours the option was set on the system class only
-([wrappers of a system method](../../explanation/backports-loading.md)). With the fix the same fixture returns the keys in byte order.
-A library translated since 2026-11-15 binds the classes the iOS 6 cache has (`NSJSONSerialization`, `NSMutableDictionary` and 20 more for the
-reCAPTCHA Enterprise SDK) to the system library, and only the classes the cache lacks to the Backports; `system-classes.txt` and
-`proxy-classes.txt` of the translation list both ([which class binds where](../../reference/recompiler/library-mode.md)).
+requires of it (`REVENANT_ALIAS_ADOPTS`, [the protocols of a class](../../explanation/backports-loading.md)): otherwise
+`URLComponents(string:)` works and the process dies when the value is released (signal 11, fault `0xfffffff0`), because
+`_MutableHandle<NSURLComponents>` cannot be instantiated. The Backports also have to set the wrappers of a system method on
+the proxy class a translated library binds to, or `JSONSerialization.data(withJSONObject:options: [.sortedKeys])` of that
+library leaves the keys unsorted ([wrappers of a system method](../../explanation/backports-loading.md)).
+A translated library binds the classes the iOS 6 cache has (`NSJSONSerialization`, `NSMutableDictionary` and others) to the
+system library, and only the classes the cache lacks to the Backports; `system-classes.txt` and `proxy-classes.txt` of the
+translation list both ([which class binds where](../../reference/recompiler/library-mode.md)).
 
 ## Translate a library
 
