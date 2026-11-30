@@ -17,7 +17,7 @@ machine and the absolute paths in an install never move (the section "The shared
 | `xmake-global/.xmake/cache/packages/<yymm>` | the downloaded archives of the packages, one folder per month; a source tree is there while its install runs, and stays when it fails |
 | `lowered/<digest>` | the lowered SDK overlay of one input, built once for the machine |
 | `backports/<key>`, `modcache/<key>` | the Backports analysis the worktrees share ("Which analysis to share") |
-| `ccache` | the compile cache of the Backports gate, capped by ccache itself (`REVENANT_CCACHE_GB`) |
+| `ccache` | the compile cache of the Backports gate |
 | `memo`, `suite-memo` | the remembered verdicts of prepush |
 | `roots/*.txt` | the installs that other tools build against (below) |
 
@@ -606,7 +606,7 @@ path of the tree (`-I<tree>/...`, `-ffile-prefix-map=<tree>=/port`, the `# 1 "<t
 `backports.cached` of `frameworks/Backports/xmake.lua`) compile through ccache when it is installed. `toolchain/modules/apple/ccache.lua` gives
 each target a generated shim in place of its four compilers, `<store>/ccache/shim/<key>/clang`, which execs `ccache <the clang of the llvm
 package>` with its settings in its own environment: `CCACHE_BASEDIR` the parent of the main checkout, so that every worktree under it hashes the
-same paths, `CCACHE_NOHASHDIR`, `CCACHE_COMPILERCHECK=content`, the folder `<store>/ccache/cache` capped by `REVENANT_CCACHE_GB` (4 by default),
+same paths, `CCACHE_NOHASHDIR`, `CCACHE_COMPILERCHECK=content`, the folder `<store>/ccache/cache`,
 and a `CCACHE_CONFIGPATH` of its own, so the user's `ccache.conf` is neither read nor edited and a machine without one behaves the same. The shim also clears every other
 `CCACHE_*` variable of the invoking shell, except `CCACHE_LOGFILE`, `CCACHE_DEBUG`, `CCACHE_DEBUGDIR` and `CCACHE_DISABLE`, which only observe or
 switch off: an ambient `CCACHE_IGNOREOPTIONS=-D*`, which a user may keep for another project, would otherwise answer a compile with another `-D`
