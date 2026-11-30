@@ -1,3 +1,4 @@
+import("core.base.bit")
 import("core.base.json")
 import("core.base.task")
 import("core.project.project")
@@ -79,6 +80,39 @@ local function link(source, destination)
     os.ln(source, destination)
 end
 
+-- The SDK's .tbd files declare the Swift symbols of the overlays, so ld binds them to the system framework, which has none on
+-- iOS 6, unless the runtime is named ahead of it. The bundle cannot know which libraries a package imports: it names a copy of
+-- every one, marked MH_DEAD_STRIPPABLE_DYLIB so that ld records only those the product takes a symbol from. The copies are in
+-- the store, beside the lowered overlay: the bundle is moved by swift sdk install, and the toolset names them by path.
+local function runtime_link_flags(runtime)
+    local flags = {}
+    local lowered = import("lowered", {rootdir = os.scriptdir(), anonymous = true})
+    local folder = lowered.shared_overlay_folder("swift-link-" .. hash.strhash128(runtime))
+    os.mkdir(path.directory(folder))
+    local lock = io.openlock(folder .. ".lock")
+    if not lock then
+        raise("cannot lock the folder %s of the runtime the bundle links against", folder)
+    end
+    lock:lock()
+    os.mkdir(folder)
+    for _, library in ipairs(os.files(path.join(runtime, "iphoneos", "*.dylib"))) do
+        local data = io.readfile(library, {encoding = "binary"})
+        if data:sub(1, 4) ~= "\xce\xfa\xed\xfe" then
+            raise("the bundle marks %s for linking, which is not a thin 32-bit Mach-O", library)
+        end
+        -- MH_DEAD_STRIPPABLE_DYLIB, 0x00400000, in the third byte of the little-endian flags at offset 24 of mach_header.
+        local copy = path.join(folder, path.filename(library))
+        local marked = data:sub(1, 26) .. string.char(bit.bor(data:byte(27), 0x40)) .. data:sub(28)
+        -- Another bundle's build may be reading the copy: write it only when it differs.
+        if not os.isfile(copy) or io.readfile(copy, {encoding = "binary"}) ~= marked then
+            io.writefile(copy, marked, {encoding = "binary"})
+        end
+        table.join2(flags, {"-Xclang-linker", copy})
+    end
+    lock:unlock()
+    return flags
+end
+
 function main(directory)
     task.run("config", {}, {disable_dump = true})
     project.load_targets()
@@ -131,7 +165,8 @@ function main(directory)
     json.savefile(path.join(sdk, "toolset.json"), {
         schemaVersion = "1.0",
         rootPath = "bin",
-        swiftCompiler = {extraCLIOptions = table.join(from_store(swift_flags(target)), BESIDE_THE_PRODUCT)},
+        swiftCompiler = {extraCLIOptions = table.join(runtime_link_flags(path.join(runtime:installdir(), "lib", "swift")),
+                                                      from_store(swift_flags(target)), BESIDE_THE_PRODUCT)},
         cCompiler = {extraCLIOptions = from_store(compiler_flags(target, "bundle.c", neon, triple))},
         cxxCompiler = {extraCLIOptions = from_store(compiler_flags(target, "bundle.cpp", neon, triple))}
     })

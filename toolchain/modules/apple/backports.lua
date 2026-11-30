@@ -9,6 +9,14 @@ local PACKAGES = {
 
 local FOUNDATION = "backports"
 
+function package_names()
+    local names = {FOUNDATION}
+    for _, name in pairs(PACKAGES) do
+        table.insert(names, name)
+    end
+    return names
+end
+
 local function swift_imports(file)
     local lines = try { function () return os.iorunv("grep", {"-E", "^[[:space:]]*import[[:space:]]", file}) end } or ""
     local modules = {}
