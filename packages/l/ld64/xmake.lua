@@ -11,11 +11,7 @@ package("ld64")
     add_resources("956.6", "libtapi",
                   "https://github.com/tpoechtrager/apple-libtapi/archive/fa9443738c1a18accef4244732ec6d6ee97a8133.tar.gz",
                   "cf939c661aa288da773e59acf8ab916bb6c322bf7abe9130c09a66bcc98fdc5a")
-    on_load(function (package)
-        if not import("@addon.revenant.prebuilt", {anonymous = true}).wanted(package) then
-            package:add("deps", "cmake", "ninja", {kind = "binary"})
-        end
-    end)
+    add_deps("cmake", "ninja", {kind = "binary"})
 
     local digests = {"xmake.lua=" .. hash.sha256(path.join(os.scriptdir(), "xmake.lua"))}
     for _, file in ipairs(os.files(path.join(os.scriptdir(), "patches", "*.patch"))) do
@@ -31,10 +27,6 @@ package("ld64")
     end)
 
     on_install("@macosx", function (package)
-        local prebuilt = import("@addon.revenant.prebuilt", {anonymous = true})
-        if prebuilt.install(package) then
-            return
-        end
         import("lib.detect.find_tool")
         local llvm_config = find_tool("llvm-config", {paths = {"$(env LLVM_PREFIX)/bin", "/opt/homebrew/opt/llvm/bin", "/usr/local/opt/llvm/bin"}})
         if not llvm_config then
@@ -82,7 +74,6 @@ package("ld64")
         os.vcp(path.join(tapi, "src", "LICENSE.txt"), package:installdir("licenses", "libtapi"))
         os.ln("arm-apple-darwin11-ld", path.join(package:installdir("bin"), "ld"))
         os.vrunv("install_name_tool", {"-rpath", path.join(tapi_install, "lib"), "@executable_path/../lib", ld})
-        prebuilt.pack(package)
     end)
 
     on_test(function (package)

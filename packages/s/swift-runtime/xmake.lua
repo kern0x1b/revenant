@@ -35,9 +35,6 @@ package("swift-runtime")
     }
 
     on_download(function (package, opt)
-        if not package:config("shared") and import("@addon.revenant.prebuilt", {anonymous = true}).fetch(package) then
-            return
-        end
         local checkout = import("@addon.revenant.checkout", {anonymous = true})
         checkout.pinned(opt.sourcedir, sources)
     end)
@@ -85,9 +82,6 @@ package("swift-runtime")
         package:setenv("SWIFT_EXEC", swiftc)
         package:setenv("SWIFT_PLUGIN_PATH", path.join(compiler:installdir("lib"), "swift", "host", "plugins"))
         package:setenv("REVENANT_SWIFT_RUNTIME_MARK", package:data("mark"))
-        if not package:config("shared") and import("@addon.revenant.prebuilt", {anonymous = true}).install(package) then
-            return
-        end
         os.cd(import("@addon.revenant.checkout", {anonymous = true}).keyed(os.curdir(), package:buildhash()))
         local parallel = import("@addon.revenant.parallel", {anonymous = true})
 
@@ -674,9 +668,6 @@ package("swift-runtime")
             end
             package:setenv("REVENANT_SHARED_PACKAGE", name .. "=" .. cxx .. ";" .. ui .. "=" .. name)
             timed("package")
-        end
-        if not package:config("shared") then
-            import("@addon.revenant.prebuilt", {anonymous = true}).pack(package)
         end
         if marked then
             print("swift-runtime: where the install went, every phase in the order it ran:")
