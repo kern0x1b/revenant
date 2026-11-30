@@ -243,8 +243,9 @@ again. Nothing is fetched: a release no checkout holds is still fetched with
 
 The Backports analysis is what a new worktree would compute from nothing although no file of it differs from the file any
 other checkout computes: the facts of each framework (`.cache/backports/<key>`: one TSV per framework, `constant_intros.tsv`,
-`install_names.tsv`). The folder is keyed by content: by the SDK, the compiler, the digester and the four tools that write them (`ast.lua`, `facts.lua`, `public.lua`, `sdk.lua` of
-`frameworks/Backports/tools`), so a file under a key is the file every checkout would write there. A cold
+`install_names.tsv`). The folder is keyed by content: by the SDK, the compiler, the digester and the four tools that write
+them (`ast.lua`, `facts.lua`, `public.lua`, `sdk.lua` of `frameworks/Backports/tools`), so a file under a key is the file
+every checkout would write there. A cold
 `constant_intros.tsv` takes about 3 minutes and the facts of the frameworks about 100 s. `facts.lua` makes
 `constant_intros.tsv` (one `clang -ast-dump` per umbrella header) in four shard processes (`facts.lua constant-intros`,
 one `runjobs` job per shard, all four at once whatever the load): each shard takes every fourth framework, keeps for each
