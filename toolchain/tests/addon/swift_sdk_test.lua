@@ -1,0 +1,143 @@
+import("core.base.json")
+import("fixtures")
+
+local CONSUMER = [[
+add_repositories("revenant %s")
+add_addons("revenant", {sourcedir = "%s"})
+]]
+
+local function toolset_failures(file, root, project)
+    local found = {}
+    local stubs = path.join(project, "build", "generated", "flat-stubs")
+    local toolset = json.loadfile(file)
+    for _, tool in ipairs({"swiftCompiler", "cCompiler", "cxxCompiler"}) do
+        local targets = 0
+        for _, flag in ipairs(toolset[tool].extraCLIOptions) do
+            if flag == "-target" then
+                targets = targets + 1
+            end
+            if flag ~= stubs and (flag:find(root, 1, true) or flag:find(project, 1, true)) then
+                table.insert(found, tool .. " must name no folder of the checkout or of the project but the framework stubs: " .. flag)
+            end
+        end
+        if targets ~= 1 then
+            table.insert(found, tool .. " must have one -target, not " .. targets)
+        end
+    end
+    local linked = table.concat(toolset.swiftCompiler.extraCLIOptions, " ")
+    if not linked:find("-Xlinker -rpath -Xlinker @loader_path/", 1, true) then
+        table.insert(found, "swiftCompiler must give the rpath @loader_path/, which the dyld of iOS 6 expands to the folder"
+                            .. " of the product: " .. linked)
+    end
+    return found
+end
+
+local function libcxx_folder(toolset)
+    for _, flag in ipairs(json.loadfile(toolset).swiftCompiler.extraCLIOptions) do
+        local folder = flag:match("^%-L(.+)$")
+        if folder and folder:find("/libcxx/", 1, true) then
+            return folder
+        end
+    end
+    raise("%s links no folder of the libcxx package", toolset)
+end
+
+local function package_beside(folder, product, resources, libcxx, destination)
+    os.mkdir(destination)
+    os.cp(product, path.join(destination, "app"))
+    local queue, copied, missing = {product}, {}, {}
+    local index = 1
+    while queue[index] do
+        for name in fixtures.run(folder, "xcrun", {"otool", "-L", queue[index]}):gmatch("\n%s+@rpath/(%S+)") do
+            if not copied[name] then
+                copied[name] = true
+                local source = path.join(name:startswith("libswift") and resources or libcxx, name)
+                if os.isfile(source) then
+                    os.cp(source, path.join(destination, name))
+                    table.insert(queue, source)
+                else
+                    table.insert(missing, "the product needs " .. name .. ", and there is no " .. source)
+                end
+            end
+        end
+        index = index + 1
+    end
+    return missing
+end
+
+local function device_failures(modules, root, packaged)
+    local device = import("device", {rootdir = modules, anonymous = true})
+    local settings, claimed
+    local refused = fixtures.refusal(function ()
+        settings = device.bind(root)
+        claimed = device.held(settings)
+    end)
+    if not claimed then
+        return {"the product runs on a phone that REVENANT_DEVICE_HOLDER holds: claim one with ./xmakew device -P . claim"
+                .. (refused and (": " .. refused) or "")}
+    end
+    local output = device.with_scratch(settings, "swift_sdk", function (scratch)
+        for _, file in ipairs(os.files(path.join(packaged, "*"))) do
+            device.copy(settings, file, scratch .. "/" .. path.filename(file))
+        end
+        return device.run(settings, scratch .. "/app", {capture = true})
+    end)
+    print("swift_sdk_test: the device printed " .. output:trim())
+    if output:trim() ~= "5" then
+        return {"the product must print 5 on the device, not " .. output}
+    end
+    return {}
+end
+
+function failures(opt)
+    local host = path.join(opt.swift_bootstrap, "bin")
+    local folder = fixtures.scratch()
+    local root = path.absolute(path.join(opt.modules, "..", ".."))
+
+    local consumer = path.join(folder, "consumer")
+    os.mkdir(consumer)
+    io.writefile(path.join(consumer, "xmake.lua"), string.format(CONSUMER, root, path.join(root, "toolchain")))
+    local out = path.join(folder, "out")
+    os.vrunv(os.programfile(), {"f", "-P", consumer, "-y"}, {curdir = consumer})
+    os.vrunv(os.programfile(), {"swift-sdk", "-P", consumer, out}, {curdir = consumer})
+
+    local sdks = path.join(folder, "sdks")
+    os.mkdir(sdks)
+    local swift_sdk = path.join(folder, "swift-sdk")
+    os.ln(path.join(host, "swift-package"), swift_sdk)
+    fixtures.run(folder, swift_sdk, {"install", path.join(out, "revenant-ios.artifactbundle"), "--swift-sdks-path", sdks})
+    os.rm(path.join(out, "revenant-ios.artifactbundle"))
+
+    local package = path.join(folder, "fixture")
+    os.cp(path.join(root, "toolchain", "tests", "data", "swift_sdk"), package)
+    fixtures.run(package, path.join(host, "swift-build"), {"--build-system", "native", "--disable-sandbox",
+                                                          "--swift-sdks-path", sdks, "--swift-sdk", "revenant-ios"})
+
+    local installed = path.join(sdks, "revenant-ios.artifactbundle", "sdk")
+    local toolset = path.join(installed, "toolset.json")
+    local found = toolset_failures(toolset, root, path.join(out, "revenant-ios.project"))
+    local product = path.join(package, ".build", "armv7-apple-ios", "debug", "app")
+    if not os.isfile(product) then
+        return {"swift build left no " .. product}
+    end
+    local architectures = fixtures.run(folder, "xcrun", {"lipo", "-archs", product}):trim()
+    if architectures ~= "armv7" then
+        table.insert(found, "the product must be armv7, not " .. architectures)
+    end
+    local build = fixtures.run(folder, "xcrun", {"vtool", "-show-build", product})
+    local minimum = build:match("cmd LC_VERSION_MIN_IPHONEOS.-version (%S+)")
+    if minimum ~= "6.0" then
+        table.insert(found, "the product must run on iOS 6.0, but its load command says " .. build)
+    end
+    local commands = fixtures.run(folder, "xcrun", {"otool", "-l", product})
+    if not commands:find("path @loader_path/ (", 1, true) then
+        table.insert(found, "the product must carry the rpath @loader_path/, but its load commands say " .. commands)
+    end
+    local packaged = path.join(folder, "packaged")
+    local missing = package_beside(folder, product, path.join(installed, "resources", "iphoneos"), libcxx_folder(toolset), packaged)
+    table.join2(found, missing)
+    if #missing == 0 then
+        table.join2(found, device_failures(opt.modules, root, packaged))
+    end
+    return found
+end

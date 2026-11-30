@@ -23,14 +23,18 @@ function failures(opt)
     if not text:find('target:set("policy", "build.fence", true)', 1, true) or not text:find("-emit-objc-header", 1, true) then
         table.insert(found, "a target that has the compiler write an Objective-C header must be built before what depends on it compiles, or the Objective-C finds no header")
     end
-    local loop = text:match("for _, dependency in ipairs%(target:orderpkgs%(%)%) do(.-)\n                end") or ""
+    local search = io.readfile(path.join(opt.modules, "apple", "swift_search.lua"))
+    local loop = search:match("for _, dependency in ipairs%(target:orderpkgs%(%)%) do(.-)\n    end") or ""
+    if not text:find('import("@self.apple.swift_search").search_flags(target)', 1, true) then
+        table.insert(found, "the rule must take the dependencies' Swift modules and plugins from apple/swift_search.lua, which the Swift SDK bundle reads too")
+    end
     if not loop:find("REVENANT_SWIFT_MODULES", 1, true) then
         table.insert(found, "a port compiles against every dependency's Swift modules, read from the dependencies' REVENANT_SWIFT_MODULES")
     end
     if not loop:find("REVENANT_SWIFT_PLUGINS", 1, true) then
         table.insert(found, "a port cannot expand a macro a dependency ships: the rule must read every dependency's REVENANT_SWIFT_PLUGINS and pass each as a -plugin-path, the way it passes REVENANT_SWIFT_MODULES as -I, or @Model and every other macro of ours is unreachable from a port")
     end
-    if not text:find('{"-plugin-path", folder}', 1, true) then
+    if not search:find('{"-plugin-path", folder}', 1, true) then
         table.insert(found, "a collected plugin directory must reach the compiler as -plugin-path, which is what a #externalMacro's module: name is resolved against")
     end
     local runtime = io.readfile(path.join(opt.modules, "..", "..", "packages", "s", "swift-runtime", "xmake.lua"))

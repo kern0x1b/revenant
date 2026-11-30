@@ -8,9 +8,9 @@ reference says what runs where.
 
 | Target | Tests | Needs | Declared |
 | --- | --- | --- | --- |
-| `toolchain_light` | 51 suites of `tests/addon/` that need no package builds | the repository | always |
-| `toolchain_packages` | 31 suites of `tests/addon/` that compile with `ld64`, `ldid`, `iphoneos-sdk` and `llvm` | the installed packages | always |
-| `toolchain_device` | eleven suites: `callkit_screen_test`, `compat_device_test`, `emulator_test`, `launchd_home_test`, `overlay_enums_test`, `port_test`, `swift_cxx_test`, `swift_cxx_thread_local_test`, `swift_test`, `swift_underlying_module_test` and `tweak_test` | the packages, firmware data and device or emulator state each suite needs (`overlay_enums_test` needs the installed `swift-runtime` for iphoneos and compares each of its overlay modules with the SDK's enumerations) | only with `./xmakew f -P . --tests=device` |
+| `toolchain_light` | 70 suites of `tests/addon/` that need no package builds | the repository | always |
+| `toolchain_packages` | 34 suites of `tests/addon/` that compile with `ld64`, `ldid`, `iphoneos-sdk` and `llvm` | the installed packages | always |
+| `toolchain_device` | twelve suites: `callkit_screen_test`, `compat_device_test`, `emulator_test`, `launchd_home_test`, `overlay_enums_test`, `port_test`, `swift_cxx_test`, `swift_cxx_thread_local_test`, `swift_sdk_test`, `swift_test`, `swift_underlying_module_test` and `tweak_test` | the packages, firmware data and device or emulator state each suite needs (`overlay_enums_test` needs the installed `swift-runtime` for iphoneos and compares each of its overlay modules with the SDK's enumerations) | only with `./xmakew f -P . --tests=device` |
 | `recompiler_corpus` | the eight host suites `jumptable`, `tsdscan`, `tsdguard`, `int128`, `weakimport`, `lse`, `llsc` and `crypto` | the installed packages | always |
 | `recompiler_device` | `classpair` and `ordinal` | the installed packages and a claimed device | only with `./xmakew f -P . --tests=device` |
 | `packages` | `sdwebimage`, `sdwebimage_webp`, `libwebp` and `zxingobjc`: each a binary of `toolchain/tests/packages/` that links its package for iphoneos armv7, and the test checks the architecture; `libsql`: the `imports` test checks every undefined symbol of the armv7 `liblibsql.a` against the iOS 6.0 dyld cache and the `apple-compat` shims (`libsql_test` of `tests/addon/`); `rnscreens`: a static library of react-native-screens' sources and its codegen output, compiled for armv7 iOS 6 against React Native 0.86.3, with `-Werror=unguarded-availability-new`, and the test checks the archive's architecture | the packages, for iphoneos | only with an iphoneos configure of the whole build or `--component=packages` |
@@ -34,6 +34,24 @@ release held under `.cache/dyld`, and when they are not held it fails and names
 `./xmakew firmware -P . --arch=<arch> fetch <release>`. `emulator_test` checks its own xmake addon install: the addon lands in
 the store the run names, and the machine's own addons are left alone. The `emulate` tests under `toolchain/tests/emulate`
 set `REVENANT_EMULATOR_ROOT` to a folder of their run, so they write no golden image to the machine's emulator folder.
+
+`swift_sdk_test` writes the Swift SDK bundle, installs it in its scratch folder and builds the package of
+`tests/data/swift_sdk/` with it, then reads the architecture and the minimum release of the product. It removes the
+written bundle once it is installed, so the build reads the installed copy. The host is the swift.org toolchain of the
+`swift-bootstrap` package, in the compiler's version.
+
+It then runs the product on the phone that `REVENANT_DEVICE_HOLDER` holds, and fails when no phone is claimed, naming
+the command that claims one (`./xmakew device -P . claim`). It packages the product as
+[decision 0023](../../explanation/decisions/0023-sdk-and-toolchain-delivery.md) says: every `@rpath/` library that
+`otool -L` names for the product, and for the libraries it copies, goes into one folder with the product. The Swift
+libraries come from the installed bundle's `resources/iphoneos`, and libc++ and libc++abi from the `libcxx` folder that
+the bundle's toolset links. The folder goes to
+`/var/root/revenant-scratch/<holder>/swift_sdk`, the product must print `5` there, and the folder is erased when the run
+ends, also when it fails. Nothing is signed: the jailbroken phone runs the unsigned product and libraries.
+
+The rpath that finds those libraries is `@loader_path/`, given by the bundle's toolset. SwiftPM also writes
+`@loader_path`, without the slash, and the dyld of iOS 6 does not expand that form, so a product with SwiftPM's rpath
+alone stops with `image not found`. The suite checks the rpath in the toolset and in the product.
 
 `macho_test` builds its encrypted armv7 image with the packaged ld64 and the packaged iPhone OS SDK, and adds the
 `LC_ENCRYPTION_INFO` command itself, in the header's padding, as the system linker of older Xcode versions writes it:
