@@ -15,7 +15,7 @@ machine and the absolute paths in an install never move (the section "The shared
 | `xmake/<key>` | the pinned and patched xmake, one folder per pin and patch set (`<key>.build.*` and `<key>.log` are `xmakew`'s build folders and logs) |
 | `xmake-global/.xmake/packages` | the installed packages, `<letter>/<package>/<version>/<hash>` |
 | `xmake-global/.xmake/cache/packages/<yymm>` | the downloaded archives of the packages, one folder per month; a source tree is there while its install runs, and stays when it fails |
-| `backports/<key>`, `modcache/<key>` | the Backports analysis the worktrees share ("Which analysis to share") |
+| `backports/<key>` | the Backports analysis the worktrees share ("Which analysis to share") |
 | `ccache` | the compile cache of the Backports gate |
 | `memo`, `suite-memo` | the remembered verdicts of prepush |
 | `roots/*.txt` | the installs that other tools build against (below) |
@@ -33,7 +33,7 @@ same ones, and it links `xmake` and `xmake-global` of the cache to the store, so
 | `firmware` | the firmware catalogue, downloads that resume, the root file systems (`rootfs/<device>/<release>_<build>`) and `work` |
 | `emulator` | golden images, which took a first boot to make, the images cloned from them and their host caches |
 | `emulator-slots`, `devices` | the lock files that bound how many emulators run at once, and which run holds which device |
-| `backports/<key>`, `modcache/<key>` | this checkout's copy of the Backports analysis |
+| `backports/<key>` | this checkout's copy of the Backports analysis |
 | `corpus` | data read from applications and devices |
 
 `REVENANT_EMULATOR_ROOT` and `REVENANT_CORPUS_ROOT` name folders elsewhere for the emulator and the corpus. The build
@@ -242,10 +242,9 @@ again. Nothing is fetched: a release no checkout holds is still fetched with
 
 The Backports analysis is what a new worktree would compute from nothing although no file of it differs from the file any
 other checkout computes: the facts of each framework (`.cache/backports/<key>`: one TSV per framework, `constant_intros.tsv`,
-`install_names.tsv`) and the clang module cache the digester fills while it reads the Swift frameworks
-(`.cache/modcache/<key>`). Each folder is keyed by content: the module cache by the SDK and the digester, the facts by the SDK, the
-compiler, the digester and the four tools that write them (`ast.lua`, `facts.lua`, `public.lua`, `sdk.lua` of
-`frameworks/Backports/tools`), so a file under a key is the file every checkout would write there. A cold
+`install_names.tsv`). The folder is keyed by content: by the SDK, the compiler, the digester and the four tools that write
+them (`ast.lua`, `facts.lua`, `public.lua`, `sdk.lua` of `frameworks/Backports/tools`), so a file under a key is the file
+every checkout would write there. A cold
 `constant_intros.tsv` takes about 3 minutes and the facts of the frameworks about 100 s. `facts.lua` makes
 `constant_intros.tsv` (one `clang -ast-dump` per umbrella header) in four shard processes (`facts.lua constant-intros`,
 one `runjobs` job per shard, all four at once whatever the load): each shard takes every fourth framework, keeps for each
@@ -255,7 +254,11 @@ shards on a fixture SDK of seven frameworks, where at most seven processes start
 its own pid (distinct, none of them the pid of the process that asked, none at all for one shard or for a read of the
 cache), and checks a header that does not compile.
 
-The store keeps one copy of each, `<store>/backports/<key>` and `<store>/modcache/<key>`, and `prepush` moves files between it
+The clang modules the digester builds while it reads the Swift frameworks are not kept: they belong to the one extraction that
+builds them, in `scratch-<key>` of the logs folder (`build/generated/backports/logs`), which the four shards share and which is
+removed when the extraction ends, also when it fails, and replaced by the next one if it was killed.
+
+The store keeps one copy of each, `<store>/backports/<key>`, and `prepush` moves files between it
 and the checkout, with APFS clones (no second copy on disk; where the volume cannot clone, `cp` copies): before the first heavy
 check that runs, the files the store holds under the keys of the installed SDKs and the checkout lacks are cloned in; after
 the heavy checks, also after a failed one, the files the store lacks are cloned out. A file is never overwritten (the same
@@ -263,8 +266,7 @@ name under the same key is the same content), so a partial folder is as good as 
 once add up. Every file arrives by a rename out of a staging folder `.analysis-<id>` next to its destination, so no reader
 sees a half-written file. A merge holds the `<key>.lock` of the folder it reads and of the folder it writes, taken in the
 order of their paths (two merges that go opposite ways cannot wait for each other). For the facts, `<key>.lock` is the lock the facts extraction holds, so a restore waits for an
-extraction that is running; the module cache is written by the digester without it, which clang's module cache tolerates,
-because our files arrive whole and are never overwritten. A staging folder an aborted run left is removed an hour later, and a
+extraction that is running. A staging folder an aborted run left is removed an hour later, and a
 merge that fails removes its own. A failure of either direction is one line, not a failed check (the checks compute what they
 lack); a wait for a lock another process holds is one line of `exclusive`.
 
@@ -589,8 +591,8 @@ xmake and of the compilers are there too and two prepush runs of two worktrees s
 about 125 characters in a worktree and 90 in the main checkout, a Unix socket path may not exceed 104 bytes, and no light
 suite opens a socket there). Keep the caches
 (`.cache`/`REVENANT_CACHE`, `build/backports-gate`) between runs: a cold `backports build`
-takes about an hour and a warm one about a minute (a new worktree starts with the facts and the module cache of the
-store, "Which analysis to share"), and a deleted cache leaves references in the checkout's `.xmake`
+takes about an hour and a warm one about a minute (a new worktree starts with the facts of the store, "Which analysis to
+share"), and a deleted cache leaves references in the checkout's `.xmake`
 that make a later check fail, so remove `.xmake` together with a cache it names. The gate's copy stays per checkout: its
 own `.xmake` records the cache paths of the run that configured it, so a copy shared between checkouts would point at another
 checkout's cache.
