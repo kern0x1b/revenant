@@ -31,7 +31,8 @@ A package is built with the swift.org toolchain of the version of revenant's com
 
 The bundle sets the deployment target 6.0, whatever the manifest declares, and no availability floor. It links the
 backport packages that the project running `xmake swift-sdk` requires with `add_requires`, with the flags the addon
-gives an xmake target for them. The program names those libraries by their install names under
+gives an xmake target for them. It finds them by the package's name, under any alias, and stops when the project
+requires one of them twice. The program names those libraries by their install names under
 `/usr/lib/revenant/<package>/`, so the phone must have the packages installed; nothing copies them beside the program.
 
 The program links the Swift runtime, libc++ and libc++abi as shared libraries by `@rpath`, and a debug build

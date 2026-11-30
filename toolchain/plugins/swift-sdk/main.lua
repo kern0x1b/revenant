@@ -15,8 +15,13 @@ local function required_backports(modules)
     local found = {}
     for _, requirestr in ipairs(table.wrap(requires)) do
         local extra = (extras or {})[requirestr] or {}
-        local name = extra.alias or requirestr:split("%s")[1]:gsub("^.*@", ""):gsub("%[.*$", "")
+        -- By the package's name, whatever alias the project gives it.
+        local name = requirestr:split("%s")[1]:gsub("^.*@", ""):gsub("%[.*$", "")
         if attached[name] then
+            if found[name] then
+                raise("the project requires the package %s twice, as \"%s\" and \"%s\", and the bundle links one of them: keep one",
+                      name, found[name].requirestr, requirestr)
+            end
             found[name] = {requirestr = requirestr, configs = extra.configs}
         end
     end

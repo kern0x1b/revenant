@@ -1,12 +1,13 @@
 import("core.base.json")
 import("fixtures")
 
+-- The alias of backports differs from the one in the bundle's own project: the bundle finds the package by its name.
 local CONSUMER = [[
 add_repositories("revenant %s")
 add_addons("revenant", {sourcedir = "%s"})
 set_config("apple_minimum", "6.0")
 includes("@addon/revenant/apple-ios")
-add_requires("revenant@backports", {alias = "backports"})
+add_requires("revenant@backports", {alias = "foundation"})
 set_defaultplat("iphoneos")
 set_defaultarchs("iphoneos|armv7")
 ]]
@@ -34,17 +35,23 @@ local function toolset_failures(file, root, project)
             table.insert(found, tool .. " must have one -target, not " .. targets)
         end
     end
-    local last_backport, first_runtime
+    local last_backport, first_runtime, first_framework
     for index, flag in ipairs(toolset.swiftCompiler.extraCLIOptions) do
         if flag:match("^%-l.+Backports$") then
             last_backport = index
         elseif flag:startswith("-llinkonly_") and not first_runtime then
             first_runtime = index
+        elseif (flag == "-framework" or flag == "-weak_framework") and not first_framework then
+            first_framework = index
         end
     end
     if not last_backport or not first_runtime or last_backport > first_runtime then
         table.insert(found, "swiftCompiler must name the Backports ahead of the runtime, but the last of them is flag "
                             .. tostring(last_backport) .. " and the first of the runtime is flag " .. tostring(first_runtime))
+    end
+    if last_backport and first_framework and last_backport > first_framework then
+        table.insert(found, "swiftCompiler must name the Backports ahead of every framework, but the last of them is flag "
+                            .. last_backport .. " and the first framework is flag " .. first_framework)
     end
     local linked = table.concat(toolset.swiftCompiler.extraCLIOptions, " ")
     if not linked:find("-Xlinker -rpath -Xlinker @loader_path/", 1, true) then

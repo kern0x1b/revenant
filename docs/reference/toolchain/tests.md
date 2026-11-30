@@ -38,11 +38,11 @@ set `REVENANT_EMULATOR_ROOT` to a folder of their run, so they write no golden i
 `swift_sdk_test` writes the Swift SDK bundle, installs it in its scratch folder and builds the package of
 `tests/data/swift_sdk/` with it, then reads the architecture and the minimum release of the product. It removes the
 written bundle once it is installed, so the build reads the installed copy. The host is the swift.org toolchain of the
-`swift-bootstrap` package, in the compiler's version. The project that writes the bundle requires `backports`, and the
-package calls `NSString.localizedUppercase` (iOS 9), which only `libFoundationBackports` answers on iOS 6; the product
-must name that library by its install name. The toolset must name the Backports ahead of the runtime, and of the Swift
-runtime the product must name only `libswiftCore`, `libswiftFoundation` and `libswiftSwiftOnoneSupport`, although the
-toolset names every runtime library to the linker.
+`swift-bootstrap` package, in the compiler's version. The project that writes the bundle requires `backports` under
+another alias, and the package calls `NSString.localizedUppercase` (iOS 9), which only `libFoundationBackports` answers
+on iOS 6; the product must name that library by its install name. The toolset must name the Backports ahead of the
+runtime and of any `-framework`, and of the Swift runtime the product must name only `libswiftCore`,
+`libswiftFoundation` and `libswiftSwiftOnoneSupport`, although the toolset names every runtime library to the linker.
 
 It then runs the product on the phone that `REVENANT_DEVICE_HOLDER` holds, and fails when no phone is claimed, naming
 the command that claims one (`./xmakew device -P . claim`). Before it copies anything, it checks that the phone has every

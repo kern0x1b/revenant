@@ -47,8 +47,9 @@ local function compiler_flags(target, source, neon, triple)
     return kept
 end
 
--- ld binds a symbol to the first library of the command line that exports it. The runtime re-exports the system frameworks,
--- so the Backports are named ahead of it, and it is named ahead of every other flag of the link.
+-- Of two equal definitions ld takes the one of the library named first, so the Backports are named first; a stronger one wins
+-- anyway, as the runtime's does for the symbols libFoundationBackports shares with it today, weak there. The SDK's .tbd files
+-- declare the overlays' symbols, so the runtime is named ahead of every other flag of the link.
 local function in_link_order(target, linked, runtime)
     local backported = {}
     for _, name in ipairs(import("backports", {rootdir = os.scriptdir(), anonymous = true}).package_names()) do
