@@ -31,8 +31,10 @@ A package is built with the swift.org toolchain of the version of revenant's com
 
 The bundle sets the deployment target 6.0, whatever the manifest declares, and no availability floor. It links no
 Backports. The program links the Swift runtime, libc++ and libc++abi as shared libraries by `@rpath`, and a debug build
-`libswiftSwiftOnoneSupport.dylib` too. Its `LC_RPATH` entries are `/usr/lib/swift` and `@loader_path`, and nothing puts
-the libraries there.
+`libswiftSwiftOnoneSupport.dylib` too. Its `LC_RPATH` entries are `/usr/lib/swift`, SwiftPM's `@loader_path` and the
+bundle's `@loader_path/`. Of the last two, the dyld of iOS 6 expands only the form with the slash, to the folder of the
+program. The build does not put the libraries there: whoever packages the product does, as `swift_sdk_test` does
+([the toolchain's tests](tests.md)).
 
 ## device
 

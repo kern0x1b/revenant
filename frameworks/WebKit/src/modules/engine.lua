@@ -543,8 +543,7 @@ end
 
 function install(package)
     local cmake = toolchain_module("apple.cmake")
-    local build = path.absolute("build-" .. package:config("variant"))
-    os.mkdir(build)
+    local build = path.absolute(package:builddir())
     local ctx = context(package, build)
     if ctx.carried == "jsc" and not variant(ctx.variant).prefixed then
         raise("carried=jsc is the prefixed variant's JavaScriptCore alone: the system variant replaces all three frameworks")

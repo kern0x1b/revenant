@@ -11,6 +11,9 @@ local PER_MODULE = {["-wmo"] = 1, ["-module-name"] = 2, ["-module-cache-path"] =
 
 local SET_BY_THE_SDK = {["-sdk"] = 2, ["-resource-dir"] = 2, ["-isysroot"] = 2}
 
+-- SwiftPM writes "@loader_path", which the dyld of iOS 6 does not expand: it takes the form with the trailing slash only.
+local BESIDE_THE_PRODUCT = {"-Xlinker", "-rpath", "-Xlinker", "@loader_path/"}
+
 local function without(flags, dropped)
     local kept = {}
     local index = 1
@@ -128,7 +131,7 @@ function main(directory)
     json.savefile(path.join(sdk, "toolset.json"), {
         schemaVersion = "1.0",
         rootPath = "bin",
-        swiftCompiler = {extraCLIOptions = from_store(swift_flags(target))},
+        swiftCompiler = {extraCLIOptions = table.join(from_store(swift_flags(target)), BESIDE_THE_PRODUCT)},
         cCompiler = {extraCLIOptions = from_store(compiler_flags(target, "bundle.c", neon, triple))},
         cxxCompiler = {extraCLIOptions = from_store(compiler_flags(target, "bundle.cpp", neon, triple))}
     })
