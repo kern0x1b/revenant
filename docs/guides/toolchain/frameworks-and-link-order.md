@@ -17,7 +17,7 @@ The import check reads the placed framework as an image of the application. With
 
 ## Order the Backports ahead of the other libraries
 
-An application that takes the `backports` package has the package's libraries ordered ahead of the other libraries its link line gets from the target and its packages. The `app` rule does this with `linkorders`, which xmake applies to a target linked as C, C++ or Objective-C; the link line of a target linked by Swift (xmake's linker kind `scld`) is not reordered, and keeps the target's own libraries ahead of the packages'. The linker takes a symbol from the first library of the command line that provides it, and two libraries behind the Backports provide symbols that a Backports library exports too:
+An application that takes the `backports` package has the package's libraries ordered ahead of the other libraries its link line gets from the target and its packages. The `app` rule does this with `linkorders`, which xmake applies to a target linked as C, C++ or Objective-C. It does not apply them to a target linked by Swift (xmake's linker kind `scld`): that link line keeps the target's own libraries ahead of the packages', and names the package libraries in the order of the target's packages. There the `swift` rule moves `swift-runtime` and `libcxx` behind every other package, so their `-lc++` and `-lapple-compat` follow the Backports in an app and in a `daemon`, whether the target names `backports` with `add_packages` or an `import` attaches it. The linker takes a symbol from the first library of the command line that provides it, and two libraries behind the Backports provide symbols that a Backports library exports too:
 
 | Symbol | Other provider | Backports first | Other provider first |
 | --- | --- | --- | --- |
@@ -28,4 +28,6 @@ The Swift runtime libraries do not decide this. They re-export no system framewo
 
 The Backports libraries also have to come before the system frameworks: with `-framework CoreFoundation` first, `_CFRunLoopTimerSetTolerance` binds to CoreFoundation, where the iOS 6 release leaves it NULL. xmake puts the libraries ahead of the frameworks without `linkorders`.
 
-Nothing is declared in the application: the order follows from `add_packages("backports")`. The import check reports `link libXBackports.dylib before X` when an image is still bound the other way; an image that is not linked from source is rebound with [revenant.rebind](rebind.md).
+Nothing is declared in the application: the order follows from the `backports` package. The import check reports `link libXBackports.dylib before X` when a weak import is bound to a library of the device's shared cache that does not export it while a Backports library does; an image that is not linked from source is rebound with [revenant.rebind](rebind.md). It does not see a symbol bound to libc++ or taken from `libapple-compat.a`.
+
+Libraries taken as source targets with `add_deps` follow the target's package libraries, so a Swift target that takes the Backports that way still binds `_os_unfair_lock_lock` and `_os_unfair_lock_unlock` to libc++.
