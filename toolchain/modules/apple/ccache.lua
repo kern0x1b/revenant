@@ -24,6 +24,13 @@ function program()
     end
 end
 
+-- The folder the checkouts are in, and the one xmake builds packages in, whose
+-- folders are named by a month and a build hash that must not reach a key
+function basedirs()
+    local packages = path.join(import("core.base.global").cachedir(), "packages")
+    return table.concat({path.directory(cache().checkout()), packages}, path.envsep())
+end
+
 local function quoted(text)
     return "'" .. (text:gsub("'", "'\\''")) .. "'"
 end
@@ -69,7 +76,7 @@ function shim(real, opt)
     local settings = {
         config = path.join(root, "ccache.conf"),
         directory = path.join(root, "cache"),
-        basedir = opt.basedir or path.directory(cache().checkout())
+        basedir = opt.basedir or basedirs()
     }
     local text = script(ccache, real, settings)
     local file = path.join(root, "shim", hash.strhash128(text), path.filename(real))

@@ -64,6 +64,23 @@ function failures(opt)
         table.insert(found, "a target that builds no library must be refused, naming it: " .. refused)
     end
 
+    local checkout = path.join(folder, "checkout")
+    local kept = path.join(checkout, "frameworks", "kept.c")
+    io.writefile(kept, "int kept;\n")
+    local build = path.join(folder, "build")
+    os.mkdir(build)
+    local outside = path.join(folder, "extra")
+    wrapper.reach(build, path.join(folder, "project"), {})
+    local link, includes = wrapper.reach(build, checkout, {path.join(checkout, "frameworks"), outside})
+    if link ~= path.join(build, "revenant") or includes[1] ~= path.join(link, "frameworks") or includes[2] ~= outside
+       or not os.isfile(path.join(includes[1], "kept.c")) then
+        table.insert(found, "a wrapper names the folders of the checkout through its link, whatever the build folder linked before, and leaves other folders alone: " .. table.concat(includes, " "))
+    end
+    os.rm(build)
+    if not os.isfile(kept) then
+        table.insert(found, "removing a build folder removes the link to the checkout and nothing behind it")
+    end
+
     local cache = os.getenv("REVENANT_CACHE")
     local ceiling = os.getenv("GIT_CEILING_DIRECTORIES") or ""
     if cache and not (":" .. ceiling .. ":"):find(":" .. cache .. ":", 1, true) then

@@ -150,6 +150,29 @@ function failures(opt)
         if objects[1] == objects[2] then
             table.insert(found, "with CCACHE_IGNOREOPTIONS=-D* in the invoking shell, a compile with another -D was answered from the cache: the object for -DV=2 holds the code of -DV=1")
         end
+
+        local wrapper = import("@addon.revenant.apple.wrapper", {anonymous = true})
+        local checkouts, builds = path.join(root, "checkouts"), path.join(root, "builds")
+        local shared = ccache.shim(host, {folder = path.join(root, "shared"), basedir = checkouts .. path.envsep() .. builds})
+        local calls_of = path.join(root, "shared.log")
+        for _, build in ipairs({{"first", "one"}, {"second", "two"}}) do
+            local checkout, folder = path.join(checkouts, build[1]), path.join(builds, build[2])
+            io.writefile(path.join(checkout, "src", "answer.c"), "#include <value.h>\nint answer(void) { return VALUE; }\n")
+            io.writefile(path.join(checkout, "include", "value.h"), "#define VALUE 42\n")
+            os.mkdir(folder)
+            local link = wrapper.reach(folder, checkout, {})
+            os.rm(calls_of)
+            os.iorunv(shared, {"-isystem", path.join(link, "include"), "-ffile-prefix-map=" .. folder .. "=/port", "-c", "revenant/src/answer.c", "-o", "answer.o"},
+                      {envs = {CCACHE_LOGFILE = calls_of}, curdir = folder})
+        end
+        if not io.readfile(calls_of):find("Result: direct_cache_hit", 1, true) then
+            table.insert(found, "the same sources of another checkout, built in another package folder through the wrapper's link, are answered from the cache: " .. io.readfile(calls_of))
+        end
+    end
+
+    local unset = io.readfile(ccache.shim(clang, {program = fake, folder = path.join(root, "unset")}))
+    if not unset:find(path.join(import("core.base.global").cachedir(), "packages"), 1, true) then
+        table.insert(found, "the folder xmake builds packages in is a base directory of the shim: " .. unset)
     end
 
     local target = stub({cc = clang, cxx = clangxx, mm = clang, mxx = clangxx})
