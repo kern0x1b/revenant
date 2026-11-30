@@ -297,9 +297,9 @@ function store_installs(folder)
     local packages = folder or path.join(cache().store(), "xmake-global", ".xmake", "packages")
     for _, name in ipairs(STORE_PACKAGES) do
         for _, install in ipairs(os.filedirs(path.join(packages, name:sub(1, 1), name, "*", "*"))) do
-            local line = path.relative(install, packages):gsub("%.g[^/]+$", "")
+            local line = path.relative(install, packages)
             if os.islink(install) then
-                line = line .. " -> " .. path.filename(os.readlink(install)):gsub("%.g[^/]+$", "")
+                line = line .. " -> " .. path.filename(os.readlink(install))
             end
             local manifest = path.join(install, "manifest.txt")
             table.insert(lines, line .. " " .. (os.isfile(manifest) and hash.sha256(manifest) or "no manifest"))

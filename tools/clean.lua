@@ -63,12 +63,11 @@ local function unlink_shared(root, dry)
 end
 
 local function prune(dry)
-    local generations, firmware = cache().prune(cache().root(), {dry = dry})
-    for _, folder in ipairs(table.join(generations, firmware)) do
+    local firmware = cache().prune_firmware(cache().root(), {dry = dry})
+    for _, folder in ipairs(firmware) do
         print("%s %s", dry and "would remove" or "removed", folder)
     end
-    print("%s %d package generations and %d firmware entries that the kept releases do not need",
-          dry and "would remove" or "removed", #generations, #firmware)
+    print("%s %d firmware entries that the kept releases do not need", dry and "would remove" or "removed", #firmware)
 end
 
 local function enforce(dry)

@@ -35,9 +35,10 @@ Changes-build-output: no
  .../private/action/require/impl/package.lua        | 63 +++++++++++++++-
  4 files changed, 205 insertions(+), 6 deletions(-)
 diff --git a/xmake/core/package/package.lua b/xmake/core/package/package.lua
+index f9280e3..58c3c25 100644
 --- a/xmake/core/package/package.lua
 +++ b/xmake/core/package/package.lua
-@@ -1152,10 +1152,15 @@
+@@ -1087,10 +1087,15 @@ function _instance:manifest_save()
      if self:librarydeps() then
          manifest.deps = {}
          for _, dep in ipairs(self:librarydeps()) do
@@ -54,7 +55,7 @@ diff --git a/xmake/core/package/package.lua b/xmake/core/package/package.lua
          end
      end
  
-@@ -1348,6 +1353,7 @@
+@@ -1283,6 +1288,7 @@ function _instance:_load_envs()
      local manifest = self:manifest_load()
      if manifest then
          local envs = self:_rawenvs()
@@ -62,7 +63,7 @@ diff --git a/xmake/core/package/package.lua b/xmake/core/package/package.lua
          for name, values in pairs(manifest.envs) do
              envs[name] = values
          end
-@@ -1803,6 +1809,68 @@
+@@ -1738,6 +1744,68 @@ function _instance:_compute_buildhash()
      self:buildhash()
  end
  
@@ -131,7 +132,7 @@ diff --git a/xmake/core/package/package.lua b/xmake/core/package/package.lua
  -- hash.strhash128 has been switched to xxhash.
  -- For compatibility, the old hash algorithm is still used here.
  function _instance:_strhash128(str)
-@@ -1840,6 +1908,12 @@
+@@ -1775,6 +1843,12 @@ local function _bytes_less(a, b)
      return #a < #b
  end
  
@@ -144,7 +145,7 @@ diff --git a/xmake/core/package/package.lua b/xmake/core/package/package.lua
  local function _addons_for_buildhash()
      local addons = addon.addons()
      local terms = {}
-@@ -1854,9 +1928,9 @@
+@@ -1789,9 +1863,9 @@ local function _addons_for_buildhash()
  end
  
  -- get the build hash
@@ -156,7 +157,7 @@ diff --git a/xmake/core/package/package.lua b/xmake/core/package/package.lua
          if not self._BUILDHASH_PREPARED then
              os.raise("package:buildhash() must be called after loading package")
          end
-@@ -1931,6 +2005,10 @@
+@@ -1866,6 +1940,10 @@ function _instance:buildhash()
              if #addons > 0 then
                  str = str .. "_" .. table.concat(addons, "_")
              end
@@ -167,20 +168,22 @@ diff --git a/xmake/core/package/package.lua b/xmake/core/package/package.lua
              return self:_strhash128(str)
          end
          local function _get_installdir(...)
-@@ -1944,6 +2022,9 @@
-         local function _installed_in(buildhash)
-             return os.isfile(_get_installdir(buildhash, "manifest.txt"))
+@@ -1877,6 +1955,10 @@ function _instance:buildhash()
+             return path.join(dir, ...)
          end
+ 
 +        if unlinked_configs then
 +            return _get_buildhash(unlinked_configs)
 +        end
- 
++
          -- we need to be compatible with the hash value string for the previous xmake version
          -- without builtin pic configuration (< 2.5.1).
+         if self:_config_for_buildhash("pic") then
 diff --git a/xmake/core/project/policy.lua b/xmake/core/project/policy.lua
+index bcda378..8c41b2c 100644
 --- a/xmake/core/project/policy.lua
 +++ b/xmake/core/project/policy.lua
-@@ -182,6 +182,7 @@
+@@ -182,6 +182,7 @@ function policy.policies()
              -- if true, then any updates to library dependencies, such as buildhash changes due to version changes,
              -- will force the installed packages to be recompiled and installed. @see https://github.com/xmake-io/xmake/issues/2719
              ["package.librarydeps.strict_compatibility"] = {description = "Set strict compatibility for package and it's all library dependencies.", type = "boolean"},
@@ -189,6 +192,7 @@ diff --git a/xmake/core/project/policy.lua b/xmake/core/project/policy.lua
              -- @see https://github.com/xmake-io/xmake/issues/5745
              ["package.resolve_depconflict"]       = {description = "Automatically resolve package dependencies conflict.", default = true, type = "boolean"},
 diff --git a/xmake/modules/private/action/require/impl/actions/install.lua b/xmake/modules/private/action/require/impl/actions/install.lua
+index 3a6d2af..237b54e 100644
 --- a/xmake/modules/private/action/require/impl/actions/install.lua
 +++ b/xmake/modules/private/action/require/impl/actions/install.lua
 @@ -21,6 +21,7 @@
@@ -199,7 +203,7 @@ diff --git a/xmake/modules/private/action/require/impl/actions/install.lua b/xma
  import("core.package.package", {alias = "core_package"})
  import("core.package.addon")
  import("core.project.addons")
-@@ -512,6 +513,58 @@
+@@ -517,6 +518,58 @@ end
  --
  -- @param package  the package instance
  --
@@ -258,7 +262,7 @@ diff --git a/xmake/modules/private/action/require/impl/actions/install.lua b/xma
  function _reinstalled_meanwhile(package)
      local manifest = package:manifest_reload()
      if not manifest then
-@@ -525,7 +578,7 @@
+@@ -530,7 +583,7 @@ function _reinstalled_meanwhile(package)
      for _, dep in ipairs(package:librarydeps() or {}) do
          if strict or dep:policy("package.strict_compatibility") then
              local info = recorded[dep:name()]
@@ -267,7 +271,7 @@ diff --git a/xmake/modules/private/action/require/impl/actions/install.lua b/xma
                  return false
              end
          end
-@@ -625,6 +678,8 @@
+@@ -629,6 +682,8 @@ function main(package)
                  -- patch pkg-config files for package
                  _patch_pkgconfig(package)
  
@@ -275,11 +279,12 @@ diff --git a/xmake/modules/private/action/require/impl/actions/install.lua b/xma
 +
                  -- test it
                  test(package)
- 
+             end
 diff --git a/xmake/modules/private/action/require/impl/package.lua b/xmake/modules/private/action/require/impl/package.lua
+index 2425466..8ea1cc9 100644
 --- a/xmake/modules/private/action/require/impl/package.lua
 +++ b/xmake/modules/private/action/require/impl/package.lua
-@@ -1198,6 +1198,53 @@
+@@ -1198,6 +1198,53 @@ function _load_package(packagename, requireinfo, opt)
      return package
  end
  
@@ -333,7 +338,7 @@ diff --git a/xmake/modules/private/action/require/impl/package.lua b/xmake/modul
  -- load all required packages and their dependent packages
  --
  -- @param requires  the package requires, e.g. {"zlib >=1.2.11", "libpng"}
-@@ -1226,12 +1273,19 @@
+@@ -1226,12 +1273,19 @@ function _load_packages(requires, opt)
          -- maybe package not found and optional
          if package then
  
@@ -353,7 +358,7 @@ diff --git a/xmake/modules/private/action/require/impl/package.lua b/xmake/modul
                                                          requires_extra = package:extraconf("deps") or {},
                                                          parentinfo = requireinfo,
                                                          nodeps = opt.nodeps,
-@@ -1252,6 +1306,10 @@
+@@ -1252,6 +1306,10 @@ function _load_packages(requires, opt)
                          packagedeps[dep:name()] = dep
                      end
                      package._DEPS = packagedeps
@@ -364,7 +369,7 @@ diff --git a/xmake/modules/private/action/require/impl/package.lua b/xmake/modul
                  end
              end
  
-@@ -1550,7 +1608,8 @@
+@@ -1550,7 +1608,8 @@ function _compatible_with_previous_librarydeps(package, opt)
          if strict_compatibility or dep:policy("package.strict_compatibility") then
              depinfos_curr[dep:name()] = {
                  version = dep:version_str(),
@@ -374,7 +379,7 @@ diff --git a/xmake/modules/private/action/require/impl/package.lua b/xmake/modul
              }
              depnames:insert(dep:name())
          end
-@@ -1584,7 +1643,7 @@
+@@ -1584,7 +1643,7 @@ function _compatible_with_previous_librarydeps(package, opt)
          local depinfo_prev = depinfos_prev[depname]
          local depinfo_curr = depinfos_curr[depname]
          if depinfo_prev and depinfo_curr then

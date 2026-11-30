@@ -43,7 +43,7 @@ a store could not be moved or shared between two places. A store that never move
   --from <cache> --only xmake,xmake-global`, only while the store does not exist). A real `xmake-global` beside the store's
   would be read by the tools that read it, and it is not the store's.
 - The store is bounded and rooted. `tools/cache.lua` drops what no root names when the store passes
-  `REVENANT_STORE_GB` (80 GB); a root is a file `<store>/roots/*.txt` of `<letter>/<package>/<version>/<key>[.g<token>]`
+  `REVENANT_STORE_GB` (80 GB); a root is a file `<store>/roots/*.txt` of `<letter>/<package>/<version>/<key>`
   lines, the format of Telegram's `bazel/store-pins.txt`. The check is throttled (`.cap-checked`, 600 s) and runs in one
   process at a time (`<store>/.trim.lock`; a process that finds it held leaves the trim to the holder). A store that cannot
   be brought under its cap is reported by the build that found it and does not stop that build. An entry whose lock

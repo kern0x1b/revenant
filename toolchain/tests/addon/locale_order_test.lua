@@ -22,7 +22,6 @@ local NOT_STRINGS = {
     ["modules/apple/firmware.lua|table.sort(listed, function (a, b) return dyld.compare_versions(a, b) < 0 end)"] = "versions",
     ["modules/cache.lua|table.sort(all, function (a, b) return a.bytes > b.bytes end)"] = "sizes",
     ["modules/cache.lua|table.sort(candidates, function (a, b)"] = "eviction classes, then times",
-    ["modules/cache.lua|table.sort(list, function (a, b) return a.used > b.used end)"] = "times",
     ["modules/cache.lua|table.sort(rows, function (a, b) return a.bytes > b.bytes end)"] = "sizes",
 }
 

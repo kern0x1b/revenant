@@ -16,9 +16,9 @@ function failures(opt)
         return table.concat(lines, " | ")
     end
 
-    local slow = {"digest_test", "golden_generation_test", "shared_store_test", "store_race_test", "compat_test", "cache_test", "a_test", "b_test"}
+    local slow = {"digest_test", "golden_generation_test", "shared_store_test", "compat_test", "requires_sources_test", "cache_test", "a_test", "b_test"}
     local groups = light.partition(slow, 4)
-    check("the four slowest suites each start a group of their own", shape(groups), "digest_test | golden_generation_test,a_test,b_test | shared_store_test,cache_test | store_race_test,compat_test")
+    check("the four slowest suites each start a group of their own", shape(groups), "digest_test | golden_generation_test | shared_store_test,a_test,b_test | compat_test,cache_test,requires_sources_test")
 
     local seen, count = {}, 0
     for _, group in ipairs(groups) do
@@ -45,25 +45,25 @@ function failures(opt)
     local suite_reads = import("suite_reads", {rootdir = path.join(opt.modules, "..", "tests"), anonymous = true})
     local input = {tool = "xmake", host = "host", files = {
         ["toolchain/tests/addon/cache_test.lua"] = "file a",
-        ["toolchain/tests/addon/store_test.lua"] = "file b",
+        ["toolchain/tests/addon/source_lock_test.lua"] = "file b",
         ["toolchain/modules/cache.lua"] = "file c",
     }}
     local cache_step = {name = "cache_test", reads = suite_reads.of("cache_test")}
-    local store_step = {name = "store_test", reads = suite_reads.of("store_test")}
+    local lock_step = {name = "source_lock_test", reads = suite_reads.of("source_lock_test")}
     local version = "light suite memo 1"
     local cache_key = memo.key_of(input, cache_step, version)
-    local store_key = memo.key_of(input, store_step, version)
+    local lock_key = memo.key_of(input, lock_step, version)
     check("the declaration names its own suite", memo.matches("toolchain/tests/addon/cache_test.lua", cache_step.reads), true)
     check("the same inputs give the same suite key", memo.key_of(input, cache_step, version), cache_key)
-    check("two suites have different keys", cache_key ~= store_key, true)
+    check("two suites have different keys", cache_key ~= lock_key, true)
     local only_cache = table.clone(input.files)
     only_cache["toolchain/tests/addon/cache_test.lua"] = "file changed"
     check("a file only one suite reads moves only that suite's key", memo.key_of({tool = input.tool, host = input.host, files = only_cache}, cache_step, version) ~= cache_key, true)
-    check("the other suite keeps its key", memo.key_of({tool = input.tool, host = input.host, files = only_cache}, store_step, version), store_key)
+    check("the other suite keeps its key", memo.key_of({tool = input.tool, host = input.host, files = only_cache}, lock_step, version), lock_key)
     local shared = table.clone(input.files)
     shared["toolchain/modules/cache.lua"] = "file changed"
     check("a shared module moves every suite that reads it", memo.key_of({tool = input.tool, host = input.host, files = shared}, cache_step, version) ~= cache_key, true)
-    check("and the other suite too", memo.key_of({tool = input.tool, host = input.host, files = shared}, store_step, version) ~= store_key, true)
+    check("and the other suite too", memo.key_of({tool = input.tool, host = input.host, files = shared}, lock_step, version) ~= lock_key, true)
     check("a suite without a declaration reads the whole tree", table.concat(memo.reads_of({name = "unknown"})), "**")
 
     local host_input = {tool = "xmake", host = "host", files = {
@@ -91,13 +91,11 @@ function failures(opt)
     local workspace = import("@addon.revenant.workspace", {anonymous = true})
     local store = path.join(workspace.run(), "store-facts")
     local packages = path.join(store, "xmake-global", ".xmake", "packages")
-    local generation = path.join(packages, "l", "llvm", "23.1.3")
-    os.mkdir(generation)
-    io.writefile(path.join(generation, "aaa.g1", "manifest.txt"), "same install")
+    local llvm = path.join(packages, "l", "llvm", "23.1.3")
+    os.mkdir(llvm)
+    io.writefile(path.join(llvm, "aaa", "manifest.txt"), "same install")
     local before = memo.store_installs(packages)
-    os.mv(path.join(generation, "aaa.g1"), path.join(generation, "aaa.g2"))
-    check("publishing another generation of one install leaves the store facts alone", memo.store_installs(packages), before)
-    io.writefile(path.join(generation, "aaa.g2", "manifest.txt"), "changed install")
+    io.writefile(path.join(llvm, "aaa", "manifest.txt"), "changed install")
     check("a changed manifest moves the store facts", memo.store_installs(packages) ~= before, true)
     os.rm(store)
 
