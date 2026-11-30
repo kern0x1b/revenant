@@ -615,9 +615,9 @@ xmake's builtin cache off for the target, so that one cache owns the compile and
 an edit of `neon/include`, which the toolchain passes as `-isystem`, leave a stale hit, and `time_macros` would cache what depends on the clock.
 Objects are the same bytes at any tree path and hold no path of the tree: xmake gives the compiler its sources relative to the
 project, so an object ccache makes equals one clang makes on its own (a source named by an absolute path would differ, because ccache hands clang
-the source relative to its working directory and `__FILE__` then reads differently). The compiles that pass `-ivfsoverlay` (about 5%, the generated `build/generated/backports/overlay/vfs.yaml`) are not cached:
-ccache refuses them without the `ivfsoverlay` sloppiness, which would make it ignore the overlay's content; the overlay is content-keyed
-(`lowered/<digest>`), so putting its digest into the key would let them be cached safely, which is not done. A first tree takes about 50 minutes on a loaded
+the source relative to its working directory and `__FILE__` then reads differently). The compiles that pass `-ivfsoverlay` (about 5%, the generated `build/generated/backports/overlay-<triple>/vfs.yaml`) are not cached:
+ccache refuses them without the `ivfsoverlay` sloppiness, which would make it ignore the overlay's content; the overlay records a digest of its inputs
+(`input.digest`), so putting its digest into the key would let them be cached safely, which is not done. A first tree takes about 50 minutes on a loaded
 12-core Mac and a second tree, with the cache warm, about 6. With `REVENANT_CCACHE=off` (xmake's builtin cache) the objects differ in
 the `sdk` field of the version load command (`n/a` where ccache's reads the SDK version), and the linked dylibs are the same bytes.
 `REVENANT_CCACHE=off` compiles without ccache; without ccache installed nothing changes.
