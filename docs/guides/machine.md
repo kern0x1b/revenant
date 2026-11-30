@@ -171,7 +171,8 @@ removes the whole cache, so with a cache that is the store it would delete the s
 the cache, and five generations of packages were removed from the shared store. `./xmakew` refuses to start when
 `REVENANT_CACHE` is the store, a folder inside it, or a link into it (the paths are compared after resolving links, also
 for folders that do not exist yet), naming `REVENANT_CACHE`, the store and `REVENANT_STORE`. A store somewhere else than
-`~/.revenant/store` is `REVENANT_STORE`, never `REVENANT_CACHE`.
+`~/.revenant/store` is `REVENANT_STORE`, never `REVENANT_CACHE`. `tools/clean.lua --all` also refuses, before it removes
+anything, a cache that is the store, lies inside it or contains it (`REVENANT_CACHE=~/.revenant` contains it).
 
 **A cache that still holds an `xmake` or `xmake-global` folder of its own is refused, and `~/.revenant` itself can be such a
 cache.** A real `xmake-global` in a cache would be read by the tools that read it beside the store's, and it is not the
