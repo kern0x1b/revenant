@@ -148,11 +148,12 @@ without the device, and a fixture application with its device suite.
 - No Xcode, `xcrun` or developer directory is meant to take part in a Bazel build, so 0023's `--xcode_version` and
   `xcode_config` patches are not made. The `xcode-toolchain` task of 0023 stays for `xcodebuild`.
 - `--inject_repository` came with Bazel 8, so an application that pins an earlier Bazel is not served.
-- Read from Bazel's source, not yet run: that an injected repository sees the root module's repositories
-  (`ModuleFileFunction.injectRepos` declares it through the root module's `use_repo_rule`); that apple_support's
-  repository rules (`local_config_xcode`, `apple_cc_configure`) need no Xcode once the toolchains are revenant's; and
-  that the macOS sandbox lets an action's xmake run. The issues below prove each part, and a part that fails gets a new
-  decision.
+- Run with Bazel 9.2.0 on the C and Objective-C fixture: an injected repository sees the repositories the root module
+  names (`ModuleFileFunction.injectRepos` declares it through the root module's `use_repo_rule`); and with
+  apple_support in the module graph and revenant's toolchain, `local_config_xcode` and `local_config_apple_cc` are not
+  loaded, and the one apple_support extension that runs needs no Xcode. rules_apple is not part of that run.
+- Read from Bazel's source, not yet run: that the macOS sandbox lets an action's xmake run. The issues below prove each
+  part, and a part that fails gets a new decision.
 - Every patch the out-of-repository driver applies to an application's source or to a module of its graph, and every
   flag it adds for iOS 6, marks a gap of revenant, and becomes an issue here before the acceptance can pass without it.
 - The rule set and module patches follow the commits an application pins; a new pin is a new package version.
