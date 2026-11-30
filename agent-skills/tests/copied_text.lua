@@ -54,7 +54,7 @@ end
 
 local function repeats(plugin, project)
     local known = {}
-    for _, file in ipairs(files_under(plugin, {".git", "scenarios", ".agent-work"})) do
+    for _, file in ipairs(files_under(plugin, {".git", "scenarios"})) do
         local text = read_text(file)
         if text then
             local rel = string.sub(file, #plugin + 2)

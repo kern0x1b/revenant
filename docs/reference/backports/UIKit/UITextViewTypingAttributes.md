@@ -13,8 +13,7 @@ The caller frame is `-[UIWebDocumentView typingAttributes]` at `+0x2b`. To repro
 `frameworks/Backports/src/UIKit/UITextView+TypingAttributes6.m` and run `./xmakew test -P . backports_runtime/uitextview_typing_attributes`
 on a device-tests configuration.
 
-The same fault came from the 4S in Telegram 13.2: reports `crash-RP-*` and `crash-RW-*` in
-`telegram-build/.agent-work/scratch-login/memprobe/` (outside this repository) give `EXC_BAD_ACCESS`,
+The same fault came from the 4S in Telegram 13.2: its crash reports give `EXC_BAD_ACCESS`,
 `KERN_INVALID_ADDRESS at 0x4`, pc `0x38955858` in WebCore (load address `0x38540000`, so offset `0x415858`, the same low
 bits as the emulator's pc `0x374c8858`) and a frame in UIKit at `0x34653d0e` (load address `0x343f5000`, offset `0x25ed0e`).
 

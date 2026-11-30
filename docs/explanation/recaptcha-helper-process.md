@@ -4,22 +4,21 @@ The design of the helper, written before its code. It replaces the plan of loadi
 Telegram's own process ([library mode](../reference/recompiler/library-mode.md)). The helper now exists
 (`recompiler/tests/recaptchahelper`) and is proved on the build host against a fixture library; the rules an app
 keeps towards it are [the contract](../reference/recompiler/recaptcha-helper.md), which is the page to read for
-the protocol as built. Every statement is marked **Measured** (with where),
-**Reasoned** or **Not known**; the last section orders the measurements that decide the open ones.
+the protocol as built. Every statement is marked **Measured**, **Reasoned** or **Not known**; the last section orders
+the measurements that decide the open ones.
 
 ## Why
 
-**Measured** (the Telegram session, 2026-11-19, `telegram-build/.agent-work/runs/m4-pass123/panelmap/` and `m4pts/`):
-once a session has opened the media panel, Telegram's heap has grown by 111 MiB of address space, 87% of it touched,
-and libmalloc does not give the arenas back when the panel closes. With the panel open and no library, 36 MiB are
-free below `0x30000000`; the library needs a 14 MiB reservation at a fixed address (`0x2e000000`), and in the failed
-pass the largest free block before `xl_load` began at `0x2e44e000`, inside that range (`m4pts.out`, the line
-`RMAP before-xl_load`). No footprint of the library inside the process survives a session that opened the panel
-once. A process of its own has an empty address space every time.
+**Measured** (the Telegram session, 2026-11-19): once a session has opened the media panel, Telegram's heap has grown
+by 111 MiB of address space, 87% of it touched, and libmalloc does not give the arenas back when the panel closes. With
+the panel open and no library, 36 MiB are free below `0x30000000`; the library needs a 14 MiB reservation at a fixed
+address (`0x2e000000`), and in the failed pass the largest free block before `xl_load` began at `0x2e44e000`, inside
+that range. No footprint of the library inside the process survives a session that opened the panel once. A process of
+its own has an empty address space every time.
 
-**Measured** (the coordinator, same day, `runs/spawn-facts/`): Telegram as installed runs as `mobile` from
-`/var/stash` with no seatbelt profile, `sandbox_check` allows `process-fork` and `process-exec`, and `posix_spawn` of
-a copy of `/bin/true` placed inside the `.app` ran and exited 0.
+**Measured** (the coordinator, same day): Telegram as installed runs as `mobile` from `/var/stash` with no seatbelt
+profile, `sandbox_check` allows `process-fork` and `process-exec`, and `posix_spawn` of a copy of `/bin/true` placed
+inside the `.app` ran and exited 0.
 
 ## The program
 
@@ -31,20 +30,17 @@ space holds the program and its libraries and nothing else, so the fixed range i
 `xl_find_class`, `fetchClientWithSiteKey:completion:` once per site key (kept, as Telegram's own code keeps it) and
 `executeWithAction:completion:` per request.
 
-**Measured** (`rcsdk` on drop31, 60 runs on the 4S,
-`telegram-build/.agent-work/recaptcha-real/drop31-stress-60-run.txt`; run by the device module, so as root from the
-scratch folder, with a 40-character key the server refuses): 60 of 60
-exit 0; load 1.64 to 1.70 s; `fetchClient` answers with a client in 0.20 to 0.41 s; `execute` answers in 0.28 to
-0.76 s with `com.google.recaptcha 2 'Invalid Site Key.'`; resident 3.4 MB at start, 15.4 MB after the load, 24.4 MB
-at the most. `rcsdk` ran on no later drop (the Telegram session, 2026-11-19).
+**Measured** (`rcsdk` on drop31, 60 runs on the 4S; run by the device module, so as root from the scratch folder, with
+a 40-character key the server refuses): 60 of 60 exit 0; load 1.64 to 1.70 s; `fetchClient` answers with a client in
+0.20 to 0.41 s; `execute` answers in 0.28 to 0.76 s with `com.google.recaptcha 2 'Invalid Site Key.'`; resident 3.4 MB
+at start, 15.4 MB after the load, 24.4 MB at the most. `rcsdk` ran on no later drop (the Telegram session, 2026-11-19).
 
-**Measured in the app, on the same refused path** (`runs/m4-pass124/xlstats-1/`, drop40, 2026-11-19, two launches):
-the load on demand and `fetchClient` together 1.89 and 1.62 s (the app's `fetched` time includes the load: the glue
-reports `load=not tried` when the fetch is called), and 20 `execute` calls 0.36 to 0.69 s. That is `rcsdk`'s load and
-fetch together (1.8 to 2.1 s) and its `execute`: the app is no slower than the separate process. Before the routing
-fix (pass123, `m4pts.out`) the same two steps took 3.93 and 3.72 s and 2.88 and 3.18 s, a lock convoy between two
-threads that drop39 removed ([library mode](../reference/recompiler/library-mode.md), "Two threads that send at
-once").
+**Measured in the app, on the same refused path** (drop40, 2026-11-19, two launches): the load on demand and
+`fetchClient` together 1.89 and 1.62 s (the app's `fetched` time includes the load: the glue reports `load=not tried`
+when the fetch is called), and 20 `execute` calls 0.36 to 0.69 s. That is `rcsdk`'s load and fetch together (1.8 to
+2.1 s) and its `execute`: the app is no slower than the separate process. Before the routing fix (pass123) the same two
+steps took 3.93 and 3.72 s and 2.88 and 3.18 s, a lock convoy between two threads that drop39 removed
+([library mode](../reference/recompiler/library-mode.md), "Two threads that send at once").
 
 **No run anywhere has returned a token.** Every `execute`, in `rcsdk` and in the app, was given a key the server
 refuses. The key Telegram uses is not in its sources: it arrives in the text of the server's error 403
@@ -55,12 +51,11 @@ the keychain, and whether those answer in a process without `UIApplication`, is 
 until the owner gives a key (2 below).
 
 **Measured as `mobile`, from inside the `.app` and started by the app** (the Telegram session, 2026-11-19, drop40,
-pass124, `telegram-build/.agent-work/runs/rcsdk-pass124/`; measurements 1, 3 and 4 below): `rcsdk` signed with `ldid`
-and Telegram's entitlements ran from a subfolder of the installed `.app` as `mobile`, eight runs of eight with the
-twelve step lines and exit 0, from a shell and from `posix_spawn` inside Telegram's process. From the shell with
-Telegram not running: load 1.12 s, `fetchClient` 0.45 s, `execute` 0.63 s, the same answer; resident 3.3 MB at start,
-12.6 MB after the load, 21.5 MB at the most. So drop40 in a process of its own is where drop31 was, and where the app
-is.
+pass124; measurements 1, 3 and 4 below): `rcsdk` signed with `ldid` and Telegram's entitlements ran from a subfolder
+of the installed `.app` as `mobile`, eight runs of eight with the twelve step lines and exit 0, from a shell and from
+`posix_spawn` inside Telegram's process. From the shell with Telegram not running: load 1.12 s, `fetchClient` 0.45 s,
+`execute` 0.63 s, the same answer; resident 3.3 MB at start, 12.6 MB after the load, 21.5 MB at the most. So drop40 in
+a process of its own is where drop31 was, and where the app is.
 
 **Not proved yet**: the bundle identifier the SDK reads at the top of the `.app` (the runs were in a subfolder, on
 purpose), and everything on the path that returns a token.
@@ -291,24 +286,22 @@ not been started; in the third Telegram died a second after `rcsdk` started, whi
 a second process took memory from it. pass124 still carries the in-process path, but before a load it holds nothing
 of the library's: the glue's `reserve=0` is the status of finding the library's file and no reservation (the
 constructor of `recaptcha_native.c` reserves nothing, `xl_load` takes the range when it is called), and the map of
-pass124 with a chat open and no library loaded (`runs/m4-pass124/addrmap/memprobe-C1.out`, the mark `A2`) has no
-region in `0x2e000000` to `0x2ee28000`: the range lies in a free block of 50 MiB that begins at `0x2caba000`, the
-largest one below `0x30000000`, which is where the heap's next arenas go when the rest is used. So a library loaded
-late finds its range taken by the app, and one loaded early takes 14 MiB of the block the panel needs.
+pass124 with a chat open and no library loaded (the mark `A2`) has no region in `0x2e000000` to `0x2ee28000`: the range
+lies in a free block of 50 MiB that begins at `0x2caba000`, the largest one below `0x30000000`, which is where the
+heap's next arenas go when the rest is used. So a library loaded late finds its range taken by the app, and one loaded
+early takes 14 MiB of the block the panel needs.
 
-**Measured** (the same files): in the three windows where it died the app had not loaded the library. Its syslog has
-no `recaptcha: xl_load` line in any of them (`rcsmem/syslog-Q1.txt`, `rcsmem2/syslog-Q2.txt`,
-`rcsmem3/syslog-Q3-mid.txt`), and the map of the second (`rcsmem2/memprobe-Q2.out`) shows the library's range empty
-at the start, two regions of 184 KiB in it with a chat open, and the app's own heap in it at the last mark, with
-30 MiB free below `0x30000000`. So pass124 dies of the panel with nothing of the library in its address space: that
-is the app's own shortage, and the helper does not cure it. What the helper removes is the library's share (14 MiB
-of range and what it touches) and every failure of loading late; whether the app without the library survives the
-panel is a question about the app, measured by the Telegram session, and the panel case of this measurement cannot
-pass before that one does.
+**Measured**: in the three windows where it died the app had not loaded the library. Its syslog has no
+`recaptcha: xl_load` line in any of them, and the map of the second shows the library's range empty at the start, two
+regions of 184 KiB in it with a chat open, and the app's own heap in it at the last mark, with 30 MiB free below
+`0x30000000`. So pass124 dies of the panel with nothing of the library in its address space: that is the app's own
+shortage, and the helper does not cure it. What the helper removes is the library's share (14 MiB of range and what it
+touches) and every failure of loading late; whether the app without the library survives the panel is a question about
+the app, measured by the Telegram session, and the panel case of this measurement cannot pass before that one does.
 
 **Measured, the helper itself** (pass125b of Telegram's build on the iPhone 4S, iOS 6.1.3, 2026-11-19; two windows, the
-helper of the drop43 sources with a memory probe inserted into it, a key the server refuses; the Telegram session's
-record, `scratch-login/memprobe/memprobe-helper-HH1.out` and `-HH2.out`, one sample about every 1.35 s):
+helper of the drop43 sources with a memory probe inserted into it, a key the server refuses; one sample about every
+1.35 s):
 
 | Moment | Virtual size | Resident | Threads |
 |---|---|---|---|
@@ -350,8 +343,7 @@ spawn itself fails) where the glue returned its sticky load status.
 ## Measurements, cheapest first
 
 Each is one run on the phone; 1, 3 and 4 need no new code, only `rcsdk` and a drop. They run first, on drop40 (the
-coordinator, 2026-11-19); what to copy, the commands, what a pass looks like and what each line means are in
-`telegram-build/.agent-work/recaptcha-real/drop40-rcsdk-kit/README.txt`, beside the two signed builds of `rcsdk`.
+coordinator, 2026-11-19).
 
 1. `rcsdk` in a subfolder of `Telegram.app`, run as `mobile` from there, with the refused key. Shows: a program of
    ours signed with `ldid` runs there (with Telegram's entitlements, and with none), `xl_load` succeeds in an empty

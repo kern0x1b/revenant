@@ -1366,10 +1366,9 @@ runtime reports no class implemented twice. [The names and variables](library-mo
 ### recaptchareal (device part by hand; needs the real SDK)
 
 The reCAPTCHA Enterprise SDK is not in the repository. The check runs it when the SDK is at hand and says `skip:` and ends
-without an error when it is not: `XL_RECAPTCHA_SDK` names the file, or `telegram-build/.agent-work/recaptcha-sdk/RecaptchaEnterprise.dylib`
-is found by walking up from the checkout; its sha256 is pinned in `recompiler/tools/recaptcha_build.lua` and another file is
-refused. `XL_SWIFTOBJC_LIBS` names the folder with the arm64 Swift runtime of `revenant@swift-runtime`, `libc++.1.dylib` and
-`libc++abi.1.dylib`.
+without an error when it is not: `XL_RECAPTCHA_SDK` names the file; its sha256 is pinned in
+`recompiler/tools/recaptcha_build.lua` and another file is refused. `XL_SWIFTOBJC_LIBS` names the folder with the arm64
+Swift runtime of `revenant@swift-runtime`, `libc++.1.dylib` and `libc++abi.1.dylib`.
 
 `./xmakew l -P . recompiler/tests/recaptchareal/check.lua <out> [--drop recaptcha-sdk.txt] [--execute] [--rounds N] [--seconds N] [--host-only]`
 translates the SDK in library mode (or takes the library of a drop's `recaptcha-sdk.txt`), builds `rcsdk`, a host program of
@@ -1382,14 +1381,15 @@ descriptors open at the start, for the runs that start it from an app's folder o
 process does not end with exit 0. A run takes 16 s on the 4S; the drop17 stop (`dlsym` answered with the host's `CFError: Error`
 conformance, see `stepDlsymGuest` above) and the double free of drop16 both reproduced in it.
 
-`./xmakew l -P . recompiler/tools/drop.lua NAME [--out DIR] [--no-verify]` builds a drop in one command and stops at the first step that
+`./xmakew l -P . recompiler/tools/drop.lua NAME [--out DIR]` builds a drop in one command and stops at the first step that
 fails: it builds `xlate` and `xlgen`, translates the SDK with the same recipe as the check, copies the library, its registry,
-the loader files and the reports to `telegram-build/.agent-work/recaptcha-real/NAME` (or DIR), and with them the two sources of
-the helper process, `helper.m` and `protocol.h` of `tests/recaptchahelper`, which the app's build compiles with its own flags as it
-compiles the loader; `helper.txt` beside them has `protocol_version` and the sha256 of each (`helper_m_sha256`,
-`protocol_h_sha256`), so that the app's build can show that what it compiled is what the drop carried. It writes
-`recaptcha-sdk.txt` with the two sha256 of the library and, when `telegram-build/tools/recaptcha_sdk.lua` is there, verifies the drop with it. It prints the path and both
-digests. It needs `XL_SWIFTOBJC_LIBS` and `BACKPORTS_DIR` in the environment (and `REVENANT_CACHE` in a worktree); the second translation of an
+the loader files and the reports to `build/recaptcha-drops/NAME` of the checkout (or DIR; a drop made in a worktree
+without `--out` disappears with the worktree), and with them the two sources of the helper process, `helper.m` and
+`protocol.h` of `tests/recaptchahelper`, which the app's build compiles with its own flags as it compiles the loader;
+`helper.txt` beside them has `protocol_version` and the sha256 of each (`helper_m_sha256`, `protocol_h_sha256`), so
+that the app's build can show that what it compiled is what the drop carried. It writes `recaptcha-sdk.txt` with the
+two sha256 of the library. It prints the path and both digests. It needs `XL_RECAPTCHA_SDK`, `XL_SWIFTOBJC_LIBS` and
+`BACKPORTS_DIR` in the environment (and `REVENANT_CACHE` in a worktree); the second translation of an
 unchanged lift reuses the lifted objects (`lift.stamp`).
 
 The guest Swift runtime of a drop is the install of the current recipe and nothing else (drop17 to drop21 were lifted from the install of an
