@@ -6,13 +6,14 @@ and what has not been measured. The cold and warm times on the Paseo bundle are 
 
 ## The engine
 
-The engine is the `webkit-engine` build `fe668b538a34b49e5d7fd9f875262a7c`.
+The engine is a `webkit-engine` release tarball, `webkit-engine-fe668b538a34b49e5d7fd9f875262a7c-iphoneos-armv7.tar.xz`. The
+hex string is the key of that release archive, not a key of the local package store, and the release no longer exists.
 
-The build lays the engine out as `batteries/Frameworks/JavaScriptCore.framework/JavaScriptCore` (43,682,464 bytes), with
+The tarball lays the engine out as `batteries/Frameworks/JavaScriptCore.framework/JavaScriptCore` (43,682,464 bytes), with
 `batteries/jsc`, `batteries/Frameworks/libc++*.dylib`, `stage/usr/lib` and `licenses/`. The `rn-jsc-engine` package of the
 host's `xmake.lua` takes the folder named by `RN_JSC_ENGINE` and copies its `bundle/` subfolder, so the engine has to sit in a
 folder with a `bundle/Frameworks/` inside. The layout the coordinator named, `<engine>/bundle/frameworks`, is not what the
-build contains: the folder is `batteries/`, and it has to be renamed or linked as `bundle` for the package to find it.
+tarball contains: the folder is `batteries/`, and it has to be renamed or linked as `bundle` for the package to find it.
 
 ## The API the engine exports
 
