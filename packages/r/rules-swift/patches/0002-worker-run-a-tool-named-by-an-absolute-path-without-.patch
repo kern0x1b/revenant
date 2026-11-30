@@ -1,0 +1,43 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: kern0x1b <kern0x1b@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 23:13:42 +0100
+Subject: [PATCH 2/2] worker: run a tool named by an absolute path without
+ xcrun
+
+On macOS the worker puts /usr/bin/xcrun in front of every command, so a
+build with a toolchain that names its swiftc by path still runs the
+developer directory of the host. No flag or attribute turns it off. xcrun
+is there to find a tool by name, so it is kept for exactly that.
+---
+ tools/worker/swift_runner.cc | 14 ++++++++------
+ 1 file changed, 8 insertions(+), 6 deletions(-)
+
+diff --git a/tools/worker/swift_runner.cc b/tools/worker/swift_runner.cc
+index 5c96bb9..667943f 100644
+--- a/tools/worker/swift_runner.cc
++++ b/tools/worker/swift_runner.cc
+@@ -790,16 +790,18 @@ std::vector<std::string> SwiftRunner::ParseArguments(Iterator itr) {
+ }
+ 
+ void SwiftRunner::ProcessArguments(const std::vector<std::string>& args) {
+-#if __APPLE__
+-  // On Apple platforms, inject `/usr/bin/xcrun` in front of our command
+-  // invocation.
+-  tool_args_.push_back("/usr/bin/xcrun");
+-#endif
+-
+   // The tool is assumed to be the first argument. Push it directly.
+   auto parsed_args = ParseArguments(args);
+ 
+   auto it = parsed_args.begin();
++#if __APPLE__
++  // On Apple platforms, inject `/usr/bin/xcrun` in front of our command
++  // invocation, so that it finds the tool in the developer directory. A tool
++  // named by an absolute path is already found.
++  if (!absl::StartsWith(*it, "/")) {
++    tool_args_.push_back("/usr/bin/xcrun");
++  }
++#endif
+   tool_args_.push_back(*it++);
+ 
+   while (it != parsed_args.end()) {

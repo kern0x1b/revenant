@@ -1,8 +1,8 @@
-"""The C and Objective-C toolchain for armv7 iOS 6.
+"""The C, C++ and Objective-C toolchain, for armv7 iOS and for the programs the build runs on this machine.
 
-rules_cc's unix_cc_toolchain_config.bzl has no action for objc-compile, so objc_library refuses it. The flags are
-the addon's, one list per language, from paths.bzl. The rest is what Bazel adds itself (its legacy features), except
-where a legacy feature leaves the Objective-C actions out.
+rules_cc's unix_cc_toolchain_config.bzl has no action for objc-compile, so objc_library refuses it. The tools and
+the flags, one list per language, are the attributes. The rest is what Bazel adds itself (its legacy features),
+except where a legacy feature leaves the Objective-C actions out.
 """
 
 load("@rules_cc//cc:action_names.bzl", "ACTION_NAMES")
@@ -18,20 +18,6 @@ load(
 )
 load("@rules_cc//cc/common:cc_common.bzl", "cc_common")
 load("@rules_cc//cc/toolchains:cc_toolchain_config_info.bzl", "CcToolchainConfigInfo")
-load(
-    ":paths.bzl",
-    "AR",
-    "ASM_FLAGS",
-    "BUILTIN_INCLUDE_DIRECTORIES",
-    "CLANG",
-    "CXX_FLAGS",
-    "C_FLAGS",
-    "INPUTS_DIGEST",
-    "LINK_FLAGS",
-    "OBJCXX_FLAGS",
-    "OBJC_FLAGS",
-)
-load(":strip.bzl", "STRIP")
 
 _ASSEMBLE = [ACTION_NAMES.assemble, ACTION_NAMES.preprocess_assemble]
 _C = [ACTION_NAMES.c_compile, ACTION_NAMES.linkstamp_compile]
@@ -82,11 +68,11 @@ def _actions(names, program, implies):
     ]
 
 # The command line of Bazel's own strip action, which it writes only for a toolchain with tool_paths.
-def _strip_action():
+def _strip_action(program):
     return action_config(
         action_name = ACTION_NAMES.strip,
         enabled = True,
-        tools = [tool(path = STRIP)],
+        tools = [tool(path = program)],
         flag_sets = [flag_set(flag_groups = [
             flag_group(flags = ["-S", "-o", "%{output_file}"]),
             flag_group(flags = ["%{stripopts}"], iterate_over = "stripopts"),
@@ -107,16 +93,17 @@ def _when(actions, variable, flags):
     return flag_set(actions = actions, flag_groups = [flag_group(flags = flags, expand_if_available = variable)])
 
 def _impl(ctx):
+    clang = ctx.attr.clang
     features = [
         feature(
             name = "default_compile_flags",
             enabled = True,
             flag_sets = [
-                _flags(_ASSEMBLE, ASM_FLAGS),
-                _flags(_C, C_FLAGS),
-                _flags(_CXX, CXX_FLAGS),
-                _flags(_OBJC, OBJC_FLAGS),
-                _flags(_OBJCXX, OBJCXX_FLAGS),
+                _flags(_ASSEMBLE, ctx.attr.asm_flags),
+                _flags(_C, ctx.attr.c_flags),
+                _flags(_CXX, ctx.attr.cxx_flags),
+                _flags(_OBJC, ctx.attr.objc_flags),
+                _flags(_OBJCXX, ctx.attr.objcxx_flags),
             ],
         ),
         feature(name = "opt", flag_sets = [_flags(_COMPILE, ["-O2", "-DNDEBUG"])]),
@@ -135,7 +122,7 @@ def _impl(ctx):
             enabled = True,
             flag_sets = [_for_each(_COMPILE, "user_compile_flags", ["%{user_compile_flags}"])],
         ),
-        feature(name = "default_link_flags", enabled = True, flag_sets = [_flags(_LINK, LINK_FLAGS)]),
+        feature(name = "default_link_flags", enabled = True, flag_sets = [_flags(_LINK, ctx.attr.link_flags)]),
         # Bazel does not track what is read by absolute path. The digest of those inputs that keep their path when
         # their content changes (the lowered overlay, the link stubs, the NEON headers) is part of every action's key.
         feature(
@@ -143,7 +130,7 @@ def _impl(ctx):
             enabled = True,
             env_sets = [env_set(
                 actions = _COMPILE + _LINK,
-                env_entries = [env_entry(key = "REVENANT_INPUTS", value = INPUTS_DIGEST)],
+                env_entries = [env_entry(key = "REVENANT_INPUTS", value = ctx.attr.inputs_digest)],
             )],
         ),
     ]
@@ -151,23 +138,24 @@ def _impl(ctx):
     # Every action names its tool here. With a tool_paths list instead, rules_cc also demands nm and objdump, which
     # this toolchain does not give; and it has no action for the two Objective-C compilations at all.
     action_configs = (
-        _actions(_COMPILE, CLANG, _COMPILE_IMPLIES) +
-        _actions([ACTION_NAMES.cpp_link_executable], CLANG, _EXECUTABLE_IMPLIES) +
+        _actions(_COMPILE, clang, _COMPILE_IMPLIES) +
+        _actions([ACTION_NAMES.cpp_link_executable], clang, _EXECUTABLE_IMPLIES) +
         _actions(
             [ACTION_NAMES.cpp_link_dynamic_library, ACTION_NAMES.cpp_link_nodeps_dynamic_library],
-            CLANG,
+            clang,
             _LIBRARY_IMPLIES,
         ) +
-        _actions([ACTION_NAMES.cpp_link_static_library], AR, ["archiver_flags", "linker_param_file"]) +
-        [_strip_action()]
+        _actions([ACTION_NAMES.cpp_link_static_library], ctx.attr.ar, ["archiver_flags", "linker_param_file"]) +
+        [_strip_action(ctx.attr.strip)]
     )
 
     return cc_common.create_cc_toolchain_config_info(
         ctx = ctx,
-        toolchain_identifier = "revenant-ios-armv7",
+        toolchain_identifier = ctx.attr.identifier,
         host_system_name = "local",
-        target_system_name = "armv7-apple-ios",
-        target_cpu = "armv7",
+        # rules_swift takes the triple of a Swift compilation from this name.
+        target_system_name = ctx.attr.system_name,
+        target_cpu = ctx.attr.cpu,
         # Bazel takes its Mach-O forms of the archive and link command lines from this value.
         target_libc = "macosx",
         compiler = "clang",
@@ -175,10 +163,26 @@ def _impl(ctx):
         abi_libc_version = "local",
         action_configs = action_configs,
         features = features,
-        cxx_builtin_include_directories = BUILTIN_INCLUDE_DIRECTORIES,
+        cxx_builtin_include_directories = ctx.attr.builtin_include_directories,
     )
 
 cc_toolchain_config = rule(
     implementation = _impl,
+    attrs = {
+        "identifier": attr.string(mandatory = True),
+        "system_name": attr.string(mandatory = True),
+        "cpu": attr.string(mandatory = True),
+        "clang": attr.string(mandatory = True),
+        "ar": attr.string(mandatory = True),
+        "strip": attr.string(mandatory = True),
+        "asm_flags": attr.string_list(),
+        "c_flags": attr.string_list(),
+        "cxx_flags": attr.string_list(),
+        "objc_flags": attr.string_list(),
+        "objcxx_flags": attr.string_list(),
+        "link_flags": attr.string_list(),
+        "builtin_include_directories": attr.string_list(mandatory = True),
+        "inputs_digest": attr.string(mandatory = True),
+    },
     provides = [CcToolchainConfigInfo],
 )

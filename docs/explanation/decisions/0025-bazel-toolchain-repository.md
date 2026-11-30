@@ -55,6 +55,12 @@ The C and Objective-C toolchain is a rule of revenant's on `cc_common.create_cc_
 an `objc_library` under it. The compiler and linker flags the addon gives are in that toolchain, not in the rc file, so
 they reach the actions of this toolchain and no other.
 
+The repository also holds the C++ toolchain of the execution platform, for the tools a rule set builds during a build,
+such as rules_swift's worker. Exec tools are built by the host's own developer tools and SDK, resolved once when the
+repository is written: the task finds `clang`, `libtool`, `strip` and the macOS SDK with `xcrun` and writes their
+absolute paths. Bazel's own detection of a C++ and an Apple C++ toolchain is switched off with `--repo_env`. The actions
+for `armv7-apple-ios6.0` use the store alone.
+
 `--config=revenant` is the last argument of the command line. Options of the command line win over every rc file,
 and a `--config` expands where it stands, so the configuration's values come after any the application passes.
 
@@ -149,8 +155,11 @@ without the device, and a fixture application with its device suite.
 
 ## Consequences
 
-- No Xcode, `xcrun` or developer directory is meant to take part in a Bazel build, so 0023's `--xcode_version` and
-  `xcode_config` patches are not made. The `xcode-toolchain` task of 0023 stays for `xcodebuild`.
+- No Xcode, `xcrun` or developer directory is meant to take part in the analysis of a Bazel build or in its actions for
+  iOS, so 0023's `--xcode_version` and `xcode_config` patches are not made. The `xcode-toolchain` task of 0023 stays for
+  `xcodebuild`.
+- An exec action names the host's tools and macOS SDK by the paths the task wrote, which may lie inside an Xcode.app; it
+  calls no `xcrun` and sets no developer directory. The repository is written again when the host's tools change.
 - `--inject_repository` came with Bazel 8, so an application that pins an earlier Bazel is not served.
 - Run with Bazel 9.2.0 on the C and Objective-C fixture: an injected repository sees the repositories the root module
   names (`ModuleFileFunction.injectRepos` declares it through the root module's `use_repo_rule`); and with

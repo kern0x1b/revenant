@@ -1,7 +1,25 @@
 load("@rules_cc//cc/toolchains:cc_toolchain.bzl", "cc_toolchain")
 load(":cc_toolchain_config.bzl", "cc_toolchain_config")
+load(
+    ":paths.bzl",
+    "AR",
+    "ASM_FLAGS",
+    "BUILTIN_INCLUDE_DIRECTORIES",
+    "CLANG",
+    "CXX_FLAGS",
+    "C_FLAGS",
+    "INPUTS_DIGEST",
+    "LINK_FLAGS",
+    "OBJCXX_FLAGS",
+    "OBJC_FLAGS",
+    "SYSTEM_NAME",
+)
+load(":strip.bzl", "STRIP")
 
 package(default_visibility = ["//visibility:public"])
+
+# What the Swift toolchain takes as its version file, so a change of what it reads by path reruns its actions.
+exports_files(["inputs.sha256"])
 
 platform(
     name = "ios_armv7",
@@ -14,7 +32,23 @@ platform(
 # The tools and headers are named by absolute path, in paths.bzl, so no file of this repository is an input.
 filegroup(name = "no_files")
 
-cc_toolchain_config(name = "config")
+cc_toolchain_config(
+    name = "config",
+    ar = AR,
+    asm_flags = ASM_FLAGS,
+    builtin_include_directories = BUILTIN_INCLUDE_DIRECTORIES,
+    c_flags = C_FLAGS,
+    clang = CLANG,
+    cpu = "armv7",
+    cxx_flags = CXX_FLAGS,
+    identifier = "revenant-ios-armv7",
+    inputs_digest = INPUTS_DIGEST,
+    link_flags = LINK_FLAGS,
+    objc_flags = OBJC_FLAGS,
+    objcxx_flags = OBJCXX_FLAGS,
+    strip = STRIP,
+    system_name = SYSTEM_NAME,
+)
 
 cc_toolchain(
     name = "cc",

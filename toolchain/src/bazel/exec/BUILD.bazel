@@ -1,0 +1,55 @@
+load("@rules_cc//cc/toolchains:cc_toolchain.bzl", "cc_toolchain")
+load("//:cc_toolchain_config.bzl", "cc_toolchain_config")
+load(
+    ":paths.bzl",
+    "AR",
+    "BUILTIN_INCLUDE_DIRECTORIES",
+    "CLANG",
+    "COMPILE_FLAGS",
+    "CONSTRAINTS",
+    "CPU",
+    "CXX_FLAGS",
+    "INPUTS_DIGEST",
+    "LINK_FLAGS",
+    "STRIP",
+    "SYSTEM_NAME",
+)
+
+# The toolchain of the programs the build runs: this machine's own developer tools and SDK.
+cc_toolchain_config(
+    name = "config",
+    ar = AR,
+    asm_flags = COMPILE_FLAGS,
+    builtin_include_directories = BUILTIN_INCLUDE_DIRECTORIES,
+    c_flags = COMPILE_FLAGS,
+    clang = CLANG,
+    cpu = CPU,
+    cxx_flags = CXX_FLAGS,
+    identifier = "revenant-exec",
+    inputs_digest = INPUTS_DIGEST,
+    link_flags = LINK_FLAGS,
+    objc_flags = COMPILE_FLAGS,
+    objcxx_flags = CXX_FLAGS,
+    strip = STRIP,
+    system_name = SYSTEM_NAME,
+)
+
+cc_toolchain(
+    name = "cc",
+    all_files = "//:no_files",
+    ar_files = "//:no_files",
+    compiler_files = "//:no_files",
+    dwp_files = "//:no_files",
+    linker_files = "//:no_files",
+    objcopy_files = "//:no_files",
+    strip_files = "//:no_files",
+    toolchain_config = ":config",
+)
+
+toolchain(
+    name = "cc_toolchain",
+    exec_compatible_with = CONSTRAINTS,
+    target_compatible_with = CONSTRAINTS,
+    toolchain = ":cc",
+    toolchain_type = "@rules_cc//cc:toolchain_type",
+)

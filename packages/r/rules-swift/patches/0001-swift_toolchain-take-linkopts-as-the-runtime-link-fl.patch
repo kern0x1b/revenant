@@ -1,0 +1,43 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: kern0x1b <kern0x1b@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 23:13:42 +0100
+Subject: [PATCH 1/2] swift_toolchain: take linkopts as the runtime link flags
+ on any OS
+
+The linkopts attribute is documented as replacing the runtime link flags
+the toolchain would compute, but only wasm and Android take it. Every
+other OS gets the flags of a Unix host toolchain (-pie, -static-libgcc,
+-lrt, <root>/lib/swift/<os>/<cpu>/swiftrt.o), which ld64 refuses for
+armv7 iOS. No attribute and no hook turns them off: os = "none" drops the
+linkopts too, and os = "wasi" would name a platform the toolchain does not
+target.
+---
+ swift/toolchains/swift_toolchain.bzl | 15 ++++++++-------
+ 1 file changed, 8 insertions(+), 7 deletions(-)
+
+diff --git a/swift/toolchains/swift_toolchain.bzl b/swift/toolchains/swift_toolchain.bzl
+index 9b000e9..bd17683 100644
+--- a/swift/toolchains/swift_toolchain.bzl
++++ b/swift/toolchains/swift_toolchain.bzl
+@@ -713,13 +713,14 @@ def _swift_toolchain_impl(ctx):
+             ["--sysroot={}".format(sdkroot)] + ctx.attr.linkopts,
+             ctx.files.linker_inputs,
+         )
+-    elif ctx.attr.os == "wasi":
+-        # A WebAssembly Swift SDK provides the complete set of runtime link
+-        # flags via `linkopts`/`linker_inputs`, replacing — not adding to — the
+-        # defaults computed below. Those defaults are specific to a Unix host
+-        # toolchain (`-pie`, `-static-libgcc`, `-lrt`, and the host toolchain's
+-        # own `-L`/rpath and `swiftrt.o`); wasm-ld rejects some of them, and a
+-        # second `swiftrt.o` would conflict with the SDK's own.
++    elif ctx.attr.os == "wasi" or ctx.attr.linkopts:
++        # A WebAssembly Swift SDK, or any toolchain that sets `linkopts`,
++        # provides the complete set of runtime link flags via
++        # `linkopts`/`linker_inputs`, replacing — not adding to — the defaults
++        # computed below. Those defaults are specific to a Unix host toolchain
++        # (`-pie`, `-static-libgcc`, `-lrt`, and the host toolchain's own
++        # `-L`/rpath and `swiftrt.o`); wasm-ld and ld64 reject some of them, and
++        # a second `swiftrt.o` would conflict with the runtime's own.
+         swift_linkopts_cc_info = _swift_sdk_linkopts_cc_info(
+             ctx.label,
+             ctx.attr.linkopts,

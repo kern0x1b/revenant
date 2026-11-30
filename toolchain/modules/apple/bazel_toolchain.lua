@@ -8,7 +8,12 @@ import("byteorder", {rootdir = path.join(os.scriptdir(), "..")})
 
 local NAME = "revenant_ios"
 local MODULES = {"rules_cc", "platforms"}
-local STARLARK = {"BUILD.bazel", "cc_toolchain_config.bzl"}
+-- Served only when the root module names it.
+local SWIFT_MODULE = "rules_swift"
+local STARLARK = {"BUILD.bazel", "cc_toolchain_config.bzl", "exec/BUILD.bazel"}
+local SWIFT_STARLARK = {"swift/BUILD.bazel"}
+-- bazel_tools, apple_support and rules_cc then configure no toolchain of their own, which would run Xcode's tools.
+local NO_DETECTION = {"BAZEL_DO_NOT_DETECT_CPP_TOOLCHAIN=1", "BAZEL_NO_APPLE_CPP_TOOLCHAIN=1"}
 
 local function toolchain_module(name)
     return import(name, {rootdir = path.join(os.scriptdir(), ".."), anonymous = true})
@@ -17,6 +22,14 @@ end
 -- A Starlark literal and a JSON one are written alike for a string and a list of strings.
 local function assignment(name, value)
     return name .. " = " .. json.encode(value):replace("\\/", "/", {plain = true})
+end
+
+local function write_paths(folder, comment, values)
+    local lines = {comment}
+    for _, name in ipairs(byteorder.keys(values)) do
+        table.insert(lines, assignment(name, values[name]))
+    end
+    io.writefile(path.join(folder, "paths.bzl"), table.concat(lines, "\n") .. "\n")
 end
 
 -- The repository's Starlark, with the modules under the names the application's root module gives them.
@@ -42,11 +55,14 @@ local function write_repository(directory, workspace)
         }
     }
     shutdown()
-    local names, absent = bazel.repository_names(json.decode(mapping), MODULES)
+    local decoded = json.decode(mapping)
+    local names, absent = bazel.repository_names(decoded, MODULES)
     if #absent > 0 then
         raise("the root module of %s does not name %s as its own dependency: add bazel_dep(name = \"%s\", ...) to its MODULE.bazel",
               workspace, table.concat(absent, " and "), table.concat(absent, "\", ...) and bazel_dep(name = \""))
     end
+    names[SWIFT_MODULE] = bazel.repository_names(decoded, {SWIFT_MODULE})[SWIFT_MODULE]
+    json.savefile(path.join(directory, "modules.json"), names)
     local repository = path.join(directory, "repository")
     os.tryrm(repository)
     os.mkdir(repository)
@@ -54,10 +70,10 @@ local function write_repository(directory, workspace)
     local strip = path.join(project.required_package("strip"):installdir(), "bin", "strip")
     io.writefile(path.join(repository, "strip.bzl"), assignment("STRIP", strip) .. "\n")
     local sources = path.join(os.scriptdir(), "..", "..", "src", "bazel")
-    for _, file in ipairs(STARLARK) do
+    for _, file in ipairs(table.join(STARLARK, names[SWIFT_MODULE] and SWIFT_STARLARK or {})) do
         local text = io.readfile(path.join(sources, file))
-        for _, module in ipairs(MODULES) do
-            text = text:replace("\"@" .. module .. "//", "\"@" .. names[module] .. "//", {plain = true})
+        for module, name in pairs(names) do
+            text = text:replace("\"@" .. module .. "//", "\"@" .. name .. "//", {plain = true})
         end
         io.writefile(path.join(repository, file), text)
     end
@@ -105,6 +121,105 @@ local function files_digest(folders, listing)
     return hash.sha256(listing)
 end
 
+local function host_tool(arguments)
+    return os.iorunv("xcrun", table.join({"--sdk", "macosx"}, arguments)):trim()
+end
+
+-- The programs the build runs are built by this machine's own developer tools and SDK. They are found once, here,
+-- and the actions name them by absolute path.
+local function write_exec_toolchain(folder, constraints, cpu)
+    local clang = host_tool({"--find", "clang"})
+    local sdk = host_tool({"--show-sdk-path"})
+    local includes = hashset.new()
+    local directories = {}
+    local function include(directory)
+        if not includes:has(directory) then
+            includes:insert(directory)
+            table.insert(directories, directory)
+        end
+    end
+    include(sdk)
+    for _, language in ipairs({"c++", "objective-c++"}) do
+        local _, verbose = os.iorunv(clang, {"-isysroot", sdk, "-E", "-v", "-x", language, os.nuldev()})
+        local listed = verbose:match("#include <%.%.%.> search starts here:\n(.-)End of search list%.")
+        if not listed then
+            raise("%s -v lists no header folders:\n%s", clang, verbose)
+        end
+        for line in listed:gmatch("[^\n]+") do
+            include((line:trim():gsub(" %(framework directory%)$", "")))
+        end
+    end
+
+    local identity = path.join(folder, "inputs.sha256")
+    io.writefile(identity, os.iorunv(clang, {"--version"}) .. hash.sha256(path.join(sdk, "SDKSettings.json")) .. "\n")
+    local sysroot = {"-isysroot", sdk}
+    write_paths(folder, "# Written by xmake bazel-toolchain: this machine's developer tools and SDK.", {
+        AR = host_tool({"--find", "libtool"}),
+        BUILTIN_INCLUDE_DIRECTORIES = directories,
+        CLANG = clang,
+        COMPILE_FLAGS = sysroot,
+        CONSTRAINTS = constraints,
+        CPU = cpu,
+        CXX_FLAGS = table.join(sysroot, {"-std=c++17"}),
+        INPUTS_DIGEST = hash.sha256(identity),
+        LINK_FLAGS = table.join(sysroot, {"-lc++"}),
+        STRIP = host_tool({"--find", "strip"}),
+        SYSTEM_NAME = "local"
+    })
+end
+
+local function without(flags, dropped)
+    local known = hashset.from(dropped)
+    return table.remove_if(table.clone(flags), function (_, flag)
+        return known:has(flag)
+    end)
+end
+
+local function without_option(flags, option)
+    local kept = {}
+    local index = 1
+    while index <= #flags do
+        if flags[index] == option then
+            index = index + 2
+        else
+            table.insert(kept, flags[index])
+            index = index + 1
+        end
+    end
+    return kept
+end
+
+-- The store's swiftc with its runtime, as the addon's swift rule gives them to a target. What rules_swift names itself
+-- (the target, the SDK, the module, the module cache) is left to it.
+local function swift_values(c_link_flags)
+    local target = project.target("swiftflags")
+    local toolchain = target:toolchain("apple-ios")
+    toolchain:load()
+    local runtime = target:pkg("swift-runtime")
+    local envs = runtime:envs() or {}
+    local swiftc = table.wrap(envs.SWIFT_EXEC)[1]
+    if not swiftc or not os.isfile(swiftc) then
+        raise("swift-runtime at %s names no compiler its Swift was built with; reinstall it", runtime:installdir())
+    end
+    local swift = toolchain_module("apple.swift")
+    local modules, plugins = toolchain_module("apple.swift_search").search_flags(target)
+    local copts = table.join(swift.toolchain_flags({
+        architecture = target:arch(),
+        deployment = toolchain:config("deployment"),
+        resources = path.join(runtime:installdir(), "lib", "swift"),
+        plugins = table.wrap(envs.SWIFT_PLUGIN_PATH)[1],
+        emulated_tls = toolchain:config("emulated_tls")
+    }), modules, plugins, without_option(table.wrap(target:values("swift.flags")), "-module-cache-path"))
+    local linkopts = without(linker.linkflags(target:kind(), target:sourcekinds(), {target = target}), c_link_flags)
+    return {
+        COPTS = copts,
+        LINKOPTS = linkopts,
+        ROOT = path.directory(path.directory(swiftc)),
+        SDKROOT = toolchain:config("sdkdir"),
+        VERSION = runtime:get("version")
+    }
+end
+
 local function write_toolchain(directory)
     task.run("config", {}, {disable_dump = true})
     project.load_targets()
@@ -132,6 +247,8 @@ local function write_toolchain(directory)
     -- What the actions read by absolute path, which Bazel accepts from a compilation only under these folders.
     local overlay = path.directory(value_after(flags.C_FLAGS, "-ivfsoverlay"))
     local stubs = value_after(flags.LINK_FLAGS, "-F")
+    local names = json.loadfile(path.join(directory, "modules.json"))
+    local swift = names[SWIFT_MODULE] and swift_values(flags.LINK_FLAGS)
     local resources = os.iorunv(clang, {"-print-resource-dir"}):trim()
     local includes = hashset.new()
     local directories = {}
@@ -142,25 +259,45 @@ local function write_toolchain(directory)
         end
     end
 
-    local values = table.join(flags, {
+    local read = {overlay, stubs, copied_neon}
+    if swift then
+        local swift_overlay = path.directory(value_after(swift.COPTS, "-vfsoverlay"))
+        if swift_overlay ~= overlay then
+            table.insert(read, swift_overlay)
+        end
+    end
+    write_paths(repository, "# Written by xmake bazel-toolchain: the paths of this machine's store, and the addon's flags.",
+                table.join(flags, {
         AR = archiver,
         BUILTIN_INCLUDE_DIRECTORIES = directories,
         CLANG = clang,
-        INPUTS_DIGEST = files_digest({overlay, stubs, copied_neon}, path.join(repository, "inputs.sha256"))
-    })
-    local lines = {"# Written by xmake bazel-toolchain: the paths of this machine's store, and the addon's flags."}
-    for _, name in ipairs(byteorder.keys(values)) do
-        table.insert(lines, assignment(name, values[name]))
+        INPUTS_DIGEST = files_digest(read, path.join(repository, "inputs.sha256")),
+        SYSTEM_NAME = "armv7-apple-ios" .. toolchain:config("deployment")
+    }))
+
+    local platforms = names.platforms
+    local arm = os.arch() == "arm64"
+    local constraints = {"@" .. platforms .. "//os:macos", "@" .. platforms .. (arm and "//cpu:arm64" or "//cpu:x86_64")}
+    write_exec_toolchain(path.join(repository, "exec"), constraints, arm and "darwin_arm64" or "darwin_x86_64")
+
+    local toolchains = {string.format("@%s//:all", NAME), string.format("@%s//exec:all", NAME)}
+    local lines = {}
+    for _, variable in ipairs(NO_DETECTION) do
+        table.insert(lines, "common:revenant --repo_env=" .. variable)
     end
-    io.writefile(path.join(repository, "paths.bzl"), table.concat(lines, "\n") .. "\n")
+    table.insert(lines, string.format("common:revenant \"--inject_repository=%s=%s\"", NAME, repository))
+    if swift then
+        write_paths(path.join(repository, "swift"), "# Written by xmake bazel-toolchain: the store's swiftc and Swift runtime.",
+                    table.join(swift, {EXEC_CONSTRAINTS = constraints}))
+        table.insert(toolchains, string.format("@%s//swift:all", NAME))
+        table.insert(lines, string.format("common:revenant \"--override_module=%s=%s\"", SWIFT_MODULE,
+                                          project.required_package("rules-swift"):installdir()))
+    end
+    table.insert(lines, "common:revenant --extra_toolchains=" .. table.concat(toolchains, ","))
+    table.insert(lines, string.format("common:revenant --platforms=@%s//:ios_armv7", NAME))
 
     local rc = path.join(directory, "revenant.bazelrc")
-    io.writefile(rc, table.concat({
-        string.format("common:revenant \"--inject_repository=%s=%s\"", NAME, repository),
-        string.format("common:revenant --extra_toolchains=@%s//:all", NAME),
-        string.format("common:revenant --platforms=@%s//:ios_armv7", NAME),
-        ""
-    }, "\n"))
+    io.writefile(rc, table.concat(lines, "\n") .. "\n")
     print(rc)
 end
 
