@@ -1,3 +1,5 @@
+import("byteorder", {rootdir = os.scriptdir()})
+
 function dependency_flags(dep)
     local fetched = dep:fetch()
     local root = dep:installdir()
@@ -55,7 +57,7 @@ function own_cache(package)
         table.insert(lines, name .. "=" .. string.serialize(value, {indent = false, orderkeys = true}))
     end
     local files = os.files(path.join(package:scriptdir(), "**"))
-    table.sort(files)
+    byteorder.sort(files)
     for _, file in ipairs(files) do
         table.insert(lines, path.unix(path.relative(file, package:scriptdir())) .. "=" .. hash.sha256(file))
     end
