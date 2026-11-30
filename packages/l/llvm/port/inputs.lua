@@ -9,7 +9,8 @@ llvm_build_inputs = {
               "/clang/", "!/clang/test/", "!/clang/unittests/", "!/clang/docs/", "!/clang/www/",
               "/compiler-rt/", "!/compiler-rt/test/"},
     patches = {"clang-emulated-tls-without-dyld.patch", "builtins-leave-emutls-to-the-runtime.patch", "clang-atomic-libcalls-from-the-runtime.patch",
-               "configure-and-build-without-python.patch", "llvm-sjlj-demote-phis-in-block-order.patch"},
+               "configure-and-build-without-python.patch", "llvm-sjlj-demote-phis-in-block-order.patch",
+               "clang-application-availability-floor.patch"},
     apply = {"apply", "{patch}", "-p2"},
     host_linker = {program = "xcrun", arguments = {"-f", "ld"}},
     cmake = {
@@ -50,9 +51,7 @@ llvm_build_inputs = {
     }
 }
 
-llvm_recipe_aliases = {
-    ["04f818966f1d914741fa2f3adff234a0"] = "4c6acdde5d0e3e4b5da9051c33454e22"
-}
+llvm_recipe_aliases = {}
 
 local function ordered(a, b)
     if type(a) == type(b) then
