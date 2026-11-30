@@ -1155,7 +1155,6 @@ local EXTRA = {
         "toolchain/tests/addon/sdk_store_test.lua",
     },
     shared_store_test = {
-        "tools/private_cache.lua",
         "xmakew",
         "toolchain/modules/**",
         "toolchain/modules/apple/sdk.lua",

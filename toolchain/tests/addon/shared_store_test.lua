@@ -5,7 +5,6 @@ import("core.base.process")
 local COMMIT = string.rep("ab", 20)
 local RECIPE = "package(\"xmake\")\n    add_urls(\"file:///nonexistent/xmake.git\")\n    add_versions(\"v0\", \"" .. COMMIT .. "\")\n"
 local STUB = "#!/bin/sh\necho \"globaldir=$XMAKE_GLOBALDIR store=$REVENANT_STORE cache=$REVENANT_CACHE args=$*\" >> \"$STUB_LOG\"\n"
-local PROJECT = "add_addons(\"revenant\", {sourcedir = \"toolchain\"})\n"
 
 local function git(folder, arguments)
     os.vrunv("git", table.join({"-C", folder, "-c", "user.name=revenant", "-c", "user.email=revenant@example.invalid"}, arguments))
@@ -14,13 +13,9 @@ end
 local function checkout_of(folder, repository, recipe)
     local root = path.join(folder, "checkout")
     os.mkdir(path.join(root, "packages", "x", "xmake"))
-    os.mkdir(path.join(root, "tools"))
     local script = path.join(root, "xmakew")
     os.cp(path.join(repository, "xmakew"), script)
     os.vrunv("chmod", {"755", script})
-    os.cp(path.join(repository, "tools", "private_cache.lua"), path.join(root, "tools", "private_cache.lua"))
-    os.ln(path.join(repository, "toolchain"), path.join(root, "toolchain"))
-    io.writefile(path.join(root, "xmake.lua"), PROJECT)
     io.writefile(path.join(root, "packages", "x", "xmake", "xmake.lua"), recipe or RECIPE)
     git(root, {"init", "-q"})
     git(root, {"symbolic-ref", "HEAD", "refs/heads/master"})
@@ -457,42 +452,19 @@ function failures(opt)
     local installed = path.join(legacy, "xmake-global", ".xmake", "packages", "t", "pkg", "1.0", "abc")
     os.mkdir(installed)
     io.writefile(path.join(installed, "data"), "installed")
-    os.mkdir(path.join(legacy, "xmake", "old", "bin"))
-    os.ln(os.programfile(), path.join(legacy, "xmake", "old", "bin", "xmake"))
-    local seeded = path.join(folder, "seeded-store")
-    status, output = launch(linked, envs(legacy, {REVENANT_STORE = seeded}), log)
+    local unmade = path.join(folder, "unmade-store")
+    status, output = launch(linked, envs(legacy, {REVENANT_STORE = unmade}), log)
     if status == 0 then
         table.insert(found, "a cache with a package store of its own is refused: " .. output)
     end
-    if exists(seeded) then
-        table.insert(found, "the refusal creates no store: " .. seeded)
+    if exists(unmade) then
+        table.insert(found, "the refusal creates no store: " .. unmade)
     end
     if os.islink(path.join(legacy, "xmake-global")) or os.islink(path.join(legacy, "xmake")) or not os.isfile(path.join(installed, "data")) then
         table.insert(found, "the refusal leaves the package store of the old cache as it was")
     end
-    local seed = output:match("xmakew: seed: ([^\n]+)")
-    if not seed then
-        table.insert(found, "the refusal prints the command that makes the old cache the store: " .. output)
-    else
-        local seeding = os.execv("sh", {"-c", seed}, {try = true, stdout = log, stderr = log,
-                                                         envs = {XMAKE_GLOBALDIR = path.join(folder, "seeding-globaldir")}})
-        if seeding ~= 0 then
-            table.insert(found, "the command the refusal prints seeds the store from the old cache (" .. tostring(seeding) .. "): " .. (io.readfile(log) or ""))
-        end
-        local copy = path.join(seeded, "xmake-global", ".xmake", "packages", "t", "pkg", "1.0", "abc", "data")
-        if not os.isfile(copy) or io.readfile(copy) ~= "installed" then
-            table.insert(found, "the seeded store holds the installs of the old cache")
-        end
-        if not os.isfile(path.join(installed, "data")) then
-            table.insert(found, "seeding leaves the old cache in place")
-        end
-        os.tryrm(path.join(legacy, "xmake-global"))
-        os.tryrm(path.join(legacy, "xmake"))
-        stub_into(seeded, COMMIT, launcher)
-        status, output = launch(linked, envs(legacy, {REVENANT_STORE = seeded}), log)
-        if status ~= 0 or target(path.join(legacy, "xmake-global")) ~= path.join(seeded, "xmake-global") then
-            table.insert(found, "after seeding and removing the old folders the cache links to the seeded store: " .. output)
-        end
+    if not output:find("remove " .. legacy .. "/xmake and " .. legacy .. "/xmake-global", 1, true) then
+        table.insert(found, "the refusal names the two folders to remove: " .. output)
     end
 
     local partial = path.join(folder, "partial-cache")
