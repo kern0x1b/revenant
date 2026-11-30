@@ -27,3 +27,4 @@ A decision that changes gets a new record that supersedes the old one; the old o
 | [0019](0019-one-package-store-per-machine.md) | One package store per machine at a fixed path, read by every worktree through links; no per-worktree clone, no path rewrite | `toolchain_light/shared_store_test`, `toolchain_light/cache_test` |
 | [0020](0020-dependent-hash-follows-strict-dependencies.md) | A package's key follows how its strict dependencies differ from their defaults | `toolchain_light/dependency_keys_test`, `toolchain_packages/dependency_images_test` |
 | [0021](0021-comments-that-explain-why.md) | Comments that explain why are allowed | not enforced |
+| [0023](0023-sdk-and-toolchain-delivery.md) | revenant ships as a Swift SDK bundle and as Bazel toolchains, both built locally; Xcode is not supported; one worker per component | not enforced |
