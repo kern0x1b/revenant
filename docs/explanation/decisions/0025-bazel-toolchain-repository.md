@@ -60,6 +60,10 @@ canonical one. A root module that does not name rules_cc as its own dependency i
 toolchain is written only when the root module names rules_swift. An application without a `MODULE.bazel` is not
 served.
 
+The root module must name `platforms` too, and is refused without it. The `ios_armv7` platform takes its constraint
+values from that module, and an injected repository sees no repository the root module does not name: with rules_cc
+alone, Bazel 9.2.0 answers `@platforms` with an unknown repository.
+
 The application's workspace is not edited and is not mirrored.
 
 Bazel is the package `revenant@bazel`: the release binaries by version and sha256, no `bazelisk`. The version is the
