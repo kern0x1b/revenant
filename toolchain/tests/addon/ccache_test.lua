@@ -165,14 +165,23 @@ function failures(opt)
             os.iorunv(shared, {"-isystem", path.join(link, "include"), "-ffile-prefix-map=" .. folder .. "=/port", "-c", "revenant/src/answer.c", "-o", "answer.o"},
                       {envs = {CCACHE_LOGFILE = calls_of}, curdir = folder})
         end
-        if not io.readfile(calls_of):find("Result: direct_cache_hit", 1, true) then
+        if not os.isfile(calls_of) then
+            table.insert(found, "there is no ccache log at " .. calls_of .. " after the second build: ccache writes it on every call, a disabled one too, so the shim did not reach ccache, ccache could not open the file, or the file was removed")
+        elseif not io.readfile(calls_of):find("Result: direct_cache_hit", 1, true) then
             table.insert(found, "the same sources of another checkout, built in another package folder through the wrapper's link, are answered from the cache: " .. io.readfile(calls_of))
         end
     end
 
-    local unset = io.readfile(ccache.shim(clang, {program = fake, folder = path.join(root, "unset")}))
-    if not unset:find(path.join(import("core.base.global").cachedir(), "packages"), 1, true) then
-        table.insert(found, "the folder xmake builds packages in is a base directory of the shim: " .. unset)
+    local unset_shim = ccache.shim(clang, {program = fake, folder = path.join(root, "unset")})
+    if not unset_shim then
+        table.insert(found, "there is no shim for " .. clang .. ": ccache.shim found no ccache, neither the program it was given nor one on PATH")
+    elseif not os.isfile(unset_shim) then
+        table.insert(found, "there is no shim for " .. clang .. " at " .. unset_shim .. ": ccache.shim names a shim only after writing it, so the file was removed since")
+    else
+        local unset = io.readfile(unset_shim)
+        if not unset:find(path.join(import("core.base.global").cachedir(), "packages"), 1, true) then
+            table.insert(found, "the folder xmake builds packages in is a base directory of the shim: " .. unset)
+        end
     end
 
     local target = stub({cc = clang, cxx = clangxx, mm = clang, mxx = clangxx})
