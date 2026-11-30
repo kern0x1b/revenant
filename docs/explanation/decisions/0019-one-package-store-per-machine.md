@@ -30,6 +30,11 @@ a store could not be moved or shared between two places. A store that never move
   (`build/generated/backports/overlay-<triple>` under the apple-ios rule) and rebuilt there, in place, when its inputs change;
   `input.digest` in the folder says which inputs it was made from. A build folder that has no overlay yet makes its own. An
   overlay's `vfs.yaml` names its files by absolute path, and an installed package does not read it again.
+- The key in `input.digest` takes the content of the SDK files the lowering reads, not the SDK's path: a header edited
+  under the same path rebuilds the overlay. The stamp also records the path, because `vfs.yaml` names it, so the same SDK
+  installed elsewhere rebuilds the folder under the same key. Hashing the headers costs far more than a `stat` of them, so
+  `sdk.fingerprint` beside the stamp keeps the content hash with the inode, size, mtime and ctime it was taken from, and
+  the hash is taken again only when those differ.
 - A cache with a package store of its own, made before the store, is refused before `./xmakew` makes anything (no store, no
   link): remove its `xmake` and `xmake-global`. A real `xmake-global` beside the store's would be read by the tools that
   read it, and it is not the store's.
