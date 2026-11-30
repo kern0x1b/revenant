@@ -24,8 +24,9 @@ A decision that changes gets a new record that supersedes the old one; the old o
 | [0016](0016-swift-overlays-self-contained.md) | A Swift overlay is self-contained over the backport's own layers on every release; no Swift symbol is forwarded to the system or to a renamed copy | not enforced |
 | [0017](0017-build-hash-sorts-by-byte.md) | xmake's build hash sorts by byte, so a key does not depend on the locale | `toolchain/tests/addon/patch_set_test.lua`, `repository/layout` (no pinned collation) |
 | [0018](0018-source-folder-per-build.md) | A build of a package patches and builds in its own APFS copy of the pinned sources, not in the folder two builds share | `toolchain_light/source_lock_test`, `toolchain_light/checkout_test` |
-| [0019](0019-one-package-store-per-machine.md) | One package store per machine at a fixed path, read by every worktree through links; no per-worktree clone, no path rewrite | `toolchain_light/shared_store_test`, `toolchain_light/cache_test` |
+| [0019](0019-one-package-store-per-machine.md) | One package store per machine at a fixed path, read by every worktree through links; no per-worktree clone, no path rewrite | `toolchain_light/shared_store_test` |
 | [0020](0020-dependent-hash-follows-strict-dependencies.md) | A package's key follows how its strict dependencies differ from their defaults | `toolchain_light/dependency_keys_test`, `toolchain_packages/dependency_images_test` |
 | [0021](0021-comments-that-explain-why.md) | Comments that explain why are allowed | not enforced |
 | [0022](0022-local-packages-only.md) | Packages are built locally and reused from the local xmake store only | `toolchain_light/digest_test` (the digest files only) |
 | [0023](0023-sdk-and-toolchain-delivery.md) | revenant ships as a Swift SDK bundle, and as an .xctoolchain and SDK that Xcode and Bazel take, all built locally; one worker per component | not enforced |
+| [0024](0024-no-own-store-trimming.md) | Nothing trims the store by itself; packages are removed with `xmake require --clean` | not enforced |
