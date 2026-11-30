@@ -1,0 +1,85 @@
+import("core.base.option")
+import("core.package.addon")
+import("core.package.repository")
+
+local BAZEL = "9.2.0"
+
+local function inside(folder, other)
+    local relative = path.relative(folder, other)
+    return relative == "." or not (relative == ".." or relative:startswith("../") or path.is_absolute(relative))
+end
+
+-- A project beside what it writes, configured and then read by a script that runs inside it.
+local function run_in_project(folder, lines, version, configure, arguments)
+    os.mkdir(folder)
+    io.writefile(path.join(folder, "xmake.lua"), table.concat(lines, "\n") .. "\n")
+    io.save(path.join(folder, "xmake-addons.lock"), {__meta__ = {version = "1.0"}, revenant = {version = version}})
+    os.vrunv(os.programfile(), table.join({"f", "-P", folder, "-y"}, configure), {curdir = folder})
+    local writer = path.normalize(path.join(os.scriptdir(), "..", "..", "modules", "apple", "bazel_toolchain.lua"))
+    os.execv(os.programfile(), table.join({"l", "-P", folder, writer}, arguments), {curdir = folder})
+end
+
+function main()
+    local directory, workspace = option.get("directory"), option.get("workspace")
+    if not directory or not workspace then
+        raise("name the folder to write to and the application's workspace: xmake bazel-toolchain DIRECTORY WORKSPACE")
+    end
+    directory = path.absolute(directory, os.workingdir())
+    workspace = path.absolute(workspace, os.workingdir())
+    if not os.isfile(path.join(workspace, "MODULE.bazel")) then
+        raise("%s has no MODULE.bazel: an application without one is not served", workspace)
+    end
+    if inside(directory, workspace) then
+        raise("%s is inside the application's workspace %s, which is not written to", directory, workspace)
+    end
+    if (directory:gsub("\\", "/") .. "/"):find("/.cache/sources/", 1, true) then
+        raise("%s is inside .cache/sources/, which holds fetched sources only", directory)
+    end
+    local revenant
+    for _, candidate in ipairs(repository.repositories()) do
+        if candidate:name() == "revenant" then
+            revenant = candidate
+        end
+    end
+    local installed = addon.addons()[addon.dirname("revenant")]
+    if not revenant or not installed then
+        raise("the project needs add_repositories(\"revenant ...\") and add_addons(\"revenant\"), which the toolchain is built from")
+    end
+    local root = path.normalize(path.absolute(revenant:directory(), os.projectdir()))
+    local modules = path.join(os.scriptdir(), "..", "..", "modules", "apple")
+    local architectures = import("architectures", {rootdir = modules, anonymous = true})
+    local arch = "armv7"
+    local head = {
+        -- xmake splits a repository line at spaces, so the folder goes in rootdir.
+        string.format("add_repositories(\"revenant .\", {rootdir = %q})", root),
+        string.format("add_addons(\"revenant\", {sourcedir = %q})", path.join(root, "toolchain"))
+    }
+    -- The rc file is written last, so a folder a failed run leaves behind builds nothing.
+    os.tryrm(path.join(directory, "revenant.bazelrc"))
+
+    -- The application's module names come first: a refusal must not wait for the iOS packages and the overlay.
+    run_in_project(path.join(directory, "bazel.project"), table.join(head, {
+        string.format("add_requires(\"revenant@bazel %s\", {alias = \"bazel\", system = false})", BAZEL),
+        "target(\"bazel\")",
+        "    set_kind(\"phony\")",
+        "    add_packages(\"bazel\")",
+        "target_end()"
+    }), installed.version, {}, {"repository", directory, workspace})
+
+    local project = path.join(directory, "project")
+    os.mkdir(project)
+    for _, source in ipairs({"flags.c", "flags.cpp", "flags.m", "flags.mm", "flags.s"}) do
+        io.writefile(path.join(project, source), "")
+    end
+    run_in_project(project, table.join(head, {
+        string.format("set_config(\"apple_minimum\", %q)", architectures.device_release(arch)),
+        "includes(\"@addon/revenant/apple-ios\")",
+        "target(\"flags\")",
+        "    set_kind(\"binary\")",
+        "    add_rules(\"@addon/revenant/apple-ios\")",
+        "    add_files(\"flags.c\", \"flags.cpp\", \"flags.m\", \"flags.mm\", \"flags.s\")",
+        "target_end()",
+        "set_defaultplat(\"iphoneos\")",
+        string.format("set_defaultarchs(%q)", "iphoneos|" .. arch)
+    }), installed.version, {"-p", "iphoneos", "-a", arch, "-m", "release"}, {"toolchain", directory})
+end

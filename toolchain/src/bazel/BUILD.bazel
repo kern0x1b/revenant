@@ -1,0 +1,39 @@
+load("@rules_cc//cc/toolchains:cc_toolchain.bzl", "cc_toolchain")
+load(":cc_toolchain_config.bzl", "cc_toolchain_config")
+
+package(default_visibility = ["//visibility:public"])
+
+platform(
+    name = "ios_armv7",
+    constraint_values = [
+        "@platforms//cpu:armv7",
+        "@platforms//os:ios",
+    ],
+)
+
+# The tools and headers are named by absolute path, in paths.bzl, so no file of this repository is an input.
+filegroup(name = "no_files")
+
+cc_toolchain_config(name = "config")
+
+cc_toolchain(
+    name = "cc",
+    all_files = ":no_files",
+    ar_files = ":no_files",
+    compiler_files = ":no_files",
+    dwp_files = ":no_files",
+    linker_files = ":no_files",
+    objcopy_files = ":no_files",
+    strip_files = ":no_files",
+    toolchain_config = ":config",
+)
+
+toolchain(
+    name = "cc_toolchain",
+    target_compatible_with = [
+        "@platforms//cpu:armv7",
+        "@platforms//os:ios",
+    ],
+    toolchain = ":cc",
+    toolchain_type = "@rules_cc//cc:toolchain_type",
+)

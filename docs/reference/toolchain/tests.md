@@ -9,7 +9,7 @@ reference says what runs where.
 | Target | Tests | Needs | Declared |
 | --- | --- | --- | --- |
 | `toolchain_light` | the suites of `tests/addon/` that need no package builds | the repository | always |
-| `toolchain_packages` | the suites of `tests/addon/` that compile with `ld64`, `ldid`, `iphoneos-sdk` and `llvm`, and `bazel_test`, which runs the `bazel` package | the installed packages | always |
+| `toolchain_packages` | the suites of `tests/addon/` that compile with `ld64`, `ldid`, `iphoneos-sdk` and `llvm`, and `bazel_test` and `bazel_toolchain_test`, which run the `bazel` package | the installed packages | always |
 | `toolchain_device` | the suites `callkit_screen_test`, `compat_device_test`, `emulator_test`, `launchd_home_test`, `overlay_enums_test`, `port_test`, `swift_cxx_test`, `swift_cxx_thread_local_test`, `swift_sdk_test`, `swift_test`, `swift_underlying_module_test` and `tweak_test` | the packages, firmware data and device or emulator state each suite needs (`overlay_enums_test` needs the installed `swift-runtime` for iphoneos and compares each of its overlay modules with the SDK's enumerations) | only with `./xmakew f -P . --tests=device` |
 | `recompiler_corpus` | the host suites `jumptable`, `tsdscan`, `tsdguard`, `int128`, `weakimport`, `lse`, `llsc` and `crypto` | the installed packages | always |
 | `recompiler_device` | `classpair` and `ordinal` | the installed packages and a claimed device | only with `./xmakew f -P . --tests=device` |
@@ -41,6 +41,14 @@ set `REVENANT_EMULATOR_ROOT` to a folder of their run, so they write no golden i
 `--host_jvm_args` on the command line reaches the server, and without `--nohome_rc` the same file does take effect.
 The registry is an empty local one, and these keys need no module of it, so Bazel reaches no network.
 It stops the server it started with `bazel shutdown`.
+
+`bazel_toolchain_test` writes the toolchain of `tests/data/bazel_toolchain/` with `xmake bazel-toolchain` and builds its
+`//lib:all`, a `cc_library`, an `objc_library` and a `cc_binary`, then reads the architecture and
+`LC_VERSION_MIN_IPHONEOS` of the products. Every process of it has the Command Line Tools as `DEVELOPER_DIR`. It checks
+the refusals of the task, that the written files and the actions of the build name no Xcode, and that apple_support's
+`local_config_xcode` and `local_config_apple_cc` are not loaded. Bazel resolves the fixture's modules from the Bazel
+Central Registry into the scratch output root, so the suite needs the network. It stops its server with `bazel shutdown`
+and removes its scratch folder.
 
 `swift_sdk_test` writes the Swift SDK bundle, installs it in its scratch folder and builds the package of
 `tests/data/swift_sdk/` with it, then reads the architecture and the minimum release of the product. It removes the

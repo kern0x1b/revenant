@@ -1,0 +1,27 @@
+load("@build_cc//cc:cc_binary.bzl", "cc_binary")
+load("@build_cc//cc:cc_library.bzl", "cc_library")
+load("@build_cc//cc:objc_library.bzl", "objc_library")
+
+cc_library(
+    name = "counter",
+    srcs = ["counter.c"],
+    hdrs = ["counter.h"],
+)
+
+objc_library(
+    name = "greeter",
+    srcs = ["greeter.m"],
+    hdrs = ["greeter.h"],
+    copts = ["-fobjc-arc"],
+    sdk_frameworks = ["Foundation"],
+    # Nothing in main.c refers to the class, and the image is to carry the Objective-C object.
+    alwayslink = True,
+)
+
+# Linked by the toolchain's ld64. The counter stays out: a program with a thread-local variable also needs the C++
+# runtime that exports __emutls_get_address.
+cc_binary(
+    name = "app",
+    srcs = ["main.c"],
+    deps = [":greeter"],
+)
