@@ -54,8 +54,6 @@ function run(folder, cache, extra, execute)
     local envs = {
         REVENANT_CACHE = path.absolute(cache),
         REVENANT_PATH = root,
-        REVENANT_PREBUILT = "kern0x1b/revenant",
-        REVENANT_PREBUILT_ONLY = "llvm,swift,swift-runtime,ld64",
         RN_HERMES = "1",
     }
     say("build start")

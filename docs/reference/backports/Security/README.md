@@ -169,7 +169,7 @@ and `publicRestrictionKeys.plist`. Nothing was called on any device.
 - On the iPhone 4S (6.1.3, read only, 2026-10-27), `/var/mobile/Library/ConfigurationProfiles/PublicInfo` holds
   `EffectiveUserSettings.plist` and `MCMeta.plist` and no passcode characteristics file, so that phone has no stored passcode
   record. The form was therefore not read on a phone with a passcode. The phone has no sqlite3, perl, python or lua, so no
-  program on it can call `currentUnlockScreenType`; a program for it waits for the iphoneos prebuilt.
+  program on it can call `currentUnlockScreenType`; a program for it waits for an iphoneos build.
 - The backport reads the form with `-[MCPasscodeManager currentUnlockScreenType]` through `dlopen` of the framework and
   `objc_msgSend`. Whether an application may read `Library/ConfigurationProfiles` is not measured; when the read fails the
   form is the full keyboard, which accepts every passcode.
@@ -294,7 +294,7 @@ Caveats:
 
 1. The device check of the genuine `SecKeyRef` is not run yet. It needs the type identity, the system's
    `SecKeyGetBlockSize`, `SecKeyGetAlgorithmID`, `SecKeyCopyPublicBytes` and `SecKeyRawSign` on the key, and the `-25308`
-   theory (an app bundle with a `keychain-access-groups` entitlement). All of it waits for the batch prebuilt of the
+   theory (an app bundle with a `keychain-access-groups` entitlement). All of it waits for the batch
    armv7 build and an iphoneos configure. Telegram's `LocalAuth.swift` type check (`getPrivateKey`, in
    `~/Git/reference/Telegram-iOS-release-13.0.0`, outside `ios/`) is the caller this serves.
 2. A key whose access control asks for user presence or a passcode fails closed on iOS 6 until the passcode prompt is

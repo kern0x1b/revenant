@@ -59,8 +59,7 @@ are not counted in the cap.
 
 ## When a write does not fit
 
-Before a large write, the code that makes it reserves its bytes first: a prebuilt download (its `Content-Length`), a
-prebuilt install (the size it unpacks to, from `xz --robot -l`), a firmware download (the firmware's size, for each
+Before a large write, the code that makes it reserves its bytes first: a firmware download (the firmware's size, for each
 attempt), a root file system (three times the firmware, since the image expands), and an emulator clone (the size of the
 image it copies, a conservative figure since a clone takes no room).
 
@@ -258,7 +257,7 @@ different keys of one package, built at once by two processes, each patch and bu
 
 **A cache from before the store is refused**, because a real `xmake-global` in it would be read by the tools that read it
 beside the store's, and it is not the store's. `xmakew` stops before it makes anything (no store, no link) and names two ways
-out: remove `xmake` and `xmake-global` of that cache (the installs come again from the prebuilt releases or are built once),
+out: remove `xmake` and `xmake-global` of that cache (the installs are built again, once),
 or make that cache the store while the store does not exist yet, which keeps its installs and the generation names a roots
 file pins. The second is run with an xmake binary of the old cache, because `./xmakew` would build one into the store and
 the seeding refuses a store that has anything in it; `xmakew` prints the whole command on a line that starts with
@@ -461,7 +460,7 @@ builtins go) and `{sysroot}` and `{sdk_version}` (the iPhoneOS SDK).
 entry is a statement that the inputs whose digest is the entry's key produced the install whose `recipe` config is its
 value, and it is used only when the digest of the inputs is exactly that key. Today it names the llvm of recipe
 `4c6acdde` (installed as `82efc6d6`, the `libraries = false` build that `apple-ios` programs use), so those programs
-build and fetch no llvm after the change. Delete the entry, and do not edit its key, in the change that first alters an
+do not build llvm again after the change. Delete the entry, and do not edit its key, in the change that first alters an
 input: a flag, a patch, the url, the version, `procedure`. That llvm is a new key then, and the test fails until the
 entry is gone. The alias does not look at the `libraries` config: the `recipe` config's default is computed when the
 recipe is read, before any config is known, so a `libraries = true` build of these inputs gets recipe `4c6acdde` too. That
@@ -484,30 +483,13 @@ adds a read, run the runtime build once with `REVENANT_RUNTIME_READS_RECORD=<fol
 `swift-overlay-reads.txt` from the folder into `toolchain/src/swift-runtime/reads/`, add the header the `#error` named to `lowered-reads.txt`, and
 run `toolchain/tools/recipe_digests.lua`, which needs the SDK package and takes about a minute the first time for a changed member set
 (the lowered text of the listed headers is cached under `runtime-reads/` in the cache home, keyed by the SDK's content and
-not by its path). The recording switches the lookup check off, so `prebuilt.pack` refuses to pack an install made with
-`REVENANT_RUNTIME_READS_RECORD` set: build it again without the variable before releasing.
+not by its path). The recording switches the lookup check off, so an install made with
+`REVENANT_RUNTIME_READS_RECORD` set was not checked: build it again without the variable.
 
-A change to documentation rebuilds nothing. `./xmakew l -P . tools/keys.lua [package ...]` prints each package's
-version and the key its prebuilt archive is released under, `prebuilt-<package>-<key>`. The key is computed by
-`prebuilt.key` in `toolchain/modules/prebuilt.lua`, the function that fetches and archives the package, and it follows
-the project's configuration: configure as CI does before asking for `swift-runtime` or `libcxx`, with
-`./xmakew f -P . -p iphoneos -a armv7 --component=Swift -y`. Run it before and after a change to see what the change rebuilds.
-`libcxx` and `swift-runtime` are installed by the iphoneos guest, so when the project is not configured for iphoneos `keys.lua`
-prints their guest keys, marked `iphoneos-arm64` (`apple_minimum 7.0`, `library_evolution` for `swift-runtime`, the packages
-`XL_SWIFTOBJC_LIBS` names), and not a host key that no archive is released under. It configures a scratch project for them in
-`<cache>/scratch/<task>/keys-guest`, in that folder's own `.xmake` (a configure with `-P` writes the `.xmake` of the folder it is
-run from), requires only what the `apple-ios` include does with `apple_compat_only` (the SDK, `ld64` and `llvm`, taken prebuilt
-and never built from source, so nothing when they are installed) and not the two packages, and takes about two seconds on a
-machine that has them; `keys.lua guest` prints the keys for any configuration. `toolchain/tests/addon/keys_test.lua` holds the guest keys measured for the packages in the shared store, so a change that
-moves one fails there until the new key is built locally into the store and the expected line is updated.
+A change to documentation rebuilds nothing.
 
-`swift` is outside `swift-runtime`'s key, although `swift-runtime` is built with it. `swift-runtime` takes `swift` as a
-host, private dependency (`packages/s/swift-runtime/xmake.lua`), and the key hashes only library dependencies, which for
-`swift-runtime` are `apple-compat` and `libcxx`. Its digest covers its own recipe and sources, not `swift`'s. Both pin the
-same version, 6.4.0, and a swiftmodule is accepted only by the compiler whose version string it carries, so a swift
-change that leaves serialization and the runtime ABI alone leaves what `swift-runtime` builds where it was. A swift patch
-that changes serialization or the runtime ABI would bring `swift` in: `swift-runtime` would then take `swift` as a
-library dependency, so its archive moves with the compiler it was built for.
+`swift-runtime` takes `swift` as a host, private dependency (`packages/s/swift-runtime/xmake.lua`). Its recipe digest
+includes `swift`'s recipe and patches, so a changed compiler is a different runtime.
 
 The build hash has three more terms, one for the xmake that builds the packages, one for the addons a build runs
 under, and one for each package's own patches.
@@ -711,8 +693,8 @@ the checkout, `build/backports-gate/tree`, which `rsync -a --delete` brings up t
 the files the key covers and no others), so the host configuration of the checkout stays what it was and
 `./xmakew test -P .` still runs. The copy keeps its own `.xmake` and `build`, so a later run compiles only what changed. A shared
 `XMAKE_CONFIGDIR` would not do: the configure starts nested xmake processes that inherit it and wait on the project lock the
-configure holds. The check takes the prebuilt `llvm`, `swift` and `ld64` of `REVENANT_PREBUILT` and `REVENANT_PREBUILT_ONLY` when the
-environment names them (`kern0x1b/revenant` and `llvm,swift,ld64` otherwise), and fails rather than building them from source. It reads
+configure holds. The check builds `llvm`, `swift` and `ld64` from
+source when the store does not hold them. It reads
 the package store and the lowered overlays of the store, and the iOS 6.0 shared cache of `REVENANT_CACHE`, which are caches and not part of its key (the installs it builds against are). On
 a failure it prints the compiler's errors and the path of the whole log, `build/backports-gate/prepush.log`. The first run builds
 all libraries (about six minutes on a 12-core Mac), a later one only what changed, and a run on an unchanged tree is remembered like the
@@ -800,9 +782,8 @@ shims and the settings, which a running build executes. `REVENANT_CCACHE=off` co
 
 Where a cold `backports build` spends its time (2026-11-16, 63 minutes by the install times of the packages): the packages
 46 minutes (`libcxx` 10, `tessdata` with every language 12, `openssl-host` 5, `tesseract`, `leptonica`, `zxing-cpp`,
-`ffmpeg-hevc` and `boringssl` about 12 together, `ld64` 2.5), the Backports libraries 17. Only `llvm`, `swift`, `ld64` and `libcxx` of
-these have a prebuilt hook (`docs/guides/prebuilt.md`); the rest build from source on a machine without the cache, which is why a
-warm cache is kept.
+`ffmpeg-hevc` and `boringssl` about 12 together, `ld64` 2.5), the Backports libraries 17. A machine without the cache builds all of them from source, which is why
+a warm cache is kept.
 
 `recipe digests` is remembered like the others, by the files its recipes list, the digest files and the SDK facts, so a second
 prepush on the same tree runs no check, and an edit of a document runs only the checks that read documents. `./xmakew l -P . tools/prepush.lua test`

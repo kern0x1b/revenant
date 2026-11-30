@@ -567,5 +567,5 @@ print on the iPad 2 what objc4 printed.
   the same. The llvm package now carries the fix (`packages/l/llvm/patches/llvm-sjlj-demote-phis-in-block-order.patch`:
   the phis are demoted in block order, from a vector, in place of a pointer set; upstream main still has the set), and
   `recompiler/tests/sjljorder` compiles a function with such landing pads six times and requires one object. The patch
-  moves the package's key, so a build that still uses an earlier llvm key (a prebuilt of before the patch) has the old
+  moves the package's key, so a build that still uses an earlier llvm key (an install from before the patch) has the old
   behaviour: compare two builds by what they do, not by their hashes, until every build uses the new key.

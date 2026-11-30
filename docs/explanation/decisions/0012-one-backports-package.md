@@ -38,7 +38,7 @@ package holds, and when a library keeps a relative install name the package cann
 - The models are about 330 MB unpacked, and `/usr` is the system volume with about 25 MB free on the iPad, so the models
   are under `/var`, where the device has about 13 GB. The loader reads that folder.
 - The package is written by the toolchain's packaging module (`modules/apple/backports_package.lua`), not by a
-  recipe, so it has no prebuilt key and is built from the current sources each time.
+  recipe, so it has no package key and is built from the current sources each time.
 
 ## Enforced by
 
@@ -57,5 +57,5 @@ or any other file is refused by name; so is one without the FFmpeg decoder.
 ## Not enforced
 
 That an application packaged with the package installs and runs on a device, and that the whole iOS graph
-configures so that `./xmakew deb -P .` can write it on a host: both need the prebuilt runtime packages, and are
+configures so that `./xmakew deb -P .` can write it on a host: both need the runtime packages, and are
 checked when someone runs them.

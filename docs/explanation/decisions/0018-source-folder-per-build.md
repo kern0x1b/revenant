@@ -21,10 +21,10 @@ for llvm. The sources are the same for both builds; only what a build does to th
 
 - `checkout.pinned` only keeps the shared folder pristine, under a lock on `source.lock` held for the clone or the
   reset, which is seconds. Nothing builds in it.
-- A recipe that patches or builds in its sources calls `checkout.keyed(os.curdir(), package:buildhash())` after its
-  prebuilt early return and works in the folder it returns: `source-<build hash>`, an APFS clone (`cp -cR`) of the
-  pristine shared folder. A clone shares its blocks with the shared folder, so it costs a few seconds and almost no
-  disk (llvm's 180,000-file checkout: 18 s under load average 25, 45 MB).
+- A recipe that patches or builds in its sources calls `checkout.keyed(os.curdir(), package:buildhash())` and works in
+  the folder it returns: `source-<build hash>`, an APFS clone (`cp -cR`) of the pristine shared folder. A clone shares
+  its blocks with the shared folder, so it costs a few seconds and almost no disk (llvm's 180,000-file checkout: 18 s
+  under load average 25, 45 MB).
 - A copy that exists and was made from the same pinned sources (their stamp, `revenant-sources.txt`, is equal) is reset
   with `git checkout -- .` and `git clean -fd -e revenant-sources.txt`, which keeps an ignored build directory, so a build
   that was interrupted resumes where it stopped, as it did in the shared folder. A copy of other sources is made again.

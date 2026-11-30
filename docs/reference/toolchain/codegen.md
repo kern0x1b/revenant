@@ -23,7 +23,7 @@ set by a recipe or a rule and never compared with an alternative on a workload.
 | Backports | `set_optimize("smallest")`, `-Os -fvisibility=hidden`, ARC on the Objective-C libraries | `frameworks/Backports/xmake.lua:118-157` | no |
 | Combine | `set_optimize("fastest")` for C and `-O` for Swift | `frameworks/Combine/xmake.lua:18,29`, `packages/c/combine/xmake.lua:94` | no |
 | WebKit | `faster` (`-O2`) and `smallest` per target; WebCore `-Oz` behind `WEBKIT_IOS6_SIZE_OPTIMIZED`; the interpreter `-O3` | `frameworks/WebKit/xmake.lua:34-73`, [WebKit measurements](../webkit/measurements.md) | size only, see that document |
-| llvm, the compiler (host build) | `CMAKE_BUILD_TYPE=Release`, targets `ARM;AArch64`, no `LLVM_ENABLE_LTO`, libLTO not in the distribution | `packages/l/llvm/port/inputs.lua` (`compiler.configure`), [prebuilt](../../guides/prebuilt.md) | n/a (the compiler's own build) |
+| llvm, the compiler (host build) | `CMAKE_BUILD_TYPE=Release`, targets `ARM;AArch64`, no `LLVM_ENABLE_LTO`, libLTO not in the distribution | `packages/l/llvm/port/inputs.lua` (`compiler.configure`) | n/a (the compiler's own build) |
 | libcxx | `-mllvm -hot-cold-split=false`, `-D_LIBCPP_NO_UTIMENSAT`, CMake Release | `packages/l/libcxx/xmake.lua:54,85` | no |
 | ICU | `-O2`, with `-femulated-tls` where the toolchain asks for emulated TLS | `packages/i/icu/xmake.lua:54` | no |
 | libvpx | `-O2` | `packages/v/vpx/xmake.lua:17` | no |
@@ -112,7 +112,7 @@ What the numbers say:
 - **Packages should be `-Os`, not `-O3`: held.** On the package-style kernel `-O3` costs 276% more code than `-Os` for
   0.28% of the instructions, and `-O2` costs 24% more code for 0.05%. `-Os` is the smallest code, and it is 0.05% slower than
   `-O2`, the next level up. The change is a local commit that is not pushed, because it changes the toolchain
-  file whose digest is part of the prebuilt keys. The keys of every package built with the apple-ios toolchain move, libcxx
+  file whose digest is part of the package keys. The keys of every package built with the apple-ios toolchain move, libcxx
   and swift-runtime among them, whether or not the flag reaches them. Caveat: CMake packages (libcxx, swift-runtime, opus,
   mozjpeg, TDLib) take `-O3` from CMake's Release build type, which comes after the toolchain's flags, so the change
   reaches only the packages built by xmake's own rules. That was read from the CMake helper, not built here.
@@ -123,9 +123,9 @@ What the numbers say:
 
 ## Held
 
-- The packages `-Os` change above: the commit is local and unpushed until it is batched with the prebuilt keys it moves.
-- Thin LTO for the device. It needs libLTO in the llvm package, and the llvm release does not ship it (the distribution
-  lists no LTO). Adding it changes the llvm package's prebuilt key, so its push is held for the batch.
+- The packages `-Os` change above: the commit is local and unpushed until it is batched with the package keys it moves.
+- Thin LTO for the device. It needs libLTO in the llvm package, and the llvm package does not ship it (the distribution
+  lists no LTO). Adding it changes the llvm package's key, so its push is held for the batch.
 
 ## Not measured yet
 

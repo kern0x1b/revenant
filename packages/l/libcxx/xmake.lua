@@ -32,9 +32,6 @@ package("libcxx")
     end)
 
     on_download(function (package, opt)
-        if not package:config("packaged") and import("@addon.revenant.prebuilt", {anonymous = true}).fetch(package) then
-            return
-        end
         local checkout = import("@addon.revenant.checkout", {anonymous = true})
         checkout.pinned(opt.sourcedir, {{url = opt.url, tag = "llvmorg-" .. package:version_str(),
                                          commit = package:revision(opt.url_alias) or package:commit(),
@@ -45,9 +42,6 @@ package("libcxx")
 
     on_install("iphoneos", function (package)
         import("core.base.semver")
-        if not package:config("packaged") and import("@addon.revenant.prebuilt", {anonymous = true}).install(package) then
-            return
-        end
         os.cd(import("@addon.revenant.checkout", {anonymous = true}).keyed(os.curdir(), package:buildhash()))
         local cmake = import("@addon.revenant.apple.cmake", {anonymous = true})
         local macho = import("@addon.revenant.apple.macho", {anonymous = true})
@@ -220,9 +214,6 @@ package("libcxx")
                           root = path.join(package:installdir("share"), "root"),
                           metadata = path.join(package:installdir("share"), "shared-packages"), strip = {"-x"}})
             package:setenv("REVENANT_SHARED_PACKAGE", name)
-        end
-        if not package:config("packaged") then
-            import("@addon.revenant.prebuilt", {anonymous = true}).pack(package)
         end
     end)
 

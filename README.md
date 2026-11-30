@@ -28,15 +28,15 @@ consume the toolchain as an xmake repository.
 On macOS arm64 with Xcode 26.6 selected:
 
 ```
-REVENANT_PREBUILT=kern0x1b/revenant REVENANT_PREBUILT_ONLY=llvm,swift,ld64 ./xmakew f -P . -y --emulator_vulkan=n
+./xmakew f -P . -y --emulator_vulkan=n
 ./xmakew test -P .
 ```
 
-The two variables make the configure take LLVM, Swift and ld64 from their releases, as CI does. Without them the
-configure builds those packages from source. `./xmakew test -P .` runs every host test. The repository checks run in
+Packages are built on this machine and reused from the shared store. The first configure on a machine builds LLVM,
+Swift and ld64 from source, which takes hours. `./xmakew test -P .` runs every host test. The repository checks run in
 seconds; the light toolchain suites need no package builds. `./xmakew test -P . 'repository/*'` runs the layout,
 copied-text and credential checks. The suites and what runs where:
-[the toolchain's tests](docs/reference/toolchain/tests.md); the prebuilt packages: [docs/guides/prebuilt.md](docs/guides/prebuilt.md). The same steps, from a clean clone to a built Backports library, are in [the getting-started guide](docs/guides/getting-started.md).
+[the toolchain's tests](docs/reference/toolchain/tests.md). The same steps, from a clean clone to a built Backports library, are in [the getting-started guide](docs/guides/getting-started.md).
 
 ## One xmake project
 
@@ -68,7 +68,7 @@ OpenCombine at a commit plus the patches of `revenant@combine`.
 
 `SwiftUI`, the SwiftUI demo, snapshot bundle, engine tests, probe and typechecks are targets of the graph for iphoneos,
 and Combine is the package `combine` they take; Revenant's other packages are third-party code to them (the Swift
-runtime, libc++, the SDK and the tools). The components' targets are described in [the architecture](docs/explanation/architecture.md). They are built with `./xmakew f -P . -p iphoneos -a armv7`. The whole iOS graph does not configure today: the top `xmake.lua` requires `swift-runtime` and `libcxx`, which have no release for the keys these recipes have now, so a configure would build them from source ([prebuilt packages](docs/guides/prebuilt.md)). Until those releases exist, configure one component at a time (`--component=Backports`, `--component=Swift`); see [the packages reference](docs/reference/toolchain/packages.md). The option
+runtime, libc++, the SDK and the tools). The components' targets are described in [the architecture](docs/explanation/architecture.md). They are built with `./xmakew f -P . -p iphoneos -a armv7`. A configure of the whole iOS graph also requires `swift-runtime` and `libcxx`, and builds them from source when the store does not hold them. To build less, configure one component at a time (`--component=Backports`, `--component=Swift`); see [the packages reference](docs/reference/toolchain/packages.md). The option
 `--emulate=y` also requires the emulator, so that `./xmakew emulate -P .` installs their packages into an emulated
 device and runs them there.
 

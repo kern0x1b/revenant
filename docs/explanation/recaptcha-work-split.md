@@ -56,8 +56,7 @@ target("guest")
 ./xmakew f -P <scratch>/guest -p iphoneos -a arm64 -y -c
 ```
 
-With the prebuilt LLVM, Swift and ld64 (`REVENANT_PREBUILT=kern0x1b/revenant`, `REVENANT_PREBUILT_ONLY=llvm,swift,ld64`) it
-takes about four minutes on a warm cache. The images land in
+With LLVM, Swift and ld64 already in the store it takes about four minutes on a warm cache. The images land in
 `<cache>/xmake-global/.xmake/packages/s/swift-runtime/6.4.0/<key>/lib/swift/iphoneos/`: `libswiftCore.dylib`,
 `libswiftDarwin.dylib`, `libswift_Concurrency.dylib`, `libswiftObservation.dylib`, `libswiftSynchronization.dylib`,
 `libswift_StringProcessing.dylib`, `libswift_RegexParser.dylib`, `libswiftRegexBuilder.dylib`,

@@ -133,7 +133,7 @@ function lookup_check(keys)
             byteorder.sort(recorded)
             os.mkdir(record)
             io.writefile(path.join(record, "swift-overlay-reads.txt"), table.concat(recorded, "\n") .. "\n")
-            print("recorded %d Swift overlay lookups in %s; an install made with %s set must not be released", #recorded, path.join(record, "swift-overlay-reads.txt"), RECORD)
+            print("recorded %d Swift overlay lookups in %s; this install was not checked: build it again without %s", #recorded, path.join(record, "swift-overlay-reads.txt"), RECORD)
             return
         end
         if complete then

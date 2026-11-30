@@ -13,8 +13,8 @@ The sampler is JavaScriptCore-only. In the host sources, `RNHostInstallSampler` 
 | --- | --- |
 | Revenant base | `origin/main` at `d3dbe802c` |
 | Device | iPhone 4S, iPhone4,1, iOS 6.1.3, armv7, 512 MB |
-| Engine | JavaScriptCore from the `webkit-engine` prebuilt (`variant system`), staged as the host's `Frameworks/JavaScriptCore.framework` by the `rn-jsc-engine` package (`--engine`) |
-| Symbols | the unstripped `batteries/Frameworks/JavaScriptCore.framework` of the same prebuilt key; 46,631 `T` and `t` symbols with `nm -arch armv7 -n` |
+| Engine | JavaScriptCore from the `webkit-engine` package (`variant system`), staged as the host's `Frameworks/JavaScriptCore.framework` by the `rn-jsc-engine` package (`--engine`) |
+| Symbols | the unstripped `batteries/Frameworks/JavaScriptCore.framework` of the same release archive; 46,631 `T` and `t` symbols with `nm -arch armv7 -n` |
 | Bundle | the Paseo application's Metro export, 24,658,515 bytes, md5 `5321cec1d2ded5f2dfc2c79f5be5f27d` |
 | Bundle id | `org.revenant.rnhost.rn-jsc-perf` |
 | Sampling window | 40 seconds, started from the host's `main` before `UIApplicationMain` |
@@ -137,12 +137,12 @@ worklist.
 - The frame chain is not reliable for leaves and for JIT code. `_malloc_zone_pressure_relief$shim` shows up as a
   leaf where the real frame is unknown and must not be read as a function of the engine.
 - The phase boundaries follow the sampler's clock, which starts about 0.3 s before the React start.
-- The symbols are from the unstripped copy of the same prebuilt key. A different key has different addresses.
+- The symbols are from the unstripped copy of the same release archive. A different engine build has different addresses.
 
 ## Reproducing the run
 
 1. Add a sampler that follows the method above to the host in your isolated copy: start it from `main` when `rnhost.samp` exists, and add
-   its file to the host target's `add_files` in `xmake.lua`. Then build the host (`isolate.lua build`, whose JavaScriptCore is the `webkit-engine` prebuilt by default,
+   its file to the host target's `add_files` in `xmake.lua`. Then build the host (`isolate.lua build`, whose JavaScriptCore is the `webkit-engine` package by default,
    see [Isolated host build](../../guides/react-native/isolated-build.md)).
 2. Stage and deploy the host with the bundle, then create `rnhost.samp` in its application folder with the window in
    seconds, for example `40`.

@@ -67,8 +67,8 @@ The Backports build does not include this package; the `Swift` component does:
     ./xmakew require -P . -y revenant@appintents
 
 `require` builds the package and the packages its recipe declares (here `revenant@swift-runtime`), so
-that one command is enough. The first run also builds swift-runtime and libcxx from source unless it
-takes their prebuilt releases; see [prebuilt packages](../../../guides/prebuilt.md).
+that one command is enough. The first run also builds swift-runtime and libcxx from source when the store does not hold
+them.
 `revenant@activitykit` and `revenant@tipkit` are installed the same way, and each declares its own
 dependencies in its recipe. `revenant@widgetkit` is not: its package refuses on load, because
 `Values.swift` and `Timeline.swift` both declare `TimelineEntry` and `TimelineEntryRelevance` (see
