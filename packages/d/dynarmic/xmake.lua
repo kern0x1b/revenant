@@ -16,8 +16,8 @@ package("dynarmic")
                      "0010-Keep-the-per-block-bookkeeping-compact.patch",
                      "0011-Keep-the-reverse-block-index-in-a-sorted-vector.patch",
                      "0012-Route-the-dynamic-linker-text-through-the-image-slab.patch"}
-    add_urls("https://github.com/MC-XiaoXiao/dynarmic.git")
-    add_versions("6.7.0", commit)
+    add_urls("https://github.com/MC-XiaoXiao/dynarmic/archive/" .. commit .. ".tar.gz")
+    add_versions("6.7.0", "634981113032328209472b0154ae14c7b772ce75751af5f3b5b53f706014c7ed")
 
     local identity = {commit}
     local digests = {"xmake.lua=" .. hash.sha256(path.join(os.scriptdir(), "xmake.lua"))}

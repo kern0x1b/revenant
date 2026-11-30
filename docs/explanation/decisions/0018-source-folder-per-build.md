@@ -35,7 +35,7 @@ for llvm. The sources are the same for both builds; only what a build does to th
 - The lock is `toolchain/modules/exclusive.lua`: an flock that a waiting coroutine retries with `os.sleep`, so one
   xmake process holding the lock in one coroutine does not stop the other coroutines of the process.
 
-A package that only reads its sources (tessdata, libsql) keeps working in the shared folder.
+A package that only reads its sources (libsql) keeps working in the shared folder.
 
 Two processes that install the same build hash never meet in the copy: xmake takes `<installdir>.lock` before it downloads
 and holds it through the install, so the second process waits, finds the package installed and installs nothing. `keyed`

@@ -4,8 +4,8 @@ package("zxingobjc")
     set_license("Apache-2.0")
     set_policy("package.strict_compatibility", true)
 
-    add_urls("https://github.com/TheLevelUp/ZXingObjC.git")
-    add_versions("3.6.4", "cac61d5404b3ee75fca58433dd2ae825c631e4ee")
+    add_urls("https://github.com/TheLevelUp/ZXingObjC/archive/cac61d5404b3ee75fca58433dd2ae825c631e4ee.tar.gz")
+    add_versions("3.6.4", "2ee8ff729561e9bcdd76ca01a488673548ee0d24209fa7a719c4a8d51edce99b")
     add_links("ZXingObjC")
     add_configs("revision", {description = "Raised when the install script changes, since the script is not part of the install path.", default = "1", readonly = true})
 

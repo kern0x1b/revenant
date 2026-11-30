@@ -7,8 +7,8 @@ package("hermes")
     end
     set_policy("package.strict_compatibility", true)
 
-    add_urls("https://github.com/facebook/hermes.git")
-    add_versions("250829098.0.17", "3477757eb2475555cf8d8df24bfb1deb0613880d")
+    add_urls("https://github.com/facebook/hermes/archive/3477757eb2475555cf8d8df24bfb1deb0613880d.tar.gz")
+    add_versions("250829098.0.17", "6fdf2874c8a2d1c814fb59a88e00c87251bb970cd9d140f470ec7eac7d0e9a75")
     add_patches("250829098.0.17", path.join(os.scriptdir(), "patches", "sysroot-from-toolchain.patch"), "05ad39c3cae3f864853c8da08c7a87bdf016f97012835c1e2cbdc852f3b5cc0b")
     add_patches("250829098.0.17", path.join(os.scriptdir(), "patches", "hermesvalue-align8.patch"), "a51b4cea850c7a6eeba742aca1466dbf39ea1ba61bdfaaeb45434022ac268770")
     add_patches("250829098.0.17", path.join(os.scriptdir(), "patches", "truncate-int32-vfp.patch"), "603dcd9761d768ea98f10e28b72d6cb39cec567b500aaaf377255239400902ec")

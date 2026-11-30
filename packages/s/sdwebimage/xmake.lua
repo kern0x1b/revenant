@@ -4,8 +4,8 @@ package("sdwebimage")
     set_license("MIT")
     set_policy("package.strict_compatibility", true)
 
-    add_urls("https://github.com/SDWebImage/SDWebImage.git")
-    add_versions("5.21.7", "2de3a496eaf6df9a1312862adcfd54acd73c39c0")
+    add_urls("https://github.com/SDWebImage/SDWebImage/archive/2de3a496eaf6df9a1312862adcfd54acd73c39c0.tar.gz")
+    add_versions("5.21.7", "5f16974d1cb5781407f2d5f82371526b77df2e8161b5b180f3b6bc194241f253")
     add_links("SDWebImage")
     add_configs("revision", {description = "Raised when the install script changes, since the script is not part of the install path.", default = "1", readonly = true})
 

@@ -4,8 +4,8 @@ package("zlib")
     set_license("Zlib")
     set_policy("package.strict_compatibility", true)
 
-    add_urls("https://github.com/madler/zlib.git")
-    add_versions("v1.3.2", "da607da739fa6047df13e66a2af6b8bec7c2a498")
+    add_urls("https://github.com/madler/zlib/archive/da607da739fa6047df13e66a2af6b8bec7c2a498.tar.gz")
+    add_versions("v1.3.2", "b9258cf6254e7f7c37f1cd61dba943a1c5ea3cff5718c789834dac359094f5f7")
     add_links("zcodec")
 
     local digest = {hash.sha256(path.join(os.scriptdir(), "xmake.lua"))}

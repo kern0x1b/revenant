@@ -7,8 +7,8 @@ package("wasm3")
     end
     set_policy("package.strict_compatibility", true)
 
-    add_urls("https://github.com/wasm3/wasm3.git")
-    add_versions("v0.9.1-beta.1", "ac3c1dd1386e83be7de548211efd02805eb1dcee")
+    add_urls("https://github.com/wasm3/wasm3/archive/ac3c1dd1386e83be7de548211efd02805eb1dcee.tar.gz")
+    add_versions("v0.9.1-beta.1", "c3ee044f23da31055e1c31b3a350dac240c93f0eed8e281739574bf754573c37")
     add_deps("cmake", "ninja", {kind = "binary"})
     add_links("m3")
 

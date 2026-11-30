@@ -4,8 +4,8 @@ package("micro-ecc")
     set_license("BSD-2-Clause")
     set_policy("package.strict_compatibility", true)
 
-    add_urls("https://github.com/kmackay/micro-ecc.git")
-    add_versions("2024.11.14", "541b3a78026420a3e369c4c9281c396b5e531113")
+    add_urls("https://github.com/kmackay/micro-ecc/archive/541b3a78026420a3e369c4c9281c396b5e531113.tar.gz")
+    add_versions("2024.11.14", "48b36c6ae7401dd27f5b478764cad8e42ca601e4e81f9984d07ec1c7f1251329")
     add_links("micro-ecc")
 
     add_configs("recipe", {description = "The digest of this recipe, so a changed flag is a different library.", default = hash.strhash128(hash.sha256(path.join(os.scriptdir(), "xmake.lua"))), type = "string", readonly = true})

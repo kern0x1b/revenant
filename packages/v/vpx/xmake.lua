@@ -7,8 +7,8 @@ package("vpx")
         add_configs("debug", {description = "Build in the Debug configuration, which the debug mode of the project asks for.", default = true, readonly = true})
     end
 
-    add_urls("https://github.com/webmproject/libvpx.git")
-    add_versions("1.13.0-435", "e7bfd8b6c230a6824e7fd1efa2378a7322986128")
+    add_urls("https://github.com/webmproject/libvpx/archive/e7bfd8b6c230a6824e7fd1efa2378a7322986128.tar.gz")
+    add_versions("1.13.0-435", "0d7503ff92fa4b473a642de9aa68ec332e513260eb476414dc19c44c32252659")
     add_links("vpx")
     add_deps("revenant@libcxx", {alias = "libcxx"})
 

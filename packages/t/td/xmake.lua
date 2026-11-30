@@ -7,8 +7,8 @@ package("td")
         add_configs("debug", {description = "Build in the Debug configuration, which the debug mode of the project asks for.", default = true, readonly = true})
     end
 
-    add_urls("https://github.com/tdlib/td.git")
-    add_versions("1.8.0-7675", "e894536b2f46caad93f997448d2daff9431b19dd")
+    add_urls("https://github.com/tdlib/td/archive/e894536b2f46caad93f997448d2daff9431b19dd.tar.gz")
+    add_versions("1.8.0-7675", "4a98c3ed3512d4db1ea718b6ac3ff58af45aeea572e0c72d86c8aabb3a96014a")
     add_deps("revenant@libcxx", {alias = "libcxx"})
     add_deps("revenant@openssl", {alias = "openssl"})
     add_deps("revenant@zlib", {alias = "zlib"})

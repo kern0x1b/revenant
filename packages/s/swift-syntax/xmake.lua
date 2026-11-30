@@ -5,8 +5,8 @@ package("swift-syntax")
     set_license("Apache-2.0")
     set_policy("package.strict_compatibility", true)
 
-    add_urls("https://github.com/swiftlang/swift-syntax.git")
-    add_versions("604.0.0", "050f1a346fbbac0ca2cfb15a95274f7bd1cf0ccf")
+    add_urls("https://github.com/swiftlang/swift-syntax/archive/050f1a346fbbac0ca2cfb15a95274f7bd1cf0ccf.tar.gz")
+    add_versions("604.0.0", "2112986ef9432364bc75f400e501138eadb3719cb43d15fb861c67d8286f0ad6")
 
     local digests = {}
     local inputs = {os.scriptdir() .. "/xmake.lua"}
