@@ -351,7 +351,7 @@ NEON-dispatching module reads, and a single such object in an archive kills the
 link whether or not anything references it. The toolchain's `openssl` package patches
 the generator - the ios32 branch of `$comm` in `crypto/perlasm/arm-xlate.pl` -
 to emit a plain data word instead. Same address, same label name, no GOT atom.
-The assembly is kept.
+All the affected objects link, with the assembly kept.
 
 **Reach.** WebCore's `__text` is about 25MB. A Thumb branch reaches 16MB, and
 the call stubs are placed after all text, so code in the low third cannot reach
