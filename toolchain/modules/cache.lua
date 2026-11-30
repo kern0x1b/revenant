@@ -158,15 +158,22 @@ function reserve(bytes, what, opt)
     end
 end
 
+local function real_member(member)
+    if os.isdir(member) then
+        return retention.real_path(member)
+    end
+    return path.join(retention.real_path(path.directory(member)), path.filename(member))
+end
+
 local function drop(folder, removed, dry, paths)
     if not paths then
         return
     end
     local members = with_locks({folder})
     for _, member in ipairs(members) do
-        local absolute = path.absolute(member)
+        local real = real_member(member)
         for _, name in ipairs(paths) do
-            if name == absolute or name:startswith(absolute .. "/") then
+            if name == real or name:startswith(real .. "/") then
                 return
             end
         end

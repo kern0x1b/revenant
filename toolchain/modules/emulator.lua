@@ -7,7 +7,6 @@ import("gdb")
 import("apple.firmware")
 import("byteorder")
 import("generations")
-import("cache")
 
 RESULTS = "private/var/revenant"
 REPORTS = "private/var/logs/CrashReporter"

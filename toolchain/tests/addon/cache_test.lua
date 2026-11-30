@@ -88,9 +88,12 @@ function failures(arguments)
     os.vrunv("chmod", {"-R", "a-w", old_rootfs})
     local lock = io.openlock(file_of(locked .. ".lock"))
     lock:lock()
-    local in_use = {path.join(opened, "data")}
+    local retention = import("retention", {rootdir = arguments.modules, anonymous = true})
+    local linked_firmware = path.join(folder, "firmware-link")
+    os.vrunv("ln", {"-s", firmware, linked_firmware})
+    local in_use = {path.join(retention.real_path(opened), "data")}
     local function prune(opt)
-        return cache.prune_firmware(firmware, table.join({open_paths = function () return in_use end}, opt or {}))
+        return cache.prune_firmware(linked_firmware, table.join({open_paths = function () return in_use end}, opt or {}))
     end
 
     local planned = prune({dry = true})
@@ -151,6 +154,23 @@ function failures(arguments)
     local short = fixtures.refusal(function () cache.reserve(1024 * 1024 + 1, "an oversized write", {root = room, free_kib = one_megabyte}) end)
     if not short or not short:find("an oversized write", 1, true) or not short:find(room, 1, true) then
         table.insert(found, "a write past the free space fails naming the write and the cache: " .. tostring(short))
+    end
+
+    local clean = import("clean", {rootdir = path.join(repo, "tools"), anonymous = true})
+    local home = folder_of(path.join(folder, "home"))
+    local vault = folder_of(path.join(home, "store"))
+    local alias = path.join(folder, "alias")
+    os.vrunv("ln", {"-s", home, alias})
+    local cases = {
+        {"is the store", path.join(alias, "store"), true},
+        {"lies inside the store, in a folder that does not exist yet", path.join(alias, "store", "new", "cache"), true},
+        {"contains the store", alias, true},
+        {"stands beside the store, with a name that starts with the store's", path.join(home, "store-cache"), false},
+    }
+    for _, case in ipairs(cases) do
+        if clean.overlaps(case[2], vault, retention.real_path) ~= case[3] then
+            table.insert(found, "clean --all tells a cache that " .. case[1])
+        end
     end
 
     os.tryrm(folder)
