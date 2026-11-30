@@ -4,6 +4,7 @@ import("core.base.task")
 import("core.project.project")
 import("core.tool.compiler")
 import("core.tool.linker")
+import("byteorder", {rootdir = path.join(os.scriptdir(), "..")})
 
 local NAME = "revenant_ios"
 local MODULES = {"rules_cc", "platforms"}
@@ -88,7 +89,7 @@ local function files_digest(folders, listing)
     local lines = {}
     for _, folder in ipairs(folders) do
         local files = os.files(path.join(folder, "**"))
-        table.sort(files)
+        byteorder.sort(files)
         for _, file in ipairs(files) do
             table.insert(lines, path.relative(file, folder) .. " " .. hash.sha256(file))
         end
@@ -141,7 +142,7 @@ local function write_toolchain(directory)
         INPUTS_DIGEST = files_digest({overlay, stubs, copied_neon}, path.join(repository, "inputs.sha256"))
     })
     local lines = {"# Written by xmake bazel-toolchain: the paths of this machine's store, and the addon's flags."}
-    for _, name in ipairs(table.orderkeys(values)) do
+    for _, name in ipairs(byteorder.keys(values)) do
         -- A Starlark literal and a JSON one are written alike for a string and a list of strings.
         table.insert(lines, name .. " = " .. json.encode(values[name]):replace("\\/", "/", {plain = true}))
     end
