@@ -1,7 +1,7 @@
 import("fixtures")
 
 local ALLOWED = {
-    ["@addon.revenant.checkout"] = true, ["@addon.revenant.parallel"] = true,
+    ["@addon.revenant.package_recipes"] = true, ["@addon.revenant.parallel"] = true,
     ["git"] = true, ["cmake"] = true,
     ["patches"] = true, ["libraries"] = true, ["iphoneos-sdk"] = true,
     ["build-clang"] = true, ["build-builtins"] = true,
@@ -107,15 +107,14 @@ end
 
 local function problems(recipe, files)
     local found = {}
-    for _, header in ipairs({"on_download(function", "on_install(\"@macosx\", function"}) do
-        local text = body(recipe, header)
-        if not text then
-            table.insert(found, "llvm/xmake.lua has no " .. header .. " to check")
-        else
-            for _, literal in ipairs(literals(text)) do
-                if not ALLOWED[literal] then
-                    table.insert(found, string.format("llvm/xmake.lua writes \"%s\" in its build code: put it in packages/l/llvm/port/inputs.lua so the recipe digest reads it (or add it to ALLOWED in llvm_inputs_test.lua if it only names a program, a folder or a module)", literal))
-                end
+    local header = "on_install(\"@macosx\", function"
+    local text = body(recipe, header)
+    if not text then
+        table.insert(found, "llvm/xmake.lua has no " .. header .. " to check")
+    else
+        for _, literal in ipairs(literals(text)) do
+            if not ALLOWED[literal] then
+                table.insert(found, string.format("llvm/xmake.lua writes \"%s\" in its build code: put it in packages/l/llvm/port/inputs.lua so the recipe digest reads it (or add it to ALLOWED in llvm_inputs_test.lua if it only names a program, a folder or a module)", literal))
             end
         end
     end
@@ -201,7 +200,7 @@ function failures(opt)
     if #problems(reindented, files) > 0 then
         table.insert(found, "a recipe whose blocks end at another indent reports a problem that the original does not have")
     end
-    reported("a literal in a recipe whose blocks end at another indent", inserted(reindented, "on_download(function (package, opt)\n", evil), files, "evil-flag")
+    reported("a literal in a recipe whose blocks end at another indent", inserted(reindented, "on_install(\"@macosx\", function (package)\n", evil), files, "evil-flag")
 
     local install = body(recipe, "on_install(\"@macosx\", function")
     local provided = {}
@@ -224,9 +223,7 @@ function failures(opt)
         ["procedure"] = function (changed) changed.procedure = changed.procedure + 1 end,
         ["url"] = function (changed) changed.url = changed.url .. "x" end,
         ["version"] = function (changed) changed.version = "23.1.4" end,
-        ["commit"] = function (changed) changed.commit = changed.commit:reverse() end,
-        ["tag prefix"] = function (changed) changed.tag_prefix = "llvm-" end,
-        ["a sparse entry"] = function (changed) changed.sparse[2] = "/*/" end,
+        ["the archive's checksum"] = function (changed) changed.sha256 = changed.sha256:reverse() end,
         ["the patch list"] = function (changed) table.remove(changed.patches) end,
         ["how a patch is applied"] = function (changed) changed.apply[3] = "-p1" end,
         ["a compiler flag"] = function (changed) changed.compiler.configure[7] = "-DCMAKE_BUILD_TYPE=Debug" end,
