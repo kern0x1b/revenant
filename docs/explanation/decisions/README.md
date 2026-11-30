@@ -28,5 +28,6 @@ A decision that changes gets a new record that supersedes the old one; the old o
 | [0020](0020-dependent-hash-follows-strict-dependencies.md) | A package's key follows how its strict dependencies differ from their defaults | `toolchain_light/dependency_keys_test`, `toolchain_packages/dependency_images_test` |
 | [0021](0021-comments-that-explain-why.md) | Comments that explain why are allowed | not enforced |
 | [0022](0022-local-packages-only.md) | Packages are built locally and reused from the local xmake store only | `toolchain_light/digest_test` (the digest files only) |
-| [0023](0023-sdk-and-toolchain-delivery.md) | revenant ships as a Swift SDK bundle, and as an .xctoolchain and SDK that Xcode and Bazel take, all built locally; one worker per component | not enforced |
+| [0023](0023-sdk-and-toolchain-delivery.md) | revenant ships as a Swift SDK bundle, and as an .xctoolchain and SDK that Xcode and Bazel take, all built locally; one worker per component; its Bazel part is superseded by 0025 | not enforced |
 | [0024](0024-no-own-store-trimming.md) | Nothing trims the store by itself; packages are removed with `./xmakew require -P . --clean --clean_modes=package` | not enforced |
+| [0025](0025-bazel-toolchain-repository.md) | Bazel builds for iOS 6 through a toolchain repository and an rc file that revenant writes from the store, with a pinned Bazel and patched rule sets; nothing runs after Bazel; an application's source is fetched at a tag under `.gitignore` | not enforced yet: each suite arrives with its issue |
