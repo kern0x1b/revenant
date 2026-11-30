@@ -47,7 +47,28 @@ local function compiler_flags(target, source, neon, triple)
     return kept
 end
 
-local function swift_flags(target)
+-- ld binds a symbol to the first library of the command line that exports it. The runtime re-exports the system frameworks,
+-- so the Backports are named ahead of it, and it is named ahead of every other flag of the link.
+local function in_link_order(target, linked, runtime)
+    local backported = {}
+    for _, name in ipairs(import("backports", {rootdir = os.scriptdir(), anonymous = true}).package_names()) do
+        local package = target:pkg(name)
+        for _, link in ipairs(package and table.wrap(package:get("links")) or {}) do
+            backported["-l" .. link] = true
+        end
+    end
+    local first, rest = {}, {}
+    for _, flag in ipairs(linked) do
+        if backported[flag] then
+            table.join2(first, {"-Xclang-linker", flag})
+        elseif not flag:startswith("-miphoneos-version-min=") then
+            table.join2(rest, {"-Xclang-linker", flag})
+        end
+    end
+    return table.join(first, runtime, rest)
+end
+
+local function swift_flags(target, runtime_flags)
     local toolchain = target:toolchain("apple-ios")
     toolchain:load()
     local runtime = target:pkg("swift-runtime")
@@ -65,12 +86,7 @@ local function swift_flags(target)
     table.join2(flags, modules, plugins)
     local linked = without(linker.linkflags(target:kind(), target:sourcekinds(), {target = target}),
                            table.join({["-target"] = 2}, SET_BY_THE_SDK))
-    for _, flag in ipairs(linked) do
-        if not flag:startswith("-miphoneos-version-min=") then
-            table.join2(flags, {"-Xclang-linker", flag})
-        end
-    end
-    return flags
+    return table.join(flags, in_link_order(target, linked, runtime_flags))
 end
 
 local function link(source, destination)
@@ -155,8 +171,7 @@ function main(directory)
     json.savefile(path.join(sdk, "toolset.json"), {
         schemaVersion = "1.0",
         rootPath = "bin",
-        swiftCompiler = {extraCLIOptions = table.join(runtime_flags,
-                                                      from_store(swift_flags(target)), BESIDE_THE_PRODUCT)},
+        swiftCompiler = {extraCLIOptions = table.join(from_store(swift_flags(target, runtime_flags)), BESIDE_THE_PRODUCT)},
         cCompiler = {extraCLIOptions = from_store(compiler_flags(target, "bundle.c", neon, triple))},
         cxxCompiler = {extraCLIOptions = from_store(compiler_flags(target, "bundle.cpp", neon, triple))}
     })

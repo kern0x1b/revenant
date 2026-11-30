@@ -34,6 +34,18 @@ local function toolset_failures(file, root, project)
             table.insert(found, tool .. " must have one -target, not " .. targets)
         end
     end
+    local last_backport, first_runtime
+    for index, flag in ipairs(toolset.swiftCompiler.extraCLIOptions) do
+        if flag:match("^%-l.+Backports$") then
+            last_backport = index
+        elseif flag:startswith("-llinkonly_") and not first_runtime then
+            first_runtime = index
+        end
+    end
+    if not last_backport or not first_runtime or last_backport > first_runtime then
+        table.insert(found, "swiftCompiler must name the Backports ahead of the runtime, but the last of them is flag "
+                            .. tostring(last_backport) .. " and the first of the runtime is flag " .. tostring(first_runtime))
+    end
     local linked = table.concat(toolset.swiftCompiler.extraCLIOptions, " ")
     if not linked:find("-Xlinker -rpath -Xlinker @loader_path/", 1, true) then
         table.insert(found, "swiftCompiler must give the rpath @loader_path/, which the dyld of iOS 6 expands to the folder"
