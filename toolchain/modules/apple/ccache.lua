@@ -1,4 +1,3 @@
-local DEFAULT_GIGABYTES = 4
 local SLOPPINESS = "include_file_ctime,include_file_mtime"
 local KINDS = {"cc", "cxx", "mm", "mxx"}
 local KEPT = {"CCACHE_LOGFILE", "CCACHE_DEBUG", "CCACHE_DEBUGDIR", "CCACHE_DISABLE"}
@@ -13,18 +12,6 @@ function folder()
     return path.join(cache().store(), "ccache")
 end
 
-function gigabytes()
-    local text = os.getenv("REVENANT_CCACHE_GB")
-    if not text or text == "" then
-        return DEFAULT_GIGABYTES
-    end
-    local number = tonumber(text)
-    if not number or number <= 0 then
-        raise("REVENANT_CCACHE_GB is %q, which is not a positive number of gigabytes", text)
-    end
-    return number
-end
-
 function program()
     if os.getenv("REVENANT_CCACHE") == "off" then
         return nil
@@ -35,6 +22,13 @@ function program()
             return candidate
         end
     end
+end
+
+-- The folder the checkouts are in, and the one xmake builds packages in, whose
+-- folders are named by a month and a build hash that must not reach a key
+function basedirs()
+    local packages = path.join(import("core.base.global").cachedir(), "packages")
+    return table.concat({path.directory(cache().checkout()), packages}, path.envsep())
 end
 
 local function quoted(text)
@@ -54,7 +48,6 @@ local function script(ccache, real, settings)
         "export CCACHE_CONFIGPATH=" .. quoted(settings.config),
         "export CCACHE_DIR=" .. quoted(settings.directory),
         "export CCACHE_BASEDIR=" .. quoted(settings.basedir),
-        "export CCACHE_MAXSIZE=" .. quoted(settings.size),
         "export CCACHE_NOHASHDIR=1",
         "export CCACHE_COMPILERCHECK=content",
         "export CCACHE_SLOPPINESS=" .. quoted(SLOPPINESS),
@@ -83,8 +76,7 @@ function shim(real, opt)
     local settings = {
         config = path.join(root, "ccache.conf"),
         directory = path.join(root, "cache"),
-        basedir = opt.basedir or path.directory(cache().checkout()),
-        size = string.format("%gG", opt.gigabytes or gigabytes())
+        basedir = opt.basedir or basedirs()
     }
     local text = script(ccache, real, settings)
     local file = path.join(root, "shim", hash.strhash128(text), path.filename(real))

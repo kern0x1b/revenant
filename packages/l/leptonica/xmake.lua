@@ -8,8 +8,8 @@ package("leptonica")
     end
     set_policy("package.strict_compatibility", true)
 
-    add_urls("https://github.com/DanBloomberg/leptonica.git")
-    add_versions("1.85.0", "63aef18d98432b8582a1565e241f7bd2ee9cc8d9")
+    add_urls("https://github.com/DanBloomberg/leptonica/archive/63aef18d98432b8582a1565e241f7bd2ee9cc8d9.tar.gz")
+    add_versions("1.85.0", "beb4804d5cc9d274986e22b01a9c7e1ad4858d8487bfe9215728eb5e906f07dc")
     add_deps("cmake", "ninja", {kind = "binary"})
     add_links("leptonica")
 

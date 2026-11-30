@@ -6,8 +6,8 @@ package("fast_float")
         add_configs("debug", {description = "Build in the Debug configuration, which the debug mode of the project asks for.", default = true, readonly = true})
     end
 
-    add_urls("https://github.com/fastfloat/fast_float.git")
-    add_versions("8.0.0", "77cc847c842c49e7e3477c1e95da2b6540166d66")
+    add_urls("https://github.com/fastfloat/fast_float/archive/77cc847c842c49e7e3477c1e95da2b6540166d66.tar.gz")
+    add_versions("8.0.0", "5d0e256fced44ac699ff8d130933b5845cba61922fbbf52c3289fd2c7cfe8802")
     add_deps("cmake", "ninja", {kind = "binary"})
     add_configs("revision", {description = "Raised when the install script changes, since the script is not part of the install path.", default = "2", readonly = true})
 

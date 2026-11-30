@@ -7,8 +7,8 @@ package("double-conversion")
     end
     set_policy("package.strict_compatibility", true)
 
-    add_urls("https://github.com/google/double-conversion.git")
-    add_versions("1.1.6", "361924fb61c043627d4179e941a102d543f6efa0")
+    add_urls("https://github.com/google/double-conversion/archive/361924fb61c043627d4179e941a102d543f6efa0.tar.gz")
+    add_versions("1.1.6", "5b10cd7e8a48ffd11393c1e74c85dc10842acb83be1386ff56f2df74edcfdc5c")
     add_deps("cmake", "ninja", {kind = "binary"})
     add_links("double-conversion")
     add_configs("revision", {description = "Raised when the install script changes, since the script is not part of the install path.", default = "2", readonly = true})

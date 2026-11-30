@@ -4,8 +4,8 @@ package("lzfse")
     set_license("BSD-3-Clause")
     set_policy("package.strict_compatibility", true)
 
-    add_urls("https://github.com/lzfse/lzfse.git")
-    add_versions("lzfse-1.0", "88e2d2788b4021d0b2eb9fe2d97352ae9190f128")
+    add_urls("https://github.com/lzfse/lzfse/archive/88e2d2788b4021d0b2eb9fe2d97352ae9190f128.tar.gz")
+    add_versions("lzfse-1.0", "6a0dabed625c0d4801252d24b16e3ea947ebb95d48ea242c856fd41fadee0ec1")
     add_links("lzfse")
 
     local digest = {hash.sha256(path.join(os.scriptdir(), "xmake.lua"))}

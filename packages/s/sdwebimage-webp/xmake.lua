@@ -4,8 +4,8 @@ package("sdwebimage-webp")
     set_license("MIT")
     set_policy("package.strict_compatibility", true)
 
-    add_urls("https://github.com/SDWebImage/SDWebImageWebPCoder.git")
-    add_versions("0.14.6", "f534cfe830a7807ecc3d0332127a502426cfa067")
+    add_urls("https://github.com/SDWebImage/SDWebImageWebPCoder/archive/f534cfe830a7807ecc3d0332127a502426cfa067.tar.gz")
+    add_versions("0.14.6", "5fe45ae2af1ea005288f9dc29af3db0cbdab13ecf26f076524432fb369abe853")
     add_links("SDWebImageWebPCoder")
     add_configs("revision", {description = "Raised when the install script changes, since the script is not part of the install path.", default = "1", readonly = true})
 

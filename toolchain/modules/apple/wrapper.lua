@@ -20,21 +20,40 @@ function copy_own_libraries(project, libdir, targets)
     end
 end
 
+-- Reaches the checkout through a link of one name inside the build folder, so
+-- that a compile names its sources the same way from every checkout and ccache
+-- answers it for all of them
+function reach(project, root, folders)
+    local link = path.join(project, "revenant")
+    if os.islink(link) then
+        os.rm(link)
+    end
+    os.ln(root, link)
+    local reached = {}
+    for _, folder in ipairs(folders) do
+        local inside = path.relative(folder, root)
+        table.insert(reached, (inside == ".." or inside:startswith(".." .. path.sep())) and folder or path.join(link, inside))
+    end
+    return link, reached
+end
+
 function install(package, opt)
     local toolchain = assert(package:toolchains(), package:name() .. " is built with the apple-ios toolchain")[1]
     toolchain:load()
     local revenant = addon.addons()[addon.dirname("revenant")] or raise("%s is built with the revenant addon's rules, and no revenant addon is installed", package:name())
-    local project = path.absolute(package:name())
+    local recipes = import("@addon.revenant.package_recipes", {anonymous = true})
+    local project = path.join(recipes.build_folder(package), package:name())
     os.mkdir(project)
     local sdk = package:config("apple_sdk") or raise("%s names no iPhoneOS SDK: the apple-ios include gives every wrapper its SDK through add_requireconfs", package:name())
+    local root, includes = reach(project, opt.root, opt.includes)
     local lines = {
-        "add_repositories(\"revenant " .. opt.root .. "\")",
-        "add_addons(\"revenant\", {sourcedir = \"" .. path.join(opt.root, "toolchain") .. "\"})",
+        "add_repositories(\"revenant " .. root .. "\")",
+        "add_addons(\"revenant\", {sourcedir = \"" .. path.join(root, "toolchain") .. "\"})",
         "set_config(\"apple_minimum\", \"" .. toolchain:config("deployment") .. "\")",
         "set_config(\"apple_sdk\", \"" .. sdk .. "\")",
         "includes(\"@addon/revenant/apple-ios\")",
     }
-    for _, folder in ipairs(opt.includes) do
+    for _, folder in ipairs(includes) do
         table.insert(lines, "includes(\"" .. folder .. "\")")
     end
     table.join2(lines, opt.lines or {})

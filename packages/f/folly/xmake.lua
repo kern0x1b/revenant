@@ -4,8 +4,8 @@ package("folly")
     set_license("Apache-2.0")
     set_policy("package.strict_compatibility", true)
 
-    add_urls("https://github.com/facebook/folly.git")
-    add_versions("2024.11.18.00", "0660ead5b610047a279cc291129e98e3f2a1fc37")
+    add_urls("https://github.com/facebook/folly/archive/0660ead5b610047a279cc291129e98e3f2a1fc37.tar.gz")
+    add_versions("2024.11.18.00", "1e6dadd064dda65ab25806eb81b235c69ee49868e602d7f04f5745f17fe5c80b")
     add_cxxflags("-faligned-allocation", {force = true})
     add_configs("revision", {description = "Raised when the install script changes, since the script is not part of the install path.", default = "5", readonly = true})
 

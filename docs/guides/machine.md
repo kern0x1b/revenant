@@ -14,10 +14,10 @@ machine and the absolute paths in an install never move (the section "The shared
 | --- | --- |
 | `xmake/<key>` | the pinned and patched xmake, one folder per pin and patch set (`<key>.build.*` and `<key>.log` are `xmakew`'s build folders and logs) |
 | `xmake-global/.xmake/packages` | the installed packages, `<letter>/<package>/<version>/<hash>` |
-| `xmake-global/.xmake/cache/packages/<yymm>` | the package sources and build folders, one folder per month |
+| `xmake-global/.xmake/cache/packages/<yymm>` | the downloaded archives of the packages, one folder per month; a source tree is there while its install runs, and stays when it fails |
 | `lowered/<digest>` | the lowered SDK overlay of one input, built once for the machine |
 | `backports/<key>`, `modcache/<key>` | the Backports analysis the worktrees share ("Which analysis to share") |
-| `ccache` | the compile cache of the Backports gate, capped by ccache itself (`REVENANT_CCACHE_GB`) |
+| `ccache` | the compile cache of the Backports gate |
 | `memo`, `suite-memo` | the remembered verdicts of prepush |
 | `roots/*.txt` | the installs that other tools build against (below) |
 
@@ -83,8 +83,9 @@ know of the installs that other tools build against by path: the Bazel build of 
 `xmake-global/.xmake/packages` (`s/swift-runtime/6.4.0/<hash>`). Read the list against those files before removing
 anything. At the question about an install on a terminal, Enter means yes.
 
-The sources of past months, `~/.revenant/store/xmake-global/.xmake/cache/packages/<yymm>`, are removed by hand, when no
-build runs; a package that needs its source again fetches it.
+An install leaves its downloaded archive in `~/.revenant/store/xmake-global/.xmake/cache/packages/<yymm>` and no source or
+build tree: xmake removes the tree once the install has passed its test
+([ADR 0018](../explanation/decisions/0018-source-folder-per-build.md)). Nothing removes anything there periodically.
 
 ## One clean
 
@@ -195,9 +196,10 @@ only. The message names the lock's repository and commit and this checkout. The 
 delete the lock, run the build once so that xmake writes a new one with this checkout as the repository, commit it with
 the pin. A lock without `revenant@` entries is not read further, and `--patchset` and `--build-xmake` do not check it.
 
-Two builds of one package key never run at once, because the install is locked by its folder (`<installdir>.lock`); two
-different keys of one package, built at once by two processes, each patch and build in their own copy of the sources
-(`checkout.keyed`, [ADR 0018](../explanation/decisions/0018-source-folder-per-build.md)).
+Two builds of one package key never run at once, because the install is locked by its folder (`<installdir>.lock`). The
+long builds that patch their sources (llvm, libcxx, swift-runtime, swift) also unpack into a cache folder of their own
+for each recipe and configs, so two such builds can run at once
+([ADR 0018](../explanation/decisions/0018-source-folder-per-build.md), which names what remains shared).
 
 ### What a new cache lacks
 
@@ -322,16 +324,16 @@ such as `frameworks/Backports/tools/lowered-members.txt`) leaves it stale, and `
 | Package | Digest config | Made from |
 | --- | --- | --- |
 | `swift-runtime`, `libcxx` | `recipe` | `port/digest.lua` in each recipe folder, which `toolchain/tools/recipe_digests.lua` writes from the recipe and the modules it runs |
-| `llvm` | `recipe` | `packages/l/llvm/port/inputs.lua` (the url, version, commit, every flag of git and cmake, the cmake targets) and the bytes of the patches it lists; not the recipe text |
+| `llvm` | `recipe` | `packages/l/llvm/port/inputs.lua` (the archive's url and sha256, the version, every flag of git and cmake, the cmake targets) and the bytes of the patches it lists; not the recipe text |
 | `swift` | `recipe` | the recipe and its patches |
 | `dynarmic` | `recipe` | the recipe; its patches are in the build hash, see below |
 | `swift-bootstrap` | `recipe` | the recipe; the swift.org package is held by the version's sha256, outside the digest |
 | `iphoneos-sdk` | `additions` | what the recipe adds to the SDK |
 
 `llvm`'s digest is of what its build reads, so an edit that only lays the build code out differently keeps the key, and
-the one-hour build with it. The recipe's `on_download` and `on_install` take every value from `port/inputs.lua` and only
-expand it, and `toolchain/tests/addon/llvm_inputs_test.lua` fails on a flag, a cmake target, a url or a commit written
-in them, so none can change the compiler without moving the key. The test reads the end of each of those functions by
+the one-hour build with it. The recipe's `on_install` takes every value from `port/inputs.lua` and only
+expands it, and `toolchain/tests/addon/llvm_inputs_test.lua` fails on a flag or a cmake target written in it, and on a
+url or a commit anywhere before `on_test`, so none can change the compiler without moving the key. The test reads the end of that function by
 counting `function`, `if`, `do`, `repeat` and `end`, `until` outside strings and comments, so a nested block or another
 indent hides nothing, and it fails on a second Lua file in the recipe's folder or on a module the recipe names beyond
 `port/inputs.lua` (a flag read from a helper file would not be in the digest). It reads files only: run it alone, without
@@ -602,7 +604,9 @@ path of the tree (`-I<tree>/...`, `-ffile-prefix-map=<tree>=/port`, the `# 1 "<t
 `backports.cached` of `frameworks/Backports/xmake.lua`) compile through ccache when it is installed. `toolchain/modules/apple/ccache.lua` gives
 each target a generated shim in place of its four compilers, `<store>/ccache/shim/<key>/clang`, which execs `ccache <the clang of the llvm
 package>` with its settings in its own environment: `CCACHE_BASEDIR` the parent of the main checkout, so that every worktree under it hashes the
-same paths, `CCACHE_NOHASHDIR`, `CCACHE_COMPILERCHECK=content`, the folder `<store>/ccache/cache` capped by `REVENANT_CCACHE_GB` (4 by default),
+same paths, and the folder xmake builds packages in, whose month and build hash then stay out of a key (a wrapper package reaches the
+checkout through the link `revenant` in its build folder, `toolchain/modules/apple/wrapper.lua`, so its sources have one name from every
+checkout), `CCACHE_NOHASHDIR`, `CCACHE_COMPILERCHECK=content`, the folder `<store>/ccache/cache`,
 and a `CCACHE_CONFIGPATH` of its own, so the user's `ccache.conf` is neither read nor edited and a machine without one behaves the same. The shim also clears every other
 `CCACHE_*` variable of the invoking shell, except `CCACHE_LOGFILE`, `CCACHE_DEBUG`, `CCACHE_DEBUGDIR` and `CCACHE_DISABLE`, which only observe or
 switch off: an ambient `CCACHE_IGNOREOPTIONS=-D*`, which a user may keep for another project, would otherwise answer a compile with another `-D`

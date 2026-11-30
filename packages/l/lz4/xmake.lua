@@ -4,8 +4,8 @@ package("lz4")
     set_license("BSD-2-Clause")
     set_policy("package.strict_compatibility", true)
 
-    add_urls("https://github.com/lz4/lz4.git")
-    add_versions("v1.9.2", "fdf2ef5809ca875c454510610764d9125ef2ebbd")
+    add_urls("https://github.com/lz4/lz4/archive/fdf2ef5809ca875c454510610764d9125ef2ebbd.tar.gz")
+    add_versions("v1.9.2", "8e0cd63d8a082acc247ab1a470c69898ebf90b01a4b065308ea87cf39c50186c")
     add_links("lz4")
 
     local digest = {hash.sha256(path.join(os.scriptdir(), "xmake.lua"))}

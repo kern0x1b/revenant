@@ -35,9 +35,9 @@ a store could not be moved or shared between two places. A store that never move
   link): remove its `xmake` and `xmake-global`. A real `xmake-global` beside the store's would be read by the tools that
   read it, and it is not the store's.
 - Two installs of one package key never run at once (the install, download included, is locked per folder, `<installdir>.lock`),
-  and two keys
-  of one package build in their own copies of the sources ([ADR 0018](0018-source-folder-per-build.md)), so one store
-  serves any number of processes.
+  and the long
+  builds that patch their sources unpack into a folder of their own for each recipe and configs
+  ([ADR 0018](0018-source-folder-per-build.md), which names what remains shared), so one store serves several processes.
 
 ## Consequences
 

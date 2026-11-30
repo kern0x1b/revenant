@@ -4,8 +4,8 @@ package("combine")
     set_license("MIT")
     set_policy("package.strict_compatibility", true)
 
-    add_urls("https://github.com/OpenCombine/OpenCombine.git")
-    add_versions("2026.10.19", "1c6f02c7ed8140c0ba7a783aaddb6e0685a0037b")
+    add_urls("https://github.com/OpenCombine/OpenCombine/archive/1c6f02c7ed8140c0ba7a783aaddb6e0685a0037b.tar.gz")
+    add_versions("2026.10.19", "91329b2e86839d3881ecf67c74e91266b4b91b09b1980411e106f73a29a7575d")
 
     local patches = {
         {"0001-Fold-the-Dispatch-and-Foundation-modules-into-one-mo.patch", "d9c559f1f0b9eb59ec4e2c485e12246b97824ef306c0afc58a6a7aa7c1b30a6f"},

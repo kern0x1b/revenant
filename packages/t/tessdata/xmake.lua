@@ -1,15 +1,18 @@
 package("tessdata")
     set_homepage("https://github.com/tesseract-ocr/tessdata_best")
-    set_description("The Tesseract 5 models of Vision's text recognition: tessdata_fast and tessdata_best for the languages the languages config names, each copied from the checkout of its pinned commit and checked by sha256")
+    set_description("The Tesseract 5 models of Vision's text recognition: tessdata_fast and tessdata_best for the languages the languages config names, each downloaded from its pinned commit and checked by sha256")
     set_license("Apache-2.0")
 
     local FAST_COMMIT = "87416418657359cb625c412a48b6e1d6d41c29bd"
     local BEST_COMMIT = "e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
-    local LICENSE_SHA256 = "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
 
-    add_urls("https://github.com/tesseract-ocr/tessdata_best.git")
-    add_versions("2024.03.09", BEST_COMMIT)
-    add_resources("2024.03.09", "tessdata_fast", "https://github.com/tesseract-ocr/tessdata_fast.git", FAST_COMMIT)
+    -- The files themselves, not the repositories: a checkout or an archive of either is far larger than its models.
+    local function raw(repository, commit, file)
+        return "https://raw.githubusercontent.com/tesseract-ocr/" .. repository .. "/" .. commit .. "/" .. file
+    end
+
+    add_urls(raw("tessdata_fast", FAST_COMMIT, "LICENSE"))
+    add_versions("2024.03.09", "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30")
 
     local digest = {hash.sha256(path.join(os.scriptdir(), "xmake.lua"))}
     add_configs("recipe", {description = "The digest of this recipe, so a changed model list or install step is a different package.", default = hash.strhash128(table.concat(digest, ";")), type = "string", readonly = true})
@@ -54,6 +57,13 @@ package("tessdata")
         {"vie", "b6b49293d95d0b6dbd8780174627e82c75be957b6f4ed9862155540d6b00bb45"}
     }
 
+    for _, model in ipairs(FAST) do
+        add_resources("2024.03.09", "fast-" .. model[1], raw("tessdata_fast", FAST_COMMIT, model[1] .. ".traineddata"), model[2])
+    end
+    for _, model in ipairs(BEST) do
+        add_resources("2024.03.09", "best-" .. model[1], raw("tessdata_best", BEST_COMMIT, model[1] .. ".traineddata"), model[2])
+    end
+
     local DEFAULT = "eng,rus,ukr"
 
     add_configs("languages", {description = "The Tesseract codes whose models are installed, comma separated, or all. Each code is installed at the fast level where tessdata_fast has its model and at the accurate level where tessdata_best has it.",
@@ -87,47 +97,22 @@ package("tessdata")
         return codes
     end
 
-    local function sparse_of(models)
-        local patterns = {}
-        for _, model in ipairs(models) do
-            table.insert(patterns, "/" .. model[1] .. ".traineddata")
-        end
-        return patterns
-    end
-
-    on_download(function (package, opt)
-        local checkout = import("@addon.revenant.checkout", {anonymous = true})
-        checkout.pinned(opt.sourcedir, {{url = "https://github.com/tesseract-ocr/tessdata_best.git", commit = BEST_COMMIT,
-                                         sparse = sparse_of(BEST)}})
-        checkout.pinned(package:resourcedir("tessdata_fast"), {{url = "https://github.com/tesseract-ocr/tessdata_fast.git", commit = FAST_COMMIT,
-                                                                sparse = table.join(sparse_of(FAST), {"/LICENSE"})}})
-    end)
-
     on_install(function (package)
-        local function copy(source, file, sha256)
-            if hash.sha256(source) ~= sha256 then
-                raise("%s does not match its pinned sha256", source)
-            end
-            os.cp(source, file)
-        end
-        local best = os.curdir()
-        local fast = package:resourcedir("tessdata_fast")
-        local function install(level, checkout, model)
+        local function install(level, code)
             local folder = path.join(package:installdir("share"), "tessdata", level)
             os.mkdir(folder)
-            copy(path.join(checkout, model[1] .. ".traineddata"), path.join(folder, model[1] .. ".traineddata"), model[2])
+            os.cp(package:resourcefile(level .. "-" .. code), path.join(folder, code .. ".traineddata"))
         end
         for _, code in ipairs(chosen(package)) do
-            local fast_model, best_model = find_model(FAST, code), find_model(BEST, code)
-            if fast_model then
-                install("fast", fast, fast_model)
+            if find_model(FAST, code) then
+                install("fast", code)
             end
-            if best_model then
-                install("best", best, best_model)
+            if find_model(BEST, code) then
+                install("best", code)
             end
         end
         os.mkdir(package:installdir("licenses"))
-        copy(path.join(fast, "LICENSE"), path.join(package:installdir("licenses"), "LICENSE"), LICENSE_SHA256)
+        os.cp(package:originfile(), path.join(package:installdir("licenses"), "LICENSE"))
     end)
 
     on_test(function (package)

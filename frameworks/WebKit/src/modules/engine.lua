@@ -543,7 +543,7 @@ end
 
 function install(package)
     local cmake = toolchain_module("apple.cmake")
-    local build = path.absolute(package:builddir())
+    local build = toolchain_module("package_recipes").build_folder(package)
     local ctx = context(package, build)
     if ctx.carried == "jsc" and not variant(ctx.variant).prefixed then
         raise("carried=jsc is the prefixed variant's JavaScriptCore alone: the system variant replaces all three frameworks")
@@ -558,7 +558,8 @@ function install(package)
     write_packages(ctx)
     local given = flags(ctx)
     local environment = table.join(envs(), {SOURCE_DATE_EPOCH = "0", IPHONEOS_DEPLOYMENT_TARGET = ctx.deployment})
-    local argv = {"-G", "Ninja", "-S", ctx.source, "-B", build,
+    -- --fresh: a build folder a failed attempt left, perhaps configured from another checkout, is configured anew
+    local argv = {"--fresh", "-G", "Ninja", "-S", ctx.source, "-B", build,
                   "-DCMAKE_MAKE_PROGRAM=" .. ninja_program(),
                   "-DCMAKE_TOOLCHAIN_FILE=" .. cmake.toolchain_file(package, {builddir = build, cflags = given.cflags, cxxflags = given.cxxflags,
                                                                               shflags = given.shflags, ldflags = given.ldflags}),

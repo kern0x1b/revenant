@@ -7,8 +7,8 @@ package("libcxx")
     end
     set_policy("package.strict_compatibility", true)
 
-    add_urls("https://github.com/llvm/llvm-project.git")
-    add_versions("23.1.1", "6dfe1677ab8dffbc6ec13d53a1e0215d75147689")
+    add_urls("https://github.com/llvm/llvm-project/archive/6dfe1677ab8dffbc6ec13d53a1e0215d75147689.tar.gz")
+    add_versions("23.1.1", "16bb7789e3721de2a36284b2cdcf15b36ba3b62033145807b8a9e189c898b26d")
     add_deps("cmake", "ninja", {kind = "binary"})
 
     includes(path.join(os.scriptdir(), "port", "digest.lua"))
@@ -31,18 +31,12 @@ package("libcxx")
         package:add("deps", "revenant@apple-compat", {alias = "apple-compat"})
     end)
 
-    on_download(function (package, opt)
-        local checkout = import("@addon.revenant.checkout", {anonymous = true})
-        checkout.pinned(opt.sourcedir, {{url = opt.url, tag = "llvmorg-" .. package:version_str(),
-                                         commit = package:revision(opt.url_alias) or package:commit(),
-                                         sparse = {"/*", "!/*/", "/libcxx/", "/libcxxabi/", "/libunwind/", "/runtimes/", "/cmake/",
-                                                   "/third-party/", "/llvm/cmake/", "/llvm/utils/llvm-lit/", "/libc/",
-                                                   "/compiler-rt/lib/builtins/"}}})
+    on_source(function (package)
+        import("@addon.revenant.package_recipes", {anonymous = true}).own_cache(package)
     end)
 
     on_install("iphoneos", function (package)
         import("core.base.semver")
-        os.cd(import("@addon.revenant.checkout", {anonymous = true}).keyed(os.curdir(), package:buildhash()))
         local cmake = import("@addon.revenant.apple.cmake", {anonymous = true})
         local macho = import("@addon.revenant.apple.macho", {anonymous = true})
         for _, patch in ipairs({"utimensat-told-no.patch", "reexport-when-dyld-can.patch", "one-emulated-tls-runtime.patch", "one-atomic-runtime.patch", "process-wide-compat.patch", "keep-apple-transitive-includes.patch"}) do

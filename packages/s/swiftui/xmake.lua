@@ -22,7 +22,8 @@ package("swiftui")
         import("core.package.addon")
         local revenant = addon.addons()[addon.dirname("revenant")] or raise("SwiftUI is built with the revenant addon's rules, and no revenant addon is installed")
         local root = path.translate(path.join(package:scriptdir(), "..", "..", ".."))
-        local project = path.absolute("swiftui")
+        local recipes = import("@addon.revenant.package_recipes", {anonymous = true})
+        local project = path.join(recipes.build_folder(package), "swiftui")
         local shared = package:config("shared") and ", configs = {shared = true}" or ""
         local packaged = package:config("shared") and ", configs = {packaged = true}" or ""
         os.mkdir(project)

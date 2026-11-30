@@ -4,36 +4,39 @@ package("swift")
     set_description("The Swift compiler of a release, built from its sources with the changes an iOS older than the compiler's own minimum needs: the frontend takes a Swift runtime the program carries, and the driver stops refusing those releases")
     set_license("Apache-2.0 WITH Swift-exception")
 
-    add_urls("https://github.com/swiftlang/swift.git")
-    add_versions("6.4.0", "b8189d766d86ad7fc8106787d6ce9e402f38dd72")
+    add_urls("https://github.com/swiftlang/swift/archive/b8189d766d86ad7fc8106787d6ce9e402f38dd72.tar.gz")
+    add_versions("6.4.0", "e8c3a9053c10906b492ceeb175e1e6c2d0693a0863a6fafee638b182ae97d3ee")
+
+    -- the rest of the release, each at its tag swift-6.4.0-RELEASE, but for
+    -- swift-argument-parser (1.6.2) and swift-toolchain-sqlite (1.0.7); the name
+    -- of a resource is the folder the build looks for beside swift
+    local siblings = {"llvm-project", "cmark", "swift-syntax", "swift-experimental-string-processing", "swift-driver",
+                      "llbuild", "swift-tools-support-core", "swift-argument-parser", "swift-toolchain-sqlite"}
+    add_resources("6.4.0", "llvm-project", "https://github.com/swiftlang/llvm-project/archive/903b9faaae5c43ecc9b7e33f8db9c94c7429374a.tar.gz",
+                  "b18a9af1b0a41d38b309d76b5e2fab5bc1b60a06aed95063c9256c5d6815ddf8")
+    add_resources("6.4.0", "cmark", "https://github.com/swiftlang/swift-cmark/archive/924936d0427cb25a61169739a7660230bffa6ea6.tar.gz",
+                  "1c51659bd47c34df1c8976f893adc43ba039a98f6eac4fa95d53d1e08ba6072a")
+    add_resources("6.4.0", "swift-syntax", "https://github.com/swiftlang/swift-syntax/archive/050f1a346fbbac0ca2cfb15a95274f7bd1cf0ccf.tar.gz",
+                  "2112986ef9432364bc75f400e501138eadb3719cb43d15fb861c67d8286f0ad6")
+    add_resources("6.4.0", "swift-experimental-string-processing",
+                  "https://github.com/swiftlang/swift-experimental-string-processing/archive/bf9cd9a0cfb0481f0825509aeb81ff3135bac250.tar.gz",
+                  "5579ce5ca464037f2d3247ea52228693ea853892b18f3157402afe904270a7fe")
+    add_resources("6.4.0", "swift-driver", "https://github.com/swiftlang/swift-driver/archive/174567a5681a9a949bcd52f821deb8fa65105434.tar.gz",
+                  "39d857fb336ea6d36e55c1a6cb715dfdafa432f8745bc8ef44a05b65bf10d904")
+    add_resources("6.4.0", "llbuild", "https://github.com/swiftlang/swift-llbuild/archive/ab6421207b9e4971c94e97c5832a3d8a4cae9092.tar.gz",
+                  "5e6fffe629dc64dfb68598ee4fe900d09fdf0a0276e2c474b1c344ce30a0fb30")
+    add_resources("6.4.0", "swift-tools-support-core",
+                  "https://github.com/swiftlang/swift-tools-support-core/archive/d45c8b38d2824498b7863d3d5f0227937a53c177.tar.gz",
+                  "cb6225bf51ec40d1a1db6d45714c8e8c2979169d1c4939526e2afbf969925a3d")
+    add_resources("6.4.0", "swift-argument-parser",
+                  "https://github.com/apple/swift-argument-parser/archive/cdd0ef3755280949551dc26dee5de9ddeda89f54.tar.gz",
+                  "9fd79cf85750d846b94290bee96fc47154a13c17b0deacc96ad590d685c572ea")
+    add_resources("6.4.0", "swift-toolchain-sqlite",
+                  "https://github.com/swiftlang/swift-toolchain-sqlite/archive/b45b80b943e88db3cb8ddea798fa3fa9912375ff.tar.gz",
+                  "fcc0424385cd5f2a95263acca353590a85490f5a68d0a16a783bc52a57820998")
 
     add_deps("revenant@swift-bootstrap 6.4.0", {host = true, private = true, system = false})
     add_deps("cmake", "ninja", {kind = "binary", host = true})
-
-    local sources = {
-        ["6.4.0"] = {
-            {name = "swift", url = "https://github.com/swiftlang/swift.git", tag = "swift-6.4.0-RELEASE",
-             commit = "b8189d766d86ad7fc8106787d6ce9e402f38dd72"},
-            {name = "llvm-project", url = "https://github.com/swiftlang/llvm-project.git", tag = "swift-6.4.0-RELEASE",
-             commit = "903b9faaae5c43ecc9b7e33f8db9c94c7429374a"},
-            {name = "cmark", url = "https://github.com/swiftlang/swift-cmark.git", tag = "swift-6.4.0-RELEASE",
-             commit = "924936d0427cb25a61169739a7660230bffa6ea6"},
-            {name = "swift-syntax", url = "https://github.com/swiftlang/swift-syntax.git", tag = "swift-6.4.0-RELEASE",
-             commit = "050f1a346fbbac0ca2cfb15a95274f7bd1cf0ccf"},
-            {name = "swift-experimental-string-processing", url = "https://github.com/swiftlang/swift-experimental-string-processing.git",
-             tag = "swift-6.4.0-RELEASE", commit = "bf9cd9a0cfb0481f0825509aeb81ff3135bac250"},
-            {name = "swift-driver", url = "https://github.com/swiftlang/swift-driver.git", tag = "swift-6.4.0-RELEASE",
-             commit = "174567a5681a9a949bcd52f821deb8fa65105434"},
-            {name = "llbuild", url = "https://github.com/swiftlang/swift-llbuild.git", tag = "swift-6.4.0-RELEASE",
-             commit = "ab6421207b9e4971c94e97c5832a3d8a4cae9092"},
-            {name = "swift-tools-support-core", url = "https://github.com/swiftlang/swift-tools-support-core.git",
-             tag = "swift-6.4.0-RELEASE", commit = "d45c8b38d2824498b7863d3d5f0227937a53c177"},
-            {name = "swift-argument-parser", url = "https://github.com/apple/swift-argument-parser.git", tag = "1.6.2",
-             commit = "cdd0ef3755280949551dc26dee5de9ddeda89f54"},
-            {name = "swift-toolchain-sqlite", url = "https://github.com/swiftlang/swift-toolchain-sqlite.git", tag = "1.0.7",
-             commit = "b45b80b943e88db3cb8ddea798fa3fa9912375ff"}
-        }
-    }
 
     local host_deployment = "13.0"
 
@@ -44,14 +47,26 @@ package("swift")
     table.sort(digests)
     add_configs("recipe", {description = "The digest of this recipe and the changes it makes to the compiler's sources, so a changed flag or patch is a different compiler.", default = hash.strhash128(table.concat(digests, ";")), type = "string", readonly = true})
 
-    on_download(function (package, opt)
-        local checkout = import("@addon.revenant.checkout", {anonymous = true})
-        checkout.pinned(opt.sourcedir, assert(sources[package:version_str()],
-                        "this package knows no sources for Swift " .. package:version_str()))
+    on_source(function (package)
+        import("@addon.revenant.package_recipes", {anonymous = true}).own_cache(package)
     end)
 
     on_install("@macosx", function (package)
-        os.cd(import("@addon.revenant.checkout", {anonymous = true}).keyed(os.curdir(), package:buildhash()))
+        -- The release's builds look for each other as sibling folders, so the
+        -- unpacked swift moves into a tree of this build beside the others;
+        -- xmake removes the tree when the install succeeds
+        local recipes = import("@addon.revenant.package_recipes", {anonymous = true})
+        local unpacked = os.curdir()
+        local tree = path.join(path.directory(unpacked), "tree_" .. package:buildhash())
+        os.tryrm(tree)
+        os.mkdir(tree)
+        os.cd(path.directory(unpacked))
+        os.mv(unpacked, path.join(tree, "swift"))
+        package:data_set("cleanable_sourcedir", tree)
+        os.cd(tree)
+        for _, name in ipairs(siblings) do
+            recipes.place_resource(package, name, path.join(tree, name))
+        end
         local swift = import("@addon.revenant.apple.swift", {anonymous = true})
         local bootstrap = assert(package:dep("swift-bootstrap"), "revenant@swift is built with the swift.org toolchain of the same release")
         local build = path.absolute("build")
@@ -59,12 +74,6 @@ package("swift")
         local parallel = import("@addon.revenant.parallel", {anonymous = true})
         local compile_jobs = 8
 
-        for _, source in ipairs(assert(sources[package:version_str()], "this package knows no sources for Swift " .. package:version_str())) do
-            if not os.isdir(source.name) then
-                raise("%s is not beside this build (%s holds %s); the sources of the release did not arrive whole",
-                      source.name, os.curdir(), table.concat(os.dirs("*"), " "))
-            end
-        end
         for _, patch in ipairs({{"swift", "a-runtime-the-program-brings-with-it.patch"},
                                 {"swift", "application-availability-floor.patch"},
                                 {"swift", "cxx-minus-keeps-the-difference-type.patch"},
@@ -163,8 +172,6 @@ package("swift")
         os.vcp(path.join("swift-experimental-string-processing", "Sources"), path.join(regex, "Sources"), {symlink = true})
         os.vcp(path.join("swift-experimental-string-processing", "LICENSE.txt"), path.join(regex, "LICENSE.txt"))
         os.vcp(path.join("swift", "LICENSE.txt"), package:installdir("licenses") .. "/")
-
-        os.tryrm(build)
     end)
 
     on_test(function (package)

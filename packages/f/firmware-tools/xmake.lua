@@ -13,7 +13,8 @@ package("firmware-tools")
 
     on_install("@macosx", function (package)
         local root = path.translate(path.join(os.scriptdir(), "..", "..", ".."))
-        local project = path.absolute("project")
+        local recipes = import("@addon.revenant.package_recipes", {anonymous = true})
+        local project = path.join(recipes.build_folder(package), "project")
         os.mkdir(project)
         io.writefile(path.join(project, "xmake.lua"), table.concat({
             "set_project(\"firmware-tools\")",
