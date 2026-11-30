@@ -58,20 +58,30 @@ Look first at what takes the room:
 `du` counts an APFS clone at its full size although the clone takes no room, so the sum can be above what the disk holds.
 
 The build outputs and the scratch of the checkouts go with `tools/clean.lua` (the next two sections). The installed
-packages that no project refers to go with xmake's own clean. See the list first; this answers every question with no and
-removes nothing:
+packages that no project refers to are named by xmake's own clean. See the list first; this answers every question with
+no and removes only empty version and package folders:
 
     ./xmakew require -P . --clean --clean_modes=package </dev/null
 
-Then remove them, only when no build runs on this machine, in any checkout (a build may be using what the list names):
+A store that an earlier xmake patch set wrote, or that a checkout on an older revenant pin still writes, holds installs as
+folders `<hash>.g<token>` with a link `<hash>` to each. A listed `<hash>.g<token>` is an install in use: xmake looks for
+the folder's own path in the references of a project, which record `<hash>`, so it calls the folder `unused`, and
+removing it leaves the link pointing at nothing. See whether the store has such folders:
+
+    find ~/.revenant/store/xmake-global/.xmake/packages -mindepth 4 -maxdepth 4 -type d -name '*.g*'
+
+While it prints any, do not run the clean with `-y`. Remove by hand only folders that the list names without a `.g`
+suffix, under `xmake-global/.xmake/packages/<letter>/<package>/<version>`. When it prints none, xmake removes the list:
 
     ./xmakew require -P . --clean --clean_modes=package -y
+
+Either way, remove only when no build runs on this machine, in any checkout (a build may be using what the list names).
 
 xmake keeps an install that the configuration of a project on this machine refers to (the project's `.xmake`). It does not
 know of the installs that other tools build against by path: the Bazel build of Telegram links the ones in its
 `bazel/store-pins.txt`, which it gives the store as `roots/<name>.txt`, one install per line, the path under
-`xmake-global/.xmake/packages` (`s/swift-runtime/6.4.0/<hash>`). Read the list against those files before `-y`. At the
-question about an install on a terminal, Enter means yes.
+`xmake-global/.xmake/packages` (`s/swift-runtime/6.4.0/<hash>`). Read the list against those files before removing
+anything. At the question about an install on a terminal, Enter means yes.
 
 The sources of past months, `~/.revenant/store/xmake-global/.xmake/cache/packages/<yymm>`, are removed by hand, when no
 build runs; a package that needs its source again fetches it.
@@ -434,7 +444,8 @@ reinstall a changed dependency causes; patch `0010` waits for a lock without sto
 An install is written into the package's folder `<hash>`. The hash covers the recipe and its patches, so a changed
 recipe installs beside the old one; only a forced or repeated install of one key replaces a folder, in place, and a
 reader of the store takes no lock. A store made by an earlier xmake patch set holds `<hash>` as a link to a folder
-`<hash>.g<token>`: such an install reads as before.
+`<hash>.g<token>`: a build reads such an install through the link, and xmake's clean does not see that it is in use
+([How to free disk](#how-to-free-disk)).
 
 The emulator's golden images under `golden.noindex` are published by swapping a link to a generation folder
 (`toolchain/modules/generations.lua`): a new image is built beside the old one, the name is swapped to it in one rename,
