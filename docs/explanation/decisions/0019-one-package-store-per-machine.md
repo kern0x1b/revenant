@@ -28,7 +28,7 @@ a store could not be moved or shared between two places. A store that never move
   1800 seconds (`REVENANT_XMAKE_BUILD_WAIT`, `REVENANT_XMAKE_BUILD_POLL`, both at least 1), because a build that hangs under a lock
   with no limit blocks every launcher of its key and says nothing.
 - `./xmakew` links `xmake` and `xmake-global` of the cache to those folders and runs xmake with
-  `XMAKE_GLOBALDIR=<store>/xmake-global`. A worktree's cache holds only what is the worktree's own: the token pool, the
+  `XMAKE_GLOBALDIR=<store>/xmake-global`. A worktree's cache holds only what is the worktree's own: the
   scratch of its tasks, `dyld` and `firmware` when a task needs them. A relative `REVENANT_STORE` is refused.
 - The lowered SDK overlays are in the store too (`<store>/lowered/<digest>`, `lowered.shared_overlay_folder`), not in the
   cache of a checkout. An overlay's `vfs.yaml` names its files by absolute path and the packages that were built against it
