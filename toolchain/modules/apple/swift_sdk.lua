@@ -7,13 +7,16 @@ import("core.tool.linker")
 local IDENTIFIER = "revenant-ios"
 local TRIPLE = "armv7-apple-ios6.0"
 
-local PER_MODULE = {["-wmo"] = 1, ["-module-name"] = 2, ["-module-cache-path"] = 2, ["-Onone"] = 1, ["-parse-as-library"] = 1}
+-- A list, not a split of runtime_flags: swift.lua is hashed into every store package's toolchain, so editing it rebuilds them all.
+local PER_MODULE = {["-wmo"] = 1, ["-module-name"] = 2, ["-module-cache-path"] = 2, ["-Onone"] = 1}
 
-local function without_per_module(flags)
+local SET_BY_THE_SDK = {["-sdk"] = 2, ["-resource-dir"] = 2, ["-isysroot"] = 2}
+
+local function without(flags, dropped)
     local kept = {}
     local index = 1
     while index <= #flags do
-        local taken = PER_MODULE[flags[index]]
+        local taken = dropped[flags[index]]
         if not taken then
             table.insert(kept, flags[index])
         end
@@ -22,14 +25,23 @@ local function without_per_module(flags)
     return kept
 end
 
-local function compiler_flags(target, source)
+local function compiler_flags(target, source, neon)
     local kept = {}
-    for _, flag in ipairs(compiler.compflags(path.join(os.projectdir(), source), {target = target})) do
-        if not flag:startswith("-ffile-prefix-map=") then
+    local flags = without(compiler.compflags(path.join(os.projectdir(), source), {target = target}), SET_BY_THE_SDK)
+    local index = 1
+    while index <= #flags do
+        local flag = flags[index]
+        if flag == "-target" then
+            table.join2(kept, {"-target", TRIPLE})
+            index = index + 1
+        elseif flag == "-isystem" and path.normalize(flags[index + 1]) == neon then
+            index = index + 1
+        elseif not flag:startswith("-ffile-prefix-map=") and not flag:startswith("-miphoneos-version-min=") then
             table.insert(kept, flag)
         end
+        index = index + 1
     end
-    return table.join(kept, {"-target", TRIPLE})
+    return kept
 end
 
 local function swift_flags(target)
@@ -37,7 +49,7 @@ local function swift_flags(target)
     toolchain:load()
     local runtime = target:pkg("swift-runtime")
     local swift = import("swift", {rootdir = os.scriptdir(), anonymous = true})
-    local flags = without_per_module(table.join(swift.runtime_flags({
+    local flags = without(without(table.join(swift.runtime_flags({
         architecture = target:arch(),
         deployment = toolchain:config("deployment"),
         sdk = toolchain:config("sdkdir"),
@@ -45,19 +57,17 @@ local function swift_flags(target)
         emulated_tls = toolchain:config("emulated_tls"),
         plugins = table.wrap(runtime:envs().SWIFT_PLUGIN_PATH)[1],
         module = target:name(), has_main = true
-    }), table.wrap(target:values("swift.flags"))))
-    for _, package in ipairs(target:orderpkgs()) do
-        for _, folder in ipairs(table.wrap((package:envs() or {}).REVENANT_SWIFT_MODULES)) do
-            table.join2(flags, {"-I", folder})
-        end
-        for _, folder in ipairs(table.wrap((package:envs() or {}).REVENANT_SWIFT_PLUGINS)) do
-            table.join2(flags, {"-plugin-path", folder})
+    }), table.wrap(target:values("swift.flags"))), PER_MODULE), SET_BY_THE_SDK)
+    local modules, plugins = import("swift_search", {rootdir = os.scriptdir(), anonymous = true}).search_flags(target)
+    table.join2(flags, modules, plugins)
+    local linked = without(linker.linkflags(target:kind(), target:sourcekinds(), {target = target}),
+                           table.join({["-target"] = 2}, SET_BY_THE_SDK))
+    for _, flag in ipairs(linked) do
+        if not flag:startswith("-miphoneos-version-min=") then
+            table.join2(flags, {"-Xclang-linker", flag})
         end
     end
-    for _, flag in ipairs(linker.linkflags(target:kind(), target:sourcekinds(), {target = target})) do
-        table.join2(flags, {"-Xclang-linker", flag})
-    end
-    return table.join(flags, {"-target", TRIPLE})
+    return flags
 end
 
 local function link(source, destination)
@@ -98,18 +108,29 @@ function main(directory)
     json.savefile(path.join(bundle, "info.json"), {
         schemaVersion = "1.0",
         artifacts = {[IDENTIFIER] = {type = "swiftSDK", version = "1.0.0",
-                                     variants = {{path = "sdk", supportedTriples = {"arm64-apple-macosx"}}}}}
+                                     variants = {{path = "sdk", supportedTriples = {os.arch() .. "-apple-macosx"}}}}}
     })
     json.savefile(path.join(sdk, "swift-sdk.json"), {
         schemaVersion = "4.0",
-        targetTriples = {[TRIPLE] = {sdkRootPath = "SDK", swiftResourcesPath = "resources", toolsetPaths = {"toolset.json"}}}
+        targetTriples = {[TRIPLE] = {sdkRootPath = "SDK", swiftResourcesPath = "resources", toolsetPaths = {"toolset.json"},
+                                     includeSearchPaths = {"neon"}}}
     })
+    local neon = path.normalize(path.join(os.scriptdir(), "..", "..", "..", "neon", "include"))
+    os.cp(neon, path.join(sdk, "neon"))
+    local overlay = path.join(os.projectdir(), "build", "generated", "backports", "overlay")
+    local stored = os.readlink(overlay)
+    local function from_store(flags)
+        for index, flag in ipairs(flags) do
+            flags[index] = flag:replace(overlay, stored, {plain = true})
+        end
+        return flags
+    end
     json.savefile(path.join(sdk, "toolset.json"), {
         schemaVersion = "1.0",
         rootPath = "bin",
-        swiftCompiler = {extraCLIOptions = swift_flags(target)},
-        cCompiler = {extraCLIOptions = compiler_flags(target, "bundle.c")},
-        cxxCompiler = {extraCLIOptions = compiler_flags(target, "bundle.cpp")}
+        swiftCompiler = {extraCLIOptions = from_store(swift_flags(target))},
+        cCompiler = {extraCLIOptions = from_store(compiler_flags(target, "bundle.c", neon))},
+        cxxCompiler = {extraCLIOptions = from_store(compiler_flags(target, "bundle.cpp", neon))}
     })
     print(bundle)
 end

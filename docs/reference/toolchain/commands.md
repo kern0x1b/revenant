@@ -19,17 +19,19 @@ The xmake verbs the toolchain adds, their options and defaults, the verdicts and
 The project it runs in needs `add_repositories` and `add_addons` for revenant, with a repository that holds `toolchain/`.
 The task writes `DIRECTORY/revenant-ios.project`, configures it for iphoneos armv7, which installs the packages, and
 writes the bundle with the flags the addon gives that project. The bundle links the compilers, the linker and the SDK of
-the package store, and the lowered overlay of that project, so both have to stay in place. It holds Apple's SDK and is
-not for publishing.
+the package store, holds a copy of revenant's NEON headers and names the lowered overlay in the store and the framework
+stubs in `DIRECTORY/revenant-ios.project`, so the store and that folder have to stay in place. It holds Apple's SDK and
+is not for publishing.
 
 A package is built with the swift.org toolchain of the version of revenant's compiler as the host:
 
     swift sdk install DIRECTORY/revenant-ios.artifactbundle
     swift build --swift-sdk revenant-ios --build-system native
 
-The bundle sets the deployment target 6.0, whatever the manifest declares, and no availability floor. The program links
-the Swift runtime and libc++ as shared libraries by `@rpath` and the Backports, as the `swift` rule does, and nothing
-puts them beside it.
+The bundle sets the deployment target 6.0, whatever the manifest declares, and no availability floor. It links no
+Backports. The program links the Swift runtime, libc++ and libc++abi as shared libraries by `@rpath`, and a debug build
+`libswiftSwiftOnoneSupport.dylib` too. Its `LC_RPATH` entries are `/usr/lib/swift` and `@loader_path`, and nothing puts
+the libraries there.
 
 ## device
 

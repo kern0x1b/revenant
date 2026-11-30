@@ -40,7 +40,7 @@ function main()
         ""}, "\n"))
     io.writefile(path.join(project, "bundle.c"), "")
     io.writefile(path.join(project, "bundle.cpp"), "")
-    io.writefile(path.join(project, "main.swift"), "import Foundation\n")
+    io.writefile(path.join(project, "main.swift"), "")
     io.save(path.join(project, "xmake-addons.lock"), {__meta__ = {version = "1.0"}, revenant = {version = installed.version}})
 
     os.vrunv(os.programfile(), {"f", "-P", project, "-p", "iphoneos", "-a", "armv7", "-m", "release", "-y"}, {curdir = project})
