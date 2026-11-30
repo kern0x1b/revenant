@@ -313,7 +313,6 @@ end
 function clone(source, destination)
     remove(destination)
     os.mkdir(path.directory(destination))
-    cache.reserve(cache.bytes_of(source), "an emulator image cloned from " .. source)
     os.vrunv("cp", {"-c", "-R", source, destination})
 end
 
