@@ -73,7 +73,7 @@ local function device_failures(modules, root, packaged)
         claimed = device.held(settings)
     end)
     if not claimed then
-        return {"the product runs on a phone that REVENANT_DEVICE_HOLDER holds: claim one with ./xmakew device claim"
+        return {"the product runs on a phone that REVENANT_DEVICE_HOLDER holds: claim one with ./xmakew device -P . claim"
                 .. (refused and (": " .. refused) or "")}
     end
     local output = device.with_scratch(settings, "swift_sdk", function (scratch)
