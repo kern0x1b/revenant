@@ -28,13 +28,11 @@ function sdk_paths(opt)
 end
 
 function folders(sdkfiles, opt)
-    local home = home_root(opt)
     local found = {}
     for _, real in ipairs(sdk_paths(opt)) do
         local key = try { function () return sdkfiles.cache_key(real) end }
         if key then
             table.insert(found, path.join("backports", key))
-            table.insert(found, path.relative(sdkfiles.model_cache(real), home))
         end
     end
     return found
