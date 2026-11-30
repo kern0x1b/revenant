@@ -12,6 +12,24 @@ The xmake verbs the toolchain adds, their options and defaults, the verdicts and
 | `xmake compile-commands [-o FILE] [TARGETS]` | Writes `compile_commands.json` for the named targets. |
 | `xmake check [--staged \| --changed] [NAMES]` | Runs the project's checks. `--staged` and `--changed` limit them to the staged or changed files. |
 | `xmake check --install-hook` | Makes the git pre-commit hook run the staged checks. |
+| `xmake swift-sdk DIRECTORY` | Writes `DIRECTORY/revenant-ios.artifactbundle`, a Swift SDK for `armv7-apple-ios6.0`. |
+
+## swift-sdk
+
+The project it runs in needs `add_repositories` and `add_addons` for revenant, with a repository that holds `toolchain/`.
+The task writes `DIRECTORY/revenant-ios.project`, configures it for iphoneos armv7, which installs the packages, and
+writes the bundle with the flags the addon gives that project. The bundle links the compilers, the linker and the SDK of
+the package store, and the lowered overlay of that project, so both have to stay in place. It holds Apple's SDK and is
+not for publishing.
+
+A package is built with the swift.org toolchain of the version of revenant's compiler as the host:
+
+    swift sdk install DIRECTORY/revenant-ios.artifactbundle
+    swift build --swift-sdk revenant-ios --build-system native
+
+The bundle sets the deployment target 6.0, whatever the manifest declares, and no availability floor. The program links
+the Swift runtime and libc++ as shared libraries by `@rpath` and the Backports, as the `swift` rule does, and nothing
+puts them beside it.
 
 ## device
 

@@ -8,7 +8,7 @@ reference says what runs where.
 
 | Target | Tests | Needs | Declared |
 | --- | --- | --- | --- |
-| `toolchain_light` | 51 suites of `tests/addon/` that need no package builds | the repository | always |
+| `toolchain_light` | 58 suites of `tests/addon/` that need no package builds | the repository | always |
 | `toolchain_packages` | 31 suites of `tests/addon/` that compile with `ld64`, `ldid`, `iphoneos-sdk` and `llvm` | the installed packages | always |
 | `toolchain_device` | eleven suites: `callkit_screen_test`, `compat_device_test`, `emulator_test`, `launchd_home_test`, `overlay_enums_test`, `port_test`, `swift_cxx_test`, `swift_cxx_thread_local_test`, `swift_test`, `swift_underlying_module_test` and `tweak_test` | the packages, firmware data and device or emulator state each suite needs (`overlay_enums_test` needs the installed `swift-runtime` for iphoneos and compares each of its overlay modules with the SDK's enumerations) | only with `./xmakew f -P . --tests=device` |
 | `recompiler_corpus` | the eight host suites `jumptable`, `tsdscan`, `tsdguard`, `int128`, `weakimport`, `lse`, `llsc` and `crypto` | the installed packages | always |
@@ -34,6 +34,11 @@ release held under `.cache/dyld`, and when they are not held it fails and names
 `./xmakew firmware -P . --arch=<arch> fetch <release>`. `emulator_test` checks its own xmake addon install: the addon lands in
 the store the run names, and the machine's own addons are left alone. The `emulate` tests under `toolchain/tests/emulate`
 set `REVENANT_EMULATOR_ROOT` to a folder of their run, so they write no golden image to the machine's emulator folder.
+
+`swift_sdk_test` writes the Swift SDK bundle, installs it in its scratch folder and builds the package of
+`tests/data/swift_sdk/` with it, then reads the architecture and the minimum release of the product. The host is the
+swift.org toolchain of the compiler's version, from the installed `swift-bootstrap` package or a `Developer/Toolchains`
+folder; where there is none, the suite says so and passes.
 
 `macho_test` builds its encrypted armv7 image with the packaged ld64 and the packaged iPhone OS SDK, and adds the
 `LC_ENCRYPTION_INFO` command itself, in the header's padding, as the system linker of older Xcode versions writes it:

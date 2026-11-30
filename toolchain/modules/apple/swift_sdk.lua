@@ -1,0 +1,115 @@
+import("core.base.json")
+import("core.base.task")
+import("core.project.project")
+import("core.tool.compiler")
+import("core.tool.linker")
+
+local IDENTIFIER = "revenant-ios"
+local TRIPLE = "armv7-apple-ios6.0"
+
+local PER_MODULE = {["-wmo"] = 1, ["-module-name"] = 2, ["-module-cache-path"] = 2, ["-Onone"] = 1, ["-parse-as-library"] = 1}
+
+local function without_per_module(flags)
+    local kept = {}
+    local index = 1
+    while index <= #flags do
+        local taken = PER_MODULE[flags[index]]
+        if not taken then
+            table.insert(kept, flags[index])
+        end
+        index = index + (taken or 1)
+    end
+    return kept
+end
+
+local function compiler_flags(target, source)
+    local kept = {}
+    for _, flag in ipairs(compiler.compflags(path.join(os.projectdir(), source), {target = target})) do
+        if not flag:startswith("-ffile-prefix-map=") then
+            table.insert(kept, flag)
+        end
+    end
+    return table.join(kept, {"-target", TRIPLE})
+end
+
+local function swift_flags(target)
+    local toolchain = target:toolchain("apple-ios")
+    toolchain:load()
+    local runtime = target:pkg("swift-runtime")
+    local swift = import("swift", {rootdir = os.scriptdir(), anonymous = true})
+    local flags = without_per_module(table.join(swift.runtime_flags({
+        architecture = target:arch(),
+        deployment = toolchain:config("deployment"),
+        sdk = toolchain:config("sdkdir"),
+        resources = path.join(runtime:installdir(), "lib", "swift"),
+        emulated_tls = toolchain:config("emulated_tls"),
+        plugins = table.wrap(runtime:envs().SWIFT_PLUGIN_PATH)[1],
+        module = target:name(), has_main = true
+    }), table.wrap(target:values("swift.flags"))))
+    for _, package in ipairs(target:orderpkgs()) do
+        for _, folder in ipairs(table.wrap((package:envs() or {}).REVENANT_SWIFT_MODULES)) do
+            table.join2(flags, {"-I", folder})
+        end
+        for _, folder in ipairs(table.wrap((package:envs() or {}).REVENANT_SWIFT_PLUGINS)) do
+            table.join2(flags, {"-plugin-path", folder})
+        end
+    end
+    for _, flag in ipairs(linker.linkflags(target:kind(), target:sourcekinds(), {target = target})) do
+        table.join2(flags, {"-Xclang-linker", flag})
+    end
+    return table.join(flags, {"-target", TRIPLE})
+end
+
+local function link(source, destination)
+    if not os.exists(source) then
+        raise("the bundle links %s, which is not there; reinstall the package it belongs to", source)
+    end
+    os.ln(source, destination)
+end
+
+function main(directory)
+    task.run("config", {}, {disable_dump = true})
+    project.load_targets()
+    local target = project.target("bundle")
+    local toolchain = target:toolchain("apple-ios")
+    toolchain:load()
+    local runtime = target:pkg("swift-runtime")
+    local swiftc = table.wrap(runtime:envs().SWIFT_EXEC)[1]
+    local swift = path.directory(path.directory(swiftc))
+    local llvm = path.directory(toolchain:tool("cc"))
+    local ld64 = path.join(project.required_package("ld64"):installdir(), "bin")
+
+    local bundle = path.join(directory, IDENTIFIER .. ".artifactbundle")
+    local sdk = path.join(bundle, "sdk")
+    local tools = path.join(sdk, "bin")
+    os.tryrm(bundle)
+    os.mkdir(tools)
+    for _, name in ipairs({"swiftc", "swift", "swift-driver", "swift-frontend", "swift-plugin-server"}) do
+        link(path.join(swift, "bin", name), path.join(tools, name))
+    end
+    for name, program in pairs({clang = "clang", ["clang++"] = "clang++", libtool = "llvm-libtool-darwin"}) do
+        link(path.join(llvm, program), path.join(tools, name))
+    end
+    link(path.join(ld64, "ld"), path.join(tools, "ld"))
+    link(path.join(swift, "lib"), path.join(sdk, "lib"))
+    link(toolchain:config("sdkdir"), path.join(sdk, "SDK"))
+    link(path.join(runtime:installdir(), "lib", "swift"), path.join(sdk, "resources"))
+
+    json.savefile(path.join(bundle, "info.json"), {
+        schemaVersion = "1.0",
+        artifacts = {[IDENTIFIER] = {type = "swiftSDK", version = "1.0.0",
+                                     variants = {{path = "sdk", supportedTriples = {"arm64-apple-macosx"}}}}}
+    })
+    json.savefile(path.join(sdk, "swift-sdk.json"), {
+        schemaVersion = "4.0",
+        targetTriples = {[TRIPLE] = {sdkRootPath = "SDK", swiftResourcesPath = "resources", toolsetPaths = {"toolset.json"}}}
+    })
+    json.savefile(path.join(sdk, "toolset.json"), {
+        schemaVersion = "1.0",
+        rootPath = "bin",
+        swiftCompiler = {extraCLIOptions = swift_flags(target)},
+        cCompiler = {extraCLIOptions = compiler_flags(target, "bundle.c")},
+        cxxCompiler = {extraCLIOptions = compiler_flags(target, "bundle.cpp")}
+    })
+    print(bundle)
+end

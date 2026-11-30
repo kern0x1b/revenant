@@ -33,8 +33,9 @@ the format of the [Linux](https://github.com/swiftlang/swift-sdk-generator),
 [Android](https://www.swift.org/documentation/articles/swift-sdk-for-android-getting-started.html) and
 [WebAssembly](https://www.swift.org/documentation/articles/wasm-getting-started.html) SDKs:
 
-- `swift-sdk.json` names the SDK root and the Swift resource directory of `armv7-apple-ios6.0`. The static Swift
-  runtime and libc++ are linked into the program.
+- `swift-sdk.json` names the SDK root and the Swift resource directory of `armv7-apple-ios6.0`. The Swift runtime,
+  libc++ and libc++abi are linked dynamically, as the addon links them by default, and whoever packages the product
+  puts their dylibs into it.
 - [`toolset.json`](https://github.com/swiftlang/swift-package-manager/blob/release/6.4.0/Sources/PackageModel/Toolset.swift)
   names revenant's compilers and linker (`rootPath` is where SwiftPM looks for `swiftc`) and gives the flags the
   addon gives: the lowered overlay, emulated TLS, the Backports to link. It also gives
