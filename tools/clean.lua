@@ -32,20 +32,8 @@ local function plan(level)
     end
     if level == "all" then
         table.insert(targets, root)
-        return targets
-    end
-    local shared = os.islink(path.join(root, "xmake-global"))
-    table.join2(targets, os.dirs(path.join(root, "scratch", "*")))
-    if not os.islink(path.join(root, "xmake")) then
-        table.join2(targets, os.dirs(path.join(root, "xmake", "*.build.*")), os.files(path.join(root, "xmake", "*.log")))
-    end
-    if shared then
-        return targets
-    end
-    if level == "packages" then
-        table.insert(targets, path.join(root, "xmake-global"))
-    elseif os.isdir(path.join(root, "xmake-global", ".xmake", "cache")) then
-        table.insert(targets, path.join(root, "xmake-global", ".xmake", "cache"))
+    else
+        table.join2(targets, os.dirs(path.join(root, "scratch", "*")))
     end
     return targets
 end
@@ -70,26 +58,6 @@ local function prune(dry)
     print("%s %d firmware entries that the kept releases do not need", dry and "would remove" or "removed", #firmware)
 end
 
-local function enforce(dry)
-    if dry then
-        return
-    end
-    try
-    {
-        function ()
-            for _, listed in ipairs(cache().enforce().evicted) do
-                print("evicted  %s  %s", cache().human(listed.bytes), listed.name)
-            end
-        end,
-        catch
-        {
-            function (errors)
-                print("cap: %s", tostring(errors))
-            end
-        }
-    }
-end
-
 local function scratch(dry)
     prune(dry)
     local report = retention().sweep(cache().root(), {checkout = checkout(), dry = dry})
@@ -109,23 +77,20 @@ local function scratch(dry)
                   #report.removed, #report.kept, human(report.freed_kib))
         end
     end
-    enforce(dry)
 end
 
 function main(...)
     local arguments = {...}
     local level, dry = "default", false
     for _, argument in ipairs(arguments) do
-        if argument == "--packages" then
-            level = "packages"
-        elseif argument == "--all" then
+        if argument == "--all" then
             level = "all"
         elseif argument == "--scratch" then
             level = "scratch"
         elseif argument == "--dry-run" or argument == "-n" then
             dry = true
         else
-            raise("usage: ./xmakew l tools/clean.lua [--packages | --all | --scratch] [--dry-run]")
+            raise("usage: ./xmakew l tools/clean.lua [--all | --scratch] [--dry-run]")
         end
     end
     if level == "scratch" then
@@ -148,7 +113,6 @@ function main(...)
     end
     local kept = {
         default = "the xmake binaries, the package store and the data under " .. cache().root(),
-        packages = "the xmake binaries and the data under " .. cache().root(),
         all = "nothing under " .. cache().root()
     }
     print("%s %s; kept %s", dry and "would free" or "freed", human(total), kept[level])
