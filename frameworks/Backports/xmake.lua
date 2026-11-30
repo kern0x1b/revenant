@@ -474,7 +474,7 @@ if is_plat("iphoneos") and not SELECTED then
         add_rules("@addon/revenant/app")
         add_files("tests/device_probe/intents_main.m", "src/Intents/*.m", "src/Intents/coding/*.m")
         add_includedirs("src/Intents", "src/Intents/coding")
-        add_files(path.join(SKELETON, "Intents.m"), path.join(SKELETON, "registrar.m"))
+        add_files(path.join(SKELETON, "Intents.m"), path.join(SKELETON, "registrar.m"), {always_added = true})
         add_mflags("-fobjc-arc")
         add_frameworks("UIKit", "Foundation", "CoreGraphics", "CoreLocation", "EventKit", "Intents")
         add_ldflags("-Wl,-weak_framework,Intents", "-Wl,-weak_framework,EventKit")
@@ -649,17 +649,7 @@ if is_plat("iphoneos") and not SELECTED then
         add_mflags("-fobjc-arc", "-Wno-unguarded-availability-new", "-Wno-unguarded-availability")
         add_frameworks("Foundation", "CoreMotion", "CoreMedia", "AudioToolbox", "AVFoundation")
         add_syslinks("objc")
-        on_config(function (target)
-            local files = {}
-            for _, file in ipairs({path.join(SKELETON, "CoreHaptics.m"), path.join(SKELETON, "registrar.m")}) do
-                if os.isfile(file) then
-                    table.insert(files, file)
-                end
-            end
-            if #files > 0 then
-                target:add("files", table.unpack(files))
-            end
-        end)
+        add_files(path.join(SKELETON, "CoreHaptics.m"), path.join(SKELETON, "registrar.m"), {always_added = true})
     target_end()
 
     target("MarkdownDumpProbe")
