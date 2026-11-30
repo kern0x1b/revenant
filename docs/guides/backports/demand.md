@@ -84,19 +84,11 @@ selector-level item: the selector exists in the SDK, but not on which class. Its
 
 ### Measured precision
 
-A random sample of the items of the library map was judged against the source, by reading one sampled occurrence per
-item. The first sample was taken before the fixes described above, and the second after them, from the same tree, with a
-different seed.
-
-| Tier | Sample | Before | After |
-| --- | --- | --- | --- |
-| `syntax` | 50 items | 4 false, 8% | 1 false, 2% |
-| `text` | 50 items | 1 false, 2% | 0 false, 0% |
-| `exact` | not sampled | | |
-
+Precision is judged on a random sample of the items of the library map, 50 per tier, by reading one sampled occurrence
+per item against the source. The `syntax` tier has about 2% false items and the `text` tier fewer.
 With 50 items per tier, a rate of 0 or 1 out of 50 leaves a 95% interval that reaches about 10%. The `exact` tier is the
-product symbols and the framework imports, which are syntax facts, and it was not judged. Where a sampled item had both
-a true occurrence and a `super` call to an application class in its first lines, it was judged by the true occurrence.
+product symbols and the framework imports, which are syntax facts, and it is not judged. Where a sampled item has both
+a true occurrence and a `super` call to an application class in its first lines, it is judged by the true occurrence.
 
 ## What it cannot see yet
 
