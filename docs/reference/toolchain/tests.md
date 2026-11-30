@@ -35,10 +35,12 @@ release held under `.cache/dyld`, and when they are not held it fails and names
 the store the run names, and the machine's own addons are left alone. The `emulate` tests under `toolchain/tests/emulate`
 set `REVENANT_EMULATOR_ROOT` to a folder of their run, so they write no golden image to the machine's emulator folder.
 
-`bazel_test` checks the version of the `bazel` package, then reads `bazel info` in an empty workspace, with `HOME`
-and the output root in a folder of its own: a `~/.bazelrc` there changes nothing under the startup options of
-`toolchain/modules/bazel.lua`, a `--host_jvm_args` on the command line reaches the server, and without `--nohome_rc`
-the same file does take effect. It stops the server it started with `bazel shutdown`.
+`bazel_test` checks the version of the `bazel` package, then reads `output_base`, `repository_cache` and
+`max-heap-size` from `bazel info` in an empty workspace, with `HOME` and the output root in a folder of its own: a
+`~/.bazelrc` there changes none of them under the startup options of `toolchain/modules/bazel.lua`, a
+`--host_jvm_args` on the command line reaches the server, and without `--nohome_rc` the same file does take effect.
+The registry is an empty local one, and these keys need no module of it, so Bazel reaches no network.
+It stops the server it started with `bazel shutdown`.
 
 `swift_sdk_test` writes the Swift SDK bundle, installs it in its scratch folder and builds the package of
 `tests/data/swift_sdk/` with it, then reads the architecture and the minimum release of the product. It removes the

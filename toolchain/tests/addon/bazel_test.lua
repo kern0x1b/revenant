@@ -1,7 +1,7 @@
 import("fixtures")
 
-local KEYS = {"bazel-bin", "output_base", "max-heap-size"}
-local RC = "startup --host_jvm_args=-Xmx1024m\ncommon --compilation_mode=dbg\n"
+-- Only keys that need no configuration: any other makes Bazel resolve its own modules from a registry.
+local KEYS = {"output_base", "repository_cache", "max-heap-size"}
 local HEAP_OPTION, HEAP_REPORTED = "--host_jvm_args=-Xmx1536m", "1610MB"
 local RC_HEAP_REPORTED = "1073MB"
 
@@ -16,6 +16,9 @@ function failures(opt)
     os.mkdir(home)
     os.mkdir(workspace)
     io.writefile(path.join(workspace, "MODULE.bazel"), "")
+    local registry = path.join(folder, "registry")
+    os.mkdir(registry)
+    local rc_cache = path.join(folder, "rc-cache")
 
     local function run(arguments)
         return os.iorunv(bazel, arguments, {curdir = workspace, envs = {HOME = home}})
@@ -30,7 +33,7 @@ function failures(opt)
     local function info(startup)
         last = startup
         local values = {}
-        for line in run(table.join(startup, {"info"})):gmatch("[^\n]+") do
+        for line in run(table.join(startup, {"info", "--registry=file://" .. registry}, KEYS)):gmatch("[^\n]+") do
             local key, value = line:match("^([%w_-]+): (.*)$")
             if key then
                 values[key] = value
@@ -42,7 +45,8 @@ function failures(opt)
     local function check()
         local started = toolchain.startup_options(root)
         local without = info(started)
-        io.writefile(path.join(home, ".bazelrc"), RC)
+        io.writefile(path.join(home, ".bazelrc"),
+                     "startup --host_jvm_args=-Xmx1024m\ncommon --repository_cache=" .. rc_cache .. "\n")
         local with = info(started)
         for _, key in ipairs(KEYS) do
             if not without[key] or with[key] ~= without[key] then
@@ -59,9 +63,9 @@ function failures(opt)
 
         local read = table.remove_if(table.clone(started), function (_, option) return option == "--nohome_rc" end)
         local control = info(read)
-        if control["max-heap-size"] ~= RC_HEAP_REPORTED or not (control["bazel-bin"] or ""):find("-dbg/", 1, true) then
-            table.insert(found, string.format("without --nohome_rc the same ~/.bazelrc must take effect, or the check above proves nothing: max-heap-size is %s, bazel-bin is %s",
-                                              tostring(control["max-heap-size"]), tostring(control["bazel-bin"])))
+        if control["max-heap-size"] ~= RC_HEAP_REPORTED or not (control["repository_cache"] or ""):endswith("/rc-cache") then
+            table.insert(found, string.format("without --nohome_rc the same ~/.bazelrc must take effect, or the check above proves nothing: max-heap-size is %s, repository_cache is %s",
+                                              tostring(control["max-heap-size"]), tostring(control["repository_cache"])))
         end
     end
 
