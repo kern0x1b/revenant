@@ -46,7 +46,7 @@ Nothing you need is in a previous conversation. Read the open issues and pull re
 
 Once a week: issues finished end to end, roughly how much of the weekly limit each took, and the lines of code on `main` against the week before.
 
-Disk: this repository's budget is 13 GB (the checkout 4.5 GB, `~/.revenant` 7.5 GB with the store every application on revenant builds into, `~/Library/Caches/ccache` 1 GB written by the Backports gate). Every issue ends with `du`; going over is a bug fixed at its cause, never by a cleanup step.
+Disk: this repository's budget is 13 GB (the checkout 4.5 GB and `~/.revenant` 8.5 GB: the store every application on revenant builds into and the compiler cache inside it). Every issue ends with `du`; going over is a bug fixed at its cause, never by a cleanup step.
 
 ## Never
 
