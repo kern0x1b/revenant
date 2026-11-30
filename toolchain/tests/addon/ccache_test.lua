@@ -227,8 +227,8 @@ function failures(opt)
         end)
     end)
     with_env("REVENANT_CCACHE_GB", "", function ()
-        if ccache.gigabytes() ~= 4 then
-            table.insert(found, "the cache is capped at 4 GB by default: " .. tostring(ccache.gigabytes()))
+        if ccache.gigabytes() ~= 1 then
+            table.insert(found, "the cache is capped at 1 GB by default: " .. tostring(ccache.gigabytes()))
         end
     end)
     with_env("REVENANT_CCACHE_GB", "0.5", function ()
