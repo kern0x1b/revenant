@@ -1,10 +1,11 @@
+import("core.base.json")
 import("fixtures")
 
 -- The build must not need a selected Xcode, so every process of the suite is given the Command Line Tools.
 local COMMAND_LINE_TOOLS = "/Library/Developer/CommandLineTools"
 -- No action runs Xcode's selector or names a developer directory to it.
 local UNWANTED_IN_ACTIONS = {"xcrun", "xcode-select", "xcode-locator", "DEVELOPER_DIR"}
--- What a target action may not name: it is built by the store alone.
+-- What a target action may not name, being built by the store alone; an exec action may only under a recorded path.
 local HOST = {"Xcode.app", "XcodeDefault", "CommandLineTools", "MacOSX.sdk"}
 -- The repositories that run Xcode's tools, or configure this machine's toolchain behind the toolchain's back.
 local HOST_REPOSITORIES = {"local_config_xcode", "local_config_apple_cc", "local_config_cc"}
@@ -21,6 +22,46 @@ local function actions_of(listing)
         end
     end
     return target, exec
+end
+
+-- The host paths the task wrote for the exec toolchain.
+local function recorded_paths(file)
+    local recorded = {}
+    for value in io.readfile(file):gmatch("\n[%u_]+ = ([^\n]+)") do
+        for _, one in ipairs(table.wrap(json.decode(value))) do
+            if one:startswith("/") then
+                table.insert(recorded, path.normalize(one))
+            end
+        end
+    end
+    return recorded
+end
+
+local function under(file, recorded)
+    for _, one in ipairs(recorded) do
+        if file == one or file:startswith(one .. "/") then
+            return true
+        end
+    end
+    return false
+end
+
+-- The words of an action which name the host, each with whether it is a recorded path or lies inside one. A word is
+-- a path, or a path glued to the flag which takes it.
+local function host_words(block, recorded)
+    local words = {}
+    for word in block:gmatch("[^%s'\"=,:%[%]%(%)]+") do
+        for _, name in ipairs(HOST) do
+            if word:find(name, 1, true) then
+                local flag, file = word:match("^([^/]*)(/.*)$")
+                local inside = file ~= nil and (flag == "" or flag:find("^%-[%a%-]*$") ~= nil)
+                               and under(path.normalize(file), recorded)
+                table.insert(words, {text = word, inside = inside})
+                break
+            end
+        end
+    end
+    return words
 end
 
 function failures(opt)
@@ -171,6 +212,21 @@ function failures(opt)
         end
         if #exec_actions == 0 then
             table.insert(found, "aquery must list the exec actions which build rules_swift's worker")
+        end
+        local recorded = recorded_paths(path.join(out, "repository", "exec", "paths.bzl"))
+        local named, strays = 0, {}
+        for _, block in ipairs(exec_actions) do
+            for _, word in ipairs(host_words(block, recorded)) do
+                named = named + 1
+                if not word.inside and not strays[word.text] then
+                    strays[word.text] = true
+                    table.insert(found, string.format("the exec action %s names %s, which is under no path of exec/paths.bzl",
+                                                      block:match("Mnemonic: (%S+)"), word.text))
+                end
+            end
+        end
+        if named == 0 then
+            table.insert(found, "an exec action must name a tool or the SDK of the host, or the check of the exec actions proves nothing")
         end
 
         local base = run({"info", "output_base", "--config=revenant"}):trim()
