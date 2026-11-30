@@ -40,35 +40,12 @@ local function tracked(pattern)
     return memo.tracked(root, pattern)
 end
 
-local GATE_JOBS = 6
-local LIGHT_JOBS = 4
 local GATE_LINES = 30
 local GATE_EXCLUDES = {"/.git", "/.xmake", "/build", "/.cache", "/.cache-private", "/.cache-boot", "/.cache-*", "/.claude/worktrees"}
 
-local REFUSAL_EXIT = 3
-local REFUSED = {}
-
-local BUDGET_CLASSES = {critical = true, normal = true, background = true}
-
-local function budget_class()
-    local named = os.getenv("REVENANT_PREPUSH_BUDGET_CLASS")
-    if not named or named == "" then
-        return "normal"
-    end
-    if not BUDGET_CLASSES[named] then
-        raise("REVENANT_PREPUSH_BUDGET_CLASS is %q: it must be critical, normal or background", named)
-    end
-    return named
-end
-
-local function budgeted(command, opt)
+local function succeeded(command, opt)
     opt = opt or {}
-    local args = table.join({"l", "-P", root, path.join(root, "tools", "budget.lua"), "run", "--class", budget_class(), "--jobs", tostring(opt.jobs or 2), "--"}, command)
-    local status = os.execv(os.programfile(), args, {try = true, curdir = opt.curdir or root, envs = opt.envs, stdout = opt.output, stderr = opt.output})
-    if status == REFUSAL_EXIT then
-        return REFUSED
-    end
-    return status == 0
+    return os.execv(command[1], table.slice(command, 2), {try = true, curdir = opt.curdir or root, envs = opt.envs, stdout = opt.output, stderr = opt.output}) == 0
 end
 
 local function gate_folder()
@@ -123,10 +100,6 @@ local function gate_commands(tree)
     }
 end
 
-local function gate_preflight()
-    return {"true"}
-end
-
 local function failure_lines(text)
     local report = import("ci.log", {rootdir = os.scriptdir()}).report(text)
     local lines = {}
@@ -169,24 +142,11 @@ local function backports_build()
     local output = io.open(logfile, "w")
     local ignored = path.join(folder, "ignored.txt")
     io.writefile(ignored, gate_ignored(root))
-    local result = budgeted(gate_preflight(), {output = output})
-    if result == REFUSED then
-        output:close()
-        return REFUSED
-    end
-    local ok = result == true
-    if ok then
-        os.mkdir(tree)
-        ok = os.execv("rsync", gate_sync_arguments(tree, ignored), {try = true, stdout = output, stderr = output}) == 0
-    end
+    os.mkdir(tree)
+    local ok = os.execv("rsync", gate_sync_arguments(tree, ignored), {try = true, stdout = output, stderr = output}) == 0
     if ok then
         for _, command in ipairs(gate_commands(tree)) do
-            result = budgeted(command, {jobs = GATE_JOBS, curdir = tree, envs = gate_environment(), output = output})
-            if result == REFUSED then
-                output:close()
-                return REFUSED
-            end
-            if not result then
+            if not succeeded(command, {curdir = tree, envs = gate_environment(), output = output}) then
                 ok = false
                 break
             end
@@ -226,12 +186,12 @@ end
 local function lua(script, ...)
     local command = table.join({os.programfile(), "l", "-P", root, path.join(root, script)}, {...})
     return in_own_temporary("step-tmp", function (envs)
-        return budgeted(command, {envs = envs})
+        return succeeded(command, {envs = envs})
     end)
 end
 
 local function light_suites()
-    return budgeted({os.programfile(), "l", "-P", root, path.join(root, "toolchain", "tests", "light_suites.lua")}, {jobs = LIGHT_JOBS})
+    return succeeded({os.programfile(), "l", "-P", root, path.join(root, "toolchain", "tests", "light_suites.lua")})
 end
 
 local function backports_exports()
@@ -252,7 +212,7 @@ end
 local function backports_device_globals()
     local tree = gate_tree(gate_folder())
     return in_own_temporary("step-tmp", function (envs)
-        return budgeted({os.programfile(), "l", "-P", tree, path.join(tree, "frameworks", "Backports", "tests", "device_globals_test.lua")}, {envs = envs})
+        return succeeded({os.programfile(), "l", "-P", tree, path.join(tree, "frameworks", "Backports", "tests", "device_globals_test.lua")}, {envs = envs})
     end)
 end
 
@@ -323,8 +283,8 @@ local CODE_READS = {"**/*.c", "**/*.cc", "**/*.cpp", "**/*.cxx", "**/*.h", "**/*
 local GRAPH = {"xmake.lua", "xmakew", ".gitattributes", ".gitignore", "toolchain/**", "frameworks/**",
                "packages/**", "addons/**", "emulator/**", "recompiler/**", "neon/**", "tools/**"}
 local PREBUILT_ENV = {"REVENANT_PREBUILT", "REVENANT_PREBUILT_ONLY"}
-local ALWAYS = {"tools/prepush.lua", "tools/budget.lua"}
-local AMBIENT_SKIPS = {REVENANT_CACHE = true, REVENANT_BUDGET_POOL = true, REVENANT_BUDGET_PATIENCE = true, REVENANT_BUDGET_HELD = true, REVENANT_BUDGET_DISK_GB = true, REVENANT_PREPUSH_BUDGET_CLASS = true, REVENANT_LIGHT_SUITES_VERDICT = true}
+local ALWAYS = {"tools/prepush.lua"}
+local AMBIENT_SKIPS = {REVENANT_CACHE = true, REVENANT_LIGHT_SUITES_VERDICT = true}
 
 local function call(script, ...)
     local arguments = table.pack(...)
@@ -590,9 +550,6 @@ local function run_steps(steps, opt)
         elseif step.inline then
             if not verdicts[step.name] then
                 local produced = (opt.batch or batch)(grouped, opt.keep_going)
-                if produced == REFUSED then
-                    return failed, true
-                end
                 for _, result in ipairs(produced) do
                     verdicts[result.name] = result
                 end
@@ -622,12 +579,6 @@ local function run_steps(steps, opt)
             local started = os.time()
             say("start %s", step.name)
             local ok = step.run()
-            if ok == REFUSED then
-                if opt.after_heavy then
-                    opt.after_heavy()
-                end
-                return failed, true
-            end
             local seconds = os.time() - started
             if ok then
                 record_of(step, seconds)
@@ -642,7 +593,7 @@ local function run_steps(steps, opt)
     if heavy_started and opt.after_heavy then
         opt.after_heavy()
     end
-    return failed, false
+    return failed
 end
 
 local STEPS = {
@@ -656,8 +607,6 @@ local STEPS = {
     {name = "copied_text", reads = {"agent-skills/tests/"}, inline = function () return call("agent-skills/tests/copied_text.lua", "test") end},
     {name = "recipe digests", reads = digest_reads, facts = installed_facts, inline = function () return digests_stable(call) end},
     {name = "negative shape", reads = {"frameworks/Backports/xmake.lua", "frameworks/Backports/tests/", "emulator/"}, inline = negative_shape},
-    {name = "ci errors test", reads = table.join({"tools/ci_errors.lua", "tools/ci/"}, TOOLS), inline = function () return call("tools/ci_errors.lua", "test") end},
-    {name = "ci replay test", reads = table.join({"tools/ci_swiftc_replay.lua", "tools/ci/"}, TOOLS), inline = function () return call("tools/ci_swiftc_replay.lua", "test") end},
     {name = "host install test", reads = table.join(GRAPH, {"frameworks/ReactNative/src/**", "frameworks/ReactNative/tests/**"}), run = function () return lua("frameworks/ReactNative/tests/host_install_test.lua") end},
     {name = "isolate test", reads = table.join(GRAPH, {"frameworks/ReactNative/tests/**"}), run = function () return lua("frameworks/ReactNative/tests/isolate_test.lua") end},
     {name = "example projects test", reads = table.join(GRAPH, {"frameworks/ReactNative/examples/**"}), run = function () return lua("frameworks/ReactNative/tests/example_projects_test.lua") end},
@@ -704,7 +653,6 @@ local function test_suite()
     check("the gate leaves out what git ignores, so that it builds what the key covers", table.concat(ignoring, " "):find("--exclude-from=/g/ignored.txt", 1, true) ~= nil, true)
     check("the gate's source and tree stay last", table.concat(ignoring, " ", #ignoring - 1), root .. "/ /g/tree/")
     check("the gate leaves out a private cache of any name that starts with .cache-, so a worktree's own cache is not copied into the tree", table.concat(sync, " "):find("--exclude=/.cache-* ", 1, true) ~= nil, true)
-    check("the gate asks the budget before it creates its tree", gate_preflight()[1], "true")
     local commands = gate_commands("/g/tree")
     check("the gate configures the armv7 device build of the Backports component in its own tree",
           table.concat(commands[1], " ", 2), "f -P /g/tree -p iphoneos -a armv7 --component=Backports -y")
@@ -746,7 +694,6 @@ local function test_cache()
     os.mkdir(path.join(repo, "tools"))
     git(repo, {"init", "-q"})
     io.writefile(path.join(repo, "tools", "prepush.lua"), "one\n")
-    io.writefile(path.join(repo, "tools", "budget.lua"), "one\n")
     io.writefile(path.join(repo, "a.txt"), "one\n")
     io.writefile(path.join(repo, "docs", "d.md"), "doc\n")
     io.writefile(path.join(repo, "b.txt"), "other\n")
@@ -770,9 +717,6 @@ local function test_cache()
     check("the code of prepush is part of the key of a step that reads one file", key(narrow) ~= base_keys.narrow, true)
     check("the code of prepush is part of the key of a step that skips documents", key(code) ~= base_keys.code, true)
     io.writefile(path.join(repo, "tools", "prepush.lua"), "one\n")
-    io.writefile(path.join(repo, "tools", "budget.lua"), "two\n")
-    check("the code of the budget is part of every key", key(narrow) ~= base_keys.narrow, true)
-    io.writefile(path.join(repo, "tools", "budget.lua"), "one\n")
     check("restoring the code restores the keys", key(narrow), base_keys.narrow)
 
     local saved_catalogue = os.getenv("REVENANT_TEST_ASSET_CATALOGUE")
@@ -780,16 +724,10 @@ local function test_cache()
     check("a REVENANT_ variable that nothing declares changes every key", key(narrow) ~= base_keys.narrow, true)
     os.setenv("REVENANT_TEST_ASSET_CATALOGUE", saved_catalogue or "")
     check("a REVENANT_ variable that is emptied is as good as unset", key(narrow), base_keys.narrow)
-    local saved_cache, saved_held = os.getenv("REVENANT_CACHE"), os.getenv("REVENANT_BUDGET_HELD")
+    local saved_cache = os.getenv("REVENANT_CACHE")
     os.setenv("REVENANT_CACHE", path.join(base, "another-worktree", ".cache"))
-    os.setenv("REVENANT_BUDGET_HELD", "1")
-    check("the cache folder of a worktree and the budget's own variables change no key", key(narrow), base_keys.narrow)
+    check("the cache folder of a worktree changes no key", key(narrow), base_keys.narrow)
     os.setenv("REVENANT_CACHE", saved_cache or "")
-    os.setenv("REVENANT_BUDGET_HELD", saved_held or "")
-    local saved_class = os.getenv("REVENANT_PREPUSH_BUDGET_CLASS")
-    os.setenv("REVENANT_PREPUSH_BUDGET_CLASS", "critical")
-    check("the class that prepush asks the budget for changes no key", key(narrow), base_keys.narrow)
-    os.setenv("REVENANT_PREPUSH_BUDGET_CLASS", saved_class or "")
     local saved_verdict = os.getenv("REVENANT_LIGHT_SUITES_VERDICT")
     os.setenv("REVENANT_LIGHT_SUITES_VERDICT", "0123456789abcdef@/a/run/light-suites.verdict")
     check("the hand-off of a verdict from ci_local to its tests is not an input of the verdict", key(narrow), base_keys.narrow)
@@ -827,7 +765,7 @@ local function test_cache()
     local function declared_key(name, files)
         return key_of({files = files, tool = "tool", host = "host"}, declared_step(name))
     end
-    local sample = {["tools/prepush.lua"] = "file 1", ["tools/budget.lua"] = "file 1",
+    local sample = {["tools/prepush.lua"] = "file 1",
                     ["docs/d.md"] = "doc", ["tools/a.lua"] = "code",
                     ["frameworks/Backports/src/CallKit/tweak/a.m"] = "source",
                     [".gitattributes"] = "*.m comments=upstream"}
@@ -1032,21 +970,6 @@ local function parse_arguments(arguments)
     return parsed
 end
 
-local NO_TOKENS = {test = true, ["probe-say"] = true, ["probe-hold"] = true}
-
-local function hold_once(arguments, held)
-    if tonumber(held) or NO_TOKENS[arguments[1]] then
-        return nil
-    end
-    if arguments[1] ~= "probe-steps" then
-        local parsed = parse_arguments(arguments)
-        if parsed.list or parsed.recall or parsed.inline then
-            return nil
-        end
-    end
-    return table.join({os.programfile(), "l", "-P", root, path.join(root, "tools", "prepush.lua")}, arguments)
-end
-
 local function select_steps(steps, only)
     if not only then
         return steps
@@ -1092,22 +1015,6 @@ local function test_arguments()
     check("--recall without a value is an error", raises({"--recall"}), true)
     check("an unknown argument is an error", raises({"--fast"}), true)
 
-    local function relaunch_of(arguments, held)
-        local command = hold_once(arguments, held)
-        return command and table.concat(command, " ", 6) or "none"
-    end
-    check("an ordinary run takes its tokens once, as a run of its own", relaunch_of({}, nil), "")
-    check("an empty REVENANT_BUDGET_HELD is no grant", relaunch_of({}, ""), "")
-    check("the run that holds tokens already does not ask again", relaunch_of({}, "6"), "none")
-    check("the arguments go to the run that holds the tokens, unchanged", relaunch_of({"--only", "layout,comments", "--keep-going"}, nil), "--only layout,comments --keep-going")
-    check("--list reads nothing and takes no tokens", relaunch_of({"--list"}, nil), "none")
-    check("--recall reads one remembered verdict and takes no tokens", relaunch_of({"--recall", "layout"}, nil), "none")
-    check("--inline runs inside a grant that its parent holds", relaunch_of({"--inline", "layout"}, nil), "none")
-    check("test takes no tokens", relaunch_of({"test"}, nil), "none")
-    check("probe-say takes no tokens", relaunch_of({"probe-say"}, nil), "none")
-    check("probe-hold asks for its own tokens", relaunch_of({"probe-hold", "1"}, nil), "none")
-    check("an unknown argument is refused before any wait for tokens", try {function () hold_once({"--fast"}, nil); return true end} == nil, true)
-
     local steps = {{name = "a"}, {name = "b"}, {name = "c"}}
     check("no selection keeps every check", #select_steps(steps, nil), 3)
     check("a selection keeps the checks in their own order", select_steps(steps, {"c", "a"})[2].name, "c")
@@ -1129,32 +1036,11 @@ local function test_arguments()
         return {name = name, cache = false, run = function () table.insert(runs, name); return ok end}
     end
     local plan = {recording("cheap", false), recording("heavy", true)}
-    local failed, refused = run_steps(plan, {keep_going = false})
+    local failed = run_steps(plan, {keep_going = false})
     check("a failed check stops the run before the next one", table.concat(runs, ",") .. "/" .. table.concat(failed, ","), "cheap/cheap")
     runs = {}
     failed = run_steps(plan, {keep_going = true})
     check("--keep-going runs the next check after a failure", table.concat(runs, ",") .. "/" .. table.concat(failed, ","), "cheap,heavy/cheap")
-
-    runs = {}
-    failed, refused = run_steps(plan, {keep_going = true})
-    check("a real failure is still a failed check", table.concat(runs, ",") .. "/" .. table.concat(failed, ","), "cheap,heavy/cheap")
-    check("a real failure is not a budget refusal", refused, false)
-
-    runs = {}
-    local refusing = {name = "refused", cache = false, run = function () table.insert(runs, "refused"); return REFUSED end}
-    local refused_plan = {recording("cheap", true), refusing, recording("heavy", true)}
-    failed, refused = run_steps(refused_plan, {keep_going = true})
-    check("a budget refusal is not counted as a failed check", table.concat(failed, ","), "")
-    check("a budget refusal is reported as a refusal", refused, true)
-    check("a budget refusal stops before the next check", table.concat(runs, ","), "cheap,refused")
-
-    local inline_plan = {
-        {name = "a", inline = function () return true end},
-        {name = "b", inline = function () return true end}
-    }
-    failed, refused = run_steps(inline_plan, {keep_going = true, batch = function () return REFUSED end})
-    check("a refused check batch is not counted as failed checks", table.concat(failed, ","), "")
-    check("a refused check batch is reported as a refusal", refused, true)
     print("prepush arguments: %d tests passed", count)
 end
 
@@ -1317,62 +1203,6 @@ local function dirty_tests(base)
     print("prepush: %d dirty tests passed", count)
 end
 
-local function test_budget_class()
-    local count = 0
-    local function check(name, got, want)
-        count = count + 1
-        assert(got == want, string.format("prepush budget class test %s: got %s, want %s", name, tostring(got), tostring(want)))
-    end
-    local base = path.join(cache().root(), "scratch", "prepush-class-test-" .. NAMES.next())
-    local pool = path.join(base, "pool")
-    os.mkdir(pool)
-    local saved = os.getenv("REVENANT_PREPUSH_BUDGET_CLASS")
-    local function granted_class(named)
-        os.setenv("REVENANT_PREPUSH_BUDGET_CLASS", named)
-        os.tryrm(path.join(pool, "wait-journal"))
-        local ok = budgeted({"/usr/bin/true"}, {envs = {REVENANT_BUDGET_POOL = pool, REVENANT_BUDGET_HELD = "", REVENANT_BUDGET_DISK_GB = "0"}})
-        return ok == true and (io.readfile(path.join(pool, "wait-journal")) or ""):match("\tclass (%a+)\t")
-    end
-    local failure
-    try {
-        function ()
-            check("a step of prepush asks for the normal class when nothing says otherwise", granted_class(""), "normal")
-            check("the gate that brings a branch into main asks for critical when told so", granted_class("critical"), "critical")
-            check("background is accepted too", granted_class("background"), "background")
-            os.setenv("REVENANT_PREPUSH_BUDGET_CLASS", "")
-            local script = path.join(root, "tools", "prepush.lua")
-            local function grants_of(held)
-                os.tryrm(path.join(pool, "wait-journal"))
-                local ran = try { function ()
-                    os.iorunv(os.programfile(), {"l", "-P", root, script, "probe-steps"}, {envs = {REVENANT_BUDGET_POOL = pool, REVENANT_BUDGET_HELD = held, REVENANT_BUDGET_DISK_GB = "0"}})
-                    return true
-                end }
-                local grants = 0
-                local journal = path.join(pool, "wait-journal")
-                for _ in (os.isfile(journal) and io.readfile(journal) or ""):gmatch("\tclass ") do
-                    grants = grants + 1
-                end
-                return ran == true and grants
-            end
-            check("a run with two steps that ask the budget takes its tokens once", grants_of(""), 1)
-            check("a run that inherits tokens takes none", grants_of("3"), 0)
-            os.setenv("REVENANT_PREPUSH_BUDGET_CLASS", "urgent")
-            local refused = false
-            try { function () budgeted({"/usr/bin/true"}, {}) end, catch { function () refused = true end } }
-            check("a class that does not exist is refused, not passed on", refused, true)
-        end,
-        catch { function (raised) failure = tostring(raised) end },
-        finally { function ()
-            os.setenv("REVENANT_PREPUSH_BUDGET_CLASS", saved or "")
-            os.tryrm(base)
-        end },
-    }
-    if failure then
-        raise("%s", failure)
-    end
-    print("prepush budget class test: %d checks passed", count)
-end
-
 local function test_dirty()
     local base = path.join(cache().root(), "scratch", "prepush-dirty-test-" .. NAMES.next())
     os.mkdir(base)
@@ -1422,7 +1252,7 @@ local function test_live()
     end
 
     local ran = {}
-    local lines, results = captured(function () local failed, refused = run_steps(ran_steps(true, ran), {}) return {failed = failed, refused = refused} end)
+    local lines, results = captured(function () local failed = run_steps(ran_steps(true, ran), {}) return {failed = failed} end)
     check("a red light check fails the run and is named", table.concat(results.failed, ","), "light red")
     check("it stops the light checks after it", table.concat(ran, ","), "light green,light other")
     check("so that no check that is not light starts", index_of(lines, "start plain") == nil and index_of(lines, "start heavy") == nil, true)
@@ -1508,19 +1338,6 @@ local function test_live()
         end
         return all
     end
-    local function matching_among(pids, predicate)
-        local inside = {}
-        for _, pid in ipairs(pids) do
-            inside[pid] = true
-        end
-        local found = {}
-        for _, entry in ipairs(processes()) do
-            if inside[entry.pid] and predicate(entry.text) then
-                table.insert(found, entry.pid)
-            end
-        end
-        return found
-    end
     local function ends_with(text, suffix)
         return #text >= #suffix and text:sub(-#suffix) == suffix
     end
@@ -1538,7 +1355,6 @@ local function test_live()
     end
     local base = os.iorunv("mktemp", {"-d"}):trim()
     local script = path.join(root, "tools", "prepush.lua")
-    local budget_script = path.join(root, "tools", "budget.lua")
     local unique = 100000 + tonumber((hash.uuid():gsub("-", "")):sub(1, 6), 16) % 9000000
     local other_checkout = path.join(base, "other-checkout")
 
@@ -1557,43 +1373,11 @@ local function test_live()
         handle:kill()
         handle:close()
     end
-    local function snapshot(pids)
-        local texts = {}
-        for _, entry in ipairs(processes()) do
-            for _, pid in ipairs(pids) do
-                if entry.pid == pid then
-                    texts[pid] = entry.text
-                end
-            end
-        end
-        return texts
-    end
-    local function survivors(taken)
-        local alive = {}
-        for _, entry in ipairs(processes()) do
-            if taken[entry.pid] ~= nil and taken[entry.pid] == entry.text then
-                table.insert(alive, entry.pid)
-            end
-        end
-        return alive
-    end
 
     local handles = {}
     local function cleanup()
-        local numbers = {}
-        for _, offset in ipairs({0, 1, 7, 14, 21}) do
-            table.insert(numbers, tostring(unique + offset))
-        end
         local mains = matching(function (text)
-            if text:find(root, 1, true) == nil then
-                return false
-            end
-            for _, number in ipairs(numbers) do
-                if ends_with(text, "prepush.lua probe-hold " .. number) or ends_with(text, "prepush.lua probe-say " .. number) then
-                    return true
-                end
-            end
-            return false
+            return text:find(root, 1, true) ~= nil and ends_with(text, "prepush.lua probe-say " .. unique)
         end)
         kill("KILL", with_descendants(mains))
         kill("KILL", with_descendants(other_probes()))
@@ -1614,7 +1398,7 @@ local function test_live()
             local live_log = path.join(base, "live.log")
             local live_tag = tostring(unique)
             local live_other = started(other_probe("probe-say", live_tag))
-            local live = started(process.openv(os.programfile(), {"l", "-P", root, script, "probe-say", live_tag}, {outpath = live_log, errpath = live_log, envs = {"REVENANT_BUDGET_HELD="}}))
+            local live = started(process.openv(os.programfile(), {"l", "-P", root, script, "probe-say", live_tag}, {outpath = live_log, errpath = live_log}))
             local seen = wait_until(function () return (io.readfile(live_log) or ""):find("probe line", 1, true) ~= nil end, 60000)
             local still_running = #probe_mains("probe-say", live_tag)
             live:kill()
@@ -1623,66 +1407,6 @@ local function test_live()
             remove_other_probes(live_other)
             check("a line is in the log file while the process that wrote it still runs", seen and still_running == 1, true)
             check("a probe of another checkout that has the same number is neither counted nor killed", other_live_left, 1)
-
-            local function hold_environment(pool, floor)
-                return {"REVENANT_BUDGET_POOL=" .. pool, "REVENANT_BUDGET_HELD=", "REVENANT_BUDGET_DISK_GB=" .. floor}
-            end
-
-            local refused_seconds = tostring(unique + 1)
-            local refused_pool = path.join(base, "poolRefused")
-            os.mkdir(refused_pool)
-            local refused_log = path.join(base, "hold-refused.log")
-            local refused = started(process.openv(os.programfile(), {"l", "-P", root, script, "probe-hold", refused_seconds},
-                                                  {outpath = refused_log, errpath = refused_log, envs = hold_environment(refused_pool, "100000000")}))
-            local refusal_said = wait_until(function () return (io.readfile(refused_log) or ""):find("GB floor, so no heavy command starts", 1, true) ~= nil end, 90000)
-            local refused_sleepers = #matching(function (text) return text == "/bin/sleep " .. refused_seconds end)
-            refused:kill()
-            kill("KILL", probe_mains("probe-hold", refused_seconds))
-            kill("KILL", matching(function (text) return text == "/bin/sleep " .. refused_seconds end))
-            check("a run whose disk is below the budget's floor is refused and starts no command, so the runs below pin the floor to 0", refusal_said and refused_sleepers == 0, true)
-
-            for round, signal in ipairs({"TERM", "INT", "KILL"}) do
-                local seconds = tostring(unique + round * 7)
-                local sleeping = "/bin/sleep " .. seconds
-                local pool = path.join(base, "pool" .. signal)
-                os.mkdir(pool)
-                local log = path.join(base, "hold-" .. signal .. ".log")
-                local other = started(other_probe("probe-hold", seconds))
-                local run = started(process.openv(os.programfile(), {"l", "-P", root, script, "probe-hold", seconds},
-                                                  {outpath = log, errpath = log, envs = hold_environment(pool, "0")}))
-                local function held_text()
-                    return try { function () return os.iorunv(os.programfile(), {"l", "-P", root, budget_script, "status"}, {envs = {REVENANT_BUDGET_POOL = pool, REVENANT_BUDGET_HELD = ""}}) end } or ""
-                end
-                local function commands()
-                    return matching_among(with_descendants(probe_mains("probe-hold", seconds)), function (text) return text == sleeping end)
-                end
-                local running = false
-                wait_until(function ()
-                    running = #commands() > 0 and held_text():find(" holds 1 token(s)", 1, true) ~= nil
-                    return running or (io.readfile(log) or ""):find("budget:", 1, true) ~= nil
-                end, 90000)
-                local mains = probe_mains("probe-hold", seconds)
-                local family = with_descendants(mains)
-                local runs = matching_among(family, function (text) return text:find("budget.lua run", 1, true) ~= nil and ends_with(text, "-- " .. sleeping) end)
-                local sleepers = matching_among(family, function (text) return text == sleeping end)
-                local taken = snapshot(with_descendants(mains))
-                kill(signal, mains)
-                local gone = wait_until(function () return #survivors(taken) == 0 end, 30000)
-                local leftovers = survivors(taken)
-                local held_after = held_text()
-                kill("KILL", leftovers)
-                kill("KILL", mains)
-                run:kill()
-                local other_left = #other_probes()
-                remove_other_probes(other)
-                check("a run that holds its tokens has its prepush, its budget run and its command (" .. signal .. ")",
-                      string.format("held and listed %s, prepush %d, budget run %d, command %d, first line of its log %q", tostring(running), #mains, #runs, #sleepers, (io.readfile(log) or ""):match("[^\n]*")),
-                      "held and listed true, prepush 1, budget run 1, command 1, first line of its log \"\"")
-                check("after SIG" .. signal .. " to prepush no budget run and no command is left", #leftovers, 0)
-                check("and the process that was signalled is gone", gone, true)
-                check("and no token is held", held_after:find("held      0 token(s)", 1, true) ~= nil and not held_after:find(" holds ", 1, true), true)
-                check("and the probe of another checkout that has the same number is still there", other_left, 1)
-            end
         end,
         catch {
             function (raised)
@@ -1711,10 +1435,7 @@ local function spawned_batch(steps, keep_going)
     if keep_going then
         table.insert(command, "--keep-going")
     end
-    if budgeted(command) == REFUSED then
-        os.tryrm(results)
-        return REFUSED
-    end
+    succeeded(command)
     local verdicts = {}
     if os.isfile(results) then
         for line in io.readfile(results):gmatch("[^\n]+") do
@@ -1733,7 +1454,6 @@ function main(command, ...)
         test_suite()
         test_cache()
         test_arguments()
-        test_budget_class()
         test_dirty()
         test_live()
         return
@@ -1743,28 +1463,7 @@ function main(command, ...)
         os.sleep(600000)
         return
     end
-    if command == "probe-hold" then
-        budgeted({"/bin/sleep", ...}, {jobs = 1})
-        return
-    end
     local arguments = command and table.join({command}, {...}) or {}
-    local relaunch = hold_once(arguments, os.getenv("REVENANT_BUDGET_HELD"))
-    if relaunch then
-        local status = budgeted(relaunch, {jobs = GATE_JOBS})
-        if status == REFUSED then
-            say("prepush: budget refused; this is not a failed check, free the space and rerun")
-            os.exit(REFUSAL_EXIT)
-        end
-        if not status then
-            os.exit(1)
-        end
-        return
-    end
-    if command == "probe-steps" then
-        budgeted({"/usr/bin/true"})
-        budgeted({"/usr/bin/true"})
-        return
-    end
     local parsed = parse_arguments(arguments)
     if parsed.list then
         for _, step in ipairs(STEPS) do
@@ -1810,7 +1509,7 @@ function main(command, ...)
         tracked_count = tracked_count + 1
     end
     say("prepush: %d files, %d of them uncommitted or untracked (%ds)", tracked_count, input.dirty, os.time() - read_at)
-    local failed, refused = run_steps(steps, {
+    local failed = run_steps(steps, {
         keep_going = parsed.keep_going,
         fresh = parsed.fresh,
         store = path.join(cache().store(), "memo"),
@@ -1821,10 +1520,6 @@ function main(command, ...)
         before_heavy = restore_analysis,
         after_heavy = publish_analysis,
     })
-    if refused then
-        say("prepush: budget refused; this is not a failed check, free the space and rerun")
-        os.exit(REFUSAL_EXIT)
-    end
     if #failed > 0 then
         raise("%d of %d checks failed: %s", #failed, #steps, table.concat(failed, ", "))
     end

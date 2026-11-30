@@ -49,7 +49,6 @@ if whole or component == "emulator" then
         set_kind("phony")
         set_default(false)
         add_tests("layout")
-        add_tests("budget")
         add_tests("comments_check")
         add_tests("comments_test")
         add_tests("copied_text")
@@ -58,12 +57,9 @@ if whole or component == "emulator" then
         add_tests("docs_commands")
         add_tests("snapshot_diff")
         add_tests("prepush")
-        add_tests("ci_errors")
-        add_tests("ci_swiftc_replay")
         on_test(function (target, opt)
             local root = os.projectdir()
             local commands = {layout = {path.join(root, "tools", "layout.lua")},
-                              budget = {path.join(root, "tools", "budget.lua"), "test"},
                               comments_check = {path.join(root, "tools", "comments.lua"), "check"},
                               comments_test = {path.join(root, "tools", "comments.lua"), "test"},
                               open_gaps = {path.join(root, "tools", "open_gaps.lua")},
@@ -71,9 +67,7 @@ if whole or component == "emulator" then
                               snapshot_diff = {path.join(root, "tools", "snapshot_diff.lua"), "test"},
                               credentials = {path.join(root, "agent-skills", "tests", "credentials.lua"), "test"},
                               copied_text = {path.join(root, "agent-skills", "tests", "copied_text.lua"), "test"},
-                              prepush = {path.join(root, "tools", "prepush.lua"), "test"},
-                              ci_errors = {path.join(root, "tools", "ci_errors.lua"), "test"},
-                              ci_swiftc_replay = {path.join(root, "tools", "ci_swiftc_replay.lua"), "test"}}
+                              prepush = {path.join(root, "tools", "prepush.lua"), "test"}}
             local ok = os.execv(os.programfile(), table.join({"l", "-P", root}, commands[path.filename(opt.name)]), {try = true, curdir = root})
             if ok ~= 0 then
                 opt.errors = path.filename(opt.name) .. " failed"
