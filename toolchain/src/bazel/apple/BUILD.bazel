@@ -1,0 +1,11 @@
+load("@apple_support//xcode:xcode_config.bzl", "xcode_config")
+
+# A build with no Xcode. Bazel's own list is of the Xcodes of the machine, and for an action whose environment names a
+# version Bazel looks that Xcode up on the machine and runs its tools.
+xcode_config(name = "no_xcode")
+
+# The versions of the store's SDK, written beside this file, which rules_apple merges into an Info.plist.
+exports_files(
+    ["environment.plist"],
+    visibility = ["//visibility:public"],
+)

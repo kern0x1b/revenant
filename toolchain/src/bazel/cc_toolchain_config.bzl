@@ -34,6 +34,7 @@ _LINK = [
     ACTION_NAMES.cpp_link_dynamic_library,
     ACTION_NAMES.cpp_link_executable,
     ACTION_NAMES.cpp_link_nodeps_dynamic_library,
+    ACTION_NAMES.objc_executable,
 ]
 
 # What Bazel's own action of each kind implies.
@@ -122,6 +123,21 @@ def _impl(ctx):
             enabled = True,
             flag_sets = [_for_each(_COMPILE, "user_compile_flags", ["%{user_compile_flags}"])],
         ),
+        # The variables of rules_apple's link of an application, under the action Objective-C links have.
+        feature(
+            name = "objc_executable",
+            enabled = True,
+            flag_sets = [flag_set(
+                actions = [ACTION_NAMES.objc_executable],
+                flag_groups = [
+                    flag_group(flags = ["-ObjC", "-filelist", "%{filelist}", "-o", "%{linked_binary}"]),
+                    flag_group(flags = ["-force_load", "%{force_load_exec_paths}"], iterate_over = "force_load_exec_paths"),
+                    flag_group(flags = ["%{dep_linkopts}"], iterate_over = "dep_linkopts"),
+                    flag_group(flags = ["-Wl,%{attr_linkopts}"], iterate_over = "attr_linkopts"),
+                    flag_group(flags = ["%{user_link_flags}"], iterate_over = "user_link_flags", expand_if_available = "user_link_flags"),
+                ],
+            )],
+        ),
         feature(name = "default_link_flags", enabled = True, flag_sets = [_flags(_LINK, ctx.attr.link_flags)]),
         # Bazel does not track what is read by absolute path. The digest of those inputs that keep their path when
         # their content changes (the lowered overlay, the link stubs, the NEON headers) is part of every action's key.
@@ -146,6 +162,7 @@ def _impl(ctx):
             _LIBRARY_IMPLIES,
         ) +
         _actions([ACTION_NAMES.cpp_link_static_library], ctx.attr.ar, ["archiver_flags", "linker_param_file"]) +
+        _actions([ACTION_NAMES.objc_executable], clang, []) +
         [_strip_action(ctx.attr.strip)]
     )
 

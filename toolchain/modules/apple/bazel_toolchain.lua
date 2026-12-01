@@ -10,8 +10,13 @@ local NAME = "revenant_ios"
 local MODULES = {"rules_cc", "platforms"}
 -- Served only when the root module names it.
 local SWIFT_MODULE = "rules_swift"
+-- An application is served when the root module names rules_apple, and then apple_support too, whose flag and rules
+-- the rc file and the repository name.
+local APPLE_MODULE = "rules_apple"
+local APPLE_SUPPORT_MODULE = "apple_support"
 local STARLARK = {"BUILD.bazel", "cc_toolchain_config.bzl", "exec/BUILD.bazel"}
 local SWIFT_STARLARK = {"swift/BUILD.bazel"}
+local APPLE_STARLARK = {"apple/BUILD.bazel"}
 -- bazel_tools, apple_support and rules_cc then configure no toolchain of their own, which would run Xcode's tools.
 local NO_DETECTION = {"BAZEL_DO_NOT_DETECT_CPP_TOOLCHAIN=1", "BAZEL_NO_APPLE_CPP_TOOLCHAIN=1"}
 
@@ -62,6 +67,14 @@ local function write_repository(directory, workspace)
               workspace, table.concat(absent, " and "), table.concat(absent, "\", ...) and bazel_dep(name = \""))
     end
     names[SWIFT_MODULE] = bazel.repository_names(decoded, {SWIFT_MODULE})[SWIFT_MODULE]
+    names[APPLE_MODULE] = bazel.repository_names(decoded, {APPLE_MODULE})[APPLE_MODULE]
+    if names[APPLE_MODULE] then
+        names[APPLE_SUPPORT_MODULE] = bazel.repository_names(decoded, {APPLE_SUPPORT_MODULE})[APPLE_SUPPORT_MODULE]
+        if not names[APPLE_SUPPORT_MODULE] then
+            raise("the root module of %s names %s and not %s: add bazel_dep(name = \"%s\", ...) to its MODULE.bazel",
+                  workspace, APPLE_MODULE, APPLE_SUPPORT_MODULE, APPLE_SUPPORT_MODULE)
+        end
+    end
     json.savefile(path.join(directory, "modules.json"), names)
     local repository = path.join(directory, "repository")
     os.tryrm(repository)
@@ -70,7 +83,8 @@ local function write_repository(directory, workspace)
     local strip = path.join(project.required_package("strip"):installdir(), "bin", "strip")
     io.writefile(path.join(repository, "strip.bzl"), assignment("STRIP", strip) .. "\n")
     local sources = path.join(os.scriptdir(), "..", "..", "src", "bazel")
-    for _, file in ipairs(table.join(STARLARK, names[SWIFT_MODULE] and SWIFT_STARLARK or {})) do
+    for _, file in ipairs(table.join(STARLARK, names[SWIFT_MODULE] and SWIFT_STARLARK or {},
+                                     names[APPLE_MODULE] and APPLE_STARLARK or {})) do
         local text = io.readfile(path.join(sources, file))
         for module, name in pairs(names) do
             text = text:replace("\"@" .. module .. "//", "\"@" .. name .. "//", {plain = true})
@@ -220,6 +234,45 @@ local function swift_values(c_link_flags)
     }
 end
 
+-- The versions rules_apple merges into an Info.plist, of the store's SDK: its own rule asks xcrun and xcodebuild for
+-- them. DTXcode, DTXcodeBuild and BuildMachineOSBuild are left out, there being no Xcode in the build.
+local function environment_plist(sdk, settings)
+    local system = path.join(sdk, "System", "Library", "CoreServices", "SystemVersion.plist")
+    local build = json.decode(os.iorunv("plutil", {"-convert", "json", "-o", "-", system})).ProductBuildVersion
+    local lines = {
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
+        "<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">",
+        "<plist version=\"1.0\">",
+        "<dict>"
+    }
+    for _, one in ipairs({{"DTCompiler", settings.DefaultProperties.DEFAULT_COMPILER}, {"DTPlatformBuild", build},
+                          {"DTPlatformVersion", settings.Version}, {"DTSDKBuild", build}}) do
+        table.insert(lines, string.format("\t<key>%s</key>\n\t<string>%s</string>", one[1], one[2]))
+    end
+    return table.concat(table.join(lines, {"</dict>", "</plist>", ""}), "\n")
+end
+
+-- What rules_apple needs besides the toolchain. Its transition derives --platforms from the architectures and
+-- apple_support's platform flags, so those name the repository's platform too.
+local function write_apple(repository, toolchain, names, lines)
+    local sdk = toolchain:config("sdkdir")
+    local settings = json.loadfile(path.join(sdk, "SDKSettings.json"))
+    io.writefile(path.join(repository, "apple", "environment.plist"), environment_plist(sdk, settings))
+    table.insert(lines, string.format("common:revenant --@%s//apple/internal:environment_plist_ios=@%s//apple:environment.plist",
+                                      names[APPLE_MODULE], NAME))
+    for _, one in ipairs({{APPLE_SUPPORT_MODULE, "apple-support"}, {APPLE_MODULE, "rules-apple"}}) do
+        table.insert(lines, string.format("common:revenant \"--override_module=%s=%s\"", one[1],
+                                          project.required_package(one[2]):installdir()))
+    end
+    table.insert(lines, "common:revenant --ios_multi_cpus=armv7")
+    table.insert(lines, string.format("common:revenant --@%s//platforms:ios_armv7_platform=@%s//:ios_armv7",
+                                      names[APPLE_SUPPORT_MODULE], NAME))
+    table.insert(lines, string.format("common:revenant --xcode_version_config=@%s//apple:no_xcode", NAME))
+    table.insert(lines, "common:revenant --ios_sdk_version=" .. settings.Version)
+    -- The application is signed with a device's identity by nothing in the build: #81 signs it with the store's ldid.
+    table.insert(lines, "common:revenant --features=disable_legacy_signing")
+end
+
 local function write_toolchain(directory)
     task.run("config", {}, {disable_dump = true})
     project.load_targets()
@@ -295,6 +348,9 @@ local function write_toolchain(directory)
     end
     table.insert(lines, "common:revenant --extra_toolchains=" .. table.concat(toolchains, ","))
     table.insert(lines, string.format("common:revenant --platforms=@%s//:ios_armv7", NAME))
+    if names[APPLE_MODULE] then
+        write_apple(repository, toolchain, names, lines)
+    end
 
     local rc = path.join(directory, "revenant.bazelrc")
     io.writefile(rc, table.concat(lines, "\n") .. "\n")

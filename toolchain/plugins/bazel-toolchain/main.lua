@@ -82,6 +82,17 @@ function main()
             "target_end()"
         }
     end
+    local apple = {}
+    if names.rules_apple then
+        apple = {
+            "add_requires(\"revenant@apple-support\", {alias = \"apple-support\", system = false})",
+            "add_requires(\"revenant@rules-apple\", {alias = \"rules-apple\", system = false})",
+            "target(\"apple\")",
+            "    set_kind(\"phony\")",
+            "    add_packages(\"apple-support\", \"rules-apple\")",
+            "target_end()"
+        }
+    end
     local project = path.join(directory, "project")
     os.mkdir(project)
     for _, source in ipairs({"flags.c", "flags.cpp", "flags.m", "flags.mm", "flags.s"}) do
@@ -97,5 +108,5 @@ function main()
         "target_end()",
         "set_defaultplat(\"iphoneos\")",
         string.format("set_defaultarchs(%q)", "iphoneos|" .. arch)
-    }, swift), installed.version, {"-p", "iphoneos", "-a", arch, "-m", "release"}, {"toolchain", directory})
+    }, swift, apple), installed.version, {"-p", "iphoneos", "-a", arch, "-m", "release"}, {"toolchain", directory})
 end
