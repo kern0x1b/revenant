@@ -10,7 +10,7 @@ reference says what runs where.
 | --- | --- | --- | --- |
 | `toolchain_light` | the suites of `tests/addon/` that need no package builds | the repository | always |
 | `toolchain_packages` | the suites of `tests/addon/` that compile with `ld64`, `ldid`, `iphoneos-sdk` and `llvm`, and `bazel_test` and `bazel_toolchain_test`, which run the `bazel` package | the installed packages | always |
-| `toolchain_device` | the suites `callkit_screen_test`, `compat_device_test`, `emulator_test`, `launchd_home_test`, `overlay_enums_test`, `port_test`, `swift_cxx_test`, `swift_cxx_thread_local_test`, `swift_sdk_test`, `swift_test`, `swift_underlying_module_test` and `tweak_test` | the packages, firmware data and device or emulator state each suite needs (`overlay_enums_test` needs the installed `swift-runtime` for iphoneos and compares each of its overlay modules with the SDK's enumerations) | only with `./xmakew f -P . --tests=device` |
+| `toolchain_device` | the suites `bazel_imports_test`, `callkit_screen_test`, `compat_device_test`, `emulator_test`, `launchd_home_test`, `overlay_enums_test`, `port_test`, `swift_cxx_test`, `swift_cxx_thread_local_test`, `swift_sdk_test`, `swift_test`, `swift_underlying_module_test` and `tweak_test` | the packages, firmware data and device or emulator state each suite needs (`overlay_enums_test` needs the installed `swift-runtime` for iphoneos and compares each of its overlay modules with the SDK's enumerations) | only with `./xmakew f -P . --tests=device` |
 | `recompiler_corpus` | the host suites `jumptable`, `tsdscan`, `tsdguard`, `int128`, `weakimport`, `lse`, `llsc` and `crypto` | the installed packages | always |
 | `recompiler_device` | `classpair` and `ordinal` | the installed packages and a claimed device | only with `./xmakew f -P . --tests=device` |
 | `packages` | `sdwebimage`, `sdwebimage_webp`, `libwebp` and `zxingobjc`: each a binary of `toolchain/tests/packages/` that links its package for iphoneos armv7, and the test checks the architecture; `libsql`: the `imports` test checks every undefined symbol of the armv7 `liblibsql.a` against the iOS 6.0 dyld cache and the `apple-compat` shims (`libsql_test` of `tests/addon/`); `rnscreens`: a static library of react-native-screens' sources and its codegen output, compiled for armv7 iOS 6 against React Native 0.86.3, with `-Werror=unguarded-availability-new`, and the test checks the archive's architecture | the packages, for iphoneos | only with an iphoneos configure of the whole build or `--component=packages` |
@@ -60,8 +60,16 @@ Xcode or SDK version in its environment, for which Bazel runs `xcrun` itself; th
 and the actions for armv7 iOS name neither Xcode nor a macOS SDK; that where an action of the execution platform names
 one of those, it is a path the task wrote to `repository/exec/paths.bzl` or lies inside one; that no link carries a flag
 of a GNU linker or `swiftrt.o`; and that `local_config_xcode`, `local_config_apple_cc` and `local_config_cc` are not
-loaded. Bazel resolves the fixture's modules from the Bazel Central Registry into the scratch output root, so the suite
+loaded. In the `.ipa` it checks that the store's `ldid` reads a signature from every image and that the executable
+carries its entitlements. Its builds are run with `--norun_validations`, since the libraries the imports are checked
+against come from a firmware. Bazel resolves the fixture's modules from the Bazel Central Registry into the scratch output root, so the suite
 needs the network. It stops its server with `bazel shutdown` and removes its scratch folder.
+
+`bazel_imports_test` fails when the libraries of iOS 6.1.3 are not in revenant's cache folder, naming the file and the
+command which makes it. It writes the same toolchain and builds `//lib:all` and `//app:app` with the validation actions
+on, and checks that the imports of the application and of the two binaries of `//lib` which do not belong to it were
+checked and that the weak imports iOS 6.1.3 does not export are listed. It then links `//unresolved:app`, a C program which calls `SecAccessControlCreateWithFlags` of iOS 8, with
+`--norun_validations`, and builds it again with the check, which must fail naming the image and the symbol.
 
 `swift_sdk_test` writes the Swift SDK bundle, installs it in its scratch folder and builds the package of
 `tests/data/swift_sdk/` with it, then reads the architecture and the minimum release of the product. It removes the

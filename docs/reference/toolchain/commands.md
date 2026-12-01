@@ -55,16 +55,36 @@ both packages `apple-support` and `rules-apple` with `--override_module`, and:
   `aquery` does not show;
 - `environment_plist_ios` of rules_apple naming `repository/apple/environment.plist`, the versions of the store's SDK
   an `Info.plist` takes, with no `DTXcode`, `DTXcodeBuild` or `BuildMachineOSBuild`;
-- `--features=disable_legacy_signing`, with which rules_apple signs nothing;
+- `signing_command` of rules_apple naming `repository/apple:sign_bundle`, with which rules_apple runs the store's xmake
+  on `repository/apple/tools/apple/sign_bundle.lua` where it would run Xcode's `codesign`. It signs with the store's
+  `ldid`, as `xmake build` does: each library and framework of `Frameworks/`, then the bundle's executable, with the
+  entitlements rules_apple gives it when there are any. There is no identity and no provisioning profile;
+- `--aspects` naming `repository/apple:imports.bzl%bundled_imports`, which checks the imports of every `.app` a command
+  builds (below);
 - `swift_runtime_copy` of rules_apple naming `repository/apple:runtime_copy`, with which rules_apple runs the store's
   xmake on `repository/apple/tools/apple/runtime_copy.lua` where it would run Xcode's `swift-stdlib-tool`. The action
   reads the load commands of the application's executables, and of each library it copies, and copies into
   `Frameworks/` what they name by `@rpath` from the `libcxx` and `swift-runtime` installs. Names under `/usr/lib/` and
   `/System/Library/` are the phone's and are not copied; a name which is neither is an error.
 
-An `ios_application` then builds an `.ipa` with no Xcode. It needs no `provisioning_profile`, and without one holds no
-`embedded.mobileprovision`. It is not yet the application a phone takes: it carries no signature (#81). The actions of rules_apple run macOS's `plutil`, `bash`, `zip` and `unzip`
-of the machine.
+An `ios_application` then builds a signed `.ipa` with no Xcode. It needs no `provisioning_profile`, and without one
+holds no `embedded.mobileprovision`. The actions of rules_apple run macOS's `plutil`, `bash`, `zip` and `unzip` of the
+machine.
+
+### The check of the imports
+
+Every build with `--config=revenant` checks what it links against iOS 6.1.3, with the check `xmake build` runs
+(`toolchain/modules/apple/dyld.lua`). It is a validation action, `CheckImports`, which an aspect the rc file names adds
+to the targets the command builds: for a `cc_binary`, `cc_shared_library`, `cc_test`, `swift_binary` or `swift_test` the
+linked image, with the libraries of its runfiles and what the C++ and Swift runtimes it links would put beside it; for
+an `ios_application` every image of its bundle, and the installed Backports. A non-weak import nothing of those exports
+fails the build, which names the image and the symbols. A weak import which is NULL there is listed in a warning and
+does not fail it, as in `xmake build`. An application is not checked again for the targets inside it.
+`--norun_validations` builds without the check.
+
+The libraries of iOS 6.1.3 are `dyld/6.1.3/dyld_shared_cache_armv7` of revenant's cache folder, which
+`xmake firmware --arch=armv7 fetch 6.1.3` makes. The task warns when it is not there, and the check then fails naming
+the file and the command.
 
 Bazel is the `bazel` package ([packages](packages.md)), started with no rc file of the machine, and `--config=revenant`
 is the last argument:

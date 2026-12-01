@@ -1,6 +1,7 @@
 load("@apple_support//xcode:xcode_config.bzl", "xcode_config")
+load("@rules_apple//apple:signing_command.bzl", "apple_signing_command")
 load("@rules_apple//apple:swift_runtime_copy.bzl", "apple_swift_runtime_copy")
-load(":paths.bzl", "LIBRARY_FOLDERS", "XMAKE")
+load(":paths.bzl", "LDID", "LIBRARY_FOLDERS", "XMAKE")
 
 # A build with no Xcode. Bazel's own list is of the Xcodes of the machine, and for an action whose environment names a
 # version Bazel looks that Xcode up on the machine and runs its tools.
@@ -33,5 +34,22 @@ apple_swift_runtime_copy(
         ]
     ],
     script = "tools/apple/runtime_copy.lua",
+    visibility = ["//visibility:public"],
+)
+
+# The signature of a bundle's code, which rules_apple makes where it would run codesign: the store's xmake and the
+# addon's script, which signs with the store's ldid as `xmake build` does.
+apple_signing_command(
+    name = "sign_bundle",
+    srcs = ["tools/apple/signing.lua"],
+    # xmake would save a history beside a project it finds.
+    env = {"XMAKE_SKIP_HISTORY": "y"},
+    executable = XMAKE,
+    interpreter_options = ["lua"],
+    options = [
+        "--ldid",
+        LDID,
+    ],
+    script = "tools/apple/sign_bundle.lua",
     visibility = ["//visibility:public"],
 )

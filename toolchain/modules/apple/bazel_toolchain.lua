@@ -14,12 +14,21 @@ local SWIFT_MODULE = "rules_swift"
 -- the rc file and the repository name.
 local APPLE_MODULE = "rules_apple"
 local APPLE_SUPPORT_MODULE = "apple_support"
-local STARLARK = {"BUILD.bazel", "cc_toolchain_config.bzl", "exec/BUILD.bazel"}
+local STARLARK = {"BUILD.bazel", "cc_toolchain_config.bzl", "exec/BUILD.bazel", "check/BUILD.bazel",
+                  "check/imports.bzl"}
 local SWIFT_STARLARK = {"swift/BUILD.bazel"}
-local APPLE_STARLARK = {"apple/BUILD.bazel"}
+local APPLE_STARLARK = {"apple/BUILD.bazel", "apple/imports.bzl"}
 -- The script which copies the runtime into an application and what it imports, from the addon's modules folder. The
 -- repository holds a copy of them, laid out alike, as the inputs of the action.
 local RUNTIME_COPY = {"apple/runtime_copy.lua", "apple/macho.lua", "byteorder.lua"}
+-- The check of the imports and what it imports, copied alike. dyld.lua is the check of `xmake build`.
+local IMPORT_CHECK = {"apple/check_imports.lua", "apple/runtime_copy.lua", "apple/runtime_guards.lua", "apple/dyld.lua",
+                      "apple/macho.lua", "apple/compat.lua", "apple/flat_classes.lua", "byteorder.lua", "workspace.lua",
+                      "cache.lua", "retention.lua"}
+-- The script which signs a bundle with ldid and what it imports, copied alike. signing.lua signs for `xmake build`.
+local BUNDLE_SIGNING = {"apple/sign_bundle.lua", "apple/signing.lua"}
+-- The release whose libraries a Bazel build is checked against: the last release of the phones revenant targets.
+local CHECKED_RELEASE = "6.1.3"
 -- bazel_tools, apple_support and rules_cc then configure no toolchain of their own, which would run Xcode's tools.
 local NO_DETECTION = {"BAZEL_DO_NOT_DETECT_CPP_TOOLCHAIN=1", "BAZEL_NO_APPLE_CPP_TOOLCHAIN=1"}
 
@@ -255,19 +264,45 @@ local function environment_plist(sdk, settings)
     return table.concat(table.join(lines, {"</dict>", "</plist>", ""}), "\n")
 end
 
--- The command with which rules_apple copies the runtime an application loads: the store's xmake running the addon's
--- script, which takes the images from these folders.
-local function write_runtime_copy(repository, swift)
-    local modules = path.join(os.scriptdir(), "..")
-    for _, file in ipairs(RUNTIME_COPY) do
-        os.cp(path.join(modules, file), path.join(repository, "apple", "tools", file))
-    end
+-- Where the runtime's packages hold the images a build carries.
+local function library_folders(swift)
     local folders = {path.join(project.required_package("libcxx"):installdir(), "lib")}
     if swift then
         table.insert(folders, path.join(project.required_package("swift-runtime"):installdir(), "lib", "swift", "iphoneos"))
     end
-    write_paths(path.join(repository, "apple"), "# Written by xmake bazel-toolchain: the store's xmake and runtime.",
-                {LIBRARY_FOLDERS = folders, XMAKE = os.programfile()})
+    return folders
+end
+
+local function copy_modules(files, folder)
+    local modules = path.join(os.scriptdir(), "..")
+    for _, file in ipairs(files) do
+        os.cp(path.join(modules, file), path.join(folder, file))
+    end
+end
+
+-- What the validation action of a link runs: the store's xmake, the addon's check, and the libraries it is checked
+-- against. The libraries of the release are named whether they are held or not: the action fails naming them.
+local function write_import_check(repository, swift)
+    copy_modules(IMPORT_CHECK, path.join(repository, "check", "tools"))
+    local dyld = toolchain_module("apple.dyld")
+    local backports = path.join(project.required_package("backports"):installdir(), "share", "root", "usr", "lib",
+                                "revenant", "org.revenant.backports")
+    local cache = path.join(dyld.root(), CHECKED_RELEASE, "dyld_shared_cache_armv7")
+    write_paths(path.join(repository, "check"), "# Written by xmake bazel-toolchain: what the imports are checked with.",
+                {BACKPORTS = backports, CACHE = cache, LIBRARY_FOLDERS = library_folders(swift), XMAKE = os.programfile()})
+    if not os.isfile(cache) then
+        wprint("the imports of a build are checked against iOS %s, whose libraries are not at %s: run `xmake firmware --arch=armv7 fetch %s`, without which the check fails",
+               CHECKED_RELEASE, cache, CHECKED_RELEASE)
+    end
+end
+
+-- The commands with which rules_apple copies the runtime an application loads and signs a bundle: the store's xmake
+-- running the addon's scripts, with the folders the images are taken from and the store's ldid.
+local function write_bundling_commands(repository, swift)
+    copy_modules(table.join(RUNTIME_COPY, BUNDLE_SIGNING), path.join(repository, "apple", "tools"))
+    local ldid = path.join(project.required_package("ldid"):installdir(), "bin", "ldid")
+    write_paths(path.join(repository, "apple"), "# Written by xmake bazel-toolchain: the store's xmake, ldid and runtime.",
+                {LDID = ldid, LIBRARY_FOLDERS = library_folders(swift), XMAKE = os.programfile()})
 end
 
 -- What rules_apple needs besides the toolchain. Its transition derives --platforms from the architectures and
@@ -276,8 +311,10 @@ local function write_apple(repository, toolchain, names, lines)
     local sdk = toolchain:config("sdkdir")
     local settings = json.loadfile(path.join(sdk, "SDKSettings.json"))
     io.writefile(path.join(repository, "apple", "environment.plist"), environment_plist(sdk, settings))
-    write_runtime_copy(repository, names[SWIFT_MODULE])
+    write_bundling_commands(repository, names[SWIFT_MODULE])
     table.insert(lines, string.format("common:revenant --@%s//apple/internal:swift_runtime_copy=@%s//apple:runtime_copy",
+                                      names[APPLE_MODULE], NAME))
+    table.insert(lines, string.format("common:revenant --@%s//apple/internal:signing_command=@%s//apple:sign_bundle",
                                       names[APPLE_MODULE], NAME))
     table.insert(lines, string.format("common:revenant --@%s//apple/internal:environment_plist_ios=@%s//apple:environment.plist",
                                       names[APPLE_MODULE], NAME))
@@ -290,8 +327,6 @@ local function write_apple(repository, toolchain, names, lines)
                                       names[APPLE_SUPPORT_MODULE], NAME))
     table.insert(lines, string.format("common:revenant --xcode_version_config=@%s//apple:no_xcode", NAME))
     table.insert(lines, "common:revenant --ios_sdk_version=" .. settings.Version)
-    -- The application is signed with a device's identity by nothing in the build: #81 signs it with the store's ldid.
-    table.insert(lines, "common:revenant --features=disable_legacy_signing")
 end
 
 local function write_toolchain(directory)
@@ -378,7 +413,10 @@ local function write_toolchain(directory)
     table.insert(lines, string.format("common:revenant --platforms=@%s//:ios_armv7", NAME))
     if names[APPLE_MODULE] then
         write_apple(repository, toolchain, names, lines)
+        table.insert(lines, string.format("common:revenant --aspects=@%s//apple:imports.bzl%%bundled_imports", NAME))
     end
+    write_import_check(repository, swift)
+    table.insert(lines, string.format("common:revenant --aspects=@%s//check:imports.bzl%%linked_imports", NAME))
 
     local rc = path.join(directory, "revenant.bazelrc")
     io.writefile(rc, table.concat(lines, "\n") .. "\n")

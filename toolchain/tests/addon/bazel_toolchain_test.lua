@@ -1,8 +1,6 @@
 import("core.base.json")
-import("fixtures")
+import("bazel_fixture")
 
--- The build must not need a selected Xcode, so every process of the suite is given the Command Line Tools.
-local COMMAND_LINE_TOOLS = "/Library/Developer/CommandLineTools"
 -- No action runs Xcode's selector or names a developer directory to it. For an action whose environment names an Xcode
 -- or an SDK version, Bazel runs the selector itself, which aquery does not list.
 local UNWANTED_IN_ACTIONS = {"xcrun", "xcode-select", "xcode-locator", "DEVELOPER_DIR", "XCODE_VERSION_OVERRIDE",
@@ -111,10 +109,9 @@ end
 
 function failures(opt)
     local found = {}
-    if not os.isdir(COMMAND_LINE_TOOLS) then
-        return {COMMAND_LINE_TOOLS .. " is not there, and this suite builds with it as the developer directory; install it with xcode-select --install"}
+    if bazel_fixture.missing() then
+        return {bazel_fixture.missing()}
     end
-    local toolchain = import("bazel", {rootdir = opt.modules, anonymous = true})
     local macho = import("apple.macho", {rootdir = opt.modules, anonymous = true})
     -- The library each symbol the image binds at load or at its first call is to come from.
     local function bound_libraries(data, image)
@@ -163,28 +160,9 @@ function failures(opt)
         end
     end
 
-    local bazel = path.join(opt.bazel, "bin", "bazel")
-    local repository = path.absolute(path.join(os.scriptdir(), "..", "..", ".."))
-    local fixture = path.join(os.scriptdir(), "..", "data", "bazel_toolchain")
-    local folder = fixtures.scratch()
-    local workspace = path.join(folder, "workspace")
-    local out = path.join(folder, "out")
-    local envs = {DEVELOPER_DIR = COMMAND_LINE_TOOLS}
-
-    local consumer = path.join(folder, "consumer")
-    os.mkdir(consumer)
-    io.writefile(path.join(consumer, "xmake.lua"), table.concat({
-        string.format("add_repositories(\"revenant .\", {rootdir = %q})", repository),
-        string.format("add_addons(\"revenant\", {sourcedir = %q})", path.join(repository, "toolchain")),
-        ""}, "\n"))
-    os.iorunv(os.programfile(), {"f", "-P", consumer, "-y"}, {curdir = consumer, envs = envs})
-
-    local function task(directory, application)
-        local log = path.join(folder, "task.log")
-        local status = os.execv(os.programfile(), {"bazel-toolchain", "-P", consumer, directory, application},
-                                {try = true, curdir = consumer, envs = envs, stdout = log, stderr = log})
-        return status == 0, io.readfile(log)
-    end
+    local made = bazel_fixture.prepare(opt)
+    local folder, fixture, workspace, out = made.folder, made.fixture, made.workspace, made.out
+    local task, run = made.task, made.run
 
     local function refused(what, directory, application, message)
         local done, log = task(directory, application)
@@ -220,13 +198,6 @@ function failures(opt)
         local application = copy_without(module)
         refused("a root module without " .. module, application .. ".toolchain", application,
                 "does not name " .. module .. " as its own dependency")
-    end
-
-    local started
-    local function run(arguments)
-        started = toolchain.startup_options(workspace .. ".out")
-        table.insert(started, "--bazelrc=" .. path.join(out, "revenant.bazelrc"))
-        return os.iorunv(bazel, table.join(started, arguments), {curdir = workspace, envs = envs})
     end
 
     local function describe(file, expected, described)
@@ -370,6 +341,23 @@ function failures(opt)
         end
     end
 
+    -- ld64 signs no armv7 image, so a signature of the executable is the build's own. The libraries have one too.
+    local function check_signature(bundle)
+        local signing = import("apple.signing", {rootdir = opt.modules, anonymous = true})
+        local executable = path.join(bundle, "app")
+        for _, file in ipairs(table.join({executable}, os.files(path.join(bundle, "Frameworks", "*.dylib")))) do
+            -- ldid fails on an image without a signature.
+            if not try { function () os.iorunv(opt.ldid, {"-h", file}); return true end } then
+                table.insert(found, path.filename(file) .. " of app.ipa must be signed")
+                return
+            end
+        end
+        -- What rules_apple declares for an application built for debugging.
+        if signing.signed_entitlements(opt.ldid, executable)["get-task-allow"] ~= true then
+            table.insert(found, "the signature of app.ipa's executable must carry the entitlements rules_apple declares")
+        end
+    end
+
     -- The application as it is handed over: the archive, its executable, its libraries and its Info.plist.
     local function check_application()
         local unpacked = path.join(folder, "ipa")
@@ -404,6 +392,7 @@ function failures(opt)
         end
         check_swift_bindings(executable)
         check_runtime(bundle)
+        check_signature(bundle)
     end
 
     local function check()
@@ -434,6 +423,7 @@ function failures(opt)
         local repository_files = table.join(os.files(path.join(out, "repository", "*.bzl")),
                                             os.files(path.join(out, "repository", "swift", "*.bzl")),
                                             os.files(path.join(out, "repository", "apple", "*")),
+                                            os.files(path.join(out, "repository", "check", "*")),
                                             {path.join(out, "revenant.bazelrc")})
         for _, file in ipairs(repository_files) do
             local text = io.readfile(file)
@@ -445,9 +435,9 @@ function failures(opt)
         end
 
         -- A -Wincompatible-sysroot warning becomes an error of the build: the SDK lists the 32-bit architectures.
-        run({"build", "//lib:all", "--config=revenant", "--copt=-Werror=incompatible-sysroot",
+        run({"build", "//lib:all", "--config=revenant", "--norun_validations", "--copt=-Werror=incompatible-sysroot",
              "--objccopt=-Werror=incompatible-sysroot", "--linkopt=-Werror=incompatible-sysroot"})
-        check_actions("//lib:all", {"ObjcCompile", "CppCompile", "SwiftCompile", "CppLink"})
+        check_actions("//lib:all", {"ObjcCompile", "CppCompile", "SwiftCompile", "CppLink", "CheckImports"})
 
         local base = run({"info", "output_base", "--config=revenant"}):trim()
         local external = os.dirs(path.join(base, "external", "*"))
@@ -495,7 +485,7 @@ function failures(opt)
         end
 
         -- fastbuild has the link drop the debug symbols, so -x, which takes the local ones, shows the strip at work.
-        run({"build", "//lib:app.stripped", "--stripopt=-x", "--config=revenant"})
+        run({"build", "//lib:app.stripped", "--stripopt=-x", "--config=revenant", "--norun_validations"})
         local stripped = path.join(binaries, "app.stripped")
         describe("app.stripped", six, macho.recorded_minimums(stripped, "armv7"))
         local method = "-[Greeter greeting]"
@@ -504,29 +494,12 @@ function failures(opt)
         end
 
         -- Last: ios_application builds in a configuration of its own, which takes bazel-bin with it.
-        run({"build", "//app:app", "--config=revenant"})
+        run({"build", "//app:app", "--config=revenant", "--norun_validations"})
         check_actions("//app:app", {"ObjcCompile", "SwiftCompile", "ObjcLink", "CompileRootInfoPlist", "BundleApp",
-                                    "ProcessAndSign", "SwiftStdlibCopy"})
+                                    "ProcessAndSign", "SwiftStdlibCopy", "CheckImports"})
         check_application()
     end
 
-    local function shutdown()
-        if started then
-            os.iorunv(bazel, table.join(started, {"shutdown"}), {curdir = workspace, envs = envs})
-        end
-    end
-
-    try {
-        check,
-        catch {
-            function (errors)
-                shutdown()
-                raise(errors)
-            end
-        }
-    }
-    shutdown()
-    os.vrunv("chmod", {"-R", "u+w", folder})
-    os.tryrm(folder)
+    made.run_checks(check)
     return found
 end
