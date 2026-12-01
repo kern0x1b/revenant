@@ -6,6 +6,10 @@ local function retention()
     return import("@addon.revenant.retention", {anonymous = true})
 end
 
+local function cleaning()
+    return import("@addon.revenant.cleaning", {anonymous = true})
+end
+
 local function store_retention()
     return import("@addon.revenant.store_retention", {anonymous = true})
 end
@@ -40,20 +44,6 @@ end
 function overlaps(root, store, real_path)
     local cached, stored = physical(root, real_path), physical(store, real_path)
     return cached:startswith(stored) or stored:startswith(cached)
-end
-
-local function plan(level)
-    local root = cache().root()
-    local targets = {}
-    for _, build in ipairs(cache().build_outputs()) do
-        table.insert(targets, build.folder)
-    end
-    if level == "all" then
-        table.insert(targets, root)
-    else
-        table.join2(targets, os.dirs(path.join(root, "scratch", "*")))
-    end
-    return targets
 end
 
 local function unlink_shared(root, dry)
@@ -173,24 +163,25 @@ function main(...)
     if level == "scratch" then
         return scratch(dry)
     end
-    local total = 0
+    local report = cleaning().run(level, {checkout = cache().checkout(), root = cache().root(), dry = dry, size = size})
+    if report.error then
+        print("clean: %s", report.error)
+        return
+    end
     if level == "all" then
         unlink_shared(cache().root(), dry)
     end
-    for _, target in ipairs(plan(level)) do
-        local kib = size(target)
-        total = total + kib
-        print("%s %8s  %s", dry and "would remove" or "removing", human(kib), target)
-        if not dry then
-            os.tryrm(target)
-            if os.exists(target) then
-                os.vrunv("rm", {"-rf", target})
-            end
-        end
+    local total = 0
+    for _, item in ipairs(report.kept) do
+        print("kept     %s: %s", item.folder, item.why)
+    end
+    for _, item in ipairs(report.removed) do
+        total = total + item.kib
+        print("%s %8s  %s", dry and "would remove" or "removing", human(item.kib), item.folder)
     end
     local kept = {
-        default = "the xmake binaries, what the store still has a use for and the data under " .. cache().root(),
-        all = "nothing under " .. cache().root()
+        default = "the xmake binaries, what the store still has a use for, the data under " .. cache().root() .. " and what is in use",
+        all = "what is in use (" .. #report.kept .. " kept)"
     }
     print("%s %s; kept %s", dry and "would free" or "freed", human(total), kept[level])
 end

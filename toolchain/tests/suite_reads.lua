@@ -1237,6 +1237,14 @@ local EXTRA = {
         "toolchain/tests/addon/fixtures.lua",
         "toolchain/tests/addon/isolate_test.lua",
     },
+    clean_busy_test = {
+        "toolchain/modules/**",
+        "toolchain/modules/apple/sdk.lua",
+        "toolchain/tests/light_suites.lua",
+        "toolchain/tests/xmake.lua",
+        "toolchain/tests/addon/fixtures.lua",
+        "toolchain/tests/addon/clean_busy_test.lua",
+    },
     retention_test = {
         "toolchain/modules/**",
         "toolchain/modules/apple/sdk.lua",
