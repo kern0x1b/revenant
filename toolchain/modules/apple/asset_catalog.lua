@@ -5,6 +5,7 @@
 -- drawn by render-png and SVG by resvg. What cannot be said with loose files is refused by name.
 
 import("core.base.json")
+import("byteorder", {rootdir = path.join(os.scriptdir(), "..")})
 
 local SCALES = {["1x"] = 1, ["2x"] = 2}
 -- Idioms of other platforms and of the App Store, whose images no device of ours reads.
@@ -26,7 +27,7 @@ local function warn(format, ...)
 end
 
 local function sorted(list)
-    table.sort(list)
+    byteorder.sort(list)
     return list
 end
 

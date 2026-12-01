@@ -28,7 +28,7 @@ local IMPORT_CHECK = {"apple/check_imports.lua", "apple/runtime_copy.lua", "appl
 -- The script which signs a bundle with ldid and what it imports, copied alike. signing.lua signs for `xmake build`.
 local BUNDLE_SIGNING = {"apple/sign_bundle.lua", "apple/signing.lua"}
 -- The script which compiles asset catalogs into loose files and what it imports, copied alike.
-local ASSET_CATALOG = {"apple/compile_asset_catalog.lua", "apple/asset_catalog.lua"}
+local ASSET_CATALOG = {"apple/compile_asset_catalog.lua", "apple/asset_catalog.lua", "byteorder.lua"}
 -- The release whose libraries a Bazel build is checked against: the last release of the phones revenant targets.
 local CHECKED_RELEASE = "6.1.3"
 -- bazel_tools, apple_support and rules_cc then configure no toolchain of their own, which would run Xcode's tools.

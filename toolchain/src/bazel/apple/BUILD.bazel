@@ -60,7 +60,10 @@ apple_signing_command(
 # actool: the store's xmake and the addon's script, with the programs which draw PDF pages and SVG files.
 apple_asset_catalog_command(
     name = "compile_asset_catalog",
-    srcs = ["tools/apple/asset_catalog.lua"],
+    srcs = [
+        "tools/apple/asset_catalog.lua",
+        "tools/byteorder.lua",
+    ],
     # The action writes into its outputs alone, and xmake would save a history beside a project it finds.
     env = {"XMAKE_SKIP_HISTORY": "y"},
     executable = XMAKE,
