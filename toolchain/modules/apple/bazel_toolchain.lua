@@ -301,8 +301,10 @@ end
 local function write_bundling_commands(repository, swift)
     copy_modules(table.join(RUNTIME_COPY, BUNDLE_SIGNING), path.join(repository, "apple", "tools"))
     local ldid = path.join(project.required_package("ldid"):installdir(), "bin", "ldid")
-    write_paths(path.join(repository, "apple"), "# Written by xmake bazel-toolchain: the store's xmake, ldid and runtime.",
-                {LDID = ldid, LIBRARY_FOLDERS = library_folders(swift), XMAKE = os.programfile()})
+    local cctools = path.join(project.required_package("lipo"):installdir(), "bin")
+    write_paths(path.join(repository, "apple"), "# Written by xmake bazel-toolchain: the store's xmake, tools and runtime.",
+                {BITCODE_STRIP = path.join(cctools, "bitcode_strip"), LDID = ldid, LIBRARY_FOLDERS = library_folders(swift),
+                 LIPO = path.join(cctools, "lipo"), XMAKE = os.programfile()})
 end
 
 -- What rules_apple needs besides the toolchain. Its transition derives --platforms from the architectures and
@@ -315,6 +317,8 @@ local function write_apple(repository, toolchain, names, lines)
     table.insert(lines, string.format("common:revenant --@%s//apple/internal:swift_runtime_copy=@%s//apple:runtime_copy",
                                       names[APPLE_MODULE], NAME))
     table.insert(lines, string.format("common:revenant --@%s//apple/internal:signing_command=@%s//apple:sign_bundle",
+                                      names[APPLE_MODULE], NAME))
+    table.insert(lines, string.format("common:revenant --@%s//apple/internal:slice_tools=@%s//apple:slice_tools",
                                       names[APPLE_MODULE], NAME))
     table.insert(lines, string.format("common:revenant --@%s//apple/internal:environment_plist_ios=@%s//apple:environment.plist",
                                       names[APPLE_MODULE], NAME))

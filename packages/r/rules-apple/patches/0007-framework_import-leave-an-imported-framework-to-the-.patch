@@ -1,0 +1,33 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: kern0x1b <kern0x1b@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 13:22:55 +0100
+Subject: [PATCH 7/7] framework_import: leave an imported framework to the
+ build's signer
+
+Processing an imported dynamic framework signs it with codesign, and so asks for
+a provisioning profile on a device. With //apple/internal:signing_command set, a
+build's own signer signs all of Frameworks/ with the bundle, whatever was signed
+before: nothing is to be signed here, and no profile is to be asked for. Without
+that setting the processing signs as before.
+---
+ apple/internal/partials/framework_import.bzl | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/apple/internal/partials/framework_import.bzl b/apple/internal/partials/framework_import.bzl
+index cb0d62b..43f30fb 100644
+--- a/apple/internal/partials/framework_import.bzl
++++ b/apple/internal/partials/framework_import.bzl
+@@ -162,7 +162,9 @@ def _framework_import_partial_impl(
+ 
+         args.add_all(files_by_framework[framework_basename], before_each = "--framework_file")
+ 
+-        codesign_args = codesigning_support.codesigning_args(
++        # A build's own signer signs all of Frameworks/ with the bundle: nothing is signed here, and no
++        # provisioning profile is asked for.
++        codesign_args = [] if apple_mac_toolchain_info.signing_command else codesigning_support.codesigning_args(
+             entitlements = None,
+             features = features,
+             full_archive_path = temp_framework_bundle_path,
+-- 
+2.54.0 (Apple Git-157)
+
