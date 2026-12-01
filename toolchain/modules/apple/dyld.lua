@@ -281,6 +281,14 @@ local function cache_files(mainfile)
     local files, mappings = {}, {}
     local function open(filename)
         local handle = io.open(filename, "rb")
+        if not handle and filename == mainfile then
+            local architecture = path.filename(mainfile):match("^dyld_shared_cache_(.+)$")
+            if architecture then
+                raise("there is no dyld shared cache at %s; run `xmake firmware --arch=%s fetch %s`, which takes it from Apple's firmware servers",
+                      mainfile, architecture, path.filename(path.directory(mainfile)))
+            end
+            raise("there is no dyld shared cache at %s", mainfile)
+        end
         if not handle then
             raise("%s is missing: the shared cache %s names it as one of its files", filename, mainfile)
         end
