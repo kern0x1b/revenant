@@ -9,12 +9,12 @@ reference says what runs where.
 | Target | Tests | Needs | Declared |
 | --- | --- | --- | --- |
 | `toolchain_light` | the suites of `tests/addon/` that need no package builds | the repository | always |
-| `toolchain_packages` | the suites of `tests/addon/` that compile with `ld64`, `ldid`, `iphoneos-sdk` and `llvm`, and `bazel_test` and `bazel_toolchain_test`, which run the `bazel` package | the installed packages | always |
+| `toolchain_packages` | the suites of `tests/addon/` that compile with `ld64`, `ldid`, `iphoneos-sdk` and `llvm`, and `bazel_test`, which runs the `bazel` package | the installed packages | always |
 | `toolchain_asset_catalog` | `asset_catalog_test` | the packages `render-png` and `resvg`, and the host compiler | always |
 | `toolchain_device` | the suites `bazel_imports_test`, `bazel_metal_test`, `callkit_screen_test`, `compat_device_test`, `emulator_test`, `launchd_home_test`, `overlay_enums_test`, `port_test`, `swift_cxx_test`, `swift_cxx_thread_local_test`, `swift_sdk_test`, `swift_test`, `swift_underlying_module_test` and `tweak_test` | the packages, firmware data and device or emulator state each suite needs (`overlay_enums_test` needs the installed `swift-runtime` for iphoneos and compares each of its overlay modules with the SDK's enumerations) | only with `./xmakew f -P . --tests=device` |
 | `recompiler_corpus` | the host suites `jumptable`, `tsdscan`, `tsdguard`, `int128`, `weakimport`, `lse`, `llsc` and `crypto` | the installed packages | always |
 | `recompiler_firmware` | the host part of the corpus checks that translate with the iOS 6.0 dyld cache: `library`, `exceptions`, `libexceptions`, `hostbridges`, `libcxxexceptions`, `llscpair`, `switchtail`, `tailcalls` and `systemclasses` | the installed packages and the cache from `xmake firmware --arch=armv7 fetch 6.0`, which a missing cache names | only with `./xmakew f -P . --tests=device` |
-| `toolchain_firmware` | `flat_classes_test` | the installed packages and the iOS 6.0 dyld cache | only with `./xmakew f -P . --tests=device` |
+| `toolchain_firmware` | `flat_classes_test`, `dependency_images_test`, `bazel_toolchain_test` | the installed packages (the Backports package among them) and the dyld cache and class inventory of the firmware | only with `./xmakew f -P . --tests=device` |
 | `backports_firmware` | `device`, `deviceglobals` and `devicereads`: the iOS 6.0 inventory, the iOS 6.1.3 dyld cache and the Backports built for iphoneos | the firmware data and `build/iphoneos/armv7/release`, which a missing one names | only with `./xmakew f -P . --tests=device` |
 | `backports_air2es` | `air2es`: the loop limits of the AIR to OpenGL ES 2 translation | `revenant@llvm` with its libraries | only with `./xmakew f -P . --air2es=y` |
 | `recompiler_device` | `classpair` and `ordinal` | the installed packages and a claimed device | only with `./xmakew f -P . --tests=device` |

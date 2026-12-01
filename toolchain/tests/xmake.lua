@@ -24,7 +24,7 @@ local light = {"assets_extract_test", "backports_link_test", "backports_requirem
                "data_test", "dependency_keys_test", "launch_test", "llvm_inputs_test", "locale_order_test", "located_test", "lock_test", "lowered_device_macros_test", "lowered_doc_comment_test", "lowered_overlay_introduced_test", "nested_project_test", "nsdata_fallback_test", "os_log_fallback_test", "runtime_reads_test", "rust_test", "sdk_rule_test", "sdk_store_test", "shared_store_test", "sdkstubs_test", "sources_test", "swiftui_package_test", "coverage_test", "export_bundle_test", "touch_test", "app_assets_test", "isolate_test", "retention_test", "clean_busy_test", "source_lock_test", "store_install_test", "store_retention_test", "swift_flags_test", "swift_interface_blocks_test", "swift_rule_test", "vfs_directory_test", "wrapper_test", "workspace_test", "recompiler_fresh_test", "light_suites_test", "tmp_use_test", "sandbox_profile_test", "blur_lifecycle_test"}
 
 local packaged = {"application_test", "architectures_test", "atomics_test", "availability_floor_test", "backports_package_test", "blocks_test", "carried_test", "checks_test", "device_test",
-                  "debian_test", "dependency_images_test", "dyld_test", "gdb_test", "headerpad_test", "lowered_import_test", "lowered_link_test", "lowered_options_test", "macho_test", "objc_bool_test", "objc_test", "operators_test",
+                  "debian_test", "dyld_test", "gdb_test", "headerpad_test", "lowered_import_test", "lowered_link_test", "lowered_options_test", "macho_test", "objc_bool_test", "objc_test", "operators_test",
                   "optimisation_test", "order_file_test", "overlay_cache_test", "overlay_content_test", "overlay_stubs_test", "platform_libraries_test", "rebind_test", "shared_runtime_test", "thumb_sectdiff_test", "tls_test", "toolchain_check_test", "vision_text_test", "weak_test", "webkit_engine_package_test"}
 
 local device = {"callkit_screen_test", "compat_device_test", "emulator_test", "launchd_home_test", "overlay_enums_test", "port_test", "swift_cxx_test", "swift_cxx_thread_local_test", "swift_link_test", "swift_sdk_test", "swift_test", "swift_underlying_module_test", "tweak_test"}
@@ -115,14 +115,15 @@ local packages = {"ld64", "ldid", "iphoneos-sdk", "llvm"}
 suites("toolchain_light", light, {})
 suites("toolchain_packages", packaged, packages)
 suites("toolchain_packages", {"sincospi_test"}, packages)
-suites("toolchain_packages", {"bazel_test", "bazel_toolchain_test"}, packages, nil,
-       {bazel_test = {"bazel"}, bazel_toolchain_test = {"bazel", "lipo"}})
+suites("toolchain_packages", {"bazel_test"}, packages, nil, {bazel_test = {"bazel"}})
 suites("toolchain_asset_catalog", {"asset_catalog_test"}, {}, nil, {asset_catalog_test = {"render-png", "resvg"}})
 if get_config("tests") == "device" then
     suites("toolchain_device", device, table.join(packages, {"swift"}), "device", {swift_sdk_test = {"swift-bootstrap"}})
     suites("toolchain_device", {"bazel_imports_test"}, packages, "device", {bazel_imports_test = {"bazel"}})
     suites("toolchain_device", {"bazel_metal_test"}, packages, "device", {bazel_metal_test = {"bazel"}})
-    suites("toolchain_firmware", {"flat_classes_test"}, packages, "device")
+    -- These install the Backports package, whose generator reads the iOS 6.1.3 class inventory of the firmware.
+    suites("toolchain_firmware", {"flat_classes_test", "dependency_images_test"}, packages, "device")
+    suites("toolchain_firmware", {"bazel_toolchain_test"}, packages, "device", {bazel_toolchain_test = {"bazel", "lipo"}})
 
     local bench = path.join(os.scriptdir(), "bench")
     local workloads = {"msgsend", "alloc", "collections", "strings", "compute"}
