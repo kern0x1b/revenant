@@ -73,9 +73,9 @@ How to know it worked: `xmake show` prints `plat: iphoneos` and `arch: <arch>`; 
 - for packages only, `-O3` (the project's own files get what its mode rules say, skill
   `xmake-basics`).
 
-The `-Wincompatible-sysroot` warning on every compile is expected (skill `build`): the SDK is
-newer than the release by design, and the import check against the release's own libraries is
-the truth, not the SDK's headers.
+The SDK is newer than the release by design, and the import check against the release's own
+libraries is the truth, not the SDK's headers. The SDK's `SDKSettings.json` lists the 32-bit
+architectures, so clang does not warn `-Wincompatible-sysroot` for them (skill `build`).
 
 ## 4. A universal app (armv7 + arm64)
 
@@ -119,4 +119,5 @@ architecture, and `lipo -archs` on the executable inside the package prints `arm
   `revenant@ld64` has to be built (a clean machine, a tag whose linker recipe changed) it needs
   `llvm-config`.
 - Silencing `-Wincompatible-sysroot` or trusting the SDK's availability annotations → rely on the
-  import check. Reason: the SDK is iOS 16.4; only the release's own libraries say what exists.
+  import check. Reason: the SDK is newer than the release; only the release's own libraries say
+  what exists.

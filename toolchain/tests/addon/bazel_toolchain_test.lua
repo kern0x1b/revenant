@@ -434,7 +434,9 @@ function failures(opt)
             end
         end
 
-        run({"build", "//lib:all", "--config=revenant", "--norun_validations"})
+        -- A -Wincompatible-sysroot warning becomes an error of the build: the SDK lists the 32-bit architectures.
+        run({"build", "//lib:all", "--config=revenant", "--norun_validations", "--copt=-Werror=incompatible-sysroot",
+             "--objccopt=-Werror=incompatible-sysroot", "--linkopt=-Werror=incompatible-sysroot"})
         check_actions("//lib:all", {"ObjcCompile", "CppCompile", "SwiftCompile", "CppLink", "CheckImports"})
 
         local base = run({"info", "output_base", "--config=revenant"}):trim()
