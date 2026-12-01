@@ -214,16 +214,16 @@ local function unused_reason(name, unit, records)
     return "no project requires or references it"
 end
 
--- build folders a failed install left in the cache directory, named by the build hash
+-- build folders a failed install left in the cache directory, named by the build hash. The folder above
+-- one is the version, or what own_cache named instead, so a build is known by its package and hash
 local function build_folders(cache)
     local found = {}
     for _, folder in ipairs(os.dirs(path.join(cache, "*", "*", "*", "*", "*"))) do
         local hash = path.filename(folder):match("^(" .. HASH .. ")$")
         if hash and not os.islink(folder) then
-            local version = path.directory(folder)
-            local name = path.directory(version)
-            local install = path.unix(path.join(path.filename(path.directory(name)), path.filename(name), path.filename(version), hash))
-            table.insert(found, {folder = folder, install = install})
+            local name = path.directory(path.directory(folder))
+            local package = path.filename(path.directory(name)) .. "/" .. path.filename(name)
+            table.insert(found, {folder = folder, package = package, hash = hash})
         end
     end
     return found
@@ -339,14 +339,18 @@ local function examine(where, options, report)
         if os.isdir(record.project) then
             for _, set in pairs(record.sets) do
                 for name in pairs(set) do
-                    required[name] = record.project
+                    local package, entry = name:match("^([^/]+/[^/]+)/[^/]+/([^/]+)$")
+                    if package then
+                        required[package .. "/" .. entry] = record.project
+                    end
                 end
             end
         end
     end
     local cachedir = os.isdir(where.cache) and retention.real_path(where.cache)
     for _, build in ipairs(build_folders(where.cache)) do
-        local reason = required[build.install] and ("a build of what " .. required[build.install] .. " requires")
+        local user = required[build.package .. "/" .. build.hash]
+        local reason = user and ("a build of what " .. user .. " requires")
         if not reason and #table.keys(held_below(path.join(cachedir, path.unix(path.relative(build.folder, where.cache))), paths)) > 0 then
             reason = "a process has files open in it"
         end
@@ -354,7 +358,8 @@ local function examine(where, options, report)
             return "what a failed install of a build which no project requires left"
         end
         judge("cache/" .. path.unix(path.relative(build.folder, where.cache)), build.folder, reason, unused, function ()
-            return discard_unless_locked(build.folder, path.join(where.packages, build.install .. ".lock"))
+            local locks = os.files(path.join(where.packages, build.package, "*", build.hash .. ".lock"))
+            return discard_unless_locked(build.folder, locks[1] or "")
         end)
     end
 
