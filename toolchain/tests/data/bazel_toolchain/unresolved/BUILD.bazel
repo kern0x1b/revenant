@@ -1,0 +1,12 @@
+load("@build_cc//cc:cc_binary.bzl", "cc_binary")
+
+# Links, since the SDK holds the function, and does not start on iOS 6.1.3, which has none: the validation of the
+# imports is to fail the build.
+cc_binary(
+    name = "app",
+    srcs = ["main.c"],
+    linkopts = [
+        "-framework",
+        "Security",
+    ],
+)

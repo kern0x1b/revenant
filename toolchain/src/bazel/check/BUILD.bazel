@@ -1,0 +1,11 @@
+# The check of the imports: the addon's scripts, which the aspects of imports.bzl and apple/imports.bzl run.
+exports_files(
+    ["tools/apple/check_imports.lua"],
+    visibility = ["//visibility:public"],
+)
+
+filegroup(
+    name = "tools",
+    srcs = glob(["tools/**/*.lua"]),
+    visibility = ["//visibility:public"],
+)
