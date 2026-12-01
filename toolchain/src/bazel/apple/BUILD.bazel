@@ -1,7 +1,8 @@
 load("@apple_support//xcode:xcode_config.bzl", "xcode_config")
 load("@rules_apple//apple:signing_command.bzl", "apple_signing_command")
+load("@rules_apple//apple:slice_tools.bzl", "apple_slice_tools")
 load("@rules_apple//apple:swift_runtime_copy.bzl", "apple_swift_runtime_copy")
-load(":paths.bzl", "LDID", "LIBRARY_FOLDERS", "XMAKE")
+load(":paths.bzl", "BITCODE_STRIP", "LDID", "LIBRARY_FOLDERS", "LIPO", "XMAKE")
 
 # A build with no Xcode. Bazel's own list is of the Xcodes of the machine, and for an action whose environment names a
 # version Bazel looks that Xcode up on the machine and runs its tools.
@@ -51,5 +52,13 @@ apple_signing_command(
         LDID,
     ],
     script = "tools/apple/sign_bundle.lua",
+    visibility = ["//visibility:public"],
+)
+
+# The tools which thin an imported dynamic framework, in place of those rules_apple takes from Xcode.
+apple_slice_tools(
+    name = "slice_tools",
+    bitcode_strip = BITCODE_STRIP,
+    lipo = LIPO,
     visibility = ["//visibility:public"],
 )

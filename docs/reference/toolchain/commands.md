@@ -65,11 +65,14 @@ both packages `apple-support` and `rules-apple` with `--override_module`, and:
   xmake on `repository/apple/tools/apple/runtime_copy.lua` where it would run Xcode's `swift-stdlib-tool`. The action
   reads the load commands of the application's executables, and of each library it copies, and copies into
   `Frameworks/` what they name by `@rpath` from the `libcxx` and `swift-runtime` installs. Names under `/usr/lib/` and
-  `/System/Library/` are the phone's and are not copied; a name which is neither is an error.
+  `/System/Library/` are the phone's and are not copied; a name which is neither is an error;
+- `slice_tools` of rules_apple naming `repository/apple:slice_tools`, the `lipo` and `bitcode_strip` of the
+  `cctools-lipo` package, with which rules_apple thins an imported dynamic framework and takes its bitcode out where it
+  would ask `xcrun` for Xcode's. Such a framework is not signed on its own: `sign_bundle` signs it with the bundle.
 
 An `ios_application` then builds a signed `.ipa` with no Xcode. It needs no `provisioning_profile`, and without one
-holds no `embedded.mobileprovision`. The actions of rules_apple run macOS's `plutil`, `bash`, `zip` and `unzip` of the
-machine.
+holds no `embedded.mobileprovision`. The actions of rules_apple run macOS's `plutil`, `bash`, `zip`, `unzip` and
+`ditto` of the machine.
 
 ### The check of the imports
 
@@ -99,8 +102,7 @@ stripped by the `cctools-strip` package, which signs nothing. What they do not d
 - turn Swift's C++ interoperability on, which the addon's `swift` rule does for an xmake target;
 - build the Clang modules a Swift target imports explicitly: rules_swift's default, implicit modules, is what is built
   (revenant issue 97);
-- strip object files: `strip` takes linked images only;
-- bundle an imported dynamic framework with no Xcode: the tool rules_apple has for it calls `xcrun lipo`.
+- strip object files: `strip` takes linked images only.
 
 ## swift-sdk
 
