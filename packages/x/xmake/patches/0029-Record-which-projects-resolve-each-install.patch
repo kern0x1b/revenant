@@ -7,22 +7,26 @@ Nothing says who uses an install of the global package directory, so nothing can
 resolves any more from one which is in use. The references file of an install is written only for the packages a
 target links, and never for a toolchain or a binary package.
 
-Every require writes, under users.lock in the global directory, the installs it loaded into a record of its project,
-one set per platform and architecture, before it fetches or installs them. A require of the whole project replaces
-the set once it succeeds; any other adds to it. The registration which a configure runs only adds: it comes before
-anything is installed, so a replacement there would drop what the project resolved before a require which then fails.
+Every require writes the installs it loaded into a record of its project, in the global directory, one set per
+platform and architecture, before it fetches or installs them. A require of the whole project replaces the set once
+it succeeds; any other adds to it. The registration which a configure runs only adds: it comes before anything is
+installed, so a replacement there would drop what the project resolved before a require which then fails.
+
+A require holds users.lock, shared, from before it loads the packages until they are recorded, and whoever removes
+installs takes it exclusively, so no install goes between its selection and its record. The records themselves are
+written under users.write.lock, one writer at a time.
 
 Changes-build-output: no
 ---
- .../action/require/impl/install_packages.lua  |  3 +
- .../action/require/impl/record_users.lua      | 80 +++++++++++++++++++
+ .../action/require/impl/install_packages.lua  |  5 +
+ .../action/require/impl/record_users.lua      | 95 +++++++++++++++++++
  .../private/action/require/install.lua        |  4 +
- .../private/action/require/register.lua       |  2 +
- 4 files changed, 89 insertions(+)
+ .../private/action/require/register.lua       |  6 ++
+ 4 files changed, 110 insertions(+)
  create mode 100644 xmake/modules/private/action/require/impl/record_users.lua
 
 diff --git a/xmake/modules/private/action/require/impl/install_packages.lua b/xmake/modules/private/action/require/impl/install_packages.lua
-index 2d63310..eab30b9 100644
+index 2d63310..fb6677a 100644
 --- a/xmake/modules/private/action/require/impl/install_packages.lua
 +++ b/xmake/modules/private/action/require/impl/install_packages.lua
 @@ -30,6 +30,7 @@ import("net.fasturl")
@@ -33,15 +37,18 @@ index 2d63310..eab30b9 100644
  import("private.action.require.impl.actions.check", {alias = "action_check"})
  import("private.action.require.impl.actions.install", {alias = "action_install"})
  import("private.action.require.impl.actions.download", {alias = "action_download"})
-@@ -702,6 +703,7 @@ function _install_packages(requires, opt)
+@@ -701,7 +702,10 @@ function _install_packages(requires, opt)
+     opt = opt or {}
  
      -- load packages
++    local selection = record_users.hold()
      local packages = package.load_packages(requires, opt)
 +    record_users.add(packages)
++    record_users.release(selection)
  
      -- get package installation dependencies
      local installdeps = _get_package_installdeps(packages)
-@@ -832,6 +834,7 @@ function _install_packages(requires, opt)
+@@ -832,6 +836,7 @@ function _install_packages(requires, opt)
      if packages_modified then
          order_packages = {}
          _replace_packages(packages, packages_modified)
@@ -51,10 +58,10 @@ index 2d63310..eab30b9 100644
          packages = table.unique(order_packages)
 diff --git a/xmake/modules/private/action/require/impl/record_users.lua b/xmake/modules/private/action/require/impl/record_users.lua
 new file mode 100644
-index 0000000..93be091
+index 0000000..d632857
 --- /dev/null
 +++ b/xmake/modules/private/action/require/impl/record_users.lua
-@@ -0,0 +1,80 @@
+@@ -0,0 +1,95 @@
 +--!A cross-platform build utility based on Lua
 +--
 +-- Licensed under the Apache License, Version 2.0 (the "License");
@@ -106,7 +113,7 @@ index 0000000..93be091
 +
 +    local usersdir = path.join(global.directory(), "users")
 +    os.mkdir(usersdir)
-+    local lock = io.openlock(path.join(global.directory(), "users.lock"))
++    local lock = io.openlock(path.join(global.directory(), "users.write.lock"))
 +    lock:lock()
 +    local recordfile = path.join(usersdir, hash.strhash128(projectdir) .. ".txt")
 +    local record = os.isfile(recordfile) and io.load(recordfile) or {}
@@ -121,6 +128,21 @@ index 0000000..93be091
 +    local temporary = recordfile .. ".tmp"
 +    io.save(temporary, record)
 +    os.mv(temporary, recordfile)
++    lock:unlock()
++    lock:close()
++end
++
++-- What a require selects is in no record until it is added. Hold this from before
++-- the packages are loaded until then: whoever removes installs takes users.lock
++-- exclusively, and requires share it with each other
++function hold()
++    os.mkdir(global.directory())
++    local lock = io.openlock(path.join(global.directory(), "users.lock"))
++    lock:lock({shared = true})
++    return lock
++end
++
++function release(lock)
 +    lock:unlock()
 +    lock:close()
 +end
@@ -158,7 +180,7 @@ index ebc6481..fce33b7 100644
      environment.leave()
  end
 diff --git a/xmake/modules/private/action/require/register.lua b/xmake/modules/private/action/require/register.lua
-index a14f53a..fbcd2cd 100644
+index a14f53a..574cb2a 100644
 --- a/xmake/modules/private/action/require/register.lua
 +++ b/xmake/modules/private/action/require/register.lua
 @@ -27,6 +27,7 @@ import("private.action.require.impl.package")
@@ -169,11 +191,19 @@ index a14f53a..fbcd2cd 100644
  import("private.action.require.impl.utils.get_requires")
  
  -- register packages
-@@ -55,6 +56,7 @@ function main(requires_raw)
+@@ -53,7 +54,12 @@ function main(requires_raw)
+     end
+ 
      -- register packages
++    local selection = record_users.hold()
      local packages = package.load_packages(requires, {requires_extra = requires_extra})
-     if packages then
++    if packages then
 +        record_users.add(packages)
++    end
++    record_users.release(selection)
+     if packages then
  
          -- fetch and register packages (with system) from local first
-         runjobs("fetch_packages", function (index)
+-- 
+2.54.0 (Apple Git-157)
+
