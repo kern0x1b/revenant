@@ -1,0 +1,314 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: kern0x1b <kern0x1b@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 14:11:19 +0100
+Subject: [PATCH 8/8] actool: let a build give the command which compiles asset
+ catalogs
+
+Asset catalogs are compiled by `xcrun actool`, the alternate icons' PNG files
+are rewritten by `xcrun pngcrush` and added to the Info.plist by alticonstool,
+and the rules have no setting to run any of it from anywhere else, so an
+application with an .xcassets catalog cannot be bundled with no Xcode.
+The label flag //apple/internal:asset_catalog_command takes a target of
+apple_asset_catalog_command, whose command is run in place of all three with the
+catalogs and the .alticon folders. Left alone, the rules compile as before.
+---
+ apple/BUILD                                   |  5 ++
+ apple/asset_catalog_command.bzl               | 39 ++++++++++
+ apple/internal/BUILD                          | 16 ++++
+ apple/internal/apple_toolchains.bzl           | 13 ++++
+ .../partials/support/resources_support.bzl    | 10 ++-
+ apple/internal/resource_actions/actool.bzl    | 73 ++++++++++++++++++-
+ 6 files changed, 154 insertions(+), 2 deletions(-)
+ create mode 100644 apple/asset_catalog_command.bzl
+
+diff --git a/apple/BUILD b/apple/BUILD
+index 5c20d40..99fde11 100644
+--- a/apple/BUILD
++++ b/apple/BUILD
+@@ -62,6 +62,11 @@ bzl_library(
+     ],
+ )
+ 
++bzl_library(
++    name = "asset_catalog_command",
++    srcs = ["asset_catalog_command.bzl"],
++)
++
+ bzl_library(
+     name = "signing_command",
+     srcs = ["signing_command.bzl"],
+diff --git a/apple/asset_catalog_command.bzl b/apple/asset_catalog_command.bzl
+new file mode 100644
+index 0000000..02559cd
+--- /dev/null
++++ b/apple/asset_catalog_command.bzl
+@@ -0,0 +1,39 @@
++"""A build's own compiler of asset catalogs, in place of Xcode's actool."""
++
++AppleAssetCatalogCommandInfo = provider(
++    doc = "The command which compiles the asset catalogs of a bundle.",
++    fields = {
++        "arguments": "The arguments before those the rules give each compilation.",
++        "env": "The variables the command is run with.",
++        "executable": "The absolute path of the program the action runs.",
++        "inputs": "A `depset` of the files the command reads besides the catalogs.",
++    },
++)
++
++def _apple_asset_catalog_command_impl(ctx):
++    return [AppleAssetCatalogCommandInfo(
++        arguments = ctx.attr.interpreter_options + [ctx.file.script.path] + ctx.attr.options,
++        env = ctx.attr.env,
++        executable = ctx.attr.executable,
++        inputs = depset(ctx.files.script + ctx.files.srcs),
++    )]
++
++apple_asset_catalog_command = rule(
++    doc = """The command a build gives as `--@rules_apple//apple/internal:asset_catalog_command`.
++
++It is run as `executable interpreter_options script options --compile FOLDER --platform NAME
++--minimum-deployment-target VERSION`, then `--app-icon`, `--alternate-app-icon` and `--launch-image` as actool takes
++them, `--target-device` for each device, `--output-partial-info-plist FILE` for the top level bundle,
++`--alternate-icons FOLDER` for each `.alticon` folder, and the catalogs. What it writes into the folder of `--compile`
++is bundled as actool's output is. A build which gives it compiles every asset catalog with it: neither actool,
++alticonstool nor the processing of the alternate icons' PNG files runs.""",
++    implementation = _apple_asset_catalog_command_impl,
++    attrs = {
++        "env": attr.string_dict(),
++        "executable": attr.string(mandatory = True),
++        "interpreter_options": attr.string_list(),
++        "options": attr.string_list(),
++        "script": attr.label(allow_single_file = True, mandatory = True),
++        "srcs": attr.label_list(allow_files = True),
++    },
++)
+diff --git a/apple/internal/BUILD b/apple/internal/BUILD
+index aa5a877..9b5095f 100644
+--- a/apple/internal/BUILD
++++ b/apple/internal/BUILD
+@@ -31,6 +31,7 @@ apple_mac_tools_toolchain(
+     plisttool = "//tools/plisttool",
+     process_and_sign_template = "//tools/bundletool:process_and_sign_template",
+     provisioning_profile_tool = "//tools/provisioning_profile_tool",
++    asset_catalog_command = "//apple/internal:asset_catalog_command",
+     signing_command = "//apple/internal:signing_command",
+     slice_tools = "//apple/internal:slice_tools",
+     swift_runtime_copy = "//apple/internal:swift_runtime_copy",
+@@ -117,6 +118,7 @@ bzl_library(
+         "//apple:__subpackages__",
+     ],
+     deps = [
++        "//apple:asset_catalog_command",
+         "//apple:signing_command",
+         "//apple:slice_tools",
+         "//apple:swift_runtime_copy",
+@@ -942,6 +944,20 @@ filegroup(
+     ],
+ )
+ 
++label_flag(
++    name = "asset_catalog_command",
++    build_setting_default = ":asset_catalog_command_of_xcode",
++    # Used by the toolchain, so it needs to be public; but should be considered
++    # an implementation detail of the rules.
++    visibility = ["//visibility:public"],
++)
++
++# No command of the build's own: the rules compile asset catalogs with actool.
++filegroup(
++    name = "asset_catalog_command_of_xcode",
++    visibility = ["//visibility:public"],
++)
++
+ label_flag(
+     name = "signing_command",
+     build_setting_default = ":signing_command_of_xcode",
+diff --git a/apple/internal/apple_toolchains.bzl b/apple/internal/apple_toolchains.bzl
+index f3638e5..204c7dd 100644
+--- a/apple/internal/apple_toolchains.bzl
++++ b/apple/internal/apple_toolchains.bzl
+@@ -15,6 +15,7 @@
+ """Shared toolchain required for processing Apple bundling rules."""
+ 
+ load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
++load("//apple:asset_catalog_command.bzl", "AppleAssetCatalogCommandInfo")
+ load("//apple:signing_command.bzl", "AppleSigningCommandInfo")
+ load("//apple:slice_tools.bzl", "AppleSliceToolsInfo")
+ load("//apple:swift_runtime_copy.bzl", "AppleSwiftRuntimeCopyInfo")
+@@ -76,6 +77,9 @@ substitution, merging, and conversion of plist files to binary format.
+         "provisioning_profile_tool": """\
+ The files_to_run for a tool that extracts entitlements from a
+ provisioning profile.
++""",
++        "asset_catalog_command": """\
++The `AppleAssetCatalogCommandInfo` of the build's own compiler of asset catalogs, or `None`.
+ """,
+         "signing_command": """\
+ The `AppleSigningCommandInfo` of the build's own signer, or `None`.
+@@ -153,6 +157,9 @@ def _apple_mac_tools_toolchain_impl(ctx):
+             imported_dynamic_framework_processor = ctx.attr.imported_dynamic_framework_processor.files_to_run,
+             plisttool = ctx.attr.plisttool.files_to_run,
+             provisioning_profile_tool = ctx.attr.provisioning_profile_tool.files_to_run,
++            asset_catalog_command = (
++                ctx.attr.asset_catalog_command[AppleAssetCatalogCommandInfo] if ctx.attr.asset_catalog_command and AppleAssetCatalogCommandInfo in ctx.attr.asset_catalog_command else None
++            ),
+             signing_command = (
+                 ctx.attr.signing_command[AppleSigningCommandInfo] if ctx.attr.signing_command and AppleSigningCommandInfo in ctx.attr.signing_command else None
+             ),
+@@ -246,6 +253,12 @@ conversion of plist files to binary format.
+             executable = True,
+             doc = """
+ A `File` referencing a tool that extracts entitlements from a provisioning profile.
++""",
++        ),
++        "asset_catalog_command": attr.label(
++            doc = """
++A target providing `AppleAssetCatalogCommandInfo`, whose command takes the place of actool, or one which does not, and
++the rules compile asset catalogs as before.
+ """,
+         ),
+         "signing_command": attr.label(
+diff --git a/apple/internal/partials/support/resources_support.bzl b/apple/internal/partials/support/resources_support.bzl
+index 53f650b..0ceea26 100644
+--- a/apple/internal/partials/support/resources_support.bzl
++++ b/apple/internal/partials/support/resources_support.bzl
+@@ -213,6 +213,8 @@ was declared. Skipping asset catalog compilation.
+         dir_name = paths.join(parent_dir or "", "xcassets"),
+     )
+ 
++    asset_catalog_command = apple_mac_toolchain_info.asset_catalog_command
++
+     # Separate alternate icons from regular assets
+     alternate_icons = []
+     asset_files = []
+@@ -221,6 +223,11 @@ was declared. Skipping asset catalog compilation.
+             if f.extension != "png":
+                 fail("Alternate icons must be .png files packaged in a .alticon folder. Not: {}".format(f.path))
+ 
++            # The build's own command copies them into the compiled folder itself.
++            if asset_catalog_command:
++                alternate_icons.append(f)
++                continue
++
+             # Process icon PNGs like any other PNG
+             alticon_id = paths.basename(f.dirname)
+             png_file = intermediates.file(
+@@ -244,6 +251,7 @@ was declared. Skipping asset catalog compilation.
+         actions = actions,
+         alternate_icons = alternate_icons,
+         alticonstool = apple_mac_toolchain_info.alticonstool,
++        asset_catalog_command = asset_catalog_command,
+         asset_files = asset_files,
+         build_settings = platform_prerequisites.build_settings,
+         bundle_id = bundle_id,
+@@ -266,7 +274,7 @@ was declared. Skipping asset catalog compilation.
+             (
+                 processor.location.resource,
+                 parent_dir,
+-                depset(direct = [assets_dir] + alternate_icons),
++                depset(direct = [assets_dir] + ([] if asset_catalog_command else alternate_icons)),
+             ),
+         ],
+         infoplists = infoplists,
+diff --git a/apple/internal/resource_actions/actool.bzl b/apple/internal/resource_actions/actool.bzl
+index ecdbd1e..6c7e814 100644
+--- a/apple/internal/resource_actions/actool.bzl
++++ b/apple/internal/resource_actions/actool.bzl
+@@ -506,6 +506,59 @@ def _alticonstool_args(
+     args.add_all(alticons_dirs, before_each = "--alticon")
+     return [args]
+ 
++def _compile_with_command(
++        *,
++        actions,
++        alternate_icons,
++        asset_catalog_command,
++        asset_files,
++        bundle_id,
++        output_dir,
++        output_plist,
++        platform_prerequisites,
++        primary_icon_name,
++        product_type):
++    """Creates the action of `compile_asset_catalog` which a build's own command runs, with no Xcode."""
++    args = actions.args()
++    args.add("--compile", output_dir.path)
++    args.add("--platform", platform_prerequisites.platform.name_in_plist.lower())
++    args.add("--minimum-deployment-target", platform_prerequisites.minimum_os)
++    args.add_all(_validate_asset_files_and_generate_args(
++        asset_files = asset_files,
++        bundle_id = bundle_id,
++        minimum_os_version = platform_prerequisites.minimum_os,
++        platform_type = platform_prerequisites.platform_type,
++        primary_icon_name = primary_icon_name,
++        product_type = product_type,
++        xcode_config = platform_prerequisites.xcode_version_config,
++    ))
++    args.add_all(platform_prerequisites.device_families, before_each = "--target-device")
++
++    outputs = [output_dir]
++    if output_plist:
++        outputs.append(output_plist)
++        args.add("--output-partial-info-plist", output_plist.path)
++
++    if alternate_icons:
++        args.add_all(
++            group_files_by_directory(alternate_icons, ["alticon"], attr = "alternate_icons").keys(),
++            before_each = "--alternate-icons",
++        )
++    args.add_all(group_files_by_directory(
++        asset_files,
++        ["icon", "xcassets", "xcstickers"],
++        attr = "asset_catalogs",
++    ).keys())
++
++    actions.run(
++        arguments = asset_catalog_command.arguments + [args],
++        env = asset_catalog_command.env,
++        executable = asset_catalog_command.executable,
++        inputs = depset(list(asset_files) + alternate_icons, transitive = [asset_catalog_command.inputs]),
++        mnemonic = "AssetCatalogCompile",
++        outputs = outputs,
++    )
++
+ def compile_asset_catalog(
+         *,
+         actions,
+@@ -520,7 +573,8 @@ def compile_asset_catalog(
+         primary_icon_name,
+         product_type,
+         rule_label,
+-        xctoolrunner):
++        xctoolrunner,
++        asset_catalog_command = None):
+     """Creates an action that compiles asset catalogs.
+ 
+     This action populates a directory with compiled assets that must be merged
+@@ -548,7 +602,24 @@ def compile_asset_catalog(
+       product_type: The product type identifier used to describe the current bundle type.
+       rule_label: The label of the target being analyzed.
+       xctoolrunner: A files_to_run for the wrapper around the "xcrun" tool.
++      asset_catalog_command: The `AppleAssetCatalogCommandInfo` of a compiler which takes the place of actool, or
++        `None`. It is given the `.alticon` files of `alternate_icons` as they are in the sources.
+     """
++    if asset_catalog_command:
++        _compile_with_command(
++            actions = actions,
++            alternate_icons = alternate_icons,
++            asset_catalog_command = asset_catalog_command,
++            asset_files = asset_files,
++            bundle_id = bundle_id,
++            output_dir = output_dir,
++            output_plist = output_plist,
++            platform_prerequisites = platform_prerequisites,
++            primary_icon_name = primary_icon_name,
++            product_type = product_type,
++        )
++        return
++
+     platform = platform_prerequisites.platform
+     actool_platform = platform.name_in_plist.lower()
+     xcode_config = platform_prerequisites.xcode_version_config
+-- 
+2.54.0 (Apple Git-157)
+

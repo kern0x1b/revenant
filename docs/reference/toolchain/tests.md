@@ -10,6 +10,7 @@ reference says what runs where.
 | --- | --- | --- | --- |
 | `toolchain_light` | the suites of `tests/addon/` that need no package builds | the repository | always |
 | `toolchain_packages` | the suites of `tests/addon/` that compile with `ld64`, `ldid`, `iphoneos-sdk` and `llvm`, and `bazel_test` and `bazel_toolchain_test`, which run the `bazel` package | the installed packages | always |
+| `toolchain_asset_catalog` | `asset_catalog_test` | the packages `render-png` and `resvg`, and the host compiler | always |
 | `toolchain_device` | the suites `bazel_imports_test`, `callkit_screen_test`, `compat_device_test`, `emulator_test`, `launchd_home_test`, `overlay_enums_test`, `port_test`, `swift_cxx_test`, `swift_cxx_thread_local_test`, `swift_sdk_test`, `swift_test`, `swift_underlying_module_test` and `tweak_test` | the packages, firmware data and device or emulator state each suite needs (`overlay_enums_test` needs the installed `swift-runtime` for iphoneos and compares each of its overlay modules with the SDK's enumerations) | only with `./xmakew f -P . --tests=device` |
 | `recompiler_corpus` | the host suites `jumptable`, `tsdscan`, `tsdguard`, `int128`, `weakimport`, `lse`, `llsc` and `crypto` | the installed packages | always |
 | `recompiler_device` | `classpair` and `ordinal` | the installed packages and a claimed device | only with `./xmakew f -P . --tests=device` |
@@ -64,6 +65,17 @@ loaded. In the `.ipa` it checks that the store's `ldid` reads a signature from e
 carries its entitlements. Its builds are run with `--norun_validations`, since the libraries the imports are checked
 against come from a firmware. Bazel resolves the fixture's modules from the Bazel Central Registry into the scratch output root, so the suite
 needs the network. It stops its server with `bazel shutdown` and removes its scratch folder.
+
+`bazel_toolchain_test` also builds `//assets:catalog_app`, an `ios_application` with the same catalog and an alternate
+icon folder, and checks that the catalog is compiled by the `AssetCatalogCompile` action without Xcode, that the `.ipa`
+carries the loose images, the icons and the launch images and no `Assets.car`, and that its `Info.plist` names the icons.
+
+`asset_catalog_test` compiles the catalog of `tests/data/asset_catalog/`, which holds PNG, PDF and SVG images, with the
+installed `render-png` and `resvg`. It checks the exact list of files written, reads the pixel size, the alpha channel
+and the pixels of each with a program it builds from `pixels.m`, checks `CFBundleIcons` and `CFBundleIcons~ipad`, and
+checks that
+colour and data sets are left out with a warning which names them, and that insets, SVG text and what else iOS 6
+cannot have are refused.
 
 `bazel_imports_test` fails when the libraries of iOS 6.1.3 are not in revenant's cache folder, naming the file and the
 command which makes it. It writes the same toolchain and builds `//lib:all` and `//app:app` with the validation actions
