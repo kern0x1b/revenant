@@ -74,7 +74,9 @@ carries the loose images, the icons and the launch images and no `Assets.car`, a
 `bazel_metal_test` builds `//metal:metal_app` of the same fixture, whose `.metal` resources and `apple_metal_library`
 make two libraries. It checks that two `MetalCompile` actions compile them without Xcode, that the `.ipa` carries each
 `.metallib` with its `.es2/` folder, and that every function the folder's `library.json` names has the source and the
-reflection the Metal port reads; then that a library with a function `air2es` refuses fails the build and names it. It
+reflection the Metal port reads; then that a library with a function `air2es` refuses fails the build and names it, that
+the same function listed in `expected_refusals` is printed, passes and has no file, and that a list which names a
+function `air2es` translates or the library does not have fails. It
 needs `REVENANT_METAL_TOOLCHAIN_DMG`, and fails naming it when it is not set. `compile_metal_test`, in the light group,
 checks what the action and the `metal-toolchain` package refuse, with stand-in programs and no image.
 

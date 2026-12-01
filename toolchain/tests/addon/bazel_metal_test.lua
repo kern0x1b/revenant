@@ -92,6 +92,31 @@ function failures(opt)
             table.insert(found, "a function which air2es refuses must fail the build and be named, and the build " ..
                                 (built and "succeeded" or "failed otherwise") .. ": " .. output)
         end
+
+        built, output = made.attempt({"build", "//metal:expected", "--config=revenant"})
+        if not built or not output:find("REFUSED mirroredFragment: ", 1, true) then
+            table.insert(found, "an expected refusal must pass the build and be printed with its reason, and the build " ..
+                                (built and "succeeded" or "failed") .. ": " .. output)
+        else
+            local library = path.join(made.workspace, "bazel-bin", "metal", "expected.metallib")
+            check_library(library, {namedVertex = "vertex"})
+            for _, file in ipairs(os.files(path.join(library .. ".es2", "*"))) do
+                if path.filename(file):startswith("mirroredFragment.") then
+                    table.insert(found, "a refused function must have no file in expected.metallib.es2: " .. file)
+                end
+            end
+        end
+
+        for target, wanted in pairs({
+            stale_translated = "namedVertex: air2es translates it",
+            stale_absent = "goneFragment: the library has no such function"
+        }) do
+            built, output = made.attempt({"build", "//metal:" .. target, "--config=revenant"})
+            if built or not output:find(wanted, 1, true) then
+                table.insert(found, string.format("//metal:%s must fail saying \"%s\", and the build %s: %s", target,
+                                                  wanted, built and "succeeded" or "failed otherwise", output))
+            end
+        end
     end
 
     made.run_checks(check)

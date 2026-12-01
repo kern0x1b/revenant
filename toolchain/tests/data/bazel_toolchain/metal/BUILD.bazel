@@ -24,6 +24,38 @@ apple_metal_library(
     out = "refused.metallib",
 )
 
+# The same function, whose refusal the build expects, beside one air2es translates: the build passes.
+apple_metal_library(
+    name = "expected",
+    srcs = [
+        "Named.metal",
+        "Refused.metal",
+    ],
+    out = "expected.metallib",
+    expected_refusals = ["mirroredFragment"],
+)
+
+# Lists which have gone stale, whose builds must fail: a function air2es translates, and one the library does not have.
+apple_metal_library(
+    name = "stale_translated",
+    srcs = [
+        "Named.metal",
+        "Refused.metal",
+    ],
+    out = "stale_translated.metallib",
+    expected_refusals = [
+        "mirroredFragment",
+        "namedVertex",
+    ],
+)
+
+apple_metal_library(
+    name = "stale_absent",
+    srcs = ["Named.metal"],
+    out = "stale_absent.metallib",
+    expected_refusals = ["goneFragment"],
+)
+
 ios_application(
     name = "metal_app",
     bundle_id = "org.example.metal",

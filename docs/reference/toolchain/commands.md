@@ -104,6 +104,21 @@ set. Without it the toolchain is written all the same, and a build which compile
 - The compiler takes `-ffast-math`, as rules_apple gives it for the resources of a bundle, or the `copts` of an
   `apple_metal_library`. Its module cache and temporary files stay inside the action.
 - A function which `air2es` refuses fails the build, which names each one and why: the port could not run it.
+- An `apple_metal_library` names in `expected_refusals` the functions whose refusal its build expects, for an
+  application which takes a path without Metal when a function is missing. The action prints each such refusal with the
+  name and the reason of `air2es`, passes, and writes no file for the function in `<library>.metallib.es2/`. A refusal
+  of a function outside the list fails it as above. So does a listed function which `air2es` translates, or which the
+  library does not have, so the list cannot go stale. The default library of `.metal` resources has no list: an
+  application which needs one makes it an `apple_metal_library` with `out = "default.metallib"` and gives that as the
+  resource.
+
+  ```starlark
+  apple_metal_library(
+      name = "shaders",
+      srcs = ["Shaders.metal"],
+      expected_refusals = ["mirroredFragment"],
+  )
+  ```
 
 ### Asset catalogs
 

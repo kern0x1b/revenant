@@ -31,15 +31,25 @@ function failures(opt)
     end
     local silent = program("silent", "exit 0")
     local refusing = program("refusing", "echo \"$1: REFUSED shade: no such thing\"")
+    local mixed = program("mixed", "echo \"$1: REFUSED shade: no such thing\"; echo \"$1: OK flat vertex\"")
+    local none = program("none", "echo \"$1: REFUSED shade: no such thing\"\n" ..
+                                 "echo \"$1: 0 function(s) written to $2, 1 refused\"; exit 1")
+    local crashing = program("crashing", "echo \"$1: REFUSED shade: no such thing\"; echo 'crashed' >&2; exit 2")
     local failing = program("failing", "echo 'nothing was translated' >&2; exit 1")
 
-    local function check(what, wanted, tools, options, inputs)
-        local arguments = table.join({"lua", script, "--metal", tools[1], "--metallib", tools[2], "--air2es", tools[3],
-                                      path.join(folder, "a.metallib"), path.join(folder, "a.es2")},
-                                     options, {"--"}, inputs)
+    local function check(what, wanted, tools, options, inputs, expected, printed)
+        local arguments = {"lua", script, "--metal", tools[1], "--metallib", tools[2], "--air2es", tools[3]}
+        for _, name in ipairs(expected or {}) do
+            table.join2(arguments, {"--expect-refusal", name})
+        end
+        table.join2(arguments, {path.join(folder, "a.metallib"), path.join(folder, "a.es2")}, options, {"--"}, inputs)
+        local output
         local message = raises(function ()
-            os.iorunv(os.programfile(), arguments, {curdir = folder})
+            output = os.iorunv(os.programfile(), arguments, {curdir = folder})
         end)
+        if printed and not (output and output:find(printed, 1, true)) then
+            table.insert(found, string.format("%s must print \"%s\": %s", what, printed, tostring(output)))
+        end
         if not wanted and message then
             table.insert(found, what .. " must succeed: " .. message)
         elseif wanted and not (message and message:find(wanted, 1, true)) then
@@ -56,6 +66,17 @@ function failures(opt)
     check("headers alone", "has no .metal source", {silent, silent, silent}, {}, {path.join(folder, "a.h")})
     check("a function air2es refuses", "REFUSED shade: no such thing", {silent, silent, refusing}, {}, {source})
     check("a library air2es cannot translate", "nothing was translated", {silent, silent, failing}, {}, {source})
+    check("an expected refusal", nil, {silent, silent, mixed}, {}, {source}, {"shade"},
+          "REFUSED shade: no such thing")
+    check("a library whose every function is refused as expected", nil, {silent, silent, none}, {}, {source},
+          {"shade"}, "REFUSED shade: no such thing")
+    check("a refusal outside the list", "REFUSED shade: no such thing", {silent, silent, mixed}, {}, {source},
+          {"other"})
+    check("an expected refusal of a function air2es translates", "flat: air2es translates it", {silent, silent, mixed},
+          {}, {source}, {"shade", "flat"})
+    check("an expected refusal of a function the library lacks", "gone: the library has no such function",
+          {silent, silent, mixed}, {}, {source}, {"shade", "gone"})
+    check("air2es failing after an expected refusal", "crashed", {silent, silent, crashing}, {}, {source}, {"shade"})
 
     local root = path.join(opt.modules, "..", "..")
     local image = import("image", {rootdir = path.join(root, "packages", "m", "metal-toolchain", "port"), anonymous = true})
