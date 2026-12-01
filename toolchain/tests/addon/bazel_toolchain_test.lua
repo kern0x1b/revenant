@@ -440,6 +440,14 @@ function failures(opt)
             table.insert(found, "app.ipa, built without a provisioning profile, must embed none")
         end
         check_swift_bindings(executable)
+        -- The PNG file of the fixture is copied into the bundle as it is, with no pngcrush over it.
+        local source = path.join(workspace, "app", "Plain.png")
+        local copied = path.join(bundle, "Plain.png")
+        if not os.isfile(copied) then
+            table.insert(found, "app.ipa must carry Plain.png")
+        elseif io.readfile(copied, {encoding = "binary"}) ~= io.readfile(source, {encoding = "binary"}) then
+            table.insert(found, "the Plain.png of app.ipa must be the PNG file of the fixture, copied as it is")
+        end
         if check_imported(bundle) then
             check_runtime(bundle)
             check_signature(bundle)
@@ -583,7 +591,7 @@ function failures(opt)
         run({"build", "//app:app", "--config=revenant", "--norun_validations"})
         check_actions("//app:app", {"ObjcCompile", "SwiftCompile", "ObjcLink", "CompileRootInfoPlist", "BundleApp",
                                     "ProcessAndSign", "ImportedDynamicFrameworkProcessor", "SwiftStdlibCopy",
-                                    "CheckImports"})
+                                    "CheckImports", "CopyPng"})
         check_import_action()
         check_application()
         check_catalog_application()

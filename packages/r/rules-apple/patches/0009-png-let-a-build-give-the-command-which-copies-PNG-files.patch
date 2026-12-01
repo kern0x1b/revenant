@@ -1,0 +1,243 @@
+From 3a2654ddcf1da974777629e47e58d42559ae5716 Mon Sep 17 00:00:00 2001
+From: kern0x1b <kern0x1b@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 15:13:15 +0100
+Subject: [PATCH 9/9] png: let a build give the command which copies PNG files
+
+pngcrush is Xcode's, and rules_apple runs it as `xcrun pngcrush -iphone -f 0 -rem text` for each PNG file of a bundle
+that is not for macOS. The rules have no setting to run it elsewhere. iOS 6 reads a plain PNG file as it is, so a build
+may copy the file instead. The label flag //apple/internal:png_command takes a target of apple_png_command, whose command
+is run for each such PNG file in place of pngcrush, as `executable interpreter_options script options INPUT OUTPUT`.
+The action then runs without what apple_support.run sets up for Apple's tools. Left alone, the rules compress as before.
+---
+ apple/BUILD                                   |  5 +++
+ apple/internal/BUILD                          | 16 +++++++++
+ apple/internal/apple_toolchains.bzl           | 13 +++++++
+ .../partials/support/resources_support.bzl    |  4 +++
+ apple/internal/resource_actions/png.bzl       | 15 ++++++--
+ apple/png_command.bzl                         | 36 +++++++++++++++++++
+ 6 files changed, 87 insertions(+), 2 deletions(-)
+ create mode 100644 apple/png_command.bzl
+
+diff --git a/apple/BUILD b/apple/BUILD
+index 99fde11..1d13db0 100644
+--- a/apple/BUILD
++++ b/apple/BUILD
+@@ -67,6 +67,11 @@ bzl_library(
+     srcs = ["asset_catalog_command.bzl"],
+ )
+ 
++bzl_library(
++    name = "png_command",
++    srcs = ["png_command.bzl"],
++)
++
+ bzl_library(
+     name = "signing_command",
+     srcs = ["signing_command.bzl"],
+diff --git a/apple/internal/BUILD b/apple/internal/BUILD
+index 9b5095f..b7a1d3f 100644
+--- a/apple/internal/BUILD
++++ b/apple/internal/BUILD
+@@ -32,6 +32,7 @@ apple_mac_tools_toolchain(
+     process_and_sign_template = "//tools/bundletool:process_and_sign_template",
+     provisioning_profile_tool = "//tools/provisioning_profile_tool",
+     asset_catalog_command = "//apple/internal:asset_catalog_command",
++    png_command = "//apple/internal:png_command",
+     signing_command = "//apple/internal:signing_command",
+     slice_tools = "//apple/internal:slice_tools",
+     swift_runtime_copy = "//apple/internal:swift_runtime_copy",
+@@ -119,6 +120,7 @@ bzl_library(
+     ],
+     deps = [
+         "//apple:asset_catalog_command",
++        "//apple:png_command",
+         "//apple:signing_command",
+         "//apple:slice_tools",
+         "//apple:swift_runtime_copy",
+@@ -958,6 +960,20 @@ filegroup(
+     visibility = ["//visibility:public"],
+ )
+ 
++label_flag(
++    name = "png_command",
++    build_setting_default = ":png_command_of_xcode",
++    # Used by the toolchain, so it needs to be public; but should be considered
++    # an implementation detail of the rules.
++    visibility = ["//visibility:public"],
++)
++
++# No command of the build's own: the rules compress PNG files with pngcrush.
++filegroup(
++    name = "png_command_of_xcode",
++    visibility = ["//visibility:public"],
++)
++
+ label_flag(
+     name = "signing_command",
+     build_setting_default = ":signing_command_of_xcode",
+diff --git a/apple/internal/apple_toolchains.bzl b/apple/internal/apple_toolchains.bzl
+index 204c7dd..6db4077 100644
+--- a/apple/internal/apple_toolchains.bzl
++++ b/apple/internal/apple_toolchains.bzl
+@@ -16,6 +16,7 @@
+ 
+ load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
+ load("//apple:asset_catalog_command.bzl", "AppleAssetCatalogCommandInfo")
++load("//apple:png_command.bzl", "ApplePngCommandInfo")
+ load("//apple:signing_command.bzl", "AppleSigningCommandInfo")
+ load("//apple:slice_tools.bzl", "AppleSliceToolsInfo")
+ load("//apple:swift_runtime_copy.bzl", "AppleSwiftRuntimeCopyInfo")
+@@ -80,6 +81,9 @@ provisioning profile.
+ """,
+         "asset_catalog_command": """\
+ The `AppleAssetCatalogCommandInfo` of the build's own compiler of asset catalogs, or `None`.
++""",
++        "png_command": """\
++The `ApplePngCommandInfo` of the build's own copy of PNG files, or `None`.
+ """,
+         "signing_command": """\
+ The `AppleSigningCommandInfo` of the build's own signer, or `None`.
+@@ -160,6 +164,9 @@ def _apple_mac_tools_toolchain_impl(ctx):
+             asset_catalog_command = (
+                 ctx.attr.asset_catalog_command[AppleAssetCatalogCommandInfo] if ctx.attr.asset_catalog_command and AppleAssetCatalogCommandInfo in ctx.attr.asset_catalog_command else None
+             ),
++            png_command = (
++                ctx.attr.png_command[ApplePngCommandInfo] if ctx.attr.png_command and ApplePngCommandInfo in ctx.attr.png_command else None
++            ),
+             signing_command = (
+                 ctx.attr.signing_command[AppleSigningCommandInfo] if ctx.attr.signing_command and AppleSigningCommandInfo in ctx.attr.signing_command else None
+             ),
+@@ -259,6 +266,12 @@ A `File` referencing a tool that extracts entitlements from a provisioning profi
+             doc = """
+ A target providing `AppleAssetCatalogCommandInfo`, whose command takes the place of actool, or one which does not, and
+ the rules compile asset catalogs as before.
++""",
++        ),
++        "png_command": attr.label(
++            doc = """
++A target providing `ApplePngCommandInfo`, whose command takes the place of pngcrush, or one which does not, and the
++rules compress PNG files with Xcode's as before.
+ """,
+         ),
+         "signing_command": attr.label(
+diff --git a/apple/internal/partials/support/resources_support.bzl b/apple/internal/partials/support/resources_support.bzl
+index 0ceea26..8dfbbb1 100644
+--- a/apple/internal/partials/support/resources_support.bzl
++++ b/apple/internal/partials/support/resources_support.bzl
+@@ -242,6 +242,7 @@ was declared. Skipping asset catalog compilation.
+                 input_file = f,
+                 output_file = png_file,
+                 platform_prerequisites = platform_prerequisites,
++                png_command = apple_mac_toolchain_info.png_command,
+             )
+             alternate_icons.append(png_file)
+         else:
+@@ -609,6 +610,7 @@ def _plists_and_strings(
+ def _pngs(
+         *,
+         actions,
++        apple_mac_toolchain_info,
+         files,
+         output_discriminator,
+         parent_dir,
+@@ -621,6 +623,7 @@ def _pngs(
+ 
+     Args:
+         actions: The actions provider from `ctx.actions`.
++        apple_mac_toolchain_info: `struct` of tools from the shared Apple toolchain.
+         files: The PNG files to process.
+         output_discriminator: A string to differentiate between different target intermediate files
+             or `None`.
+@@ -648,6 +651,7 @@ def _pngs(
+             input_file = file,
+             output_file = png_file,
+             platform_prerequisites = platform_prerequisites,
++            png_command = apple_mac_toolchain_info.png_command,
+         )
+         png_files.append(png_file)
+ 
+diff --git a/apple/internal/resource_actions/png.bzl b/apple/internal/resource_actions/png.bzl
+index e2a5cc1..85c0873 100644
+--- a/apple/internal/resource_actions/png.bzl
++++ b/apple/internal/resource_actions/png.bzl
+@@ -23,7 +23,7 @@ load(
+     "shared_environment",
+ )
+ 
+-def copy_png(*, actions, input_file, output_file, platform_prerequisites):
++def copy_png(*, actions, input_file, output_file, platform_prerequisites, png_command = None):
+     """Creates an action that copies and compresses a png using copypng.
+ 
+     Args:
+@@ -31,6 +31,7 @@ def copy_png(*, actions, input_file, output_file, platform_prerequisites):
+       input_file: The png file to be copied.
+       output_file: The file reference for the output plist.
+       platform_prerequisites: Struct containing information on the platform being targeted.
++      png_command: The `ApplePngCommandInfo` of a build's own copy which takes the place of pngcrush, or `None`.
+     """
+ 
+     # Xcode does not use `pngcrush` on macOS, but allow override using a feature.
+@@ -39,7 +40,17 @@ def copy_png(*, actions, input_file, output_file, platform_prerequisites):
+         "apple.macos_compress_png_files" in platform_prerequisites.features
+     )
+ 
+-    if should_compress_png:
++    if should_compress_png and png_command:
++        # The build's own command copies the file as it is, with no Xcode in the action.
++        actions.run(
++            arguments = png_command.arguments + [input_file.path, output_file.path],
++            env = png_command.env,
++            executable = png_command.executable,
++            inputs = depset([input_file], transitive = [png_command.inputs]),
++            mnemonic = "CopyPng",
++            outputs = [output_file],
++        )
++    elif should_compress_png:
+         # Xcode uses `xcrun copypng -strip-PNG-text -compress IN OUT`. But pngcrush
+         # is a perl script that doesn't properly handle when the process dies via a
+         # signal, so instead just expand out the comment to skip the script and
+diff --git a/apple/png_command.bzl b/apple/png_command.bzl
+new file mode 100644
+index 0000000..2b6b695
+--- /dev/null
++++ b/apple/png_command.bzl
+@@ -0,0 +1,36 @@
++"""A build's own copy of PNG files, in place of Xcode's pngcrush."""
++
++ApplePngCommandInfo = provider(
++    doc = "The command which copies a PNG file into a bundle.",
++    fields = {
++        "arguments": "The arguments before the input and the output file.",
++        "env": "The variables the command is run with.",
++        "executable": "The absolute path of the program the action runs.",
++        "inputs": "A `depset` of the files the command reads besides the PNG file.",
++    },
++)
++
++def _apple_png_command_impl(ctx):
++    return [ApplePngCommandInfo(
++        arguments = ctx.attr.interpreter_options + [ctx.file.script.path] + ctx.attr.options,
++        env = ctx.attr.env,
++        executable = ctx.attr.executable,
++        inputs = depset(ctx.files.script + ctx.files.srcs),
++    )]
++
++apple_png_command = rule(
++    doc = """The command a build gives as `--@rules_apple//apple/internal:png_command`.
++
++It is run for each PNG file which Xcode's pngcrush would compress, as `executable interpreter_options script options
++INPUT OUTPUT`, and it writes OUTPUT, which the bundle takes in place of pngcrush's. A build which gives it copies every
++such PNG file with it and runs neither pngcrush nor Xcode. A PNG file of a macOS bundle is linked as it is, as before.""",
++    implementation = _apple_png_command_impl,
++    attrs = {
++        "env": attr.string_dict(),
++        "executable": attr.string(mandatory = True),
++        "interpreter_options": attr.string_list(),
++        "options": attr.string_list(),
++        "script": attr.label(allow_single_file = True, mandatory = True),
++        "srcs": attr.label_list(allow_files = True),
++    },
++)
+-- 
+2.54.0 (Apple Git-157)
+

@@ -51,7 +51,8 @@ of it has the Command Line Tools as `DEVELOPER_DIR`. It checks the refusals of t
 `rules_swift` gets no Swift toolchain, and that a root module with `rules_apple` and no `apple_support` is refused. Last
 it builds `//app:app`, an `ios_application` of Objective-C and Swift, unpacks the `.ipa` and reads the architecture and
 minimum of its executable and its `Info.plist` (`MinimumOSVersion` 6.0, no Xcode or build machine version, no
-`embedded.mobileprovision`). In `Frameworks/` it finds `libswiftCore`, `libc++` and `libc++abi` and no other library;
+`embedded.mobileprovision`). It also checks that `Plain.png`, a plain PNG resource of the fixture, is in the `.ipa` as the
+same bytes as the fixture's file, and that `CopyPng` is among the actions of `//app:app`. In `Frameworks/` it finds `libswiftCore`, `libc++` and `libc++abi` and no other library;
 every name their load commands and the executable's give is one of them or under `/usr/lib/` or `/System/Library/`,
 each is loaded, the executable loads the installed `FoundationBackports`, and it imports `__emutls_get_address`, for
 the thread-local variable of the C library it links, which `libc++abi` of the bundle defines. Of the binaries of

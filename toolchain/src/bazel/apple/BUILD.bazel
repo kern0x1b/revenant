@@ -1,5 +1,6 @@
 load("@apple_support//xcode:xcode_config.bzl", "xcode_config")
 load("@rules_apple//apple:asset_catalog_command.bzl", "apple_asset_catalog_command")
+load("@rules_apple//apple:png_command.bzl", "apple_png_command")
 load("@rules_apple//apple:signing_command.bzl", "apple_signing_command")
 load("@rules_apple//apple:slice_tools.bzl", "apple_slice_tools")
 load("@rules_apple//apple:swift_runtime_copy.bzl", "apple_swift_runtime_copy")
@@ -75,6 +76,18 @@ apple_asset_catalog_command(
         RESVG,
     ],
     script = "tools/apple/compile_asset_catalog.lua",
+    visibility = ["//visibility:public"],
+)
+
+# The copy of the PNG files of a bundle, in place of the pngcrush which rules_apple runs from Xcode: the store's xmake and
+# the addon's script, which copies a file as it is, since iOS 6 reads a plain PNG file.
+apple_png_command(
+    name = "copy_png",
+    # The action writes into its output alone, and xmake would save a history beside a project it finds.
+    env = {"XMAKE_SKIP_HISTORY": "y"},
+    executable = XMAKE,
+    interpreter_options = ["lua"],
+    script = "tools/apple/copy_png.lua",
     visibility = ["//visibility:public"],
 )
 

@@ -27,6 +27,8 @@ ios_application(
     families = ["iphone"],
     infoplists = ["Info.plist"],
     minimum_os_version = "6.0",
+    # A plain PNG file, which the build copies into the bundle as it is.
+    resources = ["Plain.png"],
     deps = [":main"],
 )
 
