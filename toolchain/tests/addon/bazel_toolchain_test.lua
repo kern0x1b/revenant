@@ -446,8 +446,42 @@ function failures(opt)
         end
     end
 
+    -- The icons, launch images and images of an application's asset catalog are loose files of its bundle, which the
+    -- build's own tool wrote in the place of actool.
+    local function check_catalog_application()
+        run({"build", "//assets:catalog_app", "--config=revenant", "--norun_validations"})
+        check_actions("//assets:catalog_app", {"AssetCatalogCompile", "ObjcLink", "BundleApp", "ProcessAndSign"})
+        local unpacked = path.join(folder, "catalog-ipa")
+        os.mkdir(unpacked)
+        os.runv("unzip", {"-q", path.join(workspace, "bazel-bin", "assets", "catalog_app.ipa"), "-d", unpacked})
+        local bundle = path.join(unpacked, "Payload", "catalog_app.app")
+        for _, name in ipairs({"AppIcon57x57.png", "AppIcon57x57@2x.png", "AppIcon72x72~ipad.png", "Art@2x.png",
+                               "Group/Circle.png", "Photo.png", "Default.png", "Default-568h@2x.png", "Plain.png",
+                               "Plain@2x.png"}) do
+            if not os.isfile(path.join(bundle, name)) then
+                table.insert(found, "catalog_app.ipa must carry " .. name)
+            end
+        end
+        if os.isfile(path.join(bundle, "Assets.car")) then
+            table.insert(found, "catalog_app.ipa must carry no compiled catalog")
+        end
+        local info = json.decode(os.iorunv("plutil", {"-convert", "json", "-o", "-", path.join(bundle, "Info.plist")}))
+        local icons = info.CFBundleIcons or {}
+        local primary = (icons.CFBundlePrimaryIcon or {}).CFBundleIconFiles
+        local alternate = ((icons.CFBundleAlternateIcons or {}).Plain or {}).CFBundleIconFiles
+        if table.concat(primary or {}, " ") ~= "AppIcon29x29 AppIcon57x57" or table.concat(alternate or {}, " ") ~= "Plain" then
+            table.insert(found, "the Info.plist of catalog_app.ipa must name its icons, and says " .. json.encode(icons))
+        end
+    end
+
     local function check()
         os.cp(fixture, workspace)
+        local assets = path.join(os.scriptdir(), "..", "data", "asset_catalog")
+        for _, name in ipairs({"Fixture.xcassets", "Plain.alticon"}) do
+            os.cp(path.join(assets, name), path.join(workspace, "assets", name))
+        end
+        -- The one app icon set an application's catalog holds beside its alternate icon folders.
+        os.rm(path.join(workspace, "assets", "Fixture.xcassets", "Small.appiconset"))
         prebuild_framework(workspace)
         refused("a folder inside the workspace", path.join(workspace, "out"), workspace, "is inside the application's workspace")
         refused("a folder inside .cache/sources", path.join(folder, ".cache", "sources", "out"), workspace,
@@ -552,6 +586,7 @@ function failures(opt)
                                     "CheckImports"})
         check_import_action()
         check_application()
+        check_catalog_application()
     end
 
     made.run_checks(check)

@@ -27,6 +27,8 @@ local IMPORT_CHECK = {"apple/check_imports.lua", "apple/runtime_copy.lua", "appl
                       "cache.lua", "retention.lua"}
 -- The script which signs a bundle with ldid and what it imports, copied alike. signing.lua signs for `xmake build`.
 local BUNDLE_SIGNING = {"apple/sign_bundle.lua", "apple/signing.lua"}
+-- The script which compiles asset catalogs into loose files and what it imports, copied alike.
+local ASSET_CATALOG = {"apple/compile_asset_catalog.lua", "apple/asset_catalog.lua", "byteorder.lua"}
 -- The release whose libraries a Bazel build is checked against: the last release of the phones revenant targets.
 local CHECKED_RELEASE = "6.1.3"
 -- bazel_tools, apple_support and rules_cc then configure no toolchain of their own, which would run Xcode's tools.
@@ -296,15 +298,18 @@ local function write_import_check(repository, swift)
     end
 end
 
--- The commands with which rules_apple copies the runtime an application loads and signs a bundle: the store's xmake
--- running the addon's scripts, with the folders the images are taken from and the store's ldid.
+-- The commands with which rules_apple copies the runtime an application loads, signs a bundle and compiles its asset
+-- catalogs: the store's xmake running the addon's scripts, with the folders the images are taken from, the store's ldid
+-- and the programs which draw the images.
 local function write_bundling_commands(repository, swift)
-    copy_modules(table.join(RUNTIME_COPY, BUNDLE_SIGNING), path.join(repository, "apple", "tools"))
+    copy_modules(table.join(RUNTIME_COPY, BUNDLE_SIGNING, ASSET_CATALOG), path.join(repository, "apple", "tools"))
     local ldid = path.join(project.required_package("ldid"):installdir(), "bin", "ldid")
     local cctools = path.join(project.required_package("lipo"):installdir(), "bin")
     write_paths(path.join(repository, "apple"), "# Written by xmake bazel-toolchain: the store's xmake, tools and runtime.",
                 {BITCODE_STRIP = path.join(cctools, "bitcode_strip"), LDID = ldid, LIBRARY_FOLDERS = library_folders(swift),
-                 LIPO = path.join(cctools, "lipo"), XMAKE = os.programfile()})
+                 LIPO = path.join(cctools, "lipo"), XMAKE = os.programfile(),
+                 RENDER_PNG = path.join(project.required_package("render-png"):installdir(), "bin", "render-png"),
+                 RESVG = path.join(project.required_package("resvg"):installdir(), "bin", "resvg")})
 end
 
 -- What rules_apple needs besides the toolchain. Its transition derives --platforms from the architectures and
@@ -315,6 +320,8 @@ local function write_apple(repository, toolchain, names, lines)
     io.writefile(path.join(repository, "apple", "environment.plist"), environment_plist(sdk, settings))
     write_bundling_commands(repository, names[SWIFT_MODULE])
     table.insert(lines, string.format("common:revenant --@%s//apple/internal:swift_runtime_copy=@%s//apple:runtime_copy",
+                                      names[APPLE_MODULE], NAME))
+    table.insert(lines, string.format("common:revenant --@%s//apple/internal:asset_catalog_command=@%s//apple:compile_asset_catalog",
                                       names[APPLE_MODULE], NAME))
     table.insert(lines, string.format("common:revenant --@%s//apple/internal:signing_command=@%s//apple:sign_bundle",
                                       names[APPLE_MODULE], NAME))

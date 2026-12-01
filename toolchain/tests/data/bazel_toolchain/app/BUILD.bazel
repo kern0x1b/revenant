@@ -29,3 +29,5 @@ ios_application(
     minimum_os_version = "6.0",
     deps = [":main"],
 )
+
+exports_files(["Info.plist"])
