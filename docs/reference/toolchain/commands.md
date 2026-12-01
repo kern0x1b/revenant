@@ -320,7 +320,7 @@ is yes, printing `kept <folder>: <reason>`:
 A worktree is in use when it is itself, or the scratch folder named after it is, by that test. Then its `build/`,
 `.xmake/` and scratch folder all stay. What is open in a worktree nested in a checkout, or in the cache root inside it,
 belongs to that one, not to the checkout. The run that started the command and its parents do not count. When `lsof` or
-`ps` cannot list what runs, nothing is removed.
+`pgrep` cannot list what runs, nothing is removed.
 
 | Level | Removes | Keeps |
 | --- | --- | --- |
