@@ -82,7 +82,8 @@ holds no `embedded.mobileprovision`. The actions of rules_apple run macOS's `plu
 iOS 6 has no compiled asset catalog, so the `.xcassets` folders of an application become loose files of its bundle and
 keys of its `Info.plist`. PNG files are copied as they are. PDF pages and other bitmaps are drawn by the `render-png`
 package through the host's CoreGraphics and ImageIO, SVG files by the `resvg` package, with no fonts of the machine; an
-SVG file which resvg reports it cannot draw whole fails the build. `NAME` below is the name of the set.
+SVG file which resvg reports it cannot draw whole fails the build, `<text>` among them since there is no font to draw it
+with. `NAME` below is the name of the set.
 
 | In the catalog | In the bundle |
 | --- | --- |
@@ -93,11 +94,13 @@ SVG file which resvg reports it cannot draw whole fails the build. `NAME` below 
 
 Left out, since no device of iOS 6 reads them: images at 3x, for other appearances, for Display P3 and of the idioms of
 other platforms and the App Store; launch images for iOS 7 and later and for the screens of later iPhones, and sets
-which are no icon or launch image of the application, each with a warning.
+which are no icon or launch image of the application, each with a warning. Colour sets and data sets are not compiled
+yet (revenant issue 119): each is left out with a warning which names it.
 
-Refused, with the name of the file or set: an image with cap insets, alignment insets or another choice a file name
-cannot say; every other kind of set, colour and data sets among them; two images which become one file; an icon whose
-pixels are not those of its size; and a PDF or SVG file of another shape than the size it is drawn at.
+Refused, with the name of the file or set: an image with cap insets or alignment insets, which are not compiled yet
+(revenant issue 120), or with another choice a file name cannot say; every other kind of set; two images which become
+one file; an icon whose pixels are not those of its size; and a PDF or SVG file of another shape than the size it is
+drawn at.
 
 ### The check of the imports
 

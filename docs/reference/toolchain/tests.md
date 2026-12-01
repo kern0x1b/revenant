@@ -73,7 +73,9 @@ carries the loose images, the icons and the launch images and no `Assets.car`, a
 `asset_catalog_test` compiles the catalog of `tests/data/asset_catalog/`, which holds PNG, PDF and SVG images, with the
 installed `render-png` and `resvg`. It checks the exact list of files written, reads the pixel size, the alpha channel
 and the pixels of each with a program it builds from `pixels.m`, checks `CFBundleIcons` and `CFBundleIcons~ipad`, and
-checks that what iOS 6 cannot have is refused.
+checks that
+colour and data sets are left out with a warning which names them, and that insets, SVG text and what else iOS 6
+cannot have are refused.
 
 `bazel_imports_test` fails when the libraries of iOS 6.1.3 are not in revenant's cache folder, naming the file and the
 command which makes it. It writes the same toolchain and builds `//lib:all` and `//app:app` with the validation actions
