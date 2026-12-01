@@ -68,11 +68,36 @@ both packages `apple-support` and `rules-apple` with `--override_module`, and:
   `/System/Library/` are the phone's and are not copied; a name which is neither is an error;
 - `slice_tools` of rules_apple naming `repository/apple:slice_tools`, the `lipo` and `bitcode_strip` of the
   `cctools-lipo` package, with which rules_apple thins an imported dynamic framework and takes its bitcode out where it
-  would ask `xcrun` for Xcode's. Such a framework is not signed on its own: `sign_bundle` signs it with the bundle.
+  would ask `xcrun` for Xcode's. Such a framework is not signed on its own: `sign_bundle` signs it with the bundle;
+- `asset_catalog_command` of rules_apple naming `repository/apple:compile_asset_catalog`, with which rules_apple runs
+  the store's xmake on `repository/apple/tools/apple/compile_asset_catalog.lua` where it would run Xcode's `actool`
+  ([asset catalogs](#asset-catalogs)).
 
 An `ios_application` then builds a signed `.ipa` with no Xcode. It needs no `provisioning_profile`, and without one
 holds no `embedded.mobileprovision`. The actions of rules_apple run macOS's `plutil`, `bash`, `zip`, `unzip` and
 `ditto` of the machine.
+
+### Asset catalogs
+
+iOS 6 has no compiled asset catalog, so the `.xcassets` folders of an application become loose files of its bundle and
+keys of its `Info.plist`. PNG files are copied as they are. PDF pages and other bitmaps are drawn by the `render-png`
+package through the host's CoreGraphics and ImageIO, SVG files by the `resvg` package, with no fonts of the machine; an
+SVG file which resvg reports it cannot draw whole fails the build. `NAME` below is the name of the set.
+
+| In the catalog | In the bundle |
+| --- | --- |
+| an image set | `NAME[@2x][~iphone\|~ipad].png`, under the names of the groups which provide a namespace. A PDF or SVG file of no scale is drawn at 1x and 2x |
+| the app icon set of `app_icons`, and those of alternate icons | `NAME<W>x<H>[@2x][~ipad].png`, named in `CFBundleIcons` and `CFBundleIcons~ipad`, with `UIPrerenderedIcon` for a pre-rendered one. A set of one 1024x1024 icon is drawn at 57 and 29 points for iPhone and 72, 50 and 29 for iPad |
+| the launch image set of `launch_images` | `Default[-568h][@2x].png` and `Default-Portrait\|Landscape[@2x]~ipad.png` |
+| a `.alticon` folder of `alternate_icons` | its PNG files, named in `CFBundleAlternateIcons` by their names without `@2x` and `~ipad` |
+
+Left out, since no device of iOS 6 reads them: images at 3x, for other appearances, for Display P3 and of the idioms of
+other platforms and the App Store; launch images for iOS 7 and later and for the screens of later iPhones, and sets
+which are no icon or launch image of the application, each with a warning.
+
+Refused, with the name of the file or set: an image with cap insets, alignment insets or another choice a file name
+cannot say; every other kind of set, colour and data sets among them; two images which become one file; an icon whose
+pixels are not those of its size; and a PDF or SVG file of another shape than the size it is drawn at.
 
 ### The check of the imports
 
