@@ -1238,6 +1238,7 @@ local EXTRA = {
         "toolchain/tests/addon/isolate_test.lua",
     },
     clean_busy_test = {
+        ".xmake",
         "toolchain/modules/**",
         "toolchain/modules/apple/sdk.lua",
         "toolchain/tests/light_suites.lua",
