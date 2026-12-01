@@ -31,6 +31,9 @@ local BUNDLE_SIGNING = {"apple/sign_bundle.lua", "apple/signing.lua"}
 local ASSET_CATALOG = {"apple/compile_asset_catalog.lua", "apple/asset_catalog.lua", "byteorder.lua"}
 -- The script which copies a PNG file into a bundle as it is. It needs nothing of the addon besides itself.
 local PNG_COPY = {"apple/copy_png.lua"}
+-- The script which compiles Metal sources and translates them for the Metal port. It needs nothing of the addon besides
+-- itself.
+local METAL_COMPILE = {"apple/compile_metal.lua"}
 -- The release whose libraries a Bazel build is checked against: the last release of the phones revenant targets.
 local CHECKED_RELEASE = "6.1.3"
 -- bazel_tools, apple_support and rules_cc then configure no toolchain of their own, which would run Xcode's tools.
@@ -300,18 +303,29 @@ local function write_import_check(repository, swift)
     end
 end
 
+-- The program of a package the project required, or an empty string for one it did not: the Metal toolchain and air2es
+-- are required only where the task was given the toolchain's image.
+local function optional_program(name, program)
+    local package = project.required_package(name)
+    return package and path.join(package:installdir(), program) or ""
+end
+
 -- The commands with which rules_apple copies the runtime an application loads, signs a bundle, compiles its asset
--- catalogs and copies its PNG files: the store's xmake running the addon's scripts, with the folders the images are
--- taken from, the store's ldid and the programs which draw the images.
+-- catalogs, copies its PNG files and compiles its Metal sources: the store's xmake running the addon's scripts, with the
+-- folders the images are taken from, the store's ldid, the programs which draw the images and the Metal tools.
 local function write_bundling_commands(repository, swift)
-    copy_modules(table.join(RUNTIME_COPY, BUNDLE_SIGNING, ASSET_CATALOG, PNG_COPY), path.join(repository, "apple", "tools"))
+    copy_modules(table.join(RUNTIME_COPY, BUNDLE_SIGNING, ASSET_CATALOG, PNG_COPY, METAL_COMPILE),
+                 path.join(repository, "apple", "tools"))
     local ldid = path.join(project.required_package("ldid"):installdir(), "bin", "ldid")
     local cctools = path.join(project.required_package("lipo"):installdir(), "bin")
     write_paths(path.join(repository, "apple"), "# Written by xmake bazel-toolchain: the store's xmake, tools and runtime.",
                 {BITCODE_STRIP = path.join(cctools, "bitcode_strip"), LDID = ldid, LIBRARY_FOLDERS = library_folders(swift),
                  LIPO = path.join(cctools, "lipo"), XMAKE = os.programfile(),
                  RENDER_PNG = path.join(project.required_package("render-png"):installdir(), "bin", "render-png"),
-                 RESVG = path.join(project.required_package("resvg"):installdir(), "bin", "resvg")})
+                 RESVG = path.join(project.required_package("resvg"):installdir(), "bin", "resvg"),
+                 METAL = optional_program("metal-toolchain", "usr/bin/metal"),
+                 METALLIB = optional_program("metal-toolchain", "usr/bin/metallib"),
+                 AIR2ES = optional_program("air2es", "bin/air2es")})
 end
 
 -- What rules_apple needs besides the toolchain. Its transition derives --platforms from the architectures and
@@ -328,6 +342,8 @@ local function write_apple(repository, toolchain, names, lines)
     table.insert(lines, string.format("common:revenant --@%s//apple/internal:signing_command=@%s//apple:sign_bundle",
                                       names[APPLE_MODULE], NAME))
     table.insert(lines, string.format("common:revenant --@%s//apple/internal:png_command=@%s//apple:copy_png",
+                                      names[APPLE_MODULE], NAME))
+    table.insert(lines, string.format("common:revenant --@%s//apple/internal:metal_command=@%s//apple:compile_metal",
                                       names[APPLE_MODULE], NAME))
     table.insert(lines, string.format("common:revenant --@%s//apple/internal:slice_tools=@%s//apple:slice_tools",
                                       names[APPLE_MODULE], NAME))

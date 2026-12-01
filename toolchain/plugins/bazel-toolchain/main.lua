@@ -97,6 +97,18 @@ function main()
             "    add_packages(\"apple-support\", \"rules-apple\", \"lipo\", \"render-png\", \"resvg\")",
             "target_end()"
         }
+        -- The Metal compiler comes from an image which cannot be downloaded, and air2es builds LLVM's libraries, so
+        -- only a run which is given the image requires them.
+        if os.getenv("REVENANT_METAL_TOOLCHAIN_DMG") then
+            table.join2(apple, {
+                "add_requires(\"revenant@metal-toolchain\", {alias = \"metal-toolchain\", system = false})",
+                "add_requires(\"revenant@air2es\", {alias = \"air2es\", system = false})",
+                "target(\"metal\")",
+                "    set_kind(\"phony\")",
+                "    add_packages(\"metal-toolchain\", \"air2es\")",
+                "target_end()"
+            })
+        end
     end
     local project = path.join(directory, "project")
     os.mkdir(project)

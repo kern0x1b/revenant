@@ -273,6 +273,14 @@ local EXTRA = {
         "toolchain/tests/addon/compat_test.lua",
         "toolchain/tests/addon/fixtures.lua",
     },
+    compile_metal_test = {
+        "packages/m/metal-toolchain/port/image.lua",
+        "toolchain/modules/apple/compile_metal.lua",
+        "toolchain/tests/light_suites.lua",
+        "toolchain/tests/xmake.lua",
+        "toolchain/tests/addon/compile_metal_test.lua",
+        "toolchain/tests/addon/fixtures.lua",
+    },
     deb_check_test = {
         "toolchain/modules/**",
         "toolchain/modules/apple/sdk.lua",
