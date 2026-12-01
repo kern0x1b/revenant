@@ -46,6 +46,8 @@ A5 speed and memory are part of correctness: a change on a hot path carries a be
 ## Git, the machine and devices
 
 - No rebase, amend, reset, stash or force push. Commit messages are in English.
+- A branch is short-lived: it is merged or deleted. Merging deletes it, local and remote, and removes its worktree in
+  the same step; nothing is left that no running task uses.
 - The repository is public: nothing personal or secret is committed (phone numbers, device identifiers, Wi-Fi names,
   account data, keys).
 - Stop only processes you started, by pid. Volumes, partitions, quotas and system settings (`diskutil`, `mdutil`,
