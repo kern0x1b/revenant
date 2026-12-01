@@ -44,6 +44,21 @@ package("iphoneos-sdk")
         local folder = sdk.folder(package:installdir(), package:version_str())
         os.mkdir(folder)
         os.vcp("*", folder .. "/")
+        -- clang reads an SDK's architectures from SDKSettings.json only (DarwinSDKInfo::parsePlatformInfos), and warns
+        -- incompatible-sysroot for a 32-bit triple the list does not name. This SDK builds the 32-bit architectures too.
+        local settings_path = path.join(folder, "SDKSettings.json")
+        local settings_text = io.readfile(settings_path)
+        local upstream = "\"Archs\":[\"arm64e\",\"arm64\"]"
+        local first, last = settings_text:find(upstream, 1, true)
+        if not first or settings_text:find(upstream, last + 1, true) then
+            raise("%s does not list its iphoneos architectures once as %s", settings_path, upstream)
+        end
+        settings_text = settings_text:sub(1, first - 1) .. "\"Archs\":[\"arm64e\",\"arm64\",\"armv6k\",\"armv7\",\"armv7s\"]" .. settings_text:sub(last + 1)
+        io.writefile(settings_path, settings_text)
+        local archs = json.loadfile(settings_path).SupportedTargets.iphoneos.Archs
+        if table.concat(archs, ",") ~= "arm64e,arm64,armv6k,armv7,armv7s" then
+            raise("%s lists the iphoneos architectures as %s after the edit", settings_path, table.concat(archs, ","))
+        end
         local libraries = path.join(folder, "usr", "lib")
 
         local stubs = import("@addon.revenant.apple.sdkstubs", {anonymous = true})
