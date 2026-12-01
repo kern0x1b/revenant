@@ -11,7 +11,7 @@ reference says what runs where.
 | `toolchain_light` | the suites of `tests/addon/` that need no package builds | the repository | always |
 | `toolchain_packages` | the suites of `tests/addon/` that compile with `ld64`, `ldid`, `iphoneos-sdk` and `llvm`, and `bazel_test` and `bazel_toolchain_test`, which run the `bazel` package | the installed packages | always |
 | `toolchain_asset_catalog` | `asset_catalog_test` | the packages `render-png` and `resvg`, and the host compiler | always |
-| `toolchain_device` | the suites `bazel_imports_test`, `callkit_screen_test`, `compat_device_test`, `emulator_test`, `launchd_home_test`, `overlay_enums_test`, `port_test`, `swift_cxx_test`, `swift_cxx_thread_local_test`, `swift_sdk_test`, `swift_test`, `swift_underlying_module_test` and `tweak_test` | the packages, firmware data and device or emulator state each suite needs (`overlay_enums_test` needs the installed `swift-runtime` for iphoneos and compares each of its overlay modules with the SDK's enumerations) | only with `./xmakew f -P . --tests=device` |
+| `toolchain_device` | the suites `bazel_imports_test`, `bazel_metal_test`, `callkit_screen_test`, `compat_device_test`, `emulator_test`, `launchd_home_test`, `overlay_enums_test`, `port_test`, `swift_cxx_test`, `swift_cxx_thread_local_test`, `swift_sdk_test`, `swift_test`, `swift_underlying_module_test` and `tweak_test` | the packages, firmware data and device or emulator state each suite needs (`overlay_enums_test` needs the installed `swift-runtime` for iphoneos and compares each of its overlay modules with the SDK's enumerations) | only with `./xmakew f -P . --tests=device` |
 | `recompiler_corpus` | the host suites `jumptable`, `tsdscan`, `tsdguard`, `int128`, `weakimport`, `lse`, `llsc` and `crypto` | the installed packages | always |
 | `recompiler_device` | `classpair` and `ordinal` | the installed packages and a claimed device | only with `./xmakew f -P . --tests=device` |
 | `packages` | `sdwebimage`, `sdwebimage_webp`, `libwebp` and `zxingobjc`: each a binary of `toolchain/tests/packages/` that links its package for iphoneos armv7, and the test checks the architecture; `libsql`: the `imports` test checks every undefined symbol of the armv7 `liblibsql.a` against the iOS 6.0 dyld cache and the `apple-compat` shims (`libsql_test` of `tests/addon/`); `rnscreens`: a static library of react-native-screens' sources and its codegen output, compiled for armv7 iOS 6 against React Native 0.86.3, with `-Werror=unguarded-availability-new`, and the test checks the archive's architecture | the packages, for iphoneos | only with an iphoneos configure of the whole build or `--component=packages` |
@@ -70,6 +70,13 @@ needs the network. It stops its server with `bazel shutdown` and removes its scr
 `bazel_toolchain_test` also builds `//assets:catalog_app`, an `ios_application` with the same catalog and an alternate
 icon folder, and checks that the catalog is compiled by the `AssetCatalogCompile` action without Xcode, that the `.ipa`
 carries the loose images, the icons and the launch images and no `Assets.car`, and that its `Info.plist` names the icons.
+
+`bazel_metal_test` builds `//metal:metal_app` of the same fixture, whose `.metal` resources and `apple_metal_library`
+make two libraries. It checks that two `MetalCompile` actions compile them without Xcode, that the `.ipa` carries each
+`.metallib` with its `.es2/` folder, and that every function the folder's `library.json` names has the source and the
+reflection the Metal port reads; then that a library with a function `air2es` refuses fails the build and names it. It
+needs `REVENANT_METAL_TOOLCHAIN_DMG`, and fails naming it when it is not set. `compile_metal_test`, in the light group,
+checks what the action and the `metal-toolchain` package refuse, with stand-in programs and no image.
 
 `asset_catalog_test` compiles the catalog of `tests/data/asset_catalog/`, which holds PNG, PDF and SVG images, with the
 installed `render-png` and `resvg`. It checks the exact list of files written, reads the pixel size, the alpha channel

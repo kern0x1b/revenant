@@ -76,11 +76,34 @@ both packages `apple-support` and `rules-apple` with `--override_module`, and:
   `repository/apple/tools/apple/copy_png.lua` where it would run Xcode's `pngcrush` for each plain PNG file of a bundle.
   The script copies the file unchanged and refuses a file which is no PNG. The copy needs no Xcode: iOS 6 reads a plain
   PNG file as it is, and the `-iphone` rewrite of pngcrush, which Xcode makes to compress a PNG file, is not needed for
-  that.
+  that;
+- `metal_command` of rules_apple naming `repository/apple:compile_metal`, with which rules_apple runs the store's xmake
+  on `repository/apple/tools/apple/compile_metal.lua` where it would run Xcode's `metal` and `metallib`
+  ([Metal libraries](#metal-libraries)).
 
 An `ios_application` then builds a signed `.ipa` with no Xcode. It needs no `provisioning_profile`, and without one
 holds no `embedded.mobileprovision`. The actions of rules_apple run macOS's `plutil`, `bash`, `zip`, `unzip` and
 `ditto` of the machine.
+
+### Metal libraries
+
+A Metal library of an application, the `default.metallib` of its `.metal` resources or an `apple_metal_library`, is
+compiled and linked by Apple's `metal` and `metallib`, then translated by `air2es` into the folder
+`<library>.metallib.es2/` of GLSL ES 1.00 beside it, which the Metal port loads. One action, `MetalCompile`, does all
+three, with no `xcrun` and no Metal of an Xcode.
+
+Apple's tools come from the package `revenant@metal-toolchain`, which downloads nothing: `REVENANT_METAL_TOOLCHAIN_DMG`
+names the toolchain image exported from Xcode (`xcodebuild -downloadComponent MetalToolchain -exportPath FOLDER`), and
+the package takes only the image of the checksum it pins. The task installs it and `air2es` only when the variable is
+set. Without it the toolchain is written all the same, and a build which compiles Metal fails, naming the variable.
+
+- The target is `air64-apple-ios12.0` for every application, whatever its `minimum_os_version`. No device runs the AIR:
+  it is only what `air2es` reads, so the toolchain chooses its form. ios12.0 is the earliest target whose sampler records
+  (MDSZ) `air2es` reads, the one its sampler table and its corpus were measured with; it refuses what ios6.0 and ios8.0
+  write. `-target` and `-m...-version-min` in `copts` are refused.
+- The compiler takes `-ffast-math`, as rules_apple gives it for the resources of a bundle, or the `copts` of an
+  `apple_metal_library`. Its module cache and temporary files stay inside the action.
+- A function which `air2es` refuses fails the build, which names each one and why: the port could not run it.
 
 ### Asset catalogs
 
