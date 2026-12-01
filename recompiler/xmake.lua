@@ -100,11 +100,22 @@ target("recompiler_corpus")
     set_default(false)
     add_deps("xlate", "xlgen")
     add_packages("blocksruntime", "iphoneos-sdk", "ld64", "ldid")
-    add_tests("jumptable", "switchtail", "tailcalls", "tsdscan", "tsdguard", "int128", "weakimport", "lse", "llsc", "llscpair", "crypto", "library", "exceptions", "libexceptions", "libcxxexceptions", "objectsplit", "segmentlimit", "absolutes", "rebasetag", "flagflow", "hostbridges", "checkapi", "devicegate", "proxytable", "sharedtable", "statsthreads", "systemclasses", "dropkey", "recaptchahelper", "sjljorder")
+    add_tests("jumptable", "tsdscan", "tsdguard", "int128", "weakimport", "lse", "llsc", "crypto", "objectsplit", "segmentlimit", "absolutes", "rebasetag", "flagflow", "checkapi", "devicegate", "proxytable", "sharedtable", "statsthreads", "dropkey", "recaptchahelper", "sjljorder")
     on_test(corpus_runner(true))
 target_end()
 
 if get_config("tests") == "device" then
+    -- These translate with the iOS 6.0 dyld shared cache, which `xmake firmware --arch=armv7 fetch 6.0` puts in the cache folder.
+    target("recompiler_firmware")
+        set_kind("phony")
+        set_default(false)
+        set_group("device")
+        add_deps("xlate", "xlgen")
+        add_packages("blocksruntime", "iphoneos-sdk", "ld64", "ldid")
+        add_tests("library", "exceptions", "libexceptions", "hostbridges", "libcxxexceptions", "llscpair", "switchtail", "tailcalls", "systemclasses")
+        on_test(corpus_runner(true))
+    target_end()
+
     target("recompiler_device")
         set_kind("phony")
         set_default(false)

@@ -6,9 +6,9 @@ local fixture = path.join(backports, "tests", "Foundation", "file_handle", "main
 local SHIM = [[
 import Foundation
 
-public func revenant_file_handle_read(_ handle: FileHandle, _ length: UInt, _ error: AutoreleasingUnsafeMutablePointer<NSError?>?) -> Data? {
+public func revenant_file_handle_read(_ handle: FileHandle, _ length: Int, _ error: AutoreleasingUnsafeMutablePointer<NSError?>?) -> Data? {
     do {
-        return try handle.__readDataUp(toLength: Int(length))
+        return try handle.__readDataUp(toLength: length)
     } catch let failure {
         error?.pointee = failure as NSError
         return nil

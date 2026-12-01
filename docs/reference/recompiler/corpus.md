@@ -13,8 +13,8 @@ From the revenant root, after `./xmakew f -P . -y` and `./xmakew build -P . xlat
 ./xmakew build -P . recompiler_cxxinit recompiler_refrepro recompiler_blockid recompiler_devtime
 ```
 
-`recompiler_corpus` runs the host part of every check it declares: jumptable, switchtail, tailcalls, tsdscan, tsdguard,
-int128, weakimport, lse, llsc, llscpair, crypto, library, exceptions, libexceptions, libcxxexceptions, objectsplit, segmentlimit, absolutes, rebasetag, flagflow, hostbridges, checkapi, proxytable, sharedtable, statsthreads, systemclasses, dropkey, recaptchahelper and sjljorder; `classpair` and `ordinal` are the device group's, which also runs the
+`recompiler_corpus` runs the host part of every check it declares: jumptable, tsdscan, tsdguard,
+int128, weakimport, lse, llsc, crypto, objectsplit, segmentlimit, absolutes, rebasetag, flagflow, checkapi, proxytable, sharedtable, statsthreads, dropkey, recaptchahelper and sjljorder. `recompiler_firmware`, declared only with `--tests=device`, runs the host part of the checks that translate with the iOS 6.0 dyld cache (`xmake firmware --arch=armv7 fetch 6.0`): switchtail, tailcalls, llscpair, library, exceptions, libexceptions, libcxxexceptions, hostbridges and systemclasses; `classpair` and `ordinal` are the device group's, which also runs the
 device part of `exceptions`, `libexceptions`, `libcxxexceptions` and `hostbridges`. Their output goes to the
 target's build folder (`build/.gens/recompiler_corpus/.../tests/<name>`). The four
 build targets each leave an `.app` or an executable in their own target folder.
@@ -1321,7 +1321,7 @@ its own process, next to a heap of its own size. `tests/library/check.lua` has t
 API is a string, because a Swift `String` that crosses an Objective-C signature goes through the Foundation overlay,
 which the guest does not have yet; the strings stay inside the library (`describedLength` builds one).
 
-The host part, which `recompiler_corpus/library` runs, first runs the loader on the Mac (`loader.c`: `xl_loader.c` over a
+The host part, which `recompiler_firmware/library` runs, first runs the loader on the Mac (`loader.c`: `xl_loader.c` over a
 model of a 4S process's address space, fourteen scenarios of reserving, releasing, loading without a reservation and of every
 failure, each of which must leave nothing held that the host did not ask to keep;
 [the scenarios](library-mode.md#the-check)). It then translates the `objc` fixture with `XL_LIBRARY=1` and checks
