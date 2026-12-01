@@ -76,8 +76,6 @@ which compile and link for `armv7-apple-ios6.0` use the package store alone. A `
 stripped by the `cctools-strip` package, which signs nothing. What they do not do:
 
 - put beside a `cc_binary` the Swift runtime and libc++ it links by `@rpath`: that is done for a bundle;
-- link what the Swift runtime's Foundation overlay declares from the overlay: the symbols bind to the system's
-  Foundation.framework, which on iOS 6 does not have them, so a binary which uses them does not start there;
 - turn Swift's C++ interoperability on, which the addon's `swift` rule does for an xmake target;
 - build the Clang modules a Swift target imports explicitly: rules_swift's default, implicit modules, is what is built
   (revenant issue 97);

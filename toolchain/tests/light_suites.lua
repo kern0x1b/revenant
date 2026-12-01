@@ -28,7 +28,7 @@ local ALWAYS = {"xmake.lua", ".gitignore", "xmakew", "toolchain/addon.lua", "too
                 "emulator/**", "recompiler/**", "neon/**", "toolchain/tests/**/xmake.lua",
                 "toolchain/tests/light_suites.lua", "toolchain/tests/suite_reads.lua", "toolchain/modules/byteorder.lua", "toolchain/modules/workspace.lua",
                 "toolchain/modules/tmp_guard.lua", "toolchain/modules/cache.lua", "toolchain/modules/retention.lua", "toolchain/modules/generations.lua",
-                "toolchain/modules/exclusive.lua", "toolchain/modules/apple/lowered.lua", "toolchain/modules/apple/runtime_guards.lua", "toolchain/modules/apple/compat.lua", "toolchain/modules/apple/flat_classes.lua", "toolchain/modules/apple/architectures.lua",
+                "toolchain/modules/exclusive.lua", "toolchain/modules/apple/lowered.lua", "toolchain/modules/apple/runtime_guards.lua", "toolchain/modules/apple/compat.lua", "toolchain/modules/apple/flat_classes.lua", "toolchain/modules/apple/overlay_stubs.lua", "toolchain/modules/apple/sdkstubs.lua", "toolchain/modules/apple/macho.lua", "toolchain/modules/apple/architectures.lua",
                 "toolchain/modules/memo.lua", "toolchain/modules/suite_guard.lua", "toolchain/modules/parallel.lua"}
 local AMBIENT_SKIPS = {REVENANT_CACHE = true, REVENANT_TASK = true, REVENANT_SUITE_TRACE = true, REVENANT_SUITE_ROOT = true, REVENANT_SUITE_SANDBOX = true}
 local ENV_NAMES = {"DEVELOPER_DIR", "DEVICE_HOST", "DEVICE_UDID", "GIT_CEILING_DIRECTORIES", "HOME", "PATH", "RACE_MARKERS", "RACE_NAME", "RACE_SAME", "SOURCE_DATE_EPOCH", "TMPDIR", "XMAKE_GLOBALDIR", "XMAKE_MAX_JOBS"}

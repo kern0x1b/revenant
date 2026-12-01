@@ -526,6 +526,17 @@ local function each_symbol(data, found, callback)
     end
 end
 
+-- The names the image defines for other images: neither debugging entries, undefined nor private ones
+function exported_symbols(data, found)
+    local names = {}
+    each_symbol(data, found, function (name, kind)
+        if kind & 0xE0 == 0 and kind & 0x11 == 0x01 and kind & 0x0E ~= 0 then
+            table.insert(names, name)
+        end
+    end)
+    return names
+end
+
 function symbol(data, found, wanted)
     local address
     each_symbol(data, found, function (name, kind, section, desc, value)
