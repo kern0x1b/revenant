@@ -13,6 +13,7 @@ local function places(store)
         users = path.join(globaldir, "users"),
         lock = path.join(globaldir, "users.lock"),
         marks = path.join(globaldir, "unused.txt"),
+        swept = path.join(globaldir, "swept.txt"),
         roots = path.join(store, "roots")
     }
 end
@@ -85,25 +86,96 @@ local function manifest(unit)
     return os.isfile(file) and io.load(file) or {}
 end
 
--- the links of one install into another
-local function linked_installs(root, prefixes, aliases)
-    local edges = {}
-    for link in os.iorunv("find", {root, "-type", "l"}):gmatch("[^\n]+") do
-        local from = entry_of(relative_to({root}, link))
-        local target = os.readlink(link)
-        if from and target then
-            if not path.is_absolute(target) then
-                target = path.join(path.directory(link), target)
+-- thin Mach-O of either width and byte order, and universal
+local MACH_O = {
+    ["\xfe\xed\xfa\xce"] = true, ["\xce\xfa\xed\xfe"] = true,
+    ["\xfe\xed\xfa\xcf"] = true, ["\xcf\xfa\xed\xfe"] = true,
+    ["\xca\xfe\xba\xbe"] = true, ["\xca\xfe\xba\xbf"] = true
+}
+local LOADS = {
+    LC_LOAD_DYLIB = true, LC_LOAD_WEAK_DYLIB = true, LC_REEXPORT_DYLIB = true,
+    LC_LAZY_LOAD_DYLIB = true, LC_LOAD_UPWARD_DYLIB = true, LC_RPATH = true
+}
+
+-- the install which a path below the packages directory lies in
+local function install_at(target, prefixes, aliases)
+    local to = entry_of(relative_to(prefixes, path.normalize(target)))
+    return to and (aliases[to] or to)
+end
+
+local function add_edge(edges, from, to)
+    if from and to and to ~= from then
+        edges[from] = edges[from] or {}
+        edges[from][to] = true
+    end
+end
+
+-- the links of one install into another, and the files of each install which may load code, in one walk
+local function walk(root, prefixes, aliases)
+    local edges, binaries = {}, {}
+    local found = os.iorunv("find", {root, "(", "-type", "l", ")", "-o", "(", "-type", "f", "(",
+                                     "-perm", "-u+x", "-o", "-name", "*.dylib", "-o", "-name", "*.so", ")", ")"})
+    for file in found:gmatch("[^\n]+") do
+        local from = entry_of(relative_to({root}, file))
+        if os.islink(file) then
+            local target = os.readlink(file)
+            if target then
+                if not path.is_absolute(target) then
+                    target = path.join(path.directory(file), target)
+                end
+                add_edge(edges, from, install_at(target, prefixes, aliases))
             end
-            local to = entry_of(relative_to(prefixes, path.normalize(target)))
-            to = to and (aliases[to] or to)
-            if to and to ~= from then
-                edges[from] = edges[from] or {}
-                edges[from][to] = true
+        elseif from then
+            binaries[from] = binaries[from] or {}
+            table.insert(binaries[from], file)
+        end
+    end
+    return edges, binaries
+end
+
+local function is_mach_o(file)
+    local handle = io.open(file, "rb")
+    local magic = handle:read(4)
+    handle:close()
+    return MACH_O[magic] or false
+end
+
+-- what the binaries of an install load from other installs, by a path or by an rpath, which no
+-- manifest has to name: a host tool links the libraries of a package which is not among its deps
+local function loaded_installs(files, prefixes, aliases)
+    local found, images = {}, {}
+    for _, file in ipairs(files or {}) do
+        if is_mach_o(file) then
+            table.insert(images, file)
+        end
+    end
+    for first = 1, #images, 100 do
+        local arguments = {"-l"}
+        for index = first, math.min(first + 99, #images) do
+            table.insert(arguments, images[index])
+        end
+        local file, command
+        for line in os.iorunv("otool", arguments):gmatch("[^\n]+") do
+            local header = line:match("^(/.*):$")
+            if header then
+                file = header:gsub(" %(architecture [^()]+%)$", "")
+            end
+            command = line:match("^%s*cmd (%S+)$") or command
+            local value = LOADS[command] and (line:match("^%s*name (.*) %(offset %d+%)$")
+                                              or line:match("^%s*path (.*) %(offset %d+%)$"))
+            if value then
+                -- both stand for the folder of this file: the executable which loads a library is not known
+                local beside = path.directory(file)
+                value = value:gsub("^@loader_path", function () return beside end)
+                value = value:gsub("^@executable_path", function () return beside end)
+                local to = path.is_absolute(value) and install_at(value, prefixes, aliases)
+                if to then
+                    found[to] = true
+                end
             end
         end
     end
-    return edges
+    return found
 end
 
 local function held_below(prefix, paths)
@@ -161,7 +233,7 @@ local function why_used(units, aliases, records, roots)
     return why, use
 end
 
-local function follow(units, aliases, why, use, edges)
+local function follow(units, aliases, why, use, edges, loads)
     local byhash = {}
     for name, unit in pairs(units) do
         -- a dependency names the build, which is the directory <hash> or the one it links to
@@ -182,6 +254,11 @@ local function follow(units, aliases, why, use, edges)
         table.join2(needed, table.keys(edges[name] or {}))
         for _, other in ipairs(needed) do
             if use(other, "a dependency of " .. name) then
+                table.insert(queue, aliases[other] or other)
+            end
+        end
+        for other in pairs(loads(name)) do
+            if use(other, "loaded by a binary of " .. name) then
                 table.insert(queue, aliases[other] or other)
             end
         end
@@ -291,7 +368,25 @@ local function examine(where, options, report)
             use(name, "a process has files open in it")
         end
     end
-    follow(units, aliases, why, use, linked_installs(where.packages, prefixes, aliases))
+    local edges, binaries = walk(where.packages, prefixes, aliases)
+    local unread
+    follow(units, aliases, why, use, edges, function (name)
+        local loaded = not unread and try {
+            function ()
+                return loaded_installs(binaries[name], prefixes, aliases)
+            end,
+            catch {
+                function (errors)
+                    unread = tostring(errors)
+                end
+            }
+        }
+        return loaded or {}
+    end)
+    if unread then
+        report.error = "what the binaries of the installs load is unknown, so nothing was removed: " .. unread
+        return
+    end
 
     local marks = os.isfile(where.marks) and io.load(where.marks) or {}
     local still = {}
@@ -305,13 +400,18 @@ local function examine(where, options, report)
         still[key] = since
         if now < entry.due then
             table.insert(report.waiting, entry)
-        elseif not options.remove or remove() then
+        else
+            if options.sizes and options.remove then
+                entry.kib = size_kib({folder})[folder]
+            end
+            if options.remove and not remove() then
+                table.insert(report.kept, {folder = folder, why = "a process holds its lock"})
+                return
+            end
             table.insert(report.removed, entry)
             if options.remove then
                 still[key] = nil
             end
-        else
-            table.insert(report.kept, {folder = folder, why = "a process holds its lock"})
         end
     end
 
@@ -368,8 +468,15 @@ local function examine(where, options, report)
     end
 end
 
+-- whether a sweep which options.every limits has run too recently to run again
+local function swept_lately(where, options, now)
+    local last = options.every and os.isfile(where.swept) and io.load(where.swept)
+    return last and now - last.at < options.every or false
+end
+
 -- what of the shared store nothing resolves. Nothing is changed unless options.remove is set: then what
--- has had no user for options.days goes, under the lock which a require takes to record what it uses
+-- has had no user for options.days goes, under the lock which a require holds while it selects installs.
+-- With options.every a removal runs at most once in that many seconds, and else reports that it skipped
 function sweep(store, options)
     options = options or {}
     local where = places(store)
@@ -377,10 +484,21 @@ function sweep(store, options)
     if not os.isdir(where.packages) then
         return report
     end
+    local now = options.now or os.time()
     if options.remove then
+        if swept_lately(where, options, now) then
+            report.skipped = true
+            return report
+        end
         local lock = io.openlock(where.lock)
         lock:lock()
-        examine(where, options, report)
+        if swept_lately(where, options, now) then
+            report.skipped = true
+        else
+            -- before the pass, so that one which fails is not tried again by every command
+            io.save(where.swept, {at = now})
+            examine(where, options, report)
+        end
         lock:unlock()
         lock:close()
     else
@@ -388,14 +506,17 @@ function sweep(store, options)
     end
     if options.sizes then
         local folders = {}
-        for _, entry in ipairs(table.join(report.removed, report.waiting)) do
-            if os.isdir(entry.folder) then
+        for _, entry in ipairs(report.waiting) do
+            table.insert(folders, entry.folder)
+        end
+        if not options.remove then
+            for _, entry in ipairs(report.removed) do
                 table.insert(folders, entry.folder)
             end
         end
         local sizes = size_kib(folders)
         for _, entry in ipairs(table.join(report.removed, report.waiting)) do
-            entry.kib = sizes[entry.folder]
+            entry.kib = entry.kib or sizes[entry.folder]
         end
     end
     return report

@@ -8,24 +8,50 @@ package("swept")
     set_kind("library")
     add_urls("%s")
     add_versions("1.0", "%s")
-    add_configs("variant", {description = "tells two builds of the package apart", default = "a", type = "string"})
+    add_versions("2.0", "%s")
+    on_load(function (package)
+        -- holds a require between the loading of its packages and the record of them
+        local gate = os.getenv("SWEPT_GATE")
+        if gate then
+            io.writefile(gate .. ".loaded", "loaded\n")
+            local until_ = os.mclock() + 60000
+            while not os.isfile(gate .. ".go") and os.mclock() < until_ do
+                os.sleep(50)
+            end
+        end
+    end)
     on_install(function (package)
         io.writefile(path.join(package:installdir("include"), "swept.h"), "int swept(void);\n")
     end)
 ]]
 
-local function checkout_of(folder, repository, variant, envs)
-    local project = path.join(folder, "checkout-" .. variant)
+local function repository_in(folder)
+    local release = path.join(folder, "release")
+    io.writefile(path.join(release, "data.txt"), "release\n")
+    local archive = path.join(folder, "release.tar.gz")
+    os.vrunv("tar", {"-czf", archive, "-C", folder, "release"})
+    local repository = path.join(folder, "repo")
+    local sum = hash.sha256(archive)
+    io.writefile(path.join(repository, "packages", "s", "swept", "xmake.lua"), PACKAGE:format(archive, sum, sum))
+    return repository
+end
+
+local function require_arguments(project)
+    return {"require", "-y", "-P", project}
+end
+
+local function checkout_of(folder, repository, version, envs)
+    local project = path.join(folder, "checkout-" .. version)
     io.writefile(path.join(project, "xmake.lua"), table.concat({
         "add_repositories(\"fake " .. repository .. "\")",
-        "add_requires(\"fake@swept\", {alias = \"swept\", configs = {variant = \"" .. variant .. "\"}})",
+        "add_requires(\"fake@swept " .. version .. "\", {alias = \"swept\"})",
         "target(\"nop\")",
         "    set_kind(\"phony\")",
         "    add_packages(\"swept\")",
         ""
     }, "\n"))
     local log = path.join(project, "require.log")
-    local status = os.execv(os.programfile(), {"require", "-y", "-P", project},
+    local status = os.execv(os.programfile(), require_arguments(project),
                             {envs = table.join(os.getenvs(), envs), curdir = project, stdout = log, stderr = log, try = true})
     return project, status == 0, io.readfile(log) or ""
 end
@@ -56,6 +82,103 @@ local function install_of(packages, digit, about)
     return folder, name
 end
 
+-- a sweep, in a process of its own, while a require is between loading its packages and recording them
+local SWEEP = [[
+function main(modules, store, now, report)
+    local store_retention = import("store_retention", {rootdir = modules, anonymous = true})
+    local swept = store_retention.sweep(store, {remove = true, now = tonumber(now)})
+    io.save(report, {error = swept.error, removed = #swept.removed})
+end
+]]
+
+local function race(arguments, store_retention, expect)
+    local folder = fixtures.scratch()
+    local repository = repository_in(folder)
+    local store = path.join(folder, "store")
+    local globaldir = path.join(store, "xmake-global", ".xmake")
+    os.mkdir(path.join(store, "xmake-global"))
+    local envs = {XMAKE_GLOBALDIR = path.join(store, "xmake-global"), XMAKE_MAIN_REPO = fixtures.empty_repository(folder)}
+    local project, ok, log = checkout_of(folder, repository, "1.0", envs)
+    local name = ok and installed_by(globaldir, project)
+    expect(name, "the require before the race failed: " .. log)
+    if not name then
+        return
+    end
+    local install = path.join(globaldir, "packages", name)
+    local sentinel = path.join(install, "sentinel")
+    io.writefile(sentinel, "a require which installed again would not bring this back\n")
+    -- nothing says that anybody uses it, and its term has begun
+    os.rm(path.join(globaldir, "users"))
+    os.tryrm(path.join(install, "references.txt"))
+    local now = os.time()
+    local first = store_retention.sweep(store, {remove = true, now = now})
+    expect(not first.error and #first.waiting == 1, "the install is not waiting for its term before the race")
+
+    local gate = path.join(folder, "gate")
+    local script = path.join(folder, "sweep.lua")
+    local report = path.join(folder, "sweep.txt")
+    io.writefile(script, SWEEP)
+    -- process.openv takes a list of NAME=value, unlike os.execv: given a table of names it drops them all
+    local environment = {}
+    for key, value in pairs(table.join(os.getenvs(), envs, {SWEPT_GATE = gate})) do
+        table.insert(environment, key .. "=" .. value)
+    end
+    local requiring = process.openv(os.programfile(), require_arguments(project),
+                                    {envs = environment, curdir = project,
+                                     stdout = path.join(folder, "requiring.log"), stderr = path.join(folder, "requiring.err")})
+    local until_ = os.mclock() + 60000
+    while not os.isfile(gate .. ".loaded") and os.mclock() < until_ do
+        os.sleep(50)
+    end
+    expect(os.isfile(gate .. ".loaded"), "the require did not reach the loading of its package: " ..
+           (os.isfile(path.join(folder, "requiring.log")) and io.readfile(path.join(folder, "requiring.log")) or "") ..
+           (os.isfile(path.join(folder, "requiring.err")) and io.readfile(path.join(folder, "requiring.err")) or ""))
+    local sweeping = process.openv(os.programfile(), {"lua", script, arguments.modules, store, tostring(now + 8 * DAY), report},
+                                   {stdout = path.join(folder, "sweeping.log"), stderr = path.join(folder, "sweeping.err")})
+    -- long enough for a sweep which the require does not hold off to be done
+    local early = sweeping:wait(10000)
+    io.writefile(gate .. ".go", "go\n")
+    local _, required = requiring:wait(120000)
+    if early == 0 then
+        sweeping:wait(120000)
+    end
+    requiring:close()
+    sweeping:close()
+    local swept = os.isfile(report) and io.load(report)
+    expect(required == 0, "the require during the sweep failed: " .. io.readfile(path.join(folder, "requiring.log")))
+    expect(swept and not swept.error, "the sweep during the require did not finish")
+    expect(early == 0, "the sweep did not wait for the require which was selecting its installs")
+    expect(os.isfile(sentinel), "the sweep removed the install which a require had just selected")
+    os.tryrm(folder)
+end
+
+local function dylib(file, install_name)
+    local source = file .. ".c"
+    io.writefile(source, "int loaded_symbol_" .. path.basename(file) .. "(void) { return 0; }\n")
+    os.vrunv("xcrun", {"clang", "-dynamiclib", "-install_name", install_name, "-o", file, source})
+end
+
+-- a tool which loads a library of one install through an rpath and one of another relative to itself,
+-- neither of which its manifest names
+local function loading_installs(store, packages)
+    local by_rpath = install_of(packages, "a")
+    local by_loader = install_of(packages, "b")
+    local tool, tool_name = install_of(packages, "c")
+    local first = path.join(by_rpath, "lib", "libfirst.dylib")
+    local second = path.join(by_loader, "lib", "libsecond.dylib")
+    os.mkdir(path.directory(first))
+    os.mkdir(path.directory(second))
+    os.mkdir(path.join(tool, "bin"))
+    dylib(first, "@rpath/libfirst.dylib")
+    dylib(second, "@loader_path/../../" .. path.filename(by_loader) .. "/lib/libsecond.dylib")
+    local main = path.join(store, "tool.c")
+    io.writefile(main, "int main(void) { return 0; }\n")
+    os.vrunv("xcrun", {"clang", "-o", path.join(tool, "bin", "tool"), main, first, second, "-Wl,-rpath," .. path.join(by_rpath, "lib")})
+    io.writefile(path.join(store, "roots", "tool.txt"), tool_name .. "\n")
+    return {["an install which a kept binary has an rpath into"] = by_rpath,
+            ["an install which a kept binary loads relative to itself"] = by_loader}
+end
+
 local function listed(entries, folder)
     for _, entry in ipairs(entries) do
         if path.filename(entry.folder) == path.filename(folder) then
@@ -74,12 +197,7 @@ function failures(arguments)
     local store_retention = import("store_retention", {rootdir = arguments.modules, anonymous = true})
 
     local folder = fixtures.scratch()
-    local release = path.join(folder, "release")
-    io.writefile(path.join(release, "data.txt"), "release\n")
-    local archive = path.join(folder, "release.tar.gz")
-    os.vrunv("tar", {"-czf", archive, "-C", folder, "release"})
-    local repository = path.join(folder, "repo")
-    io.writefile(path.join(repository, "packages", "s", "swept", "xmake.lua"), PACKAGE:format(archive, hash.sha256(archive)))
+    local repository = repository_in(folder)
 
     local store = path.join(folder, "store")
     local globaldir = path.join(store, "xmake-global", ".xmake")
@@ -87,9 +205,9 @@ function failures(arguments)
     os.mkdir(path.join(store, "xmake-global"))
     local envs = {XMAKE_GLOBALDIR = path.join(store, "xmake-global"), XMAKE_MAIN_REPO = fixtures.empty_repository(folder)}
 
-    -- two checkouts, each with its own digest of one package
-    local gone, gone_ok, gone_log = checkout_of(folder, repository, "a", envs)
-    local live, live_ok, live_log = checkout_of(folder, repository, "b", envs)
+    -- two checkouts, each with its own version of one package
+    local gone, gone_ok, gone_log = checkout_of(folder, repository, "1.0", envs)
+    local live, live_ok, live_log = checkout_of(folder, repository, "2.0", envs)
     expect(gone_ok, "the require of the first checkout failed: " .. gone_log)
     expect(live_ok, "the require of the second checkout failed: " .. live_log)
     local gone_name, live_name = installed_by(globaldir, gone), installed_by(globaldir, live)
@@ -121,6 +239,7 @@ function failures(arguments)
     io.writefile(path.join(own, "build.log"), "failed\n")
     local older = path.join(globaldir, "cache", "packages", "2611", "h", "hand", "1", "source", "data")
     io.writefile(older, "left before builds had folders of their own\n")
+    local loaded = loading_installs(store, packages)
     local holder = process.openv("tail", {"-f", path.join(opened, "data")}, {stdout = path.join(folder, "holder.log")})
     os.sleep(500)
 
@@ -162,6 +281,18 @@ function failures(arguments)
     expect(os.isdir(own), "the folder of a failed build a live checkout requires was removed from a cache folder of its own")
     expect(os.isfile(older), "the sweep removed what is not the folder of one build")
     expect(#due.removed == 4, "the sweep removed " .. #due.removed .. " things, not the four unused ones")
+    for what, kept in pairs(loaded) do
+        expect(os.isdir(kept), what .. " was removed")
+    end
+
+    -- a sweep limited to once a day
+    local daily = {remove = true, every = DAY}
+    local soon = store_retention.sweep(store, table.join(daily, {now = now + 8 * DAY + 60}))
+    expect(soon.skipped, "a sweep ran again within the time it is limited to")
+    local later = store_retention.sweep(store, table.join(daily, {now = now + 9 * DAY + 60}))
+    expect(not later.skipped, "a sweep did not run once its time had passed")
+
+    race(arguments, store_retention, expect)
 
     os.tryrm(folder)
     return found
