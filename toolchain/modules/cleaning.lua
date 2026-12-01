@@ -39,9 +39,9 @@ end
 -- holds that a process has open. options: checkout, root, dry, size (called on a folder before it is removed),
 -- minutes (how recent a write counts as use). Returns {removed = {{folder, kib}}, kept = {{folder, why}}} or {error}.
 function run(level, options)
-    local running = retention.activity()
+    local running, why = retention.activity()
     if not running then
-        return {error = "lsof or pgrep did not list what runs, so nothing was removed"}
+        return {error = why .. ", so nothing was removed"}
     end
     local minutes = options.minutes or RECENT_MINUTES
     local root = options.root

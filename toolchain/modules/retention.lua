@@ -46,16 +46,31 @@ function touched_within(folder, minutes)
     return recent
 end
 
+-- what a failed listing says of itself: the error of the program, when it gave one
+local function detail(text)
+    if not text or text:trim() == "" then
+        return ""
+    end
+    return ": " .. text:trim()
+end
+
+-- the files open by the processes, and their parents; or nil, nil and why lsof did not list them
 local function listing()
-    local out = nil
-    try
+    local failure = nil
+    local out = try
     {
         function ()
-            out = os.iorunv("lsof", {"-n", "-P", "-F", "pRn"})
-        end
+            return os.iorunv("lsof", {"-n", "-P", "-F", "pRn"})
+        end,
+        catch
+        {
+            function (errors)
+                failure = tostring(errors)
+            end
+        }
     }
     if not out then
-        return nil
+        return nil, nil, "lsof did not list the open files" .. detail(failure)
     end
     local files, parents, pid = {}, {}, nil
     for line in out:gmatch("[^\n]+") do
@@ -76,9 +91,9 @@ local function listing()
 end
 
 function open_paths()
-    local files = listing()
+    local files, _, why = listing()
     if not files then
-        return nil
+        return nil, why
     end
     local paths = {}
     for _, file in ipairs(files) do
@@ -98,13 +113,32 @@ local function lineage(parents)
 end
 
 -- what the running processes use: the files they have open (a working directory and a held lock are among them) and
--- their command lines (pgrep, which runs where ps does not); nil when either cannot be listed, and then nothing may be
--- judged unused
+-- their command lines (pgrep, which runs where ps does not); nil and the reasons when either cannot be listed, and then
+-- nothing may be judged unused
 function activity()
-    local files, parents = listing()
-    local out = try { function () return os.iorunv("pgrep", {"-afl", "."}) end }
+    local files, parents, why = listing()
+    local failure = nil
+    local out = try
+    {
+        function ()
+            return os.iorunv("pgrep", {"-afl", "."})
+        end,
+        catch
+        {
+            function (errors)
+                failure = tostring(errors)
+            end
+        }
+    }
     if not files or not out then
-        return nil
+        local reasons = {}
+        if not files then
+            table.insert(reasons, why)
+        end
+        if not out then
+            table.insert(reasons, "pgrep did not list the running commands" .. detail(failure))
+        end
+        return nil, table.concat(reasons, "; ")
     end
     local skip = lineage(parents)
     local found = {files = {}, commands = {}}
@@ -201,9 +235,9 @@ function sweep(root, options)
     local live = options.live or worktree_names(options.checkout)
     local report = {removed = {}, kept = {}, freed_kib = 0}
     os.mkdir(root)
-    local running = activity()
+    local running, why = activity()
     if not running then
-        report.error = "lsof or pgrep did not list what runs, so nothing was removed"
+        report.error = why .. ", so nothing was removed"
         if not options.dry then
             io.writefile(path.join(root, STAMP), tostring(os.time()))
         end
