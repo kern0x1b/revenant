@@ -72,8 +72,7 @@ local function store_report()
     local store = cache().store()
     local report = store_retention().sweep(store, {sizes = true})
     if report.error then
-        print("store: %s", report.error)
-        return
+        raise("store: %s", report.error)
     end
     local unused = table.join(report.removed, report.waiting)
     table.sort(unused, function (a, b) return a.folder < b.folder end)
@@ -93,8 +92,7 @@ local function store_sweep(every)
         return
     end
     if report.error then
-        print("store: %s", report.error)
-        return
+        raise("store: %s", report.error)
     end
     for _, entry in ipairs(report.removed) do
         print("removed %s from the store: %s", path.relative(entry.folder, store), entry.why)
@@ -115,23 +113,23 @@ local function prune(dry)
 end
 
 local function scratch(dry)
-    prune(dry)
+    -- the sweep first: without a listing of what runs, the firmware is not pruned either
     local report = retention().sweep(cache().root(), {checkout = checkout(), dry = dry})
     if report.error then
-        print("scratch: %s", report.error)
+        raise("scratch: %s", report.error)
+    end
+    prune(dry)
+    for _, item in ipairs(report.kept) do
+        print("kept     %s: %s", path.filename(item.folder), item.why)
+    end
+    for _, folder in ipairs(report.removed) do
+        print("%s %s", dry and "would remove" or "removed", folder)
+    end
+    if dry then
+        print("would remove %d scratch folders; kept %d", #report.removed, #report.kept)
     else
-        for _, item in ipairs(report.kept) do
-            print("kept     %s: %s", path.filename(item.folder), item.why)
-        end
-        for _, folder in ipairs(report.removed) do
-            print("%s %s", dry and "would remove" or "removed", folder)
-        end
-        if dry then
-            print("would remove %d scratch folders; kept %d", #report.removed, #report.kept)
-        else
-            print("removed %d scratch folders; kept %d; freed %s of disk, by the free space before and after (du overstates clones)",
-                  #report.removed, #report.kept, human(report.freed_kib))
-        end
+        print("removed %d scratch folders; kept %d; freed %s of disk, by the free space before and after (du overstates clones)",
+              #report.removed, #report.kept, human(report.freed_kib))
     end
 end
 
@@ -165,8 +163,7 @@ function main(...)
     end
     local report = cleaning().run(level, {checkout = cache().checkout(), root = cache().root(), dry = dry, size = size})
     if report.error then
-        print("clean: %s", report.error)
-        return
+        raise("clean: %s", report.error)
     end
     if level == "all" then
         unlink_shared(cache().root(), dry)
