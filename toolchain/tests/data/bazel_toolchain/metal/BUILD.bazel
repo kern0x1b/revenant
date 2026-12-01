@@ -1,0 +1,39 @@
+load("@build_apple//apple:ios.bzl", "ios_application")
+load("@build_apple//apple:resources.bzl", "apple_metal_library")
+load("@build_cc//cc:objc_library.bzl", "objc_library")
+
+# An application whose Metal libraries the build compiles and translates for the Metal port: the default library of its
+# .metal sources, and one of a name of its own.
+objc_library(
+    name = "main",
+    srcs = ["main.m"],
+    copts = ["-fobjc-arc"],
+    sdk_frameworks = ["UIKit"],
+)
+
+apple_metal_library(
+    name = "named",
+    srcs = ["Named.metal"],
+    out = "named.metallib",
+)
+
+# A library with a function which air2es refuses, whose build must fail.
+apple_metal_library(
+    name = "refused",
+    srcs = ["Refused.metal"],
+    out = "refused.metallib",
+)
+
+ios_application(
+    name = "metal_app",
+    bundle_id = "org.example.metal",
+    families = ["iphone"],
+    infoplists = ["Info.plist"],
+    minimum_os_version = "6.0",
+    resources = [
+        "Shaders.h",
+        "Shaders.metal",
+        ":named",
+    ],
+    deps = [":main"],
+)

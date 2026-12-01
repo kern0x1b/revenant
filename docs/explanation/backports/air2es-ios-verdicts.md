@@ -617,7 +617,7 @@ Runbook (the Metal library is compiled from Telegram's `MetalResources/GramDiamo
 ```
 cc -O2 -o make_diamond_data frameworks/Backports/tests/air2es/diamond_data.c -lm
 mkdir -p OUT && ./make_diamond_data OUT
-TC="$HOME/Library/Caches/revenant/metal-toolchain/mount/Metal.xctoolchain/usr/bin"
+TC=METAL_TOOLCHAIN/usr/bin   # the install folder of the package revenant@metal-toolchain
 "$TC/metal" -c -target air64-apple-macos13.0 -ffast-math GramDiamond.metal -o GramDiamond.air
 "$TC/metallib" GramDiamond.air -o GramDiamond.metallib
 build/macosx/arm64/release/air2es GramDiamond.metallib FOLDER

@@ -196,8 +196,8 @@ Measured on the oracle file, Telegram's `default.metallib` (air64, 15 modules) [
 ### 2.8 The constexpr sampler table and Telegram's iOS corpus
 
 Measured with the Metal compiler of Xcode 27B47 (Metal 32023.922), from the exported toolchain image. The image is
-pinned by sha256 in `frameworks/Backports/tools/metal_toolchain.lua`, mounted read-only, and never copied into the
-repository:
+pinned by sha256 in the package `revenant@metal-toolchain`, which installs its tools into the store, and neither is ever
+copied into the repository:
 
 - A constexpr sampler kernel compiled with `metal -c -target air64-apple-ios12.0 -ffast-math`, the flags of Telegram's
   Bazel rules, and linked with `metallib`, names its state in `air.sampler_states`. The iOS and the macOS targets give

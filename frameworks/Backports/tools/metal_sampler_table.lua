@@ -170,8 +170,8 @@ function table_of(list, found)
     return rows
 end
 
-function main(dmg, air2es, output, work, mountpoint)
-    local bin = toolchain.mount(dmg, mountpoint)
+function main(air2es, output, work)
+    local bin = toolchain.bin()
     work = work or path.join(os.tmpdir(), "revenant-metal-sampler-table")
     os.mkdir(work)
     local list = descriptors()

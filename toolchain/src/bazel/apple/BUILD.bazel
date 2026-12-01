@@ -1,10 +1,23 @@
 load("@apple_support//xcode:xcode_config.bzl", "xcode_config")
 load("@rules_apple//apple:asset_catalog_command.bzl", "apple_asset_catalog_command")
+load("@rules_apple//apple:metal_command.bzl", "apple_metal_command")
 load("@rules_apple//apple:png_command.bzl", "apple_png_command")
 load("@rules_apple//apple:signing_command.bzl", "apple_signing_command")
 load("@rules_apple//apple:slice_tools.bzl", "apple_slice_tools")
 load("@rules_apple//apple:swift_runtime_copy.bzl", "apple_swift_runtime_copy")
-load(":paths.bzl", "BITCODE_STRIP", "LDID", "LIBRARY_FOLDERS", "LIPO", "RENDER_PNG", "RESVG", "XMAKE")
+load(
+    ":paths.bzl",
+    "AIR2ES",
+    "BITCODE_STRIP",
+    "LDID",
+    "LIBRARY_FOLDERS",
+    "LIPO",
+    "METAL",
+    "METALLIB",
+    "RENDER_PNG",
+    "RESVG",
+    "XMAKE",
+)
 
 # A build with no Xcode. Bazel's own list is of the Xcodes of the machine, and for an action whose environment names a
 # version Bazel looks that Xcode up on the machine and runs its tools.
@@ -88,6 +101,28 @@ apple_png_command(
     executable = XMAKE,
     interpreter_options = ["lua"],
     script = "tools/apple/copy_png.lua",
+    visibility = ["//visibility:public"],
+)
+
+# The compilation of Metal sources, which rules_apple runs where it would run Xcode's metal and metallib: the store's
+# xmake and the addon's script, with the store's Metal compiler and air2es, which writes what the Metal port loads. The
+# programs are empty in a repository written without the Metal toolchain, and the script says so.
+apple_metal_command(
+    name = "compile_metal",
+    # The action writes into its outputs and a folder beside them, and xmake would save a history beside a project it
+    # finds.
+    env = {"XMAKE_SKIP_HISTORY": "y"},
+    executable = XMAKE,
+    interpreter_options = ["lua"],
+    options = [
+        "--metal",
+        METAL,
+        "--metallib",
+        METALLIB,
+        "--air2es",
+        AIR2ES,
+    ],
+    script = "tools/apple/compile_metal.lua",
     visibility = ["//visibility:public"],
 )
 

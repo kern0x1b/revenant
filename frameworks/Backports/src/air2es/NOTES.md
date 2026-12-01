@@ -35,12 +35,10 @@ and why, so it is not rediscovered later.
   is in its own section below). A clamp-to-zero address with one
   filter is emulated, see "Clamp-to-zero samples" below. A plain sample does
   not read the compare function, so a constexpr compare is not refused.
-- The generator needs the toolchain's `metal` and `metallib`. The image is pinned in
-  `tools/metal_toolchain.lua`. Run it with
-  `./xmakew l frameworks/Backports/tools/metal_sampler_table.lua DMG build/macosx/arm64/release/air2es src/air2es/samplers.inc WORKDIR [MOUNT]`.
-  DMG may be empty, and then `REVENANT_METAL_TOOLCHAIN_DMG` names the image. Pass MOUNT
-  when the image is already attached read-only, because a second attach of the same
-  image is refused.
+- The generator needs the toolchain's `metal` and `metallib`, from the package
+  `revenant@metal-toolchain`, which pins the image. Set `REVENANT_METAL_TOOLCHAIN_DMG` to
+  the exported image, configure with `./xmakew f --metal_toolchain=y`, then run it with
+  `./xmakew l frameworks/Backports/tools/metal_sampler_table.lua build/macosx/arm64/release/air2es src/air2es/samplers.inc WORKDIR`.
 - The table's rows are checked against the Telegram constants 0x807bff0000080a49 and
   0x807bff0000084a92: the generator stops if the compiler does not produce them.
 - The reflection of a texture carries the decoded wrap and filter. The loader applies
@@ -106,8 +104,8 @@ and why, so it is not rediscovered later.
 
 ## Corpus check
 
-- `./xmakew l frameworks/Backports/tools/metal_corpus.lua DMG build/macosx/arm64/release/air2es REFERENCE OUT.tsv [MOUNT]`
-  compiles the Metal sources of a Telegram checkout to iOS AIR, links them per
+- `./xmakew l frameworks/Backports/tools/metal_corpus.lua build/macosx/arm64/release/air2es REFERENCE OUT.tsv`, after the
+  same configure as the sampler table's, compiles the Metal sources of a Telegram checkout to iOS AIR, links them per
   directory, translates each library and writes one verdict per entry point.
 - On Telegram-iOS-release-13.0.0 it gives 89 entry points: 43 fragment, 27 vertex and
   19 kernel. 66 translate (32 fragment, 23 vertex, 11 kernel) and 23 are refused, measured after the `air.point_size` and `air.any` change and the host element cap of
