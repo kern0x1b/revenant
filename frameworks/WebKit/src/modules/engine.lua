@@ -581,6 +581,7 @@ function install(package)
         import("symbols", {rootdir = os.scriptdir(), anonymous = true}).verify(build)
         stage.system(package, ctx)
     end
+    stage.materialize(package:installdir(), build)
     os.cp(path.join(ctx.source, "Source", "WebCore", "LICENSE-LGPL-2.1"), package:installdir("licenses") .. "/")
     os.cp(path.join(ctx.source, "Source", "WebCore", "LICENSE-APPLE"), package:installdir("licenses") .. "/")
 end

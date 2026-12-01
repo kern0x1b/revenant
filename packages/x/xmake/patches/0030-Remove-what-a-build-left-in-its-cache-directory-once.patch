@@ -1,0 +1,295 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: revenant <revenant@example.invalid>
+Date: Tue, 1 Dec 2026 16:41:49 +0100
+Subject: [PATCH] Remove what a build left in its cache directory once
+ installed
+
+An install left its unpacked sources, resources and build tree in cache/packages for good, in a directory which every
+build of one version shared, so none of it could be removed while another build might use it, and builds of two hashes
+unpacked over each other.
+
+Each build gets a cache directory of its own, named by its build hash, and removes it, under the lock of the install,
+once the package is installed and tested. A failed install keeps it. A package which needs it afterwards sets the
+policy package.keeps_cache. A download with a known sha256 is kept once, in cache/downloads, and taken from there
+instead of being fetched again.
+
+Changes-build-output: no
+---
+ xmake/core/package/package.lua                | 16 +++++
+ xmake/core/project/policy.lua                 |  1 +
+ .../action/require/impl/actions/download.lua  | 10 +++-
+ .../impl/actions/download_resources.lua       |  7 ++-
+ .../action/require/impl/actions/install.lua   | 32 ++++++++--
+ .../require/impl/utils/download_cache.lua     | 58 +++++++++++++++++++
+ 6 files changed, 116 insertions(+), 8 deletions(-)
+ create mode 100644 xmake/modules/private/action/require/impl/utils/download_cache.lua
+
+diff --git a/xmake/core/package/package.lua b/xmake/core/package/package.lua
+index 58c3c25..dac8e41 100644
+--- a/xmake/core/package/package.lua
++++ b/xmake/core/package/package.lua
+@@ -933,6 +933,22 @@ function _instance:cachedir()
+     return cachedir
+ end
+ 
++-- give this build of the package a cache directory of its own, so that two builds
++-- of one version never unpack over each other, and the directory of an installed
++-- build can be removed
++function _instance:cachedir_isolate()
++    if not self._CACHEDIR_SHARED and not self:is_local() and not self:is_thirdparty() and not self:is_addon() then
++        local shared = self:cachedir()
++        self._CACHEDIR = path.join(shared, self:buildhash())
++        self._CACHEDIR_SHARED = shared
++    end
++end
++
++-- get the cache directory which the isolated one is in, nil if it is not isolated
++function _instance:cachedir_shared()
++    return self._CACHEDIR_SHARED
++end
++
+ -- get the installed directory of this package
+ --
+ -- @param ...   the subdirectory components (optional)
+diff --git a/xmake/core/project/policy.lua b/xmake/core/project/policy.lua
+index 468e830..b432a8f 100644
+--- a/xmake/core/project/policy.lua
++++ b/xmake/core/project/policy.lua
+@@ -184,6 +184,7 @@ function policy.policies()
+             ["package.librarydeps.strict_compatibility"] = {description = "Set strict compatibility for package and it's all library dependencies.", type = "boolean"},
+             ["package.links_dependencies"]        = {description = "The package installs linked images or writes paths of its dependencies, so a configuration which matters only to those is a part of its hash.", type = "boolean"},
+             ["package.keys_dependencies"]         = {description = "A shared build of the package is shipped under a name made of its hash, so the hashes of its strict library dependencies are a part of that hash.", type = "boolean"},
++            ["package.keeps_cache"]               = {description = "The installed package needs its cache directory, so it is not removed after the install.", type = "boolean"},
+             -- Resolve package dependencies conflict automatically
+             -- @see https://github.com/xmake-io/xmake/issues/5745
+             ["package.resolve_depconflict"]       = {description = "Automatically resolve package dependencies conflict.", default = true, type = "boolean"},
+diff --git a/xmake/modules/private/action/require/impl/actions/download.lua b/xmake/modules/private/action/require/impl/actions/download.lua
+index a8846f9..613faa4 100644
+--- a/xmake/modules/private/action/require/impl/actions/download.lua
++++ b/xmake/modules/private/action/require/impl/actions/download.lua
+@@ -30,6 +30,7 @@ import("lib.detect.find_directory")
+ import("private.action.require.impl.check_api")
+ import("private.action.require.impl.utils.filter")
+ import("private.action.require.impl.utils.url_filename")
++import("private.action.require.impl.utils.download_cache")
+ import("net.http")
+ import("net.proxy")
+ import("devel.git")
+@@ -191,7 +192,9 @@ function _download(package, url, sourcedir, opt)
+         os.tryrm(packagefile)
+ 
+         -- download or copy package file
+-        if os.isfile(url) then
++        if download_cache.take(packagefile, sourcehash) then
++            vprint("take %s from the download cache", packagefile)
++        elseif os.isfile(url) then
+             os.cp(url, packagefile)
+         else
+             local localfile
+@@ -230,6 +233,8 @@ function _download(package, url, sourcedir, opt)
+         end
+     end
+ 
++    download_cache.keep(packagefile, sourcehash)
++
+     -- we do not extract it if we download only it.
+     if opt.download_only then
+         tty.erase_line_to_start().cr()
+@@ -338,6 +343,9 @@ function main(package, opt)
+     opt = opt or {}
+ 
+     -- get working directory of this package
++    if not opt.outputdir then
++        package:cachedir_isolate()
++    end
+     local workdir = opt.outputdir or package:cachedir()
+ 
+     -- ensure the working directory first
+diff --git a/xmake/modules/private/action/require/impl/actions/download_resources.lua b/xmake/modules/private/action/require/impl/actions/download_resources.lua
+index dffa742..9560478 100644
+--- a/xmake/modules/private/action/require/impl/actions/download_resources.lua
++++ b/xmake/modules/private/action/require/impl/actions/download_resources.lua
+@@ -28,6 +28,7 @@ import("net.http")
+ import("net.proxy")
+ import("devel.git")
+ import("utils.archive")
++import("private.action.require.impl.utils.download_cache")
+ 
+ -- checkout resources
+ function _checkout(package, resource_name, resource_url, resource_revision)
+@@ -110,7 +111,9 @@ function _download(package, resource_name, resource_url, resource_hash)
+ 
+         -- download or copy the resource file
+         local localfile = find_file(path.filename(resource_file), core_package.searchdirs())
+-        if localfile and os.isfile(localfile) then
++        if download_cache.take(resource_file, resource_hash) then
++            vprint("take %s from the download cache", resource_file)
++        elseif localfile and os.isfile(localfile) then
+             -- we can use local resource from the search directories directly if network is too slow
+             os.cp(localfile, resource_file)
+         elseif os.isfile(resource_url) then
+@@ -131,6 +134,8 @@ function _download(package, resource_name, resource_url, resource_hash)
+         end
+     end
+ 
++    download_cache.keep(resource_file, resource_hash)
++
+     -- extract the resource file
+     local resourcedir = package:resourcedir(resource_name)
+     local resourcedir_tmp = resourcedir .. ".tmp"
+diff --git a/xmake/modules/private/action/require/impl/actions/install.lua b/xmake/modules/private/action/require/impl/actions/install.lua
+index 237b54e..c0b8a33 100644
+--- a/xmake/modules/private/action/require/impl/actions/install.lua
++++ b/xmake/modules/private/action/require/impl/actions/install.lua
+@@ -381,6 +381,7 @@ end
+ function _enter_workdir(package)
+ 
+     -- get working directory of this package
++    package:cachedir_isolate()
+     local workdir = package:cachedir()
+ 
+     -- lock this package
+@@ -421,8 +422,20 @@ function _enter_workdir(package)
+     return oldir
+ end
+ 
++-- remove what building this install left in the cache directory, the verified
++-- downloads are kept once in the download cache
++function _clear_cachedir(package)
++    local cachedir = package:cachedir()
++    if package:cachedir_shared() and not package:policy("package.keeps_cache") and os.isdir(cachedir) then
++        os.tryrm(cachedir)
++        if os.isdir(cachedir) then
++            wprint("cannot remove the cache directory %s", cachedir)
++        end
++    end
++end
++
+ -- leave working directory
+-function _leave_workdir(package, oldir)
++function _leave_workdir(package, oldir, installed)
+ 
+     -- clean the empty package directory
+     local installdir = package:installdir()
+@@ -430,9 +443,6 @@ function _leave_workdir(package, oldir)
+         os.tryrm(installdir)
+     end
+ 
+-    -- unlock this package
+-    package:unlock()
+-
+     -- leave source codes directory
+     if oldir then
+         os.cd(oldir)
+@@ -440,6 +450,14 @@ function _leave_workdir(package, oldir)
+ 
+     -- clean source directory if it is no longer needed
+     _clear_sourcedir(package)
++
++    -- a failed install keeps its cache directory, to be looked at and resumed
++    if installed then
++        _clear_cachedir(package)
++    end
++
++    -- unlock this package
++    package:unlock()
+ end
+ 
+ -- add compiler runtime library directory to $PATH
+@@ -493,7 +511,7 @@ function _enable_ccache(package)
+     if ccache then
+         local name = path.basename(ccache.program)
+         package:data_set("ccache", name)
+-        local ccache_dir = path.join(path.directory(package:cachedir()), name)
++        local ccache_dir = path.join(path.directory(package:cachedir_shared() or package:cachedir()), name)
+         os.setenv(name:upper() .. "_DIR", ccache_dir)
+     end
+ end
+@@ -596,6 +614,7 @@ function main(package)
+ 
+     -- install it
+     local ok = true
++    local installed = false
+     local oldenvs = os.getenvs()
+     local package_tipname = _get_package_tipname(package)
+     try
+@@ -687,6 +706,7 @@ function main(package)
+                 -- test it
+                 test(package)
+             end
++            installed = true
+ 
+             -- leave the package environments
+             os.setenvs(oldenvs)
+@@ -768,6 +788,6 @@ function main(package)
+         }
+     }
+ 
+-    _leave_workdir(package, oldir)
++    _leave_workdir(package, oldir, installed)
+     return ok
+ end
+diff --git a/xmake/modules/private/action/require/impl/utils/download_cache.lua b/xmake/modules/private/action/require/impl/utils/download_cache.lua
+new file mode 100644
+index 0000000..a4b1593
+--- /dev/null
++++ b/xmake/modules/private/action/require/impl/utils/download_cache.lua
+@@ -0,0 +1,58 @@
++--!A cross-platform build utility based on Lua
++--
++-- Licensed under the Apache License, Version 2.0 (the "License");
++-- you may not use this file except in compliance with the License.
++-- You may obtain a copy of the License at
++--
++--     http://www.apache.org/licenses/LICENSE-2.0
++--
++-- Unless required by applicable law or agreed to in writing, software
++-- distributed under the License is distributed on an "AS IS" BASIS,
++-- WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++-- See the License for the specific language governing permissions and
++-- limitations under the License.
++--
++-- Copyright (C) 2015-present, Xmake Open Source Community.
++--
++-- @author      ruki
++-- @file        download_cache.lua
++--
++
++-- imports
++import("core.base.global")
++
++-- the one copy of a download with a known checksum
++function _kept(sha256)
++    return path.join(global.cachedir(), "downloads", sha256:lower())
++end
++
++-- copy the kept download to the given file
++function take(file, sha256)
++    if not sha256 then
++        return false
++    end
++    local kept = _kept(sha256)
++    if not os.isfile(kept) then
++        return false
++    end
++    if hash.sha256(kept) ~= sha256:lower() then
++        os.rm(kept)
++        return false
++    end
++    os.cp(kept, file)
++    return true
++end
++
++-- keep this file, its checksum has been verified
++function keep(file, sha256)
++    if not sha256 then
++        return
++    end
++    local kept = _kept(sha256)
++    if not os.isfile(kept) then
++        os.mkdir(path.directory(kept))
++        local temporary = kept .. "." .. hash.rand32()
++        os.cp(file, temporary)
++        os.mv(temporary, kept)
++    end
++end

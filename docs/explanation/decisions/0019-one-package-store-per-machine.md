@@ -1,6 +1,6 @@
 # 0019: One package store per machine, at a fixed path
 
-Status: accepted; the trimming of the store is superseded by [0024](0024-no-own-store-trimming.md)
+Status: accepted; the trimming of the store is superseded by [0026](0026-the-store-keeps-what-a-project-uses.md)
 
 ## Context
 

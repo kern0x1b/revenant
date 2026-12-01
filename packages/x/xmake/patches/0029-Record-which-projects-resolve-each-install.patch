@@ -1,0 +1,179 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: revenant <revenant@example.invalid>
+Date: Tue, 1 Dec 2026 16:41:05 +0100
+Subject: [PATCH] Record which projects resolve each install
+
+Nothing says who uses an install of the global package directory, so nothing can tell an install which no project
+resolves any more from one which is in use. The references file of an install is written only for the packages a
+target links, and never for a toolchain or a binary package.
+
+Every require writes, under users.lock in the global directory, the installs it loaded into a record of its project,
+one set per platform and architecture, before it fetches or installs them. A require of the whole project replaces
+the set once it succeeds; any other adds to it. The registration which a configure runs only adds: it comes before
+anything is installed, so a replacement there would drop what the project resolved before a require which then fails.
+
+Changes-build-output: no
+---
+ .../action/require/impl/install_packages.lua  |  3 +
+ .../action/require/impl/record_users.lua      | 80 +++++++++++++++++++
+ .../private/action/require/install.lua        |  4 +
+ .../private/action/require/register.lua       |  2 +
+ 4 files changed, 89 insertions(+)
+ create mode 100644 xmake/modules/private/action/require/impl/record_users.lua
+
+diff --git a/xmake/modules/private/action/require/impl/install_packages.lua b/xmake/modules/private/action/require/impl/install_packages.lua
+index 2d63310..eab30b9 100644
+--- a/xmake/modules/private/action/require/impl/install_packages.lua
++++ b/xmake/modules/private/action/require/impl/install_packages.lua
+@@ -30,6 +30,7 @@ import("net.fasturl")
+ import("private.action.require.impl.package")
+ import("private.action.require.impl.lock_packages")
+ import("private.action.require.impl.register_packages")
++import("private.action.require.impl.record_users")
+ import("private.action.require.impl.actions.check", {alias = "action_check"})
+ import("private.action.require.impl.actions.install", {alias = "action_install"})
+ import("private.action.require.impl.actions.download", {alias = "action_download"})
+@@ -702,6 +703,7 @@ function _install_packages(requires, opt)
+ 
+     -- load packages
+     local packages = package.load_packages(requires, opt)
++    record_users.add(packages)
+ 
+     -- get package installation dependencies
+     local installdeps = _get_package_installdeps(packages)
+@@ -832,6 +834,7 @@ function _install_packages(requires, opt)
+     if packages_modified then
+         order_packages = {}
+         _replace_packages(packages, packages_modified)
++        record_users.add(packages)
+         installdeps = _get_package_installdeps(packages)
+         _sort_packages_for_installdeps(packages, installdeps, order_packages)
+         packages = table.unique(order_packages)
+diff --git a/xmake/modules/private/action/require/impl/record_users.lua b/xmake/modules/private/action/require/impl/record_users.lua
+new file mode 100644
+index 0000000..93be091
+--- /dev/null
++++ b/xmake/modules/private/action/require/impl/record_users.lua
+@@ -0,0 +1,80 @@
++--!A cross-platform build utility based on Lua
++--
++-- Licensed under the Apache License, Version 2.0 (the "License");
++-- you may not use this file except in compliance with the License.
++-- You may obtain a copy of the License at
++--
++--     http://www.apache.org/licenses/LICENSE-2.0
++--
++-- Unless required by applicable law or agreed to in writing, software
++-- distributed under the License is distributed on an "AS IS" BASIS,
++-- WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++-- See the License for the specific language governing permissions and
++-- limitations under the License.
++--
++-- Copyright (C) 2015-present, Xmake Open Source Community.
++--
++-- @author      ruki
++-- @file        record_users.lua
++--
++
++-- imports
++import("core.base.global")
++import("core.package.package", {alias = "core_package"})
++import("core.project.config")
++
++-- the installs of the given packages, relative to the packages directory
++function _installs(packages)
++    local root = path.normalize(core_package.installdir())
++    local installs = {}
++    for _, instance in ipairs(packages) do
++        if not instance:is_system() and not instance:is_thirdparty() and not instance:is_local() and not instance:is_addon() then
++            local installdir = path.normalize(instance:installdir({readonly = true}))
++            if installdir:startswith(root .. path.sep()) then
++                table.insert(installs, path.unix(path.relative(installdir, root)))
++            end
++        end
++    end
++    return installs
++end
++
++function _write(packages, replace)
++    local projectfile = os.projectfile()
++    if not projectfile or not os.isfile(projectfile) then
++        return
++    end
++    local projectdir = path.absolute(os.projectdir())
++    local setname = (config.get("plat") or os.host()) .. "/" .. (config.get("arch") or os.arch())
++    local installs = _installs(packages)
++
++    local usersdir = path.join(global.directory(), "users")
++    os.mkdir(usersdir)
++    local lock = io.openlock(path.join(global.directory(), "users.lock"))
++    lock:lock()
++    local recordfile = path.join(usersdir, hash.strhash128(projectdir) .. ".txt")
++    local record = os.isfile(recordfile) and io.load(recordfile) or {}
++    record.project = projectdir
++    record.sets = record.sets or {}
++    local set = not replace and record.sets[setname] or {}
++    local now = os.time()
++    for _, install in ipairs(installs) do
++        set[install] = now
++    end
++    record.sets[setname] = set
++    local temporary = recordfile .. ".tmp"
++    io.save(temporary, record)
++    os.mv(temporary, recordfile)
++    lock:unlock()
++    lock:close()
++end
++
++-- record that this project resolves these packages, it must be done before
++-- they are fetched or installed, so that nothing removes them in between
++function add(packages)
++    _write(packages, false)
++end
++
++-- these are all the packages of the project for this platform, drop the others
++function settle(packages)
++    _write(packages, true)
++end
+diff --git a/xmake/modules/private/action/require/install.lua b/xmake/modules/private/action/require/install.lua
+index ebc6481..fce33b7 100644
+--- a/xmake/modules/private/action/require/install.lua
++++ b/xmake/modules/private/action/require/install.lua
+@@ -26,6 +26,7 @@ import("private.action.require.impl.package")
+ import("private.action.require.impl.repository")
+ import("private.action.require.impl.environment")
+ import("private.action.require.impl.install_packages")
++import("private.action.require.impl.record_users")
+ import("private.action.require.impl.utils.get_requires")
+ 
+ -- check missing packages
+@@ -92,6 +93,9 @@ function main(requires_raw)
+     local packages = install_packages(requires, {packagekind = packagekind, requires_extra = requires_extra})
+     if packages then
+         _check_missing_packages(packages)
++        if not requires_raw then
++            record_users.settle(packages)
++        end
+     end
+     environment.leave()
+ end
+diff --git a/xmake/modules/private/action/require/register.lua b/xmake/modules/private/action/require/register.lua
+index a14f53a..fbcd2cd 100644
+--- a/xmake/modules/private/action/require/register.lua
++++ b/xmake/modules/private/action/require/register.lua
+@@ -27,6 +27,7 @@ import("private.action.require.impl.package")
+ import("private.action.require.impl.repository")
+ import("private.action.require.impl.environment")
+ import("private.action.require.impl.register_packages")
++import("private.action.require.impl.record_users")
+ import("private.action.require.impl.utils.get_requires")
+ 
+ -- register packages
+@@ -55,6 +56,7 @@ function main(requires_raw)
+     -- register packages
+     local packages = package.load_packages(requires, {requires_extra = requires_extra})
+     if packages then
++        record_users.add(packages)
+ 
+         -- fetch and register packages (with system) from local first
+         runjobs("fetch_packages", function (index)
