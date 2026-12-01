@@ -54,9 +54,9 @@ otool -l build/iphoneos/armv7/release/<Name>.app/<Name> | grep -A3 LC_VERSION_MI
 ls build/iphoneos/armv7/release/<Name>.app                      # executable, Info.plist, your PNGs
 ```
 
-Expected noise, not failures: `clang: warning: using sysroot for 'iOS 16.4' but targeting
-'thumbv7-apple-ios6.0.0' [-Wincompatible-sysroot]` on every compile, and
-`checking for Xcode SDK ... no` on a fresh configure.
+Expected noise, not failures: `checking for Xcode SDK ... no` on a fresh configure. A
+`-Wincompatible-sysroot` warning on an armv6, armv7 or armv7s compile is not noise: the installed
+SDK lists those architectures in its `SDKSettings.json`, so it means that file changed.
 
 Record in `PROJECT.md` under `## Progress` the build line: the log path, the `build ok` line and
 the `imports:` line. Then follow the skill `emulate`.
