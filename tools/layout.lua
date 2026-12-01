@@ -23,6 +23,9 @@ local COMPONENTS = {"frameworks", "toolchain", "emulator", "recompiler", "agent-
 
 local UNCONVERTED = {"webkit-engine"}
 
+-- Recipes which install from a file the user names, as nothing may download it: they have no url to give.
+local FROM_THE_USER = {"metal-toolchain"}
+
 local ADDON_PATH = '"toolchain", "' .. "modules" .. '"'
 
 local REACHING = {"swift-runtime"}
@@ -273,7 +276,7 @@ function main()
             end
         end
     end
-    local unconverted, reaching = set_of(UNCONVERTED), set_of(REACHING)
+    local unconverted, reaching, from_the_user = set_of(UNCONVERTED), set_of(REACHING), set_of(FROM_THE_USER)
     for _, recipe in ipairs(table.orderkeys(recipes)) do
         if not present[recipe .. "/xmake.lua"] then
             wrong(recipe, "has no xmake.lua")
@@ -281,6 +284,9 @@ function main()
             local name = path.filename(recipe)
             local text = io.readfile(path.join(root, recipe, "xmake.lua"))
             if text:find("add_urls", 1, true) then
+                if from_the_user[name] then
+                    wrong(recipe, "has a url, so it is not listed in FROM_THE_USER any more: remove it from the list")
+                end
                 if unconverted[name] then
                     wrong(recipe, "has a url, so it is not listed in UNCONVERTED any more: remove it from the list")
                 end
@@ -294,7 +300,7 @@ function main()
                 if unconverted[name] then
                     wrong(recipe, "is a thin wrapper of its component now: remove it from UNCONVERTED")
                 end
-            elseif not unconverted[name] then
+            elseif not unconverted[name] and not from_the_user[name] then
                 wrong(recipe, "has no url and is not a thin wrapper: it generates a project that includes one component and installs its targets, and holds no sources of its own")
             end
         end
