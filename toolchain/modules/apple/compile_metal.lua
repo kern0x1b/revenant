@@ -1,10 +1,11 @@
 -- The compilation of one Metal library, in the place of the metal and metallib which rules_apple runs from Xcode, and
 -- the translation of what it compiled into what the Metal port loads.
 --
--- `xmake lua compile_metal.lua --metal PROGRAM --metallib PROGRAM --air2es PROGRAM LIBRARY FOLDER OPTION... --
--- INPUT...`, as the Metal action of a build runs it. LIBRARY is the metallib to write and FOLDER the GLSL ES folder to
+-- `xmake lua compile_metal.lua --metal PROGRAM --metallib PROGRAM --air2es PROGRAM [--expect-refusal FUNCTION]...
+-- LIBRARY FOLDER OPTION... -- INPUT...`, as the Metal action of a build runs it. LIBRARY is the metallib to write and FOLDER the GLSL ES folder to
 -- write for it, which the port looks for at `<library>.es2`. The options are the compiler's, and the inputs are the
--- .metal files of the library and the headers they include. A function which air2es refuses fails the action.
+-- .metal files of the library and the headers they include. A function which air2es refuses fails the action, unless the
+-- build expects its refusal; an expected refusal which does not happen fails it too.
 
 -- One target for every application, whatever iOS it is built for: the AIR is never run on a device, which runs the
 -- GLSL ES. It is only what air2es reads, so the toolchain chooses its form. ios12.0 is the earliest target whose
@@ -15,10 +16,16 @@ local TARGET = "air64-apple-ios12.0"
 local TOOLS = {"--metal", "--metallib", "--air2es"}
 
 local function parsed(arguments)
-    local values = {options = {}, inputs = {}}
+    local values = {options = {}, inputs = {}, expected = {}}
     local index = 1
-    while index <= #arguments and table.contains(TOOLS, arguments[index]) do
-        values[arguments[index]:sub(3)] = arguments[index + 1]
+    while index <= #arguments do
+        if table.contains(TOOLS, arguments[index]) then
+            values[arguments[index]:sub(3)] = arguments[index + 1]
+        elseif arguments[index] == "--expect-refusal" then
+            table.insert(values.expected, arguments[index + 1])
+        else
+            break
+        end
         index = index + 2
     end
     values.library, values.folder = arguments[index], arguments[index + 1]
@@ -58,21 +65,53 @@ local function check_options(options)
     end
 end
 
-local function translate(air2es, library, folder, work)
+-- air2es writes one line for each function, `<library>: OK <name> <stage>` or `<library>: REFUSED <name>: <reason>`.
+-- It exits with 1 when it translated none, after its last line says so, which is no failure when every refusal is
+-- expected.
+local function translate(air2es, library, folder, work, expected)
     local out, errors = path.join(work, "air2es.out"), path.join(work, "air2es.err")
     local status = os.execv(air2es, {library, folder}, {try = true, stdout = out, stderr = errors})
-    local refused = {}
-    for line in io.readfile(out):gmatch("[^\n]+") do
-        if line:find(": REFUSED ", 1, true) then
-            table.insert(refused, line)
+    local listed = {}
+    for _, name in ipairs(expected) do
+        listed[name] = true
+    end
+    local output = io.readfile(out)
+    local refused, translated, unexpected = {}, {}, {}
+    for line in output:gmatch("[^\n]+") do
+        local name = line:match(": REFUSED (.-): ")
+        if name then
+            refused[name] = true
+            if listed[name] then
+                print("%s", "expected refusal: " .. line)
+            else
+                table.insert(unexpected, line)
+            end
+        else
+            name = line:match(": OK (%S+) %a+$")
+            if name then
+                translated[name] = true
+            end
         end
     end
-    if #refused > 0 then
-        raise("air2es refuses %d function(s) of %s, which the Metal port could not run:\n%s", #refused, library,
-              table.concat(refused, "\n"))
+    if #unexpected > 0 then
+        raise("air2es refuses %d function(s) of %s, which the Metal port could not run:\n%s", #unexpected, library,
+              table.concat(unexpected, "\n"))
     end
-    if status ~= 0 then
+    local none_translated = not table.empty(refused) and output:find(": 0 function(s) written to ", 1, true)
+    if status ~= 0 and not none_translated then
         raise("air2es failed for %s with %s:\n%s", library, tostring(status), io.readfile(errors))
+    end
+    local stale = {}
+    for _, name in ipairs(expected) do
+        if translated[name] then
+            table.insert(stale, name .. ": air2es translates it")
+        elseif not refused[name] then
+            table.insert(stale, name .. ": the library has no such function")
+        end
+    end
+    if #stale > 0 then
+        raise("%s: the build expects refusals which do not happen; take them out of its list:\n%s", library,
+              table.concat(stale, "\n"))
     end
 end
 
@@ -100,6 +139,6 @@ function main(...)
         raise("%s has no .metal source", values.library)
     end
     os.vrunv(values.metallib, table.join({"-o", values.library}, compiled), environment)
-    translate(values.air2es, values.library, values.folder, work)
+    translate(values.air2es, values.library, values.folder, work, values.expected)
     os.rm(work)
 end
