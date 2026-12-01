@@ -1,3 +1,4 @@
+import("byteorder")
 import("cache")
 import("retention")
 
@@ -16,7 +17,7 @@ local function members(folder)
     for line in (out or ""):gmatch("[^\n]+") do
         table.insert(found, line)
     end
-    table.sort(found)
+    byteorder.sort(found)
     return found
 end
 
@@ -88,8 +89,7 @@ function run(level, options)
             end
         end
     end
-    local names = table.keys(scratch)
-    table.sort(names)
+    local names = byteorder.keys(scratch)
     for _, name in ipairs(names) do
         local why = used[name] or (kept_names[name] and "the worktree " .. name .. " is in use: " .. kept_names[name])
         if why then
