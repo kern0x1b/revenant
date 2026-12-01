@@ -87,9 +87,11 @@ function main()
         apple = {
             "add_requires(\"revenant@apple-support\", {alias = \"apple-support\", system = false})",
             "add_requires(\"revenant@rules-apple\", {alias = \"rules-apple\", system = false})",
+            -- lipo and bitcode_strip run on this machine, as strip does.
+            "add_requires(\"revenant@cctools-lipo\", {alias = \"lipo\", system = false})",
             "target(\"apple\")",
             "    set_kind(\"phony\")",
-            "    add_packages(\"apple-support\", \"rules-apple\")",
+            "    add_packages(\"apple-support\", \"rules-apple\", \"lipo\")",
             "target_end()"
         }
     end

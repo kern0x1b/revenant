@@ -1,5 +1,12 @@
+load("@build_apple//apple:apple.bzl", "apple_dynamic_framework_import")
 load("@build_apple//apple:ios.bzl", "ios_application")
 load("@build_cc//cc:objc_library.bzl", "objc_library")
+
+# A framework built elsewhere, which the suite makes for armv7 and armv7s before it builds the application.
+apple_dynamic_framework_import(
+    name = "prebuilt",
+    framework_imports = glob(["Prebuilt.framework/**"]),
+)
 
 # Objective-C which calls into the Swift library and the C one with a thread-local variable.
 objc_library(
@@ -8,6 +15,7 @@ objc_library(
     copts = ["-fobjc-arc"],
     sdk_frameworks = ["UIKit"],
     deps = [
+        ":prebuilt",
         "//lib:counter",
         "//lib:hello",
     ],

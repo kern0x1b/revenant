@@ -16,6 +16,8 @@ local UNWANTED_IN_LINKS = {"swiftrt.o", "--start-group", "--defsym", "--as-neede
 local CARRIED = {"libc++.1.dylib", "libc++abi.1.dylib", "libswiftCore.dylib", "libswiftCoreFoundation.dylib",
                  "libswiftCoreGraphics.dylib", "libswiftDarwin.dylib", "libswiftDispatch.dylib",
                  "libswiftFoundation.dylib", "libswiftObjectiveC.dylib", "libswift_Concurrency.dylib"}
+-- The binary of the framework the application imports prebuilt, in its Frameworks/.
+local IMPORTED = "Prebuilt.framework/Prebuilt"
 -- Where the phone's own libraries are, the installed Backports among them.
 local PHONE = {"/usr/lib/", "/System/Library/"}
 local BACKPORTS = "/usr/lib/revenant/org.revenant.backports/libFoundationBackports.dylib"
@@ -310,7 +312,7 @@ function failures(opt)
                 for _, prefix in ipairs(PHONE) do
                     phone = phone or name:startswith(prefix)
                 end
-                if relative and table.contains(CARRIED, relative) then
+                if relative and (table.contains(CARRIED, relative) or relative == IMPORTED) then
                     loaded[relative] = true
                 elseif not phone then
                     table.insert(found, string.format("%s of app.ipa loads %s, which is neither the phone's nor in Frameworks/",
@@ -322,7 +324,7 @@ function failures(opt)
                                                   path.filename(file), tostring(image.identity)))
             end
         end
-        for _, name in ipairs(CARRIED) do
+        for _, name in ipairs(table.join(CARRIED, {IMPORTED})) do
             if not loaded[name] then
                 table.insert(found, "no image of app.ipa loads " .. name .. ", which it carries")
             end
@@ -345,7 +347,8 @@ function failures(opt)
     local function check_signature(bundle)
         local signing = import("apple.signing", {rootdir = opt.modules, anonymous = true})
         local executable = path.join(bundle, "app")
-        for _, file in ipairs(table.join({executable}, os.files(path.join(bundle, "Frameworks", "*.dylib")))) do
+        for _, file in ipairs(table.join({executable, path.join(bundle, "Frameworks", IMPORTED)},
+                                         os.files(path.join(bundle, "Frameworks", "*.dylib")))) do
             -- ldid fails on an image without a signature.
             if not try { function () os.iorunv(opt.ldid, {"-h", file}); return true end } then
                 table.insert(found, path.filename(file) .. " of app.ipa must be signed")
@@ -355,6 +358,52 @@ function failures(opt)
         -- What rules_apple declares for an application built for debugging.
         if signing.signed_entitlements(opt.ldid, executable)["get-task-allow"] ~= true then
             table.insert(found, "the signature of app.ipa's executable must carry the entitlements rules_apple declares")
+        end
+    end
+
+    -- The framework the application imports, made as another build would hand it over: one binary for armv7 and armv7s.
+    local function prebuild_framework(workspace)
+        local sources = path.join(workspace, "app", "imported")
+        local framework = path.join(workspace, "app", "Prebuilt.framework")
+        os.mkdir(path.join(framework, "Headers"))
+        os.cp(path.join(sources, "Prebuilt.h"), path.join(framework, "Headers", "Prebuilt.h"))
+        os.cp(path.join(sources, "Info.plist"), path.join(framework, "Info.plist"))
+        local slices = {}
+        for _, architecture in ipairs({"armv7", "armv7s"}) do
+            local slice = path.join(folder, "Prebuilt-" .. architecture)
+            os.vrunv(opt.clang, {"-target", architecture .. "-apple-ios6.0", "-isysroot", opt.sdk, "-Wno-incompatible-sysroot",
+                                 "-fuse-ld=" .. opt.ld64, "-nostdlib", "-lSystem", "-dynamiclib", "-install_name",
+                                 "@rpath/" .. IMPORTED, "-o", slice, path.join(sources, "prebuilt.c")})
+            table.insert(slices, slice)
+        end
+        os.vrunv(opt.lipo, table.join({"-create"}, slices, {"-output", path.join(framework, "Prebuilt")}))
+    end
+
+    -- The imported framework is thinned to the architecture built for, and keeps its headers out of the bundle.
+    local function check_imported(bundle)
+        local binary = path.join(bundle, "Frameworks", IMPORTED)
+        if not os.isfile(binary) then
+            table.insert(found, "app.ipa must carry " .. IMPORTED .. " in Frameworks/")
+            return false
+        end
+        local described = os.iorunv(opt.lipo, {"-info", binary}):trim()
+        if not described:startswith("Non-fat file:") or not described:endswith("is architecture: armv7") then
+            table.insert(found, "the imported framework of app.ipa must be thinned to armv7, and lipo says: " .. described)
+        end
+        return true
+    end
+
+    -- The processing runs xcrun from inside its tool, which aquery does not list, so the action must name both tools.
+    local function check_import_action()
+        local action = run({"aquery", "mnemonic(ImportedDynamicFrameworkProcessor, deps(//app:app))",
+                            "--include_param_files", "--config=revenant"})
+        local recorded = io.readfile(path.join(out, "repository", "apple", "paths.bzl"))
+        for _, tool in ipairs({"lipo", "bitcode_strip"}) do
+            local program = recorded:match("\n" .. tool:upper() .. " = \"([^\"]+)\"")
+            if not program or not os.isexec(program) or not action:find(program, 1, true) then
+                table.insert(found, string.format("the processing of the imported framework must run the %s of apple/paths.bzl:\n%s",
+                                                  tool, action))
+            end
         end
     end
 
@@ -391,12 +440,15 @@ function failures(opt)
             table.insert(found, "app.ipa, built without a provisioning profile, must embed none")
         end
         check_swift_bindings(executable)
-        check_runtime(bundle)
-        check_signature(bundle)
+        if check_imported(bundle) then
+            check_runtime(bundle)
+            check_signature(bundle)
+        end
     end
 
     local function check()
         os.cp(fixture, workspace)
+        prebuild_framework(workspace)
         refused("a folder inside the workspace", path.join(workspace, "out"), workspace, "is inside the application's workspace")
         refused("a folder inside .cache/sources", path.join(folder, ".cache", "sources", "out"), workspace,
                 "is inside .cache/sources/")
@@ -494,7 +546,9 @@ function failures(opt)
         -- Last: ios_application builds in a configuration of its own, which takes bazel-bin with it.
         run({"build", "//app:app", "--config=revenant", "--norun_validations"})
         check_actions("//app:app", {"ObjcCompile", "SwiftCompile", "ObjcLink", "CompileRootInfoPlist", "BundleApp",
-                                    "ProcessAndSign", "SwiftStdlibCopy", "CheckImports"})
+                                    "ProcessAndSign", "ImportedDynamicFrameworkProcessor", "SwiftStdlibCopy",
+                                    "CheckImports"})
+        check_import_action()
         check_application()
     end
 
