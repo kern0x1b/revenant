@@ -71,7 +71,12 @@ both packages `apple-support` and `rules-apple` with `--override_module`, and:
   would ask `xcrun` for Xcode's. Such a framework is not signed on its own: `sign_bundle` signs it with the bundle;
 - `asset_catalog_command` of rules_apple naming `repository/apple:compile_asset_catalog`, with which rules_apple runs
   the store's xmake on `repository/apple/tools/apple/compile_asset_catalog.lua` where it would run Xcode's `actool`
-  ([asset catalogs](#asset-catalogs)).
+  ([asset catalogs](#asset-catalogs));
+- `png_command` of rules_apple naming `repository/apple:copy_png`, with which rules_apple runs the store's xmake on
+  `repository/apple/tools/apple/copy_png.lua` where it would run Xcode's `pngcrush` for each plain PNG file of a bundle.
+  The script copies the file unchanged and refuses a file which is no PNG. The copy needs no Xcode: iOS 6 reads a plain
+  PNG file as it is, and the `-iphone` rewrite of pngcrush, which Xcode makes to compress a PNG file, is not needed for
+  that.
 
 An `ios_application` then builds a signed `.ipa` with no Xcode. It needs no `provisioning_profile`, and without one
 holds no `embedded.mobileprovision`. The actions of rules_apple run macOS's `plutil`, `bash`, `zip`, `unzip` and
