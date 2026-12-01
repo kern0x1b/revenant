@@ -36,7 +36,7 @@ local WORKERS = 4
 
 local WEIGHTS = {
     digest_test = 44, golden_generation_test = 35, shared_store_test = 31, compat_test = 18,
-    source_lock_test = 18, store_install_test = 8, requires_sources_test = 10, cache_test = 10,
+    source_lock_test = 18, store_install_test = 8, store_retention_test = 8, requires_sources_test = 10, cache_test = 10,
 }
 
 local function declared()
