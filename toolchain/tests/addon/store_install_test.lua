@@ -106,6 +106,8 @@ function failures()
     expect(#os.files(path.join(globaldir, "cache", "downloads", "*")) == 2, "a download is kept more than once")
     expect(#build_folders(globaldir) == 0, "the second build left its cache folder")
 
+    -- xmake sees a changed xmake.lua by its time in whole seconds, and then configures before it installs
+    os.sleep(1100)
     ok, log = require_in(project, envs, "broken")
     expect(not ok, "the broken build succeeded: " .. log)
     left = build_folders(globaldir)

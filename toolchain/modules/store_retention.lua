@@ -1,3 +1,4 @@
+import("byteorder")
 import("retention")
 
 local RETENTION_DAYS = 7
@@ -188,8 +189,7 @@ local function follow(units, aliases, why, use, edges)
 end
 
 local function some_of(projects)
-    local names = table.keys(projects)
-    table.sort(names)
+    local names = byteorder.keys(projects)
     return #names == 1 and names[1] or string.format("%s and %d more", names[1], #names - 1)
 end
 
@@ -315,9 +315,7 @@ local function examine(where, options, report)
         end
     end
 
-    local names = table.keys(units)
-    table.sort(names)
-    for _, name in ipairs(names) do
+    for _, name in ipairs(byteorder.keys(units)) do
         local unit = units[name]
         local plain = path.unix(path.join(path.directory(name), unit.hash))
         local function unused()
