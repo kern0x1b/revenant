@@ -99,7 +99,7 @@ The steps a rule set calls for iOS 6 are tools of the toolchain, named for what 
 - the copy of the Swift runtime and libc++ an image links into the bundle's `Frameworks/`;
 - the asset catalog compiler for iOS 6: PDF through the host's CoreGraphics, SVG through a pinned package;
 - the Metal compiler step whose output the Metal backport runs;
-- the signature with the store's `ldid`.
+- the signature with the store's `ldid`, given to rules_apple in place of `codesign`.
 
 There is no shell wrapper ([0003](0003-one-entry-point.md)): an action runs the store's xmake with
 `lua <tool>` as its executable and arguments, the xmake installed for a build outside this checkout that 0003 names.
@@ -107,7 +107,19 @@ Bazel runs actions in parallel, so a tool takes no lock beyond its own output.
 
 The output of `bazel build` is what is installed: nothing runs after Bazel. An import that binds to a library iOS
 6.1.3 lacks is fixed where the binding comes from, the SDK the linker reads, not moved after the link. A validation
-action of the link fails the build for an import that iOS 6.1.3 and the linked Backports do not resolve.
+action of the link fails the build for an import that iOS 6.1.3 and the linked Backports do not resolve. It is the check
+`xmake build` runs, over the linked image or, for an application, over its bundle as it is installed; an aspect the rc
+file names adds it.
+
+An xmake build and a Bazel build treat what it finds alike. A strong import nothing resolves fails the build, naming the
+image and the symbols. A weak import which would be NULL on the phone is listed in a warning and does not fail it: the
+code reaches it only behind a test for it. The weak imports of the Swift runtime which a linked Backports library
+exports and which still stay NULL are issue 112.
+
+The framework stubs of the Swift symbols (below) are the one change of the SDK's bindings. Of the other symbols of the
+SDK's `.tbd` files which iOS 6.1.3 exports from another library than the SDK names, nearly all are private, so no stub
+is written for them here: a strong import which binds to such a library fails the check. Moving the public ones is
+issue 111.
 
 The Starlark of the repository and of the patches is the Starlark revenant keeps: Bazel takes a toolchain only as
 Starlark. It is an exception to [0005](0005-lua-only.md), which 0023 made for patches and this record widens to the
@@ -190,7 +202,11 @@ without the device, and a fixture application with its device suite.
 - The actions of rules_apple run `plutil`, `bash`, `zip` and `unzip`, which are macOS's and not Xcode's: they are taken
   from the host, by name from its `PATH` or by their paths in `/bin` and `/usr/bin`.
 - A build with no `provisioning_profile` bundles no `embedded.mobileprovision`, which a jailbroken iOS 6 does not need.
-  Until #81 it is not signed, the rc file giving `disable_legacy_signing`.
+  rules_apple signs with Xcode's `codesign` and an identity or a profile, and leaves a device bundle without a profile
+  unsigned. A patch of it lets a build give the command instead, and the rc file gives revenant's, which signs with the
+  store's `ldid`.
+- The check of the imports reads the libraries of iOS 6.1.3 from a firmware in revenant's cache folder, so a Bazel
+  build needs them there. Without them the check fails; nothing is fetched by a build.
 - rules_apple copies the Swift runtime into a bundle with Xcode's `swift-stdlib-tool`. A patch of it lets a build give
   the command instead, and the rc file gives revenant's: the store's xmake and a Lua tool, which copies from the
   `swift-runtime` and `libcxx` installs what the load commands of the application's executables name, and then of what
