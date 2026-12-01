@@ -76,3 +76,30 @@ target("packages")
         return true
     end)
 target_end()
+
+-- Each Swift backport package of the table in toolchain/modules/apple/backports.lua installs on its own for
+-- iphoneos armv7, so a recipe that names a target the Backports project no longer has fails here.
+target("backports_install")
+    set_kind("phony")
+    set_default(false)
+    add_tests("install")
+    on_test(function (target, opt)
+        local modules = path.join(here, "..", "..", "modules")
+        local packages = import("apple.backports", {rootdir = modules, anonymous = true}).framework_packages()
+        local root = path.absolute(path.join(here, "..", "..", ".."))
+        local addon = path.join(here, "..", "addon")
+        local failures = {}
+        for _, framework in ipairs(table.orderkeys(packages)) do
+            local name = packages[framework]
+            local scratch = import("fixtures", {rootdir = addon, anonymous = true}).scratch()
+            for _, failure in ipairs(import("backports_install", {rootdir = here, anonymous = true}).failures({
+                package = name, xmake = os.programfile(), root = root, scratch = scratch})) do
+                table.insert(failures, failure)
+            end
+        end
+        for _, failure in ipairs(failures) do
+            cprint("${red}%s", failure)
+        end
+        return #failures == 0
+    end)
+target_end()

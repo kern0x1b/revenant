@@ -17,6 +17,11 @@ function package_names()
     return names
 end
 
+-- The framework of each Swift backport package, keyed by the framework's name.
+function framework_packages()
+    return PACKAGES
+end
+
 local function swift_imports(file)
     local text, reason = io.readfile(file)
     if not text then
