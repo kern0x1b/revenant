@@ -58,13 +58,13 @@ Look first at what takes the room:
 
 `du` counts an APFS clone at its full size although the clone takes no room, so the sum can be above what the disk holds.
 
-The build outputs and the scratch of the checkouts go with `tools/clean.lua` (the next two sections). The installs and
-build folders of the store that no project uses are listed, with the reason and the size, by
+The build outputs and the scratch of the checkouts go with `tools/clean.lua` (the next two sections), and so do the
+installs and build folders of the store that no project uses, after a term of grace
+([The package store](../reference/toolchain/store.md)). They are listed, with the reason and the size, by
 
     ./xmakew l -P . tools/clean.lua --dry-run
 
-which reads only; nothing removes them yet ([The package store](../reference/toolchain/store.md)). To remove packages by
-hand, xmake's own clean names the installs no project refers to. See its list first; this answers every question with no
+which reads only. To remove packages by hand, without the term, xmake's own clean names the installs no project refers to. See its list first; this answers every question with no
 and removes only empty version and package folders:
 
     ./xmakew require -P . --clean --clean_modes=package </dev/null
@@ -98,12 +98,13 @@ An install leaves no cache folder behind, and its downloads are kept once in `ca
 
 | Level | Removes | Keeps |
 | --- | --- | --- |
-| default | each worktree's ignored `.xmake` and `build`, and the scratch folders of the cache | the store, the other folders of the cache |
-| `--all` | the build outputs, everything under the cache and its links to the store | the store |
+| default | each worktree's ignored `.xmake` and `build`, the scratch folders of the cache, and of the store what has had no user for the term | the rest of the store, the other folders of the cache |
+| `--all` | the build outputs, everything under the cache and its links to the store, and of the store what has had no user for the term | the rest of the store |
 
 Only ignored and untracked build folders are removed: `git check-ignore` decides. The store is shared by every checkout
-of the machine, and a build in another worktree may be using a source or build folder in it, so `clean` never removes
-from it. With `--dry-run`, at any level, it also prints what of the store no project uses.
+of the machine, so at every level `clean` removes from it only by the rules of
+[the package store](../reference/toolchain/store.md): never what a project, a tool, a running process or a kept install
+uses. With `--dry-run` it removes nothing and prints what of the store no project uses.
 
 ## Scratch: kept while it is used, removed when it is not
 
@@ -117,6 +118,9 @@ The sweep is `--scratch`, and it is safe while builds run. It removes a folder `
   name is always kept;
 - nothing in it was modified in the last 7 days (`find -mtime`);
 - no process has a file open in it (`lsof -F n` lists every open path once, and the folder is matched against them).
+
+The same run sweeps the package store, at most once a day for the whole machine
+([The package store](../reference/toolchain/store.md)).
 
 In the same run it removes the firmware the configured releases do not need, with the same
 open-file check. If `lsof` fails, nothing is removed. The sweep records its run in

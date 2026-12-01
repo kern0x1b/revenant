@@ -23,7 +23,8 @@ not a folder of the cache which is not the folder of one build (what an earlier 
 
 ## Records of projects
 
-`users/<hash of the project folder>.txt` is written by every require, under `users.lock`, before it fetches or installs:
+`users/<hash of the project folder>.txt` is written by every require, before it fetches or installs, one writer at a time
+under `users.write.lock`:
 
     {
         project = "<the project folder, absolute>",
@@ -32,6 +33,10 @@ not a folder of the cache which is not the folder of one build (what an earlier 
 
 A set is one platform and architecture. A require of the whole project which succeeds replaces its set; a require of
 named packages, or one which fails, only adds to it. System, third-party, local and addon packages are not recorded.
+
+A require holds `users.lock`, shared, from before it selects its installs until they are recorded, and a sweep which
+removes takes it exclusively. So an install which a require has just selected is not removed before its record exists:
+the sweep waits for the require, and a require waits for a sweep which runs.
 
 ## roots
 
@@ -52,7 +57,11 @@ An install has a user, and is kept, when one of these holds:
 - its `references.txt`, the note xmake writes into an install a target links, names a project folder which exists and
   has no set yet for the platform and architecture of the install;
 - a process has a file open in it (`lsof`; when `lsof` fails nothing is removed);
-- it is a dependency of a kept install, by the `deps` of that install's `manifest.txt`, or a kept install links into it.
+- it is a dependency of a kept install, by the `deps` of that install's `manifest.txt`, or a kept install links into it;
+- a binary of a kept install loads from it: an `LC_LOAD_DYLIB` (also weak, re-exported, lazy or upward) or an `LC_RPATH`
+  of a Mach-O file which is executable or named `*.dylib` or `*.so` points into it, as written or through `@loader_path`
+  and `@executable_path`. This holds what a manifest does not name, such as the llvm whose libLLVM `air2es` loads. The
+  load commands are read with `otool`; when it fails nothing is removed.
 
 Anything else is unused. The first sweep which removes and finds it so notes the time in `unused.txt`; the install goes
 when a sweep seven days later or more still finds it unused. An install which gets a user again loses its mark. An
@@ -63,5 +72,13 @@ install whose `<hash>.lock` a process holds stays. A link `<hash>` goes with the
     ./xmakew l -P . tools/clean.lua --dry-run
 
 lists every install and build folder without a live user, why it has none, and its size by `du` (clones share blocks,
-so the sum is an upper bound). It reads only. No command removes anything from the machine's store yet:
-`toolchain/modules/store_retention.lua` removes only when its caller asks, and only its test does, in a store of its own.
+so the sum is an upper bound). It reads only.
+
+    ./xmakew l -P . tools/clean.lua
+
+removes what the rules above allow: it notes what is unused for the first time, and removes what has been noted for seven
+days and is still unused. The sweep which `./xmakew` runs before a command, `tools/clean.lua --scratch`, does the same at
+most once a day for the whole machine, by the time in `swept.txt`, whichever checkout runs it; it prints only what it
+removed, or why it could not run. It holds `users.lock` while it examines the store, some seconds on a large one, and a
+require of any checkout waits that long. A checkout whose pinned xmake is older than the lock does not take it. The
+code is `toolchain/modules/store_retention.lua`.
