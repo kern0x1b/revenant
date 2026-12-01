@@ -1,10 +1,15 @@
 package("render-png")
-    set_kind("toolchain")
-    set_description("Draws a PDF page or a bitmap into an sRGB PNG with an alpha channel, through this machine's CoreGraphics")
+    set_kind("binary")
+    set_homepage("https://github.com/kern0x1b/revenant/tree/main/toolchain")
+    set_description("render-png: draws a PDF page or a bitmap into an sRGB PNG with an alpha channel, through this machine's CoreGraphics")
     set_license("MIT")
 
-    local source = path.join(os.scriptdir(), "..", "..", "..", "toolchain", "src", "render-png", "render-png.m")
-    add_configs("recipe", {description = "The digest of this recipe and its source, so a changed program is a different package.", default = hash.strhash128(hash.sha256(path.join(os.scriptdir(), "xmake.lua")) .. hash.sha256(source)), type = "string", readonly = true})
+    local digests = {}
+    for _, file in ipairs(os.files(path.join(os.scriptdir(), "..", "..", "..", "toolchain", "src", "render-png", "**"))) do
+        table.insert(digests, path.filename(file) .. "=" .. hash.sha256(file))
+    end
+    table.sort(digests)
+    add_configs("sources", {description = "The digest of the tool's sources, so a changed source is a different package.", default = hash.strhash128(table.concat(digests, ";")), type = "string", readonly = true})
 
     on_fetch(function (package, opt)
         if opt.system then
@@ -13,11 +18,21 @@ package("render-png")
     end)
 
     on_install("@macosx", function (package)
-        local source = path.join(package:scriptdir(), "..", "..", "..", "toolchain", "src", "render-png", "render-png.m")
-        os.mkdir(package:installdir("bin"))
-        os.vrunv("cc", {"-O2", "-fobjc-arc", "-Wall", "-Wextra", "-Werror", source, "-o",
-                        path.join(package:installdir("bin"), "render-png"), "-framework", "Foundation",
-                        "-framework", "CoreGraphics", "-framework", "ImageIO"})
+        local recipes = import("@addon.revenant.package_recipes", {anonymous = true})
+        local project = path.join(recipes.build_folder(package), "project")
+        os.mkdir(project)
+        io.writefile(path.join(project, "xmake.lua"), table.concat({
+            "set_project(\"render-png\")",
+            "set_xmakever(\"3.1.2\")",
+            "add_rules(\"mode.release\", \"mode.debug\")",
+            "set_defaultmode(\"release\")",
+            "option(\"component\", {type = \"string\", default = \"\"})",
+            "includes(\"" .. import("@addon.revenant.data", {anonymous = true}).src("render-png") .. "\")",
+            ""}, "\n"))
+        os.vrunv(os.programfile(), {"f", "-P", project, "-p", "macosx", "-a", os.arch(), "-m", "release", "-y"}, {curdir = project})
+        os.vrunv(os.programfile(), {"build", "-P", project, "-y", "render-png"}, {curdir = project})
+        os.vrunv(os.programfile(), {"install", "-P", project, "-y", "-o", package:installdir(), "render-png"}, {curdir = project})
+        os.vcp(import("@addon.revenant.data", {anonymous = true}).licence(), package:installdir("licenses"))
     end)
 
     on_test(function (package)
