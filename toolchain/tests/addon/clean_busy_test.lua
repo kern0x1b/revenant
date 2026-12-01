@@ -113,10 +113,68 @@ local function scenario(arguments, level, found)
     os.tryrm(home)
 end
 
+-- a program in folder which fails the way a listing fails: it writes text to its error output and exits with 1
+local function failing(folder, name, text)
+    local file = path.join(folder, name)
+    io.writefile(file, "#!/bin/sh\necho '" .. text .. "' >&2\nexit 1\n")
+    os.vrunv("chmod", {"755", file})
+    return file
+end
+
+-- tools/clean.lua as a command, with the listing tool on PATH first: its exit status, its output, and whether the
+-- folders of the fixture cache root are all still there. Only the levels which remove nothing outside the fixture are
+-- run for real (--scratch), and the others as dry runs: the default level and --all would reach the build folders of
+-- this checkout, were the listing not refused.
+local function command(home, made, bin, flags, label, expect, found)
+    local log = path.join(home, label .. ".log")
+    local handle = io.open(log, "wb")
+    local argv = table.join({"l", "-P", os.projectdir(), path.join(os.projectdir(), "tools", "clean.lua")}, flags)
+    local status = os.execv(os.programfile(), argv, {try = true, curdir = os.projectdir(), stdout = handle, stderr = handle,
+                                                     envs = {PATH = bin .. ":" .. os.getenv("PATH"),
+                                                             REVENANT_CACHE = made.root,
+                                                             REVENANT_STORE = path.join(home, "store")}})
+    handle:close()
+    local output = io.readfile(log)
+    if status == 0 then
+        table.insert(found, label .. ": the command exited 0 although the listing failed")
+    end
+    for _, text in ipairs(expect) do
+        if not output:find(text, 1, true) then
+            table.insert(found, string.format("%s: the output does not say %q: %s", label, text, output:trim()))
+        end
+    end
+    if not present(made.orphan) or not present(made.dyld) then
+        table.insert(found, label .. ": a folder of the cache root was removed although the listing failed")
+    end
+end
+
+-- lsof, or pgrep, failing while the other one lists: the command exits non-zero, names the tool that failed and its
+-- error, and removes nothing. The failing tool is the only one in the first place of PATH; the other is the real one.
+local function listing(found)
+    local cases = {
+        {tool = "lsof", flags = {"--dry-run"}, reason = "lsof did not list the open files"},
+        {tool = "lsof", flags = {"--scratch"}, reason = "lsof did not list the open files"},
+        {tool = "lsof", flags = {"--all", "--dry-run"}, reason = "lsof did not list the open files"},
+        {tool = "pgrep", flags = {"--scratch"}, reason = "pgrep did not list the running commands"}
+    }
+    for _, case in ipairs(cases) do
+        local home = fixtures.scratch()
+        local made = world(home)
+        local bin = path.join(home, "bin")
+        os.mkdir(bin)
+        local text = "fake " .. case.tool .. " refused the listing"
+        failing(bin, case.tool, text)
+        local label = case.tool .. " " .. table.concat(case.flags, " ")
+        command(home, made, bin, case.flags, label, {case.reason, text}, found)
+        os.tryrm(home)
+    end
+end
+
 function failures(arguments)
     local found = {}
     scenario(arguments, "default", found)
     scenario(arguments, "all", found)
+    listing(found)
     local cleaning = import("cleaning", {rootdir = arguments.modules, anonymous = true})
     local home = fixtures.scratch()
     local made = world(home)

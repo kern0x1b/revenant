@@ -123,7 +123,7 @@ The same run sweeps the package store, at most once a day for the whole machine
 ([The package store](../reference/toolchain/store.md)).
 
 In the same run it removes the firmware the configured releases do not need, with the same
-open-file check. If `lsof` fails, nothing is removed. The sweep records its run in
+open-file check. If `lsof` fails, nothing is removed, and the command exits non-zero and says why. The sweep records its run in
 `.cache/.scratch-swept`, and the wrapper runs the sweep again only when that file is more than a day old.
 
 Seven days: a paused task or a weekend keeps its scratch; a folder that no live worktree names and that nothing has

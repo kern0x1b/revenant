@@ -343,9 +343,9 @@ end
 local function examine(where, options, report)
     local now = options.now or os.time()
     local term = (options.days or RETENTION_DAYS) * 24 * 60 * 60
-    local paths = (options.open_paths or retention.open_paths)()
+    local paths, why = (options.open_paths or retention.open_paths)()
     if not paths then
-        report.error = "lsof did not list the open files, so nothing was removed"
+        report.error = (why or "lsof did not list the open files") .. ", so nothing was removed"
         return
     end
     local units, aliases = installs(where.packages)
