@@ -1127,6 +1127,9 @@ option("air2cpu", {default = false, showmenu = true,
 option("air2es", {default = false, showmenu = true,
     description = "Build air2es, the host tool that turns the AIR of a Metal render library into the OpenGL ES 2 folder (`<metallib>.es2/`) the Metal port loads. It reads LLVM IR, so it needs revenant@llvm with its libraries; the configure is not for iphoneos."})
 
+option("metal_toolchain", {default = false, showmenu = true,
+    description = "Install revenant@metal-toolchain, Apple's metal and metallib, which tools/metal_sampler_table.lua and tools/metal_corpus.lua run. REVENANT_METAL_TOOLCHAIN_DMG must name the exported MetalToolchain .dmg; the configure is not for iphoneos."})
+
 option("shader_harness", {default = false, showmenu = true,
     description = "Build metal_shader_harness, which runs each shader of a metallib on the Mac's own Metal and its air2es GLSL on ANGLE, then compares the pixels. REVENANT_ANGLE_CEF must name the Libraries folder of the official Chromium Embedded Framework 144.0.15.0 minimal macOS arm64 bundle; its four ANGLE files are checked against ANGLE_PINS before the build copies them; the configure is not for iphoneos."})
 
@@ -1150,30 +1153,12 @@ if not is_plat("iphoneos") and has_config("air2cpu") then
     target_end()
 end
 
-rule("air2es.llvm")
-    on_config(function (target)
-        local llvm = target:pkg("llvm")
-        if llvm then
-            local prefix = llvm:installdir()
-            target:add("sysincludedirs", path.join(prefix, "include"))
-            target:add("linkdirs", path.join(prefix, "lib"))
-            target:add("rpathdirs", path.join(prefix, "lib"))
-        end
-        target:add("defines", "_GNU_SOURCE", "__STDC_CONSTANT_MACROS", "__STDC_FORMAT_MACROS", "__STDC_LIMIT_MACROS")
-        target:add("cxxflags", "-fno-rtti")
-    end)
-rule_end()
+if not is_plat("iphoneos") and has_config("metal_toolchain") then
+    add_requires("revenant@metal-toolchain", {alias = "metal-toolchain", system = false})
+end
 
 if not is_plat("iphoneos") and has_config("air2es") then
-    target("air2es")
-        set_kind("binary")
-        set_default(false)
-        set_languages("c++20")
-        add_rules("air2es.llvm")
-        add_files(path.join(SRC, "air2es", "*.cpp"))
-        add_packages("llvm")
-        add_links("LLVM")
-    target_end()
+    includes("src/air2es")
 end
 
 if not is_plat("iphoneos") and has_config("shader_harness") then

@@ -59,8 +59,8 @@ function verdicts(translation, stages, library)
     return rows
 end
 
-function main(dmg, air2es, root, output, mountpoint)
-    local bin = toolchain.mount(dmg, mountpoint)
+function main(air2es, root, output)
+    local bin = toolchain.bin()
     local metal = path.join(bin, "metal")
     local linker = path.join(bin, "metallib")
     local work = path.join(os.tmpdir(), "revenant-metal-corpus")

@@ -33,7 +33,6 @@ local CASES = {
 
 local toolDirectory = path.join(os.scriptdir(), "..", "tools")
 local sampling = import("metal_sampler_table", {rootdir = toolDirectory})
-local toolchain = import("metal_toolchain", {rootdir = toolDirectory})
 local sourceDirectory = path.join(os.scriptdir(), "..", "src", "air2es")
 
 local function failure(fn, argument)
@@ -123,13 +122,6 @@ function samplerChecks()
     assert(not sampling.allowed({s = "clamp_to_edge", t = "clamp_to_edge", r = "clamp_to_edge", min = "nearest", mag = "linear", mip = "none", coord = "pixel", compare = "never"}),
            "a pixel-coordinate sampler with unequal filters is not refused")
     assert(sampling.allowed(sampling.baseline()), "the baseline sampler is refused")
-
-    assert(failure(toolchain.verify, nil), "an unset dmg was accepted")
-    local bogus = path.join(os.tmpdir(), "air2es-sampler-test-bogus.dmg")
-    io.writefile(bogus, "not a disk image")
-    local message = failure(toolchain.verify, bogus)
-    os.rm(bogus)
-    assert(message and message:find("is not the pinned image", 1, true), "a dmg with another sha256 was accepted: " .. tostring(message))
 
     local directory = path.join(os.tmpdir(), "air2es-sampler-test")
     os.mkdir(directory)
