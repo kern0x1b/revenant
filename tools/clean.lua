@@ -6,6 +6,10 @@ local function retention()
     return import("@addon.revenant.retention", {anonymous = true})
 end
 
+local function store_retention()
+    return import("@addon.revenant.store_retention", {anonymous = true})
+end
+
 local function checkout()
     return path.directory(os.scriptdir())
 end
@@ -64,6 +68,26 @@ local function unlink_shared(root, dry)
     end
 end
 
+-- the store is only reported: no run of this script removes anything from it
+local function store_report()
+    local store = cache().store()
+    local report = store_retention().sweep(store, {sizes = true})
+    if report.error then
+        print("store: %s", report.error)
+        return
+    end
+    local unused = table.join(report.removed, report.waiting)
+    table.sort(unused, function (a, b) return a.folder < b.folder end)
+    local total = 0
+    for _, entry in ipairs(unused) do
+        total = total + (entry.kib or 0)
+        print("unused %8s  %s: %s; %s", human(entry.kib or 0), path.relative(entry.folder, store), entry.why,
+              os.time() < entry.due and "goes " .. os.date("%Y-%m-%d", entry.due) .. " at the earliest" or "its term is over")
+    end
+    print("store %s: %d installs and build folders have no live user, %s by du (clones make that an upper bound); %d are kept; nothing is removed from the store",
+          store, #unused, human(total), #report.kept)
+end
+
 local function prune(dry)
     local firmware = cache().prune_firmware(cache().root(), {dry = dry})
     for _, folder in ipairs(firmware) do
@@ -106,6 +130,9 @@ function main(...)
         else
             raise("usage: ./xmakew l tools/clean.lua [--all | --scratch] [--dry-run]")
         end
+    end
+    if dry then
+        store_report()
     end
     if level == "scratch" then
         return scratch(dry)
