@@ -13,13 +13,20 @@ local HOST = {"Xcode.app", "XcodeDefault", "CommandLineTools", "MacOSX.sdk"}
 local HOST_REPOSITORIES = {"local_config_xcode", "local_config_apple_cc", "local_config_cc"}
 -- What a link of GNU's or of the toolchain rules_swift assumes would carry.
 local UNWANTED_IN_LINKS = {"swiftrt.o", "--start-group", "--defsym", "--as-needed", "-static-libgcc"}
--- What the fixture application's executable loads from its bundle: libswiftCore itself, and the C++ runtime which the
--- thread-local variable and libswiftCore need.
-local CARRIED = {"libc++.1.dylib", "libc++abi.1.dylib", "libswiftCore.dylib"}
+-- What the fixture application's executable loads from its bundle: libswiftCore, the overlays its Swift takes and the
+-- ones those load, and the C++ runtime which the thread-local variable and libswiftCore need.
+local CARRIED = {"libc++.1.dylib", "libc++abi.1.dylib", "libswiftCore.dylib", "libswiftCoreFoundation.dylib",
+                 "libswiftCoreGraphics.dylib", "libswiftDarwin.dylib", "libswiftDispatch.dylib",
+                 "libswiftFoundation.dylib", "libswiftObjectiveC.dylib", "libswift_Concurrency.dylib"}
 -- Where the phone's own libraries are, the installed Backports among them.
 local PHONE = {"/usr/lib/", "/System/Library/"}
 local BACKPORTS = "/usr/lib/revenant/org.revenant.backports/libFoundationBackports.dylib"
 local EMUTLS = "___emutls_get_address"
+-- The overlays whose own symbols the fixture's Swift takes, which the SDK's Foundation and CoreGraphics export too.
+local OVERLAYS = {["_$s10Foundation"] = "@rpath/libswiftFoundation.dylib",
+                  ["_$s12CoreGraphics"] = "@rpath/libswiftCoreGraphics.dylib"}
+-- URLComponents.encodedHost, for which the SDK holds no $ld$previous$ marker.
+local UNMARKED = "_$s10Foundation13URLComponentsV11encodedHostSSSgvg"
 -- The two libraries of the C++ runtime, which every link names, and which of them each binary of the fixture loads:
 -- C and Objective-C which take nothing from it neither, and the others libc++ alone, which a link names first and which
 -- re-exports what libc++abi defines.
@@ -118,6 +125,42 @@ function failures(opt)
             end
         end
         return libraries
+    end
+
+    -- Every Swift symbol an executable binds comes from a library of the Swift runtime it carries, none from a system
+    -- framework, and those of an overlay's own module from that overlay.
+    local function check_swift_bindings(file)
+        local data = macho.read(file)
+        local bound = bound_libraries(data, macho.images(data)[1])
+        local name = path.filename(file)
+        for symbol, library in pairs(bound) do
+            if symbol:startswith("_$s") then
+                local expected
+                for prefix, overlay in pairs(OVERLAYS) do
+                    if symbol:startswith(prefix) then
+                        expected = overlay
+                    end
+                end
+                if not library:startswith("@rpath/libswift") or (expected and library ~= expected) then
+                    table.insert(found, string.format("%s must bind %s to %s, and binds it to %s", name, symbol,
+                                                      expected or "a library of the Swift runtime", library))
+                end
+            end
+        end
+        for prefix, overlay in pairs(OVERLAYS) do
+            local taken = false
+            for symbol, _ in pairs(bound) do
+                taken = taken or symbol:startswith(prefix)
+            end
+            if not taken then
+                table.insert(found, string.format("%s binds no symbol of %s, so the check of its bindings proves nothing",
+                                                  name, overlay))
+            end
+        end
+        if bound[UNMARKED] ~= OVERLAYS["_$s10Foundation"] then
+            table.insert(found, string.format("%s must bind %s, which no marker of Apple's moves, to %s, and binds it to %s",
+                                              name, UNMARKED, OVERLAYS["_$s10Foundation"], tostring(bound[UNMARKED])))
+        end
     end
 
     local bazel = path.join(opt.bazel, "bin", "bazel")
@@ -359,6 +402,7 @@ function failures(opt)
         if os.isfile(path.join(bundle, "embedded.mobileprovision")) then
             table.insert(found, "app.ipa, built without a provisioning profile, must embed none")
         end
+        check_swift_bindings(executable)
         check_runtime(bundle)
     end
 
@@ -443,6 +487,7 @@ function failures(opt)
         if not macho.read(swift_app):find("hello_length", 1, true) then
             table.insert(found, "swift_app must carry the function of the Swift library")
         end
+        check_swift_bindings(swift_app)
         if not app:find("Greeter", 1, true) then
             table.insert(found, "app must carry the Objective-C class of the alwayslink library")
         end

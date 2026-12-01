@@ -48,8 +48,8 @@ local function compiler_flags(target, source, neon, triple)
 end
 
 -- Of two equal definitions ld takes the one of the library named first, so the Backports are named first; a stronger one wins
--- anyway, as the runtime's does for the symbols libFoundationBackports shares with it today, weak there. The SDK's .tbd files
--- declare the overlays' symbols, so the runtime is named ahead of every other flag of the link.
+-- anyway, as the runtime's does for the symbols libFoundationBackports shares with it today, weak there. The runtime is named
+-- ahead of every other flag of the link, so a symbol it shares with a library named later is its own too.
 local function in_link_order(target, linked, runtime)
     local backported = {}
     for _, name in ipairs(import("backports", {rootdir = os.scriptdir(), anonymous = true}).package_names()) do
@@ -97,11 +97,11 @@ local function link(source, destination)
     os.ln(source, destination)
 end
 
--- The SDK's .tbd files declare the Swift symbols of the overlays, so ld binds them to the system framework, which has none on
--- iOS 6, unless the runtime is named ahead of it. The bundle cannot know which libraries a package imports: it names a copy of
--- every one, marked MH_DEAD_STRIPPABLE_DYLIB so that ld records only those the product takes a symbol from. The copies are for
--- linking only: their file names are not those of the runtime, so -l finds no other library, and the product records the
--- install names, which are unchanged.
+-- The runtime is on the line of every link, whatever the package imports. The bundle cannot know which libraries those are: it
+-- names a copy of every one, marked MH_DEAD_STRIPPABLE_DYLIB so that ld records only those the product takes a symbol from. The
+-- copies are for linking only: their file names are not those of the runtime, so -l finds no other library, and the product
+-- records the install names, which are unchanged. The symbols the SDK's frameworks also export are moved to the runtime by the
+-- framework stubs of overlay_stubs, which the target's link flags carry.
 local function runtime_link_flags(runtime, folder)
     local flags = {}
     os.mkdir(folder)

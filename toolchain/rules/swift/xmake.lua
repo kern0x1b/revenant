@@ -73,51 +73,6 @@ rule("swift")
         end
     end)
 
-    before_link(function (target)
-        local runtime = target:pkg("swift-runtime")
-        if not runtime then
-            return
-        end
-        local objectfiles = {}
-        for _, candidate in ipairs(table.join({target}, target:orderdeps())) do
-            local objectfile = candidate:data("swift.objectfile")
-            if objectfile and os.isfile(objectfile) then
-                table.insert(objectfiles, objectfile)
-            end
-        end
-        for _, candidate in ipairs(table.join({target}, target:orderdeps())) do
-            for _, objectfile in ipairs(candidate:objectfiles() or {}) do
-                if objectfile:endswith(".o") and os.isfile(objectfile) then
-                    table.insert(objectfiles, objectfile)
-                end
-            end
-        end
-        if #objectfiles == 0 then
-            return
-        end
-        local macho = import("@self.apple.macho")
-        local folders = {}
-        if runtime:requireconf("configs", "shared") then
-            for _, name in ipairs((table.wrap((runtime:envs() or {}).REVENANT_SHARED_PACKAGE)[1] or ""):split(";")) do
-                table.insert(folders, path.join(runtime:installdir(), "share", "root", "usr", "lib", "revenant", (name:match("^([^=]+)"))))
-            end
-        else
-            table.insert(folders, path.join(runtime:installdir(), "lib", "swift", "iphoneos"))
-        end
-        for _, objectfile in ipairs(objectfiles) do
-            for _, options in ipairs(macho.images(macho.read(objectfile))[1].linker_options) do
-                local library = #options == 1 and options[1]:match("^%-l(.+)$")
-                for _, folder in ipairs(library and folders or {}) do
-                    if os.isfile(path.join(folder, "lib" .. library .. ".dylib")) then
-                        target:add("linkdirs", folder)
-                        target:add("links", library)
-                        break
-                    end
-                end
-            end
-        end
-    end)
-
     on_build_files(function (target, jobgraph, sourcebatch, opt)
         jobgraph:add(target:fullname() .. "/swift/module", function (index, total, jobopt)
             import("core.project.depend")

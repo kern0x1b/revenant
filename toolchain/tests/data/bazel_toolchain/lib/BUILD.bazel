@@ -44,7 +44,7 @@ cc_binary(
     srcs = ["cxx_main.cpp"],
 )
 
-# Imports the Objective-C library above and Foundation.
+# Imports the Objective-C library above, Foundation and CoreGraphics.
 swift_library(
     name = "hello",
     srcs = ["hello.swift"],
