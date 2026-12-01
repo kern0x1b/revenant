@@ -1,0 +1,75 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: kern0x1b <kern0x1b@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 00:45:19 +0100
+Subject: [PATCH 1/2] platforms: add ios_armv7, the 32-bit device of iOS 6
+
+An armv7 device build needs a platform for --ios_multi_cpus=armv7 and
+the ios_armv7_platform flag, and apple_support.run has to name the
+architecture of that platform. The table of platforms and the cpu
+constraints the rules read are written out in the module, which ends at
+the 64-bit devices: no flag and no hook adds an architecture to them.
+Without it the analysis fails with "A valid Apple cpu constraint could
+not be found from the resolved toolchain".
+---
+ configs/platforms.bzl | 6 ++++++
+ lib/apple_support.bzl | 6 ++++++
+ 2 files changed, 12 insertions(+)
+
+diff --git a/configs/platforms.bzl b/configs/platforms.bzl
+index f703c92..46549bb 100644
+--- a/configs/platforms.bzl
++++ b/configs/platforms.bzl
+@@ -16,6 +16,11 @@ APPLE_PLATFORMS_CONSTRAINTS = {
+         "@platforms//cpu:x86_64",
+         Label("//constraints:device"),
+     ],
++    "ios_armv7": [
++        "@platforms//os:ios",
++        "@platforms//cpu:armv7",
++        Label("//constraints:device"),
++    ],
+     "ios_arm64": [
+         "@platforms//os:ios",
+         "@platforms//cpu:arm64",
+@@ -104,6 +109,7 @@ CPU_TO_DEFAULT_PLATFORM_NAME = {
+     "darwin_arm64": "macos_arm64",
+     "darwin_arm64e": "macos_arm64e",
+     "darwin_x86_64": "macos_x86_64",
++    "ios_armv7": "ios_armv7",
+     "ios_arm64": "ios_arm64",
+     "ios_arm64e": "ios_arm64e",
+     "ios_x86_64": "ios_x86_64",
+diff --git a/lib/apple_support.bzl b/lib/apple_support.bzl
+index 58f61a0..c3ad200 100644
+--- a/lib/apple_support.bzl
++++ b/lib/apple_support.bzl
+@@ -299,6 +299,9 @@ def _platform_constraint_attrs():
+         "_arm64_32_constraint": attr.label(
+             default = Label("@platforms//cpu:arm64_32"),
+         ),
++        "_armv7_constraint": attr.label(
++            default = Label("@platforms//cpu:armv7"),
++        ),
+         "_x86_64_constraint": attr.label(
+             default = Label("@platforms//cpu:x86_64"),
+         ),
+@@ -515,6 +518,7 @@ def _target_arch_from_rule_ctx(
+     arm64e_constraint = ctx.attr._arm64e_constraint[platform_common.ConstraintValueInfo]
+     arm64_32_constraint = ctx.attr._arm64_32_constraint[platform_common.ConstraintValueInfo]
+     x86_64_constraint = ctx.attr._x86_64_constraint[platform_common.ConstraintValueInfo]
++    armv7_constraint = ctx.attr._armv7_constraint[platform_common.ConstraintValueInfo]
+ 
+     pointer_authentication_constraint = (
+         ctx.attr._pointer_authentication_constraint[platform_common.ConstraintValueInfo]
+@@ -531,6 +535,8 @@ def _target_arch_from_rule_ctx(
+         return "arm64_32"
+     elif ctx.target_platform_has_constraint(x86_64_constraint):
+         return "x86_64"
++    elif ctx.target_platform_has_constraint(armv7_constraint):
++        return "armv7"
+     if not fail_on_missing_constraint:
+         return None
+     fail("ERROR: A valid Apple cpu constraint could not be found from the resolved toolchain.")
+-- 
+2.54.0 (Apple Git-157)
+
