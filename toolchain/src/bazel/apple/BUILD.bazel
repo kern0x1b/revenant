@@ -1,4 +1,6 @@
 load("@apple_support//xcode:xcode_config.bzl", "xcode_config")
+load("@rules_apple//apple:swift_runtime_copy.bzl", "apple_swift_runtime_copy")
+load(":paths.bzl", "LIBRARY_FOLDERS", "XMAKE")
 
 # A build with no Xcode. Bazel's own list is of the Xcodes of the machine, and for an action whose environment names a
 # version Bazel looks that Xcode up on the machine and runs its tools.
@@ -7,5 +9,29 @@ xcode_config(name = "no_xcode")
 # The versions of the store's SDK, written beside this file, which rules_apple merges into an Info.plist.
 exports_files(
     ["environment.plist"],
+    visibility = ["//visibility:public"],
+)
+
+# The copy of the runtime into an application's Frameworks/, which rules_apple runs where it would run Xcode's
+# swift-stdlib-tool: the store's xmake and the addon's script, which reads the load commands.
+apple_swift_runtime_copy(
+    name = "runtime_copy",
+    srcs = [
+        "tools/apple/macho.lua",
+        "tools/byteorder.lua",
+    ],
+    # The action writes into its output folder alone, and xmake would save a history beside a project it finds.
+    env = {"XMAKE_SKIP_HISTORY": "y"},
+    executable = XMAKE,
+    interpreter_options = ["lua"],
+    options = [
+        option
+        for folder in LIBRARY_FOLDERS
+        for option in [
+            "--libraries",
+            folder,
+        ]
+    ],
+    script = "tools/apple/runtime_copy.lua",
     visibility = ["//visibility:public"],
 )

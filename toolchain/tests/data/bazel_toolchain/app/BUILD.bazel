@@ -1,13 +1,16 @@
 load("@build_apple//apple:ios.bzl", "ios_application")
 load("@build_cc//cc:objc_library.bzl", "objc_library")
 
-# Objective-C which calls into the Swift library.
+# Objective-C which calls into the Swift library and the C one with a thread-local variable.
 objc_library(
     name = "main",
     srcs = ["main.m"],
     copts = ["-fobjc-arc"],
     sdk_frameworks = ["UIKit"],
-    deps = ["//lib:hello"],
+    deps = [
+        "//lib:counter",
+        "//lib:hello",
+    ],
 )
 
 ios_application(

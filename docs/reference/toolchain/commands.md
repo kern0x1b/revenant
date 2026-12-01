@@ -13,7 +13,7 @@ The xmake verbs the toolchain adds, their options and defaults, the verdicts and
 | `xmake check [--staged \| --changed] [NAMES]` | Runs the project's checks. `--staged` and `--changed` limit them to the staged or changed files. |
 | `xmake check --install-hook` | Makes the git pre-commit hook run the staged checks. |
 | `xmake swift-sdk DIRECTORY` | Writes `DIRECTORY/revenant-ios.artifactbundle`, a Swift SDK for `armv7-apple-ios6.0`. |
-| `xmake bazel-toolchain DIRECTORY WORKSPACE` | Writes into `DIRECTORY` a Bazel repository and `revenant.bazelrc`, with which the Bazel workspace `WORKSPACE` builds C, Objective-C and Swift for `armv7-apple-ios6.0`, and with `rules_apple` an application of them. |
+| `xmake bazel-toolchain [--backports=NAMES] DIRECTORY WORKSPACE` | Writes into `DIRECTORY` a Bazel repository and `revenant.bazelrc`, with which the Bazel workspace `WORKSPACE` builds C, Objective-C and Swift for `armv7-apple-ios6.0`, and with `rules_apple` an application of them. |
 
 ## bazel-toolchain
 
@@ -36,6 +36,15 @@ of `clang`, `libtool`, `strip` and the SDK. The rc file switches off Bazel's det
 toolchain, and, for a workspace that has the Swift toolchain, gives the `rules-swift` package with `--override_module`. To read the names the root module gives its modules
 it runs the `bazel` package in `WORKSPACE` with the output root `WORKSPACE.out`, and shuts that server down.
 
+Every image the toolchain links, for Swift or not, names the C++ runtime of the `libcxx` package to the linker. Its two
+libraries are marked `MH_DEAD_STRIPPABLE_DYLIB`, so an image loads by `@rpath` only the one it binds a symbol of: C and
+Objective-C which take nothing from them neither. The link names `libc++` first, which re-exports `libc++abi`, so an
+image which takes a symbol of `libc++abi`, as a thread-local variable does, loads `libc++`, and that loads `libc++abi`.
+An image also links the
+Backports libraries `--backports` names, comma separated, `FoundationBackports` without it: they are the config
+`libraries` of `revenant@backports`, and an image loads them where the phone has them installed, under
+`/usr/lib/revenant/org.revenant.backports/`.
+
 When the root module names `rules_apple`, it has to name `apple_support` with `bazel_dep` too. The rc file then gives
 both packages `apple-support` and `rules-apple` with `--override_module`, and:
 
@@ -46,11 +55,15 @@ both packages `apple-support` and `rules-apple` with `--override_module`, and:
   `aquery` does not show;
 - `environment_plist_ios` of rules_apple naming `repository/apple/environment.plist`, the versions of the store's SDK
   an `Info.plist` takes, with no `DTXcode`, `DTXcodeBuild` or `BuildMachineOSBuild`;
-- `--features=disable_legacy_signing`, with which rules_apple signs nothing.
+- `--features=disable_legacy_signing`, with which rules_apple signs nothing;
+- `swift_runtime_copy` of rules_apple naming `repository/apple:runtime_copy`, with which rules_apple runs the store's
+  xmake on `repository/apple/tools/apple/runtime_copy.lua` where it would run Xcode's `swift-stdlib-tool`. The action
+  reads the load commands of the application's executables, and of each library it copies, and copies into
+  `Frameworks/` what they name by `@rpath` from the `libcxx` and `swift-runtime` installs. Names under `/usr/lib/` and
+  `/System/Library/` are the phone's and are not copied; a name which is neither is an error.
 
 An `ios_application` then builds an `.ipa` with no Xcode. It needs no `provisioning_profile`, and without one holds no
-`embedded.mobileprovision`. It is not yet the application a phone takes: it carries no Swift runtime or libc++ in
-`Frameworks/` (#79) and no signature (#81). The actions of rules_apple run macOS's `plutil`, `bash`, `zip` and `unzip`
+`embedded.mobileprovision`. It is not yet the application a phone takes: it carries no signature (#81). The actions of rules_apple run macOS's `plutil`, `bash`, `zip` and `unzip`
 of the machine.
 
 Bazel is the `bazel` package ([packages](packages.md)), started with no rc file of the machine, and `--config=revenant`
@@ -62,9 +75,9 @@ The workspace's own `.bazelrc` still takes part. No action calls `xcrun` or sets
 which compile and link for `armv7-apple-ios6.0` use the package store alone. A `.stripped` target of `cc_binary` is
 stripped by the `cctools-strip` package, which signs nothing. What they do not do:
 
-- link a program with a thread-local variable: the thread-locals are emulated, as in an xmake build, and the C++
-  runtime that holds `__emutls_get_address` is not linked yet (revenant issue 79);
-- put beside a program the Swift runtime and libc++ it links by `@rpath` (revenant issue 79);
+- put beside a `cc_binary` the Swift runtime and libc++ it links by `@rpath`: that is done for a bundle;
+- link what the Swift runtime's Foundation overlay declares from the overlay: the symbols bind to the system's
+  Foundation.framework, which on iOS 6 does not have them, so a binary which uses them does not start there;
 - turn Swift's C++ interoperability on, which the addon's `swift` rule does for an xmake target;
 - build the Clang modules a Swift target imports explicitly: rules_swift's default, implicit modules, is what is built
   (revenant issue 97);

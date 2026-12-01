@@ -72,12 +72,12 @@ function main()
     if names.rules_swift then
         swift = {
             "add_requires(\"revenant@swift-runtime\", {alias = \"swift-runtime\"})",
-            "add_requires(\"revenant@libcxx\", {alias = \"libcxx\"})",
             "add_requires(\"revenant@rules-swift\", {alias = \"rules-swift\", system = false})",
             -- Read for its flags only, which the swift rule adds when the target is configured.
             "target(\"swiftflags\")",
             "    set_kind(\"binary\")",
             "    add_rules(\"@addon/revenant/swift\")",
+            "    add_packages(\"backports\")",
             "    add_files(\"flags.c\")",
             "target_end()"
         }
@@ -101,9 +101,16 @@ function main()
     run_in_project(project, table.join(head, {
         string.format("set_config(\"apple_minimum\", %q)", architectures.device_release(arch)),
         "includes(\"@addon/revenant/apple-ios\")",
+        -- Emulated TLS is in the libc++abi of this runtime alone, so every image links it, Swift or not.
+        "add_requires(\"revenant@libcxx\", {alias = \"libcxx\"})",
+        -- The package reads the list as its config libraries, and refuses a name it does not build.
+        string.format("add_requires(\"revenant@backports\", {alias = \"backports\", configs = {libraries = %q}})",
+                      option.get("backports")),
         "target(\"flags\")",
         "    set_kind(\"binary\")",
         "    add_rules(\"@addon/revenant/apple-ios\")",
+        -- The Backports come first: the runtime exports symbols they provide too, and the linker takes the first.
+        "    add_packages(\"backports\", \"libcxx\")",
         "    add_files(\"flags.c\", \"flags.cpp\", \"flags.m\", \"flags.mm\", \"flags.s\")",
         "target_end()",
         "set_defaultplat(\"iphoneos\")",

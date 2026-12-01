@@ -169,8 +169,15 @@ without the device, and a fixture application with its device suite.
 - The actions of rules_apple run `plutil`, `bash`, `zip` and `unzip`, which are macOS's and not Xcode's: they are taken
   from the host, by name from its `PATH` or by their paths in `/bin` and `/usr/bin`.
 - A build with no `provisioning_profile` bundles no `embedded.mobileprovision`, which a jailbroken iOS 6 does not need.
-  Until #79 the application carries no Swift runtime copy, and the patch which stops rules_apple's copy says so; until
-  #81 it is not signed, the rc file giving `disable_legacy_signing`.
+  Until #81 it is not signed, the rc file giving `disable_legacy_signing`.
+- rules_apple copies the Swift runtime into a bundle with Xcode's `swift-stdlib-tool`. A patch of it lets a build give
+  the command instead, and the rc file gives revenant's: the store's xmake and a Lua tool, which copies from the
+  `swift-runtime` and `libcxx` installs what the load commands of the application's executables name, and then of what
+  it copied. The names under the phone's `/usr/lib/` and `/System/Library/`, the installed Backports among them, are not
+  copied. Every image the toolchain links, with Swift or without, links the Backports and revenant's libc++, which alone
+  exports emulated TLS; which Backports libraries is an option of the task. A link takes the same flags whatever its
+  language, so the two libraries of `revenant@libcxx` are marked `MH_DEAD_STRIPPABLE_DYLIB`: an image records the one it
+  binds a symbol of, and C and Objective-C which take nothing from them load neither.
 - An exec action names the host's tools and macOS SDK by the paths the task wrote, which may lie inside an Xcode.app; it
   calls no `xcrun` and sets no developer directory. The repository is written again when the host's tools change.
 - `--inject_repository` came with Bazel 8, so an application that pins an earlier Bazel is not served.
