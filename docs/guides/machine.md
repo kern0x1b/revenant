@@ -14,7 +14,9 @@ machine and the absolute paths in an install never move (the section "The shared
 | --- | --- |
 | `xmake/<key>` | the pinned and patched xmake, one folder per pin and patch set (`<key>.build.*` and `<key>.log` are `xmakew`'s build folders and logs) |
 | `xmake-global/.xmake/packages` | the installed packages, `<letter>/<package>/<version>/<hash>` |
-| `xmake-global/.xmake/cache/packages/<yymm>` | the downloaded archives of the packages, one folder per month; a source tree is there while its install runs, and stays when it fails |
+| `xmake-global/.xmake/cache/packages/<yymm>` | the folders builds work in, one folder per month; the folder of a build goes once it is installed, and stays when it fails |
+| `xmake-global/.xmake/cache/downloads/<sha256>` | the downloaded archives, one copy each |
+| `xmake-global/.xmake/users` | which installs each project resolves ([The package store](../reference/toolchain/store.md)) |
 | `backports/<key>` | the Backports analysis the worktrees share ("Which analysis to share") |
 | `ccache` | the compile cache of the Backports gate |
 | `memo`, `suite-memo` | the remembered verdicts of prepush |
@@ -56,11 +58,19 @@ Look first at what takes the room:
 
 `du` counts an APFS clone at its full size although the clone takes no room, so the sum can be above what the disk holds.
 
-The build outputs and the scratch of the checkouts go with `tools/clean.lua` (the next two sections). The installed
-packages that no project refers to are named by xmake's own clean. See the list first; this answers every question with
-no and removes only empty version and package folders:
+The build outputs and the scratch of the checkouts go with `tools/clean.lua` (the next two sections). The installs and
+build folders of the store that no project uses are listed, with the reason and the size, by
+
+    ./xmakew l -P . tools/clean.lua --dry-run
+
+which reads only; nothing removes them yet ([The package store](../reference/toolchain/store.md)). To remove packages by
+hand, xmake's own clean names the installs no project refers to. See its list first; this answers every question with no
+and removes only empty version and package folders:
 
     ./xmakew require -P . --clean --clean_modes=package </dev/null
+
+xmake knows only of the projects whose targets link an install, so its list holds toolchains and installs which `roots/`
+names. Compare it with the report above before removing anything.
 
 A store that an earlier xmake patch set wrote, or that a checkout on an older revenant pin still writes, holds installs as
 folders `<hash>.g<token>` with a link `<hash>` to each. A listed `<hash>.g<token>` is an install in use: xmake looks for
@@ -75,16 +85,11 @@ suffix, under `xmake-global/.xmake/packages/<letter>/<package>/<version>`. When 
     ./xmakew require -P . --clean --clean_modes=package -y
 
 Either way, remove only when no build runs on this machine, in any checkout (a build may be using what the list names).
+At the question about an install on a terminal, Enter means yes.
 
-xmake keeps an install that the configuration of a project on this machine refers to (the project's `.xmake`). It does not
-know of the installs that other tools build against by path: the Bazel build of Telegram links the ones in its
-`bazel/store-pins.txt`, which it gives the store as `roots/<name>.txt`, one install per line, the path under
-`xmake-global/.xmake/packages` (`s/swift-runtime/6.4.0/<hash>`). Read the list against those files before removing
-anything. At the question about an install on a terminal, Enter means yes.
-
-An install leaves its downloaded archive in `~/.revenant/store/xmake-global/.xmake/cache/packages/<yymm>` and no source or
-build tree: xmake removes the tree once the install has passed its test
-([ADR 0018](../explanation/decisions/0018-source-folder-per-build.md)). Nothing removes anything there periodically.
+An install leaves no cache folder behind, and its downloads are kept once in `cache/downloads`
+([ADR 0026](../explanation/decisions/0026-the-store-keeps-what-a-project-uses.md)). What an earlier xmake left in
+`cache/packages` stays until someone removes it.
 
 ## One clean
 
@@ -98,7 +103,7 @@ build tree: xmake removes the tree once the install has passed its test
 
 Only ignored and untracked build folders are removed: `git check-ignore` decides. The store is shared by every checkout
 of the machine, and a build in another worktree may be using a source or build folder in it, so `clean` never removes
-from it.
+from it. With `--dry-run`, at any level, it also prints what of the store no project uses.
 
 ## Scratch: kept while it is used, removed when it is not
 
@@ -197,8 +202,8 @@ the pin. A lock without `revenant@` entries is not read further, and `--patchset
 
 Two builds of one package key never run at once, because the install is locked by its folder (`<installdir>.lock`). The
 long builds that patch their sources (llvm, libcxx, swift-runtime, swift) also unpack into a cache folder of their own
-for each recipe and configs, so two such builds can run at once
-([ADR 0018](../explanation/decisions/0018-source-folder-per-build.md), which names what remains shared).
+for each recipe and configs, and every build has a folder of its own below that, named by its build hash, so builds of
+one version can run at once ([ADR 0026](../explanation/decisions/0026-the-store-keeps-what-a-project-uses.md)).
 
 ### What a new cache lacks
 

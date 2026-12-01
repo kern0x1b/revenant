@@ -1,6 +1,7 @@
 # 0024: The store is trimmed with xmake's own command
 
-Status: accepted; supersedes the trimming of [0019](0019-one-package-store-per-machine.md)
+Status: superseded by [0026](0026-the-store-keeps-what-a-project-uses.md); superseded the trimming of
+[0019](0019-one-package-store-per-machine.md)
 
 ## Context
 

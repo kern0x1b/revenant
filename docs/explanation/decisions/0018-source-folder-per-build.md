@@ -1,6 +1,7 @@
 # 0018: A package builds from pinned archives in a tree that leaves with the install
 
-Status: accepted
+Status: accepted; the shared cache folder, the clones and downloads which stay, and the missing cleanup step are
+superseded by [0026](0026-the-store-keeps-what-a-project-uses.md)
 
 ## Context
 

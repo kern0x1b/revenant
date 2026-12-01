@@ -76,7 +76,7 @@ A package reaches a dependency by the dependency's own name, `package:dep("swift
 
 ## Sources
 
-A package takes each upstream as a pinned archive: `add_urls` and `add_versions` with its sha256, `add_resources` for every further one. It does not clone a repository. xmake keeps the downloaded archive, unpacks it for an install and removes the tree after the test ([ADR 0018](../../explanation/decisions/0018-source-folder-per-build.md)).
+A package takes each upstream as a pinned archive: `add_urls` and `add_versions` with its sha256, `add_resources` for every further one. It does not clone a repository. xmake keeps the downloaded archive once, unpacks it for an install into a cache folder of that build and removes the folder after the test ([ADR 0018](../../explanation/decisions/0018-source-folder-per-build.md), [ADR 0026](../../explanation/decisions/0026-the-store-keeps-what-a-project-uses.md)). An install therefore must not name or link a file of its cache folder; one which has to sets the policy `package.keeps_cache` and says why beside it.
 
 `modules/package_recipes.lua` holds what a recipe needs around that:
 
@@ -101,6 +101,6 @@ The `swift` rule adds those folders to the compile of any target that requires t
 - **A library built with a SOVERSION.** Its build tree holds `libfoo.dylib` as a link to `libfoo.1.2.3.dylib`. A copy of `*.dylib` that matches the unversioned name copies the link, not the file, and the package ends with a dangling symlink. Copy the real file, and recreate the short name with `os.symlink` if consumers link against it.
 - **Two `xmake` processes on one project** hold each other's package locks. A build that appears to make no progress for a long time is usually a second one left over from an earlier run.
 - **A build cut short** can leave `.git/index.lock` in the package's source cache under
-  `.cache/xmake-global/.xmake/cache/packages/`. Remove that lock file before building again.
+  `.cache/xmake-global/.xmake/cache/packages/`, in the folder of that build. Remove that lock file before building again.
 - **xmake asks before installing a package**, and a command run in the background waits for that answer forever. Pass `-y` there.
 - **A changed backport source or build module** is a different package with its own install path, but a port caches how it resolved its packages. `xmake f -c` installs the new one; `xmake f` alone keeps the port linking against the install it had.
