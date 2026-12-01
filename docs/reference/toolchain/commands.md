@@ -320,7 +320,9 @@ is yes, printing `kept <folder>: <reason>`:
 A worktree is in use when it is itself, or the scratch folder named after it is, by that test. Then its `build/`,
 `.xmake/` and scratch folder all stay. What is open in a worktree nested in a checkout, or in the cache root inside it,
 belongs to that one, not to the checkout. The run that started the command and its parents do not count. When `lsof` or
-`pgrep` cannot list what runs, nothing is removed.
+`pgrep` cannot list what runs, nothing is removed, and the command exits with status 1 and prints why: the tool that
+failed (`lsof` or `pgrep`) and its error. That holds at every level, with `--dry-run` too, and for the store sweep and
+the `--scratch` sweep that run before it; the daily sweep that `./xmakew` runs says that it did not finish.
 
 | Level | Removes | Keeps |
 | --- | --- | --- |
