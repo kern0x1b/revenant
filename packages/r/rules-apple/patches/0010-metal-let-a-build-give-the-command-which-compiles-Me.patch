@@ -1,4 +1,4 @@
-From b1eff95636f5d4016f9191529678ee0729c9ea64 Mon Sep 17 00:00:00 2001
+From 8dbf052090ab97fa6a11bd22944b302c7b10aa49 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Tue, 1 Dec 2026 15:39:31 +0100
 Subject: [PATCH 10/10] metal: let a build give the command which compiles
@@ -10,16 +10,19 @@ target of apple_metal_command, whose command is run once for each Metal library,
 script options LIBRARY FOLDER COPT... -- INPUT...`, with no Xcode in the action. It writes the metallib and a folder,
 which a bundle holds beside the library as `<library>.es2`. The command alone chooses the Metal target. Left alone, the
 rules compile as before.
+
+An apple_metal_library names in `expected_refusals` the functions the command is expected to refuse, which it is given
+as `--expect-refusal FUNCTION` before LIBRARY.
 ---
  apple/BUILD                                   |  5 ++
  apple/internal/BUILD                          | 16 +++++
  apple/internal/apple_toolchains.bzl           | 13 ++++
  apple/internal/partials/support/BUILD         |  1 +
- .../partials/support/resources_support.bzl    | 48 ++++++++++----
+ .../partials/support/resources_support.bzl    | 48 ++++++++++---
  apple/internal/resource_rules/BUILD           |  1 +
- .../resource_rules/apple_metal_library.bzl    | 23 +++++++
- apple/metal_command.bzl                       | 62 +++++++++++++++++++
- 8 files changed, 158 insertions(+), 11 deletions(-)
+ .../resource_rules/apple_metal_library.bzl    | 30 +++++++++
+ apple/metal_command.bzl                       | 67 +++++++++++++++++++
+ 8 files changed, 170 insertions(+), 11 deletions(-)
  create mode 100644 apple/metal_command.bzl
 
 diff --git a/apple/BUILD b/apple/BUILD
@@ -231,7 +234,7 @@ index 48f5fd1..2a822c3 100644
          "//apple/internal:features_support",
          "//apple/internal:platform_support",
 diff --git a/apple/internal/resource_rules/apple_metal_library.bzl b/apple/internal/resource_rules/apple_metal_library.bzl
-index 985a4a0..72641f5 100644
+index 985a4a0..dd40907 100644
 --- a/apple/internal/resource_rules/apple_metal_library.bzl
 +++ b/apple/internal/resource_rules/apple_metal_library.bzl
 @@ -22,6 +22,10 @@ load(
@@ -245,7 +248,7 @@ index 985a4a0..72641f5 100644
  load(
      "//apple/internal:apple_toolchains.bzl",
      "apple_toolchain_utils",
-@@ -66,6 +70,25 @@ def _metal_apple_target_triple(platform_prerequisites):
+@@ -66,6 +70,26 @@ def _metal_apple_target_triple(platform_prerequisites):
  def _apple_metal_library_impl(ctx):
      """Implementation of the apple_metal_library rule."""
  
@@ -255,6 +258,7 @@ index 985a4a0..72641f5 100644
 +        output_folder = run_metal_command(
 +            actions = ctx.actions,
 +            copts = ctx.attr.copts,
++            expected_refusals = ctx.attr.expected_refusals,
 +            input_files = ctx.files.srcs + ctx.files.hdrs,
 +            metal_command = metal_command,
 +            output_file = out,
@@ -271,12 +275,25 @@ index 985a4a0..72641f5 100644
      platform_prerequisites = platform_support.platform_prerequisites(
          apple_fragment = ctx.fragments.apple,
          apple_platform_info = platform_support.apple_platform_info_from_rule_ctx(ctx),
+@@ -119,6 +143,12 @@ apple_metal_library = rule(
+             "copts": attr.string_list(
+                 doc = """\
+ A list of compiler options passed to the `metal` compiler for each source.
++""",
++            ),
++            "expected_refusals": attr.string_list(
++                doc = """\
++The functions of the library which the compiler of `metal_command` is expected to refuse. It is given to that command
++alone: Xcode's `metal` does not read it.
+ """,
+             ),
+             "hdrs": attr.label_list(
 diff --git a/apple/metal_command.bzl b/apple/metal_command.bzl
 new file mode 100644
-index 0000000..71e3641
+index 0000000..5304120
 --- /dev/null
 +++ b/apple/metal_command.bzl
-@@ -0,0 +1,62 @@
+@@ -0,0 +1,67 @@
 +"""A build's own compiler of Metal sources, in place of Xcode's metal and metallib."""
 +
 +AppleMetalCommandInfo = provider(
@@ -289,12 +306,13 @@ index 0000000..71e3641
 +    },
 +)
 +
-+def run_metal_command(*, actions, copts, input_files, metal_command, output_file):
++def run_metal_command(*, actions, copts, expected_refusals = [], input_files, metal_command, output_file):
 +    """Registers the one action which compiles a Metal library with the build's own command.
 +
 +    Args:
 +        actions: The actions provider from `ctx.actions`.
 +        copts: The options of the compiler.
++        expected_refusals: The functions of the library whose refusal by the command the build expects.
 +        input_files: The .metal files of the library and the headers they include.
 +        metal_command: The `AppleMetalCommandInfo` of the command.
 +        output_file: The output metallib file.
@@ -303,8 +321,11 @@ index 0000000..71e3641
 +        The folder the command writes beside the library, which a bundle takes as `<library>.es2`.
 +    """
 +    output_folder = actions.declare_directory(output_file.basename + ".es2", sibling = output_file)
++    expected = []
++    for name in expected_refusals:
++        expected += ["--expect-refusal", name]
 +    actions.run(
-+        arguments = metal_command.arguments + [output_file.path, output_folder.path] + copts + ["--"] +
++        arguments = metal_command.arguments + expected + [output_file.path, output_folder.path] + copts + ["--"] +
 +                    [f.path for f in input_files],
 +        env = metal_command.env,
 +        executable = metal_command.executable,
@@ -325,8 +346,9 @@ index 0000000..71e3641
 +apple_metal_command = rule(
 +    doc = """The command a build gives as `--@rules_apple//apple/internal:metal_command`.
 +
-+It is run once for each Metal library, as `executable interpreter_options script options LIBRARY FOLDER COPT... --
-+INPUT...`, where the inputs are the .metal files and their headers. It writes LIBRARY, the metallib, and FOLDER, which
++It is run once for each Metal library, as `executable interpreter_options script options
++[--expect-refusal FUNCTION]... LIBRARY FOLDER COPT... -- INPUT...`, where the inputs are the .metal files and their headers,
++and the functions are the `expected_refusals` of an `apple_metal_library`. It writes LIBRARY, the metallib, and FOLDER, which
 +a bundle holds beside the library as `<library>.es2`. A build which gives it runs neither metal nor metallib of Xcode,
 +and the command alone chooses the Metal target.""",
 +    implementation = _apple_metal_command_impl,
