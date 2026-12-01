@@ -88,6 +88,12 @@ SPDX-FileCopyrightText = ["2018 The Bazel Authors", "2026 kern0x1b"]
 SPDX-License-Identifier = "Apache-2.0"
 
 [[annotations]]
+path = "packages/r/rules-apple/patches/**"
+precedence = "closest"
+SPDX-FileCopyrightText = ["2018 The Bazel Authors", "2026 kern0x1b"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
 path = "frameworks/Backports/src/CoreML/proto/*.proto"
 precedence = "closest"
 SPDX-FileCopyrightText = "2017 Apple Inc."

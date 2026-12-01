@@ -1,0 +1,29 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: kern0x1b <kern0x1b@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 00:45:20 +0100
+Subject: [PATCH 1/4] transition_support: know the architecture of the
+ ios_armv7 platform
+
+The transition of an iOS rule takes the architecture of the platform
+apple_support's flags name from a table written out here, which ends at
+the 64-bit devices. No flag and no attribute adds to it, and
+--ios_multi_cpus=armv7 names a platform the table must answer for.
+---
+ apple/internal/transition_support.bzl | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/apple/internal/transition_support.bzl b/apple/internal/transition_support.bzl
+index 70f4b9f..7bd5434 100644
+--- a/apple/internal/transition_support.bzl
++++ b/apple/internal/transition_support.bzl
+@@ -80,6 +80,7 @@ _MACOS_PLATFORM_TO_ENV_ARCH = {
+ }
+ 
+ _IOS_PLATFORM_TO_ENV_ARCH = {
++    Label("@apple_support//platforms:ios_armv7"): "armv7",
+     Label("@apple_support//platforms:ios_arm64"): "arm64",
+     Label("@apple_support//platforms:ios_arm64e"): "arm64e",
+     Label("@apple_support//platforms:ios_sim_arm64"): "sim_arm64",
+-- 
+2.54.0 (Apple Git-157)
+

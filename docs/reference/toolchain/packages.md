@@ -24,6 +24,7 @@ These run on the build machine. Only the compiler runtimes reach the device.
 | `bazel` | 9.2.0 | the build tool of an application that ships its own Bazel graph, the bazel binary of the official darwin-arm64 release with its embedded JDK, with no `bazelisk`. Bazel is distributed under Apache-2.0, and the repository holds no code of it. The toolchain starts it with the startup options of `toolchain/modules/bazel.lua`: `--nohome_rc`, `--nosystem_rc` and `--output_user_root`, so no rc file of the machine takes part. A version the package does not list is added by an issue. A project requires it with `system = false`, so a `bazel` found on the machine is not taken |
 | `rules-swift` | 2026.09.09 | rules_swift at the commit `dd10a2497a691237eb9716586acee1a9c4fe3e59` (Apache-2.0), with patches for what it gives no setting or hook for, each saying why in its header. `bazel-toolchain` gives it to Bazel with `--override_module` |
 | `apple-support` | 2026.08.21 | apple_support at the commit `872de7149cfbcaaf854c7867e98b6d4798ba0d27` (Apache-2.0), with patches for what it gives no setting or hook for, each saying why in its header. `bazel-toolchain` gives it to Bazel with `--override_module` |
+| `rules-apple` | 2026.09.14 | rules_apple at the commit `485016eb5b0948cc17307064e7977a6d68e94046` of the fork `ali-fareed/rules_apple` (Apache-2.0), patched and given to Bazel in the same way |
 
 ## Runtimes
 
