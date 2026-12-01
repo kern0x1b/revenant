@@ -199,12 +199,16 @@ without the device, and a fixture application with its device suite.
 - The environment `Info.plist` rules_apple merges into a bundle depends on the SDK alone, so no action reads it from
   Xcode: the task writes it from the store's SDK when it writes the repository, and a patch of rules_apple lets a build
   give that file. It holds no `DTXcode`, `DTXcodeBuild` or `BuildMachineOSBuild`.
-- The actions of rules_apple run `plutil`, `bash`, `zip` and `unzip`, which are macOS's and not Xcode's: they are taken
-  from the host, by name from its `PATH` or by their paths in `/bin` and `/usr/bin`.
+- The actions of rules_apple run `plutil`, `bash`, `zip`, `unzip` and `ditto`, which are macOS's and not Xcode's: they
+  are taken from the host, by name from its `PATH` or by their paths in `/bin` and `/usr/bin`.
 - A build with no `provisioning_profile` bundles no `embedded.mobileprovision`, which a jailbroken iOS 6 does not need.
   rules_apple signs with Xcode's `codesign` and an identity or a profile, and leaves a device bundle without a profile
   unsigned. A patch of it lets a build give the command instead, and the rc file gives revenant's, which signs with the
   store's `ldid`.
+- rules_apple thins an imported dynamic framework and takes its bitcode out with `xcrun lipo` and `xcrun bitcode_strip`,
+  from inside its processing tool, where `aquery` does not see them. A patch of it lets a build give both, and the rc
+  file gives those of the `cctools-lipo` package. A second patch leaves the framework unsigned there when a build gives
+  its own signer, which signs all of `Frameworks/` with the bundle.
 - The check of the imports reads the libraries of iOS 6.1.3 from a firmware in revenant's cache folder, so a Bazel
   build needs them there. Without them the check fails; nothing is fetched by a build.
 - rules_apple copies the Swift runtime into a bundle with Xcode's `swift-stdlib-tool`. A patch of it lets a build give
