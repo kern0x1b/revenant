@@ -1,0 +1,394 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: kern0x1b <kern0x1b@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 07:40:53 +0100
+Subject: [PATCH 6/7] framework_import: let a build give lipo and bitcode_strip
+
+An imported dynamic framework is thinned and loses its bitcode through
+`xcrun lipo` and `xcrun bitcode_strip`, and the rules have no setting to run
+either from anywhere else, so such a framework cannot be bundled with no Xcode.
+The label flag //apple/internal:slice_tools takes a target of apple_slice_tools,
+whose paths the processing tool runs in their place. With nothing to sign here,
+the action then runs without what apple_support.run sets up for Apple's tools.
+Left alone, the rules process as before.
+---
+ apple/BUILD                                   |  5 +++
+ apple/internal/BUILD                          | 16 +++++++
+ apple/internal/apple_toolchains.bzl           | 13 ++++++
+ apple/internal/partials/framework_import.bzl  | 43 +++++++++++++------
+ apple/slice_tools.bzl                         | 27 ++++++++++++
+ tools/bitcode_strip/bitcode_strip.py          |  7 ++-
+ .../imported_dynamic_framework_processor.py   | 39 ++++++++++++-----
+ tools/wrapper_common/lipo.py                  | 13 ++++--
+ 8 files changed, 132 insertions(+), 31 deletions(-)
+ create mode 100644 apple/slice_tools.bzl
+
+diff --git a/apple/BUILD b/apple/BUILD
+index 18cc73f..5c20d40 100644
+--- a/apple/BUILD
++++ b/apple/BUILD
+@@ -67,6 +67,11 @@ bzl_library(
+     srcs = ["signing_command.bzl"],
+ )
+ 
++bzl_library(
++    name = "slice_tools",
++    srcs = ["slice_tools.bzl"],
++)
++
+ bzl_library(
+     name = "swift_runtime_copy",
+     srcs = ["swift_runtime_copy.bzl"],
+diff --git a/apple/internal/BUILD b/apple/internal/BUILD
+index 07c5cca..aa5a877 100644
+--- a/apple/internal/BUILD
++++ b/apple/internal/BUILD
+@@ -32,6 +32,7 @@ apple_mac_tools_toolchain(
+     process_and_sign_template = "//tools/bundletool:process_and_sign_template",
+     provisioning_profile_tool = "//tools/provisioning_profile_tool",
+     signing_command = "//apple/internal:signing_command",
++    slice_tools = "//apple/internal:slice_tools",
+     swift_runtime_copy = "//apple/internal:swift_runtime_copy",
+     swift_stdlib_tool = "//tools/swift_stdlib_tool",
+     # Used by the rule implementations, so it needs to be public; but
+@@ -117,6 +118,7 @@ bzl_library(
+     ],
+     deps = [
+         "//apple:signing_command",
++        "//apple:slice_tools",
+         "//apple:swift_runtime_copy",
+         "@bazel_skylib//rules:common_settings",
+     ],
+@@ -954,6 +956,20 @@ filegroup(
+     visibility = ["//visibility:public"],
+ )
+ 
++label_flag(
++    name = "slice_tools",
++    build_setting_default = ":slice_tools_of_xcode",
++    # Used by the toolchain, so it needs to be public; but should be considered
++    # an implementation detail of the rules.
++    visibility = ["//visibility:public"],
++)
++
++# No tools of the build's own: the rules take lipo and bitcode_strip from xcrun.
++filegroup(
++    name = "slice_tools_of_xcode",
++    visibility = ["//visibility:public"],
++)
++
+ label_flag(
+     name = "swift_runtime_copy",
+     build_setting_default = ":swift_runtime_copy_of_xcode",
+diff --git a/apple/internal/apple_toolchains.bzl b/apple/internal/apple_toolchains.bzl
+index 661f24d..f3638e5 100644
+--- a/apple/internal/apple_toolchains.bzl
++++ b/apple/internal/apple_toolchains.bzl
+@@ -16,6 +16,7 @@
+ 
+ load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
+ load("//apple:signing_command.bzl", "AppleSigningCommandInfo")
++load("//apple:slice_tools.bzl", "AppleSliceToolsInfo")
+ load("//apple:swift_runtime_copy.bzl", "AppleSwiftRuntimeCopyInfo")
+ 
+ AppleMacToolsToolchainInfo = provider(
+@@ -78,6 +79,9 @@ provisioning profile.
+ """,
+         "signing_command": """\
+ The `AppleSigningCommandInfo` of the build's own signer, or `None`.
++""",
++        "slice_tools": """\
++The `AppleSliceToolsInfo` of the build's own lipo and bitcode_strip, or `None`.
+ """,
+         "swift_runtime_copy": """\
+ The `AppleSwiftRuntimeCopyInfo` of the build's own copy of the runtime, or `None`.
+@@ -152,6 +156,9 @@ def _apple_mac_tools_toolchain_impl(ctx):
+             signing_command = (
+                 ctx.attr.signing_command[AppleSigningCommandInfo] if ctx.attr.signing_command and AppleSigningCommandInfo in ctx.attr.signing_command else None
+             ),
++            slice_tools = (
++                ctx.attr.slice_tools[AppleSliceToolsInfo] if ctx.attr.slice_tools and AppleSliceToolsInfo in ctx.attr.slice_tools else None
++            ),
+             swift_runtime_copy = (
+                 ctx.attr.swift_runtime_copy[AppleSwiftRuntimeCopyInfo] if ctx.attr.swift_runtime_copy and AppleSwiftRuntimeCopyInfo in ctx.attr.swift_runtime_copy else None
+             ),
+@@ -245,6 +252,12 @@ A `File` referencing a tool that extracts entitlements from a provisioning profi
+             doc = """
+ A target providing `AppleSigningCommandInfo`, whose command takes the place of `codesigningtool` and codesign, or one
+ which does not, and the rules sign as before.
++""",
++        ),
++        "slice_tools": attr.label(
++            doc = """
++A target providing `AppleSliceToolsInfo`, whose programs take the place of Xcode's lipo and bitcode_strip, or one which
++does not, and the rules take them from xcrun as before.
+ """,
+         ),
+         "swift_runtime_copy": attr.label(
+diff --git a/apple/internal/partials/framework_import.bzl b/apple/internal/partials/framework_import.bzl
+index 7efe0a1..cb0d62b 100644
+--- a/apple/internal/partials/framework_import.bzl
++++ b/apple/internal/partials/framework_import.bzl
+@@ -171,6 +171,11 @@ def _framework_import_partial_impl(
+             provisioning_profile = provisioning_profile,
+             rule_descriptor = rule_descriptor,
+         )
++        slice_tools = apple_mac_toolchain_info.slice_tools
++        if slice_tools:
++            args.add("--lipo", slice_tools.lipo)
++            args.add("--bitcode_strip", slice_tools.bitcode_strip)
++
+         if codesign_args:
+             args.add_all(codesign_args)
+         else:
+@@ -198,19 +203,31 @@ def _framework_import_partial_impl(
+                 # with different identities.
+                 execution_requirements["no-remote"] = "1"
+ 
+-        apple_support.run(
+-            actions = actions,
+-            apple_fragment = platform_prerequisites.apple_fragment,
+-            arguments = [args],
+-            env = shared_environment.default_env,
+-            executable = imported_dynamic_framework_processor,
+-            execution_requirements = execution_requirements,
+-            inputs = input_files,
+-            mnemonic = "ImportedDynamicFrameworkProcessor",
+-            outputs = [framework_zip],
+-            tools = [codesigningtool],
+-            xcode_config = platform_prerequisites.xcode_version_config,
+-        )
++        # With the build's own tools and nothing to sign here, nothing of what apple_support.run sets up is used.
++        if slice_tools and not codesign_args:
++            actions.run(
++                arguments = [args],
++                env = shared_environment.default_env,
++                executable = imported_dynamic_framework_processor,
++                inputs = input_files,
++                mnemonic = "ImportedDynamicFrameworkProcessor",
++                outputs = [framework_zip],
++                tools = [codesigningtool],
++            )
++        else:
++            apple_support.run(
++                actions = actions,
++                apple_fragment = platform_prerequisites.apple_fragment,
++                arguments = [args],
++                env = shared_environment.default_env,
++                executable = imported_dynamic_framework_processor,
++                execution_requirements = execution_requirements,
++                inputs = input_files,
++                mnemonic = "ImportedDynamicFrameworkProcessor",
++                outputs = [framework_zip],
++                tools = [codesigningtool],
++                xcode_config = platform_prerequisites.xcode_version_config,
++            )
+ 
+         bundle_zips.append(
+             (processor.location.framework, None, depset([framework_zip])),
+diff --git a/apple/slice_tools.bzl b/apple/slice_tools.bzl
+new file mode 100644
+index 0000000..9b878cd
+--- /dev/null
++++ b/apple/slice_tools.bzl
+@@ -0,0 +1,27 @@
++"""A build's own lipo and bitcode_strip, in place of Xcode's."""
++
++AppleSliceToolsInfo = provider(
++    doc = "The programs which rewrite the slices of an imported framework's binary.",
++    fields = {
++        "bitcode_strip": "The absolute path of the program run as `bitcode_strip`.",
++        "lipo": "The absolute path of the program run as `lipo`.",
++    },
++)
++
++def _apple_slice_tools_impl(ctx):
++    return [AppleSliceToolsInfo(
++        bitcode_strip = ctx.attr.bitcode_strip,
++        lipo = ctx.attr.lipo,
++    )]
++
++apple_slice_tools = rule(
++    doc = """The tools a build gives as `--@rules_apple//apple/internal:slice_tools`.
++
++An imported dynamic framework is thinned with `lipo` and loses its bitcode with `bitcode_strip`, each run by this path
++and called as Xcode's is. A build which gives them runs the processing without Xcode.""",
++    implementation = _apple_slice_tools_impl,
++    attrs = {
++        "bitcode_strip": attr.string(mandatory = True),
++        "lipo": attr.string(mandatory = True),
++    },
++)
+diff --git a/tools/bitcode_strip/bitcode_strip.py b/tools/bitcode_strip/bitcode_strip.py
+index cd6e559..c4110b7 100644
+--- a/tools/bitcode_strip/bitcode_strip.py
++++ b/tools/bitcode_strip/bitcode_strip.py
+@@ -16,11 +16,10 @@
+ from tools.wrapper_common import execute
+ 
+ 
+-def invoke(input_path, output_path):
++def invoke(input_path, output_path, bitcode_strip=None):
+   """Wraps bitcode_strip with the given input and output."""
+-  xcrunargs = ["xcrun",
+-               "bitcode_strip",
+-               input_path,
++  command = [bitcode_strip] if bitcode_strip else ["xcrun", "bitcode_strip"]
++  xcrunargs = command + [input_path,
+                "-r",
+                "-o",
+                output_path]
+diff --git a/tools/imported_dynamic_framework_processor/imported_dynamic_framework_processor.py b/tools/imported_dynamic_framework_processor/imported_dynamic_framework_processor.py
+index 138ee05..fe156b1 100644
+--- a/tools/imported_dynamic_framework_processor/imported_dynamic_framework_processor.py
++++ b/tools/imported_dynamic_framework_processor/imported_dynamic_framework_processor.py
+@@ -158,7 +158,7 @@ def _copy_framework_file(framework_file, executable, output_path):
+   return temp_framework_path
+ 
+ 
+-def _strip_framework_binary(framework_binary, output_path, slices_needed):
++def _strip_framework_binary(framework_binary, output_path, slices_needed, lipo_path):
+   """Strips the binary to only the slices needed, saves output to given path."""
+   if not slices_needed:
+     raise ValueError("Internal Error: Did not specify any slices needed for binary at "
+@@ -174,12 +174,13 @@ def _strip_framework_binary(framework_binary, output_path, slices_needed):
+   if not os.path.exists(temp_framework_dirs):
+     os.makedirs(temp_framework_dirs)
+ 
+-  lipo.invoke_lipo(framework_binary, slices_needed, temp_framework_path)
++  lipo.invoke_lipo(framework_binary, slices_needed, temp_framework_path,
++                   lipo=lipo_path)
+   os.chmod(temp_framework_path, 0o755)
+   return temp_framework_path
+ 
+ 
+-def _strip_bitcode(framework_binary, output_path):
++def _strip_bitcode(framework_binary, output_path, bitcode_strip_path):
+   """Strips any bitcode from the framework binary."""
+   path_from_framework = _relpath_from_framework(framework_binary)
+   temp_framework_path = os.path.join(output_path, path_from_framework)
+@@ -190,7 +191,8 @@ def _strip_bitcode(framework_binary, output_path):
+   if not os.path.exists(temp_framework_dirs):
+     os.makedirs(temp_framework_dirs)
+ 
+-  bitcode_strip.invoke(framework_binary, temp_framework_path)
++  bitcode_strip.invoke(framework_binary, temp_framework_path,
++                       bitcode_strip=bitcode_strip_path)
+ 
+ 
+ def _strip_or_copy_binary(
+@@ -198,7 +200,9 @@ def _strip_or_copy_binary(
+     framework_binary: str,
+     output_path: str,
+     strip_bitcode: bool,
+-    requested_archs: List[str]) -> None:
++    requested_archs: List[str],
++    lipo_path: Optional[str],
++    bitcode_strip_path: Optional[str]) -> None:
+   """Copies and strips (if necessary) a framework binary.
+ 
+   Args:
+@@ -206,8 +210,11 @@ def _strip_or_copy_binary(
+     output_path: Target filepath for the copied binary.
+     strip_bitcode: Whether to strip bitcode from the final binary
+     requested_archs: List of requested binary architectures to preserve.
++    lipo_path: The lipo to run, or None for the one of Xcode.
++    bitcode_strip_path: The bitcode_strip to run, or None for the one of Xcode.
+   """
+-  binary_archs, _ = lipo.find_archs_for_binaries([framework_binary])
++  binary_archs, _ = lipo.find_archs_for_binaries([framework_binary],
++                                                 lipo=lipo_path)
+   if not binary_archs:
+     raise ValueError(
+         "Could not find binary architectures for binaries using lipo."
+@@ -237,10 +244,11 @@ def _strip_or_copy_binary(
+   else:
+     binary_path = _strip_framework_binary(framework_binary,
+                                           output_path,
+-                                          slices_needed)
++                                          slices_needed,
++                                          lipo_path)
+ 
+   if strip_bitcode:
+-    _strip_bitcode(binary_path, output_path)
++    _strip_bitcode(binary_path, output_path, bitcode_strip_path)
+ 
+ 
+ def _get_parser():
+@@ -260,6 +268,13 @@ def _get_parser():
+       "--strip_bitcode", action="store_true", default=False, help="strip "
+       "bitcode from the imported frameworks."
+   )
++  parser.add_argument(
++      "--lipo", type=str, help="lipo to run in place of 'xcrun lipo'"
++  )
++  parser.add_argument(
++      "--bitcode_strip", type=str, help="bitcode_strip to run in place of "
++      "'xcrun bitcode_strip'"
++  )
+   parser.add_argument(
+       "--framework_file",
+       type=str,
+@@ -310,7 +325,9 @@ def main() -> None:
+         framework_binary=args.framework_binary,
+         output_path=args.temp_path,
+         strip_bitcode=args.strip_bitcode,
+-        requested_archs=args.slice)
++        requested_archs=args.slice,
++        lipo_path=args.lipo,
++        bitcode_strip_path=args.bitcode_strip)
+ 
+     for framework_file in args.framework_file:
+       _copy_framework_file(framework_file,
+@@ -351,7 +368,9 @@ def main() -> None:
+             framework_binary=framework_file,
+             output_path=args.temp_path,
+             strip_bitcode=args.strip_bitcode,
+-            requested_archs=args.slice)
++            requested_archs=args.slice,
++            lipo_path=args.lipo,
++            bitcode_strip_path=args.bitcode_strip)
+       else:
+         _copy_framework_file(
+             framework_file,
+diff --git a/tools/wrapper_common/lipo.py b/tools/wrapper_common/lipo.py
+index 84b4f06..d9ea32d 100644
+--- a/tools/wrapper_common/lipo.py
++++ b/tools/wrapper_common/lipo.py
+@@ -16,9 +16,14 @@
+ from tools.wrapper_common import execute
+ 
+ 
+-def invoke_lipo(binary_path, binary_slices, output_path):
++def _lipo_command(lipo):
++  """Returns the command which runs the given lipo, or the one of Xcode."""
++  return [lipo] if lipo else ["xcrun", "lipo"]
++
++
++def invoke_lipo(binary_path, binary_slices, output_path, lipo=None):
+   """Wraps lipo with given arguments for inputs and outputs."""
+-  cmd = ["xcrun", "lipo", binary_path]
++  cmd = _lipo_command(lipo) + [binary_path]
+   # Create a thin binary if there's only one needed slice, otherwise create a
+   # universal binary
+   if len(binary_slices) == 1:
+@@ -35,7 +40,7 @@ def invoke_lipo(binary_path, binary_slices, output_path):
+     print(stderr)
+ 
+ 
+-def find_archs_for_binaries(binary_list):
++def find_archs_for_binaries(binary_list, lipo=None):
+   """Queries lipo to identify binary archs from each of the binaries.
+ 
+   Args:
+@@ -57,7 +62,7 @@ def find_archs_for_binaries(binary_list):
+   archs_by_binary = dict()
+ 
+   for binary in binary_list:
+-    cmd = ["xcrun", "lipo", "-info", binary]
++    cmd = _lipo_command(lipo) + ["-info", binary]
+     _, stdout, stderr = execute.execute_and_filter_output(cmd,
+                                                           raise_on_failure=True)
+     if stderr:
+-- 
+2.54.0 (Apple Git-157)
+
