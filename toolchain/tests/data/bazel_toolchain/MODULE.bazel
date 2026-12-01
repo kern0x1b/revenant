@@ -1,11 +1,25 @@
 module(name = "fixture")
 
 bazel_dep(name = "platforms", version = "1.0.0", repo_name = "fixture_platforms")
-bazel_dep(name = "rules_cc", version = "0.2.17", repo_name = "build_cc")
+bazel_dep(name = "rules_cc", version = "0.2.20", repo_name = "build_cc")
 bazel_dep(name = "rules_swift", repo_name = "build_swift")
 # The commit the toolchain's rules-swift package carries.
 git_override(
     module_name = "rules_swift",
     remote = "https://github.com/bazelbuild/rules_swift.git",
     commit = "dd10a2497a691237eb9716586acee1a9c4fe3e59",
+)
+bazel_dep(name = "apple_support", repo_name = "build_apple_support")
+# The commit the toolchain's apple-support package carries.
+git_override(
+    module_name = "apple_support",
+    remote = "https://github.com/bazelbuild/apple_support.git",
+    commit = "872de7149cfbcaaf854c7867e98b6d4798ba0d27",
+)
+bazel_dep(name = "rules_apple", repo_name = "build_apple")
+# The commit the toolchain's rules-apple package carries.
+git_override(
+    module_name = "rules_apple",
+    remote = "https://github.com/ali-fareed/rules_apple.git",
+    commit = "485016eb5b0948cc17307064e7977a6d68e94046",
 )

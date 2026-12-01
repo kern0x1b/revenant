@@ -1,0 +1,30 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: kern0x1b <kern0x1b@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 00:57:53 +0100
+Subject: [PATCH 4/4] swift_dylibs: copy no Swift runtime in a build with no
+ Xcode
+
+swift-stdlib-tool and the lipo it calls are Xcode's, and the rules have no setting
+to leave the copy out. In a build with no Xcode the bundle gets no Frameworks/ from
+this partial: revenant's toolchain adds the copy of the Swift runtime it links
+(revenant issue 79).
+---
+ apple/internal/partials/swift_dylibs.bzl | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/apple/internal/partials/swift_dylibs.bzl b/apple/internal/partials/swift_dylibs.bzl
+index 8020ab1..0572eda 100644
+--- a/apple/internal/partials/swift_dylibs.bzl
++++ b/apple/internal/partials/swift_dylibs.bzl
+@@ -167,7 +167,7 @@ def _swift_dylibs_partial_impl(
+     if bundle_dylibs:
+         propagated_binaries = depset()
+         binaries_to_check = transitive_binaries.to_list()
+-        if binaries_to_check:
++        if binaries_to_check and platform_prerequisites.xcode_version_config.xcode_version():
+             platform_name = platform_prerequisites.platform.name_in_plist.lower()
+             output_dir = intermediates.directory(
+                 actions = actions,
+-- 
+2.54.0 (Apple Git-157)
+

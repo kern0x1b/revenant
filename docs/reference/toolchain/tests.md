@@ -47,12 +47,16 @@ It stops the server it started with `bazel shutdown`.
 two `cc_binary`, then reads the architecture and `LC_VERSION_MIN_IPHONEOS` of the products. It then builds
 `//lib:app.stripped` with `--stripopt=-x` and checks that a local symbol of the program is gone from it. Every process
 of it has the Command Line Tools as `DEVELOPER_DIR`. It checks the refusals of the task and that a root module without
-`rules_swift` gets no Swift toolchain; that no action calls `xcrun` or sets `DEVELOPER_DIR`; that the files of the
-target toolchains and the actions for armv7 iOS name neither Xcode nor a macOS SDK; that where an action of the
-execution platform names one of those, it is a path the task wrote to `repository/exec/paths.bzl` or lies inside one;
-that no link carries a flag of a GNU linker or `swiftrt.o`; and that `local_config_xcode`, `local_config_apple_cc` and
-`local_config_cc` are not loaded. Bazel resolves the fixture's modules from the Bazel Central Registry into the scratch
-output root, so the suite needs the network. It stops its server with `bazel shutdown` and removes its scratch folder.
+`rules_swift` gets no Swift toolchain, and that a root module with `rules_apple` and no `apple_support` is refused. Last
+it builds `//app:app`, an `ios_application` of Objective-C and Swift, unpacks the `.ipa` and reads the architecture and
+minimum of its executable and its `Info.plist` (`MinimumOSVersion` 6.0, no Xcode or build machine version, no
+`embedded.mobileprovision`). For both builds it checks that no action calls `xcrun`, sets `DEVELOPER_DIR` or names an
+Xcode or SDK version in its environment, for which Bazel runs `xcrun` itself; that the files of the target toolchains
+and the actions for armv7 iOS name neither Xcode nor a macOS SDK; that where an action of the execution platform names
+one of those, it is a path the task wrote to `repository/exec/paths.bzl` or lies inside one; that no link carries a flag
+of a GNU linker or `swiftrt.o`; and that `local_config_xcode`, `local_config_apple_cc` and `local_config_cc` are not
+loaded. Bazel resolves the fixture's modules from the Bazel Central Registry into the scratch output root, so the suite
+needs the network. It stops its server with `bazel shutdown` and removes its scratch folder.
 
 `swift_sdk_test` writes the Swift SDK bundle, installs it in its scratch folder and builds the package of
 `tests/data/swift_sdk/` with it, then reads the architecture and the minimum release of the product. It removes the

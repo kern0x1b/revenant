@@ -1,0 +1,38 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: kern0x1b <kern0x1b@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 00:50:26 +0100
+Subject: [PATCH 2/2] apple_support.run: name no SDK version in a build with no
+ Xcode
+
+For an action whose environment holds APPLE_SDK_VERSION_OVERRIDE Bazel
+runs "xcrun --sdk iphoneos --show-sdk-path" itself, before the action,
+to set SDKROOT, and it needs an Xcode to do so. apple_host_system_env
+already names no Xcode version when the configuration has none;
+target_apple_env names the SDK version regardless, and no flag keeps it
+out of the environment of an action. Without this a build with an
+xcode_config of no versions fails in xcrun at the first such action.
+---
+ lib/apple_support.bzl | 7 ++++---
+ 1 file changed, 4 insertions(+), 3 deletions(-)
+
+diff --git a/lib/apple_support.bzl b/lib/apple_support.bzl
+index c3ad200..6d48faa 100644
+--- a/lib/apple_support.bzl
++++ b/lib/apple_support.bzl
+@@ -224,9 +224,10 @@ def _kwargs_for_apple_platform(
+     # Add the environment variables required for DEVELOPER_DIR and SDKROOT last to avoid clients
+     # overriding these values.
+     merged_env.update(apple_common.apple_host_system_env(xcode_config))
+-    merged_env.update(
+-        apple_common.target_apple_env(xcode_config, platform),
+-    )
++    if xcode_config.xcode_version():
++        merged_env.update(
++            apple_common.target_apple_env(xcode_config, platform),
++        )
+ 
+     merged_execution_requirements = {}
+     original_execution_requirements = processed_args.get("execution_requirements")
+-- 
+2.54.0 (Apple Git-157)
+
