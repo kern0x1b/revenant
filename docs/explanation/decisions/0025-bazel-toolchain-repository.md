@@ -55,6 +55,12 @@ The C and Objective-C toolchain is a rule of revenant's on `cc_common.create_cc_
 an `objc_library` under it. The compiler and linker flags the addon gives are in that toolchain, not in the rc file, so
 they reach the actions of this toolchain and no other.
 
+The repository also holds the C++ toolchain of the execution platform, for the tools a rule set builds during a build,
+such as rules_swift's worker. Exec tools are built by the host's own developer tools and SDK, resolved once when the
+repository is written: the task finds `clang`, `libtool`, `strip` and the macOS SDK with `xcrun` and writes their
+absolute paths. Bazel's own detection of a C++ and an Apple C++ toolchain is switched off with `--repo_env`. The actions
+for `armv7-apple-ios6.0` use the store alone.
+
 `--config=revenant` is the last argument of the command line. Options of the command line win over every rc file,
 and a `--config` expands where it stands, so the configuration's values come after any the application passes.
 
@@ -107,6 +113,27 @@ The Starlark of the repository and of the patches is the Starlark revenant keeps
 Starlark. It is an exception to [0005](0005-lua-only.md), which 0023 made for patches and this record widens to the
 toolchain repository. The tools are Lua.
 
+### Swift symbols the system frameworks also export
+
+A framework of the SDK declares Swift symbols which on iOS 6 are in a library of the Swift runtime the application
+carries, such as `Data` and the bridges of `String` in `Foundation.tbd`. ld64 takes a symbol from the first library of
+its line which exports it, and an autolinked overlay stands after the frameworks the link names, so those symbols
+bound to the system framework and the application did not start. Apple's `$ld$previous$` markers do not settle it: they
+describe the libraries Apple shipped, so they move a symbol only from the release Apple's overlay carried it, iOS 7.0
+or later, and name no symbol which only the overlay revenant builds has taken from the framework.
+
+The addon therefore writes framework stubs beside its flat-class ones, from the exports of the installed
+`swift-runtime`'s libraries and the SDK's `.tbd` files and from no list of names: a symbol a framework of the SDK and a
+library of the runtime both export is moved to that library from the release the library is built for up to the
+release at which a marker of Apple's moves it, or else up to iOS 12.2, from which iOS holds the Swift libraries. A
+marker of Apple's keeps its effect from its release on. The stubs are written again when the runtime's libraries, the
+SDK's `.tbd` files or the generator change. They reach every link through the target's flags, so an xmake target, a
+Bazel one and the Swift SDK bundle take them alike, and the `swift` rule no longer names the runtime ahead of the
+frameworks. `toolchain/modules/apple/overlay_stubs.lua` is the generator.
+
+Naming every overlay ahead of the frameworks and dropping the unused ones with `-dead_strip_dylibs` was rejected:
+revenant issue 58 found that option leaving libraries an application binds nothing of among its load commands.
+
 ### The application's source
 
 The xmake task `app-source`, in `toolchain/plugins/app-source/`, fetches an application's repository at a tag and the
@@ -149,8 +176,31 @@ without the device, and a fixture application with its device suite.
 
 ## Consequences
 
-- No Xcode, `xcrun` or developer directory is meant to take part in a Bazel build, so 0023's `--xcode_version` and
-  `xcode_config` patches are not made. The `xcode-toolchain` task of 0023 stays for `xcodebuild`.
+- No Xcode, `xcrun` or developer directory is meant to take part in the analysis of a Bazel build or in its actions for
+  iOS, so 0023's `--xcode_version` and `xcode_config` patches are not made. The `xcode-toolchain` task of 0023 stays for
+  `xcodebuild`.
+- For rules_apple the rc file gives `--xcode_version_config` naming an empty `xcode_config`, with `--ios_sdk_version`
+  of the store's SDK. Left to its default, Bazel configures the build for an Xcode of the machine, and for each action
+  whose environment names an Xcode or an SDK version it runs `xcode-locator` and `xcrun` itself, which `aquery` does not
+  list. apple_support is patched to name no SDK version in a build with no Xcode, so no action's environment holds
+  `XCODE_VERSION_OVERRIDE`, `APPLE_SDK_VERSION_OVERRIDE` or `DEVELOPER_DIR`.
+- The environment `Info.plist` rules_apple merges into a bundle depends on the SDK alone, so no action reads it from
+  Xcode: the task writes it from the store's SDK when it writes the repository, and a patch of rules_apple lets a build
+  give that file. It holds no `DTXcode`, `DTXcodeBuild` or `BuildMachineOSBuild`.
+- The actions of rules_apple run `plutil`, `bash`, `zip` and `unzip`, which are macOS's and not Xcode's: they are taken
+  from the host, by name from its `PATH` or by their paths in `/bin` and `/usr/bin`.
+- A build with no `provisioning_profile` bundles no `embedded.mobileprovision`, which a jailbroken iOS 6 does not need.
+  Until #81 it is not signed, the rc file giving `disable_legacy_signing`.
+- rules_apple copies the Swift runtime into a bundle with Xcode's `swift-stdlib-tool`. A patch of it lets a build give
+  the command instead, and the rc file gives revenant's: the store's xmake and a Lua tool, which copies from the
+  `swift-runtime` and `libcxx` installs what the load commands of the application's executables name, and then of what
+  it copied. The names under the phone's `/usr/lib/` and `/System/Library/`, the installed Backports among them, are not
+  copied. Every image the toolchain links, with Swift or without, links the Backports and revenant's libc++, which alone
+  exports emulated TLS; which Backports libraries is an option of the task. A link takes the same flags whatever its
+  language, so the two libraries of `revenant@libcxx` are marked `MH_DEAD_STRIPPABLE_DYLIB`: an image records the one it
+  binds a symbol of, and C and Objective-C which take nothing from them load neither.
+- An exec action names the host's tools and macOS SDK by the paths the task wrote, which may lie inside an Xcode.app; it
+  calls no `xcrun` and sets no developer directory. The repository is written again when the host's tools change.
 - `--inject_repository` came with Bazel 8, so an application that pins an earlier Bazel is not served.
 - Run with Bazel 9.2.0 on the C and Objective-C fixture: an injected repository sees the repositories the root module
   names (`ModuleFileFunction.injectRepos` declares it through the root module's `use_repo_rule`); and with

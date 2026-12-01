@@ -1,0 +1,34 @@
+load("@rules_swift//swift/toolchains:swift_toolchain.bzl", "swift_toolchain")
+load(
+    ":paths.bzl",
+    "COPTS",
+    "EXEC_CONSTRAINTS",
+    "LINKOPTS",
+    "ROOT",
+    "SDKROOT",
+    "VERSION",
+)
+
+# swiftc, its resource directory and its runtime are the store's, named by absolute path.
+swift_toolchain(
+    name = "swift",
+    arch = "armv7",
+    copts = COPTS,
+    linkopts = LINKOPTS,
+    os = "ios",
+    parsed_version = VERSION,
+    root = ROOT,
+    sdkroot = SDKROOT,
+    version_file = "//:inputs.sha256",
+)
+
+toolchain(
+    name = "swift_toolchain",
+    exec_compatible_with = EXEC_CONSTRAINTS,
+    target_compatible_with = [
+        "@platforms//cpu:armv7",
+        "@platforms//os:ios",
+    ],
+    toolchain = ":swift",
+    toolchain_type = "@rules_swift//toolchains:toolchain_type",
+)

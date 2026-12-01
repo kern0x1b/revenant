@@ -27,7 +27,7 @@ local function toolset_failures(file, root, project)
             if flag == "-target" then
                 targets = targets + 1
             end
-            if flag ~= stubs and (flag:find(root, 1, true) or flag:find(project, 1, true)) then
+            if not flag:startswith(stubs .. "/") and (flag:find(root, 1, true) or flag:find(project, 1, true)) then
                 table.insert(found, tool .. " must name no folder of the checkout or of the project but the framework stubs: " .. flag)
             end
         end

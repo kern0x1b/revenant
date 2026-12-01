@@ -1,0 +1,33 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: kern0x1b <kern0x1b@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 00:57:53 +0100
+Subject: [PATCH 3/4] provisioning_profile: bundle none when none is given
+
+A device build fails without a provisioning_profile and the rules have no setting
+for it. A jailbroken iOS 6 device installs an application without one, so nothing is
+embedded.
+---
+ apple/internal/partials/provisioning_profile.bzl | 7 +------
+ 1 file changed, 1 insertion(+), 6 deletions(-)
+
+diff --git a/apple/internal/partials/provisioning_profile.bzl b/apple/internal/partials/provisioning_profile.bzl
+index 9e3549e..575aaad 100644
+--- a/apple/internal/partials/provisioning_profile.bzl
++++ b/apple/internal/partials/provisioning_profile.bzl
+@@ -38,12 +38,7 @@ def _provisioning_profile_partial_impl(
+     """Implementation for the provisioning profile partial."""
+ 
+     if not profile_artifact:
+-        fail(
+-            "\n".join([
+-                "ERROR: In {}:".format(str(rule_label)),
+-                "Building for device, but no provisioning_profile attribute was set.",
+-            ]),
+-        )
++        return struct(bundle_files = [])
+ 
+     # Create intermediate file with proper name for the binary.
+     intermediate_file = intermediates.file(
+-- 
+2.54.0 (Apple Git-157)
+

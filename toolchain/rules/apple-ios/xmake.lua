@@ -50,12 +50,18 @@ rule("apple-ios")
         end
         target:add("values", "swift.flags", "-vfsoverlay", overlay)
         target:add("values", "swift.flags", "-Xcc", "-I" .. include)
-        local flat = import("@self.apple.flat_classes")
-        local flat_flags = timing.run("flat-class stubs of " .. target:name(), function ()
-            return flat.app_link_flags(sdk, path.join(os.projectdir(), "build", "generated", "flat-stubs"))
+        local stubs = import("@self.apple.overlay_stubs")
+        local stub_flags = timing.run("framework stubs of " .. target:name(), function ()
+            local runtime = project.required_package("swift-runtime")
+            local libraries = runtime and stubs.runtime_libraries(runtime:installdir()) or {}
+            if runtime and os.isdir(runtime:installdir()) and #libraries == 0 then
+                raise("swift-runtime at %s holds no library; reinstall it", runtime:installdir())
+            end
+            local generated = path.join(os.projectdir(), "build", "generated")
+            return stubs.app_link_flags(sdk, generated, path.join(generated, "flat-stubs", triple), libraries)
         end, 1)
-        target:add("ldflags", flat_flags, {force = true})
-        target:add("shflags", flat_flags, {force = true})
+        target:add("ldflags", stub_flags, {force = true})
+        target:add("shflags", stub_flags, {force = true})
         for _, library in ipairs(import("@self.apple.platform").platform_libraries(target)) do
             target:add("ldflags", library, {force = true})
             target:add("shflags", library, {force = true})

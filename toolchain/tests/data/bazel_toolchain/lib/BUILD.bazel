@@ -1,11 +1,13 @@
 load("@build_cc//cc:cc_binary.bzl", "cc_binary")
 load("@build_cc//cc:cc_library.bzl", "cc_library")
 load("@build_cc//cc:objc_library.bzl", "objc_library")
+load("@build_swift//swift:swift_library.bzl", "swift_library")
 
 cc_library(
     name = "counter",
     srcs = ["counter.c"],
     hdrs = ["counter.h"],
+    visibility = ["//app:__pkg__"],
 )
 
 objc_library(
@@ -18,10 +20,40 @@ objc_library(
     alwayslink = True,
 )
 
-# Linked by the toolchain's ld64. The counter stays out: a program with a thread-local variable also needs the C++
-# runtime that exports __emutls_get_address.
+# Linked by the toolchain's ld64. The counter's thread-local variable needs the C++ runtime, which exports
+# __emutls_get_address.
 cc_binary(
     name = "app",
     srcs = ["main.c"],
+    deps = [
+        ":counter",
+        ":greeter",
+    ],
+)
+
+# C and Objective-C which take nothing from the C++ runtime.
+cc_binary(
+    name = "plain_app",
+    srcs = ["plain_main.c"],
     deps = [":greeter"],
+)
+
+# C++ which takes from both libraries of the runtime: operator new is libc++abi's, std::string is libc++'s.
+cc_binary(
+    name = "cxx_app",
+    srcs = ["cxx_main.cpp"],
+)
+
+# Imports the Objective-C library above, Foundation and CoreGraphics.
+swift_library(
+    name = "hello",
+    srcs = ["hello.swift"],
+    visibility = ["//app:__pkg__"],
+    deps = [":greeter"],
+)
+
+cc_binary(
+    name = "swift_app",
+    srcs = ["swift_main.c"],
+    deps = [":hello"],
 )

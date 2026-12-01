@@ -1,4 +1,6 @@
+#include "lib/counter.h"
+
 int main(void)
 {
-    return 0;
+    return counter_next() == 1 ? 0 : 1;
 }

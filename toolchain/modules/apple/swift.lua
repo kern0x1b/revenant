@@ -160,13 +160,25 @@ function compile_flags(opt)
     return flags
 end
 
-function runtime_flags(opt)
-    local flags = {"-target", triple(opt.architecture, opt.deployment), "-clang-target", triple(opt.architecture, opt.deployment),
-                   "-sdk", opt.sdk, "-resource-dir", opt.resources, "-Xfrontend", "-bundled-swift-runtime",
-                   "-runtime-compatibility-version", "none", "-wmo", "-module-name", module_identifier(opt.module)}
+-- What every module compiled against the runtime takes, whatever builds it.
+function toolchain_flags(opt)
+    local flags = {"-clang-target", triple(opt.architecture, opt.deployment), "-resource-dir", opt.resources,
+                   "-Xfrontend", "-bundled-swift-runtime", "-runtime-compatibility-version", "none"}
     if opt.plugins then
         table.join2(flags, {"-plugin-path", opt.plugins})
     end
+    if opt.cxx_headers then
+        table.join2(flags, {"-cxx-interoperability-mode=default", "-Xcc", "-nostdinc++", "-Xcc", "-isystem", "-Xcc", opt.cxx_headers})
+    end
+    if opt.emulated_tls then
+        table.join2(flags, {"-Xcc", "-femulated-tls"})
+    end
+    return flags
+end
+
+function runtime_flags(opt)
+    local flags = table.join({"-target", triple(opt.architecture, opt.deployment), "-sdk", opt.sdk}, toolchain_flags(opt),
+                             {"-wmo", "-module-name", module_identifier(opt.module)})
     local optimizations = {none = "-Onone", smallest = "-Osize"}
     table.insert(flags, opt.optimize and (optimizations[opt.optimize] or "-O") or "-Onone")
     if opt.symbols then
@@ -180,12 +192,6 @@ function runtime_flags(opt)
     end
     if opt.underlying then
         table.join2(flags, {"-Xfrontend", "-import-underlying-module"})
-    end
-    if opt.cxx_headers then
-        table.join2(flags, {"-cxx-interoperability-mode=default", "-Xcc", "-nostdinc++", "-Xcc", "-isystem", "-Xcc", opt.cxx_headers})
-    end
-    if opt.emulated_tls then
-        table.join2(flags, {"-Xcc", "-femulated-tls"})
     end
     return flags
 end

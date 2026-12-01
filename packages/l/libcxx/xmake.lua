@@ -44,7 +44,12 @@ package("libcxx")
         end
         local compat = package:dep("apple-compat")
         local cxxflags = {"-mllvm", "-hot-cold-split=false", "-D_LIBCPP_NO_UTIMENSAT"}
-        local shflags = {"-Wl,-force_symbols_not_weak_list," .. path.join(package:scriptdir(), "port", "operators-not-weak.exp")}
+        -- Each of the two libraries is marked dead strippable, so ld64 writes a load command for it into an image only
+        -- where the image binds one of its symbols. A link names both whatever its language: a toolchain which cannot
+        -- tell a C link from a C++ one (bazel-toolchain) would otherwise have every C and Objective-C application load
+        -- them.
+        local shflags = {"-Wl,-force_symbols_not_weak_list," .. path.join(package:scriptdir(), "port", "operators-not-weak.exp"),
+                         "-Wl,-mark_dead_strippable_dylib"}
         for _, symbol in ipairs(compat:data("provided") or {}) do
             local header = path.join(compat:installdir("include"), "revenant", symbol .. ".h")
             if os.isfile(header) then

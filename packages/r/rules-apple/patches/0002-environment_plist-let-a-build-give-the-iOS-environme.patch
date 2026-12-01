@@ -1,0 +1,40 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: kern0x1b <kern0x1b@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 00:57:53 +0100
+Subject: [PATCH 2/4] environment_plist: let a build give the iOS environment
+ plist as a file
+
+The environment_plist rule runs a script which asks xcrun and xcodebuild for the
+platform, so it fails without an Xcode, and the rules have no setting for the file
+they merge. revenant's toolchain knows the values of its own SDK when it writes its
+repository, and gives that file through this label_flag.
+---
+ apple/internal/BUILD | 11 ++++++++++-
+ 1 file changed, 10 insertions(+), 1 deletion(-)
+
+diff --git a/apple/internal/BUILD b/apple/internal/BUILD
+index 0b8e048..cadb061 100644
+--- a/apple/internal/BUILD
++++ b/apple/internal/BUILD
+@@ -936,8 +936,17 @@ filegroup(
+     ],
+ )
+ 
+-environment_plist(
++label_flag(
+     name = "environment_plist_ios",
++    build_setting_default = ":environment_plist_ios_of_xcode",
++    # Used by the rule implementations, so it needs to be public; but
++    # should be considered an implementation detail of the rules and
++    # not used by other things.
++    visibility = ["//visibility:public"],
++)
++
++environment_plist(
++    name = "environment_plist_ios_of_xcode",
+     platform_type = "ios",
+     # Used by the rule implementations, so it needs to be public; but
+     # should be considered an implementation detail of the rules and
+-- 
+2.54.0 (Apple Git-157)
+

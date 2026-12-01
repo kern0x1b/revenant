@@ -1,0 +1,259 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: kern0x1b <kern0x1b@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 01:42:52 +0100
+Subject: [PATCH 4/4] swift_dylibs: let a build give the command which copies
+ the runtime
+
+swift-stdlib-tool and the lipo it calls are Xcode's, they know the runtime of an
+Xcode toolchain alone, and the rules have no setting to run anything else. The
+label flag //apple/internal:swift_runtime_copy takes a target of
+apple_swift_runtime_copy, whose command is run with --platform, --output_path and
+--binary in place of the tool, for every application, with Swift or without, as
+the runtime of a build's own toolchain may hold libc++ too. Left alone, the rules
+run swift-stdlib-tool as before.
+---
+ apple/BUILD                              |  5 +++
+ apple/internal/BUILD                     | 16 +++++++++
+ apple/internal/apple_toolchains.bzl      | 13 +++++++
+ apple/internal/partials/swift_dylibs.bzl | 60 ++++++++++++++++++++++++++------
+ apple/swift_runtime_copy.bzl             | 36 +++++++++++++++++++
+ 5 files changed, 119 insertions(+), 11 deletions(-)
+ create mode 100644 apple/swift_runtime_copy.bzl
+
+diff --git a/apple/BUILD b/apple/BUILD
+index cdecb41..28de436 100644
+--- a/apple/BUILD
++++ b/apple/BUILD
+@@ -62,6 +62,11 @@ bzl_library(
+     ],
+ )
+ 
++bzl_library(
++    name = "swift_runtime_copy",
++    srcs = ["swift_runtime_copy.bzl"],
++)
++
+ bzl_library(
+     name = "apple_binary",
+     srcs = ["apple_binary.bzl"],
+diff --git a/apple/internal/BUILD b/apple/internal/BUILD
+index cadb061..a59f733 100644
+--- a/apple/internal/BUILD
++++ b/apple/internal/BUILD
+@@ -31,6 +31,7 @@ apple_mac_tools_toolchain(
+     plisttool = "//tools/plisttool",
+     process_and_sign_template = "//tools/bundletool:process_and_sign_template",
+     provisioning_profile_tool = "//tools/provisioning_profile_tool",
++    swift_runtime_copy = "//apple/internal:swift_runtime_copy",
+     swift_stdlib_tool = "//tools/swift_stdlib_tool",
+     # Used by the rule implementations, so it needs to be public; but
+     # should be considered an implementation detail of the rules and
+@@ -114,6 +115,7 @@ bzl_library(
+         "//apple:__subpackages__",
+     ],
+     deps = [
++        "//apple:swift_runtime_copy",
+         "@bazel_skylib//rules:common_settings",
+     ],
+ )
+@@ -936,6 +938,20 @@ filegroup(
+     ],
+ )
+ 
++label_flag(
++    name = "swift_runtime_copy",
++    build_setting_default = ":swift_runtime_copy_of_xcode",
++    # Used by the toolchain, so it needs to be public; but should be considered
++    # an implementation detail of the rules.
++    visibility = ["//visibility:public"],
++)
++
++# No command of the build's own: swift-stdlib-tool copies the runtime.
++filegroup(
++    name = "swift_runtime_copy_of_xcode",
++    visibility = ["//visibility:public"],
++)
++
+ label_flag(
+     name = "environment_plist_ios",
+     build_setting_default = ":environment_plist_ios_of_xcode",
+diff --git a/apple/internal/apple_toolchains.bzl b/apple/internal/apple_toolchains.bzl
+index f483dc4..c788837 100644
+--- a/apple/internal/apple_toolchains.bzl
++++ b/apple/internal/apple_toolchains.bzl
+@@ -15,6 +15,7 @@
+ """Shared toolchain required for processing Apple bundling rules."""
+ 
+ load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
++load("//apple:swift_runtime_copy.bzl", "AppleSwiftRuntimeCopyInfo")
+ 
+ AppleMacToolsToolchainInfo = provider(
+     doc = """
+@@ -73,6 +74,9 @@ substitution, merging, and conversion of plist files to binary format.
+         "provisioning_profile_tool": """\
+ The files_to_run for a tool that extracts entitlements from a
+ provisioning profile.
++""",
++        "swift_runtime_copy": """\
++The `AppleSwiftRuntimeCopyInfo` of the build's own copy of the runtime, or `None`.
+ """,
+         "swift_stdlib_tool": """\
+ The files_to_run for a tool that copies and lipos Swift stdlibs required
+@@ -141,6 +145,9 @@ def _apple_mac_tools_toolchain_impl(ctx):
+             imported_dynamic_framework_processor = ctx.attr.imported_dynamic_framework_processor.files_to_run,
+             plisttool = ctx.attr.plisttool.files_to_run,
+             provisioning_profile_tool = ctx.attr.provisioning_profile_tool.files_to_run,
++            swift_runtime_copy = (
++                ctx.attr.swift_runtime_copy[AppleSwiftRuntimeCopyInfo] if ctx.attr.swift_runtime_copy and AppleSwiftRuntimeCopyInfo in ctx.attr.swift_runtime_copy else None
++            ),
+             swift_stdlib_tool = ctx.attr.swift_stdlib_tool.files_to_run,
+             xcframework_processor_tool = ctx.attr.xcframework_processor_tool.files_to_run,
+             xctoolrunner = ctx.attr.xctoolrunner.files_to_run,
+@@ -225,6 +232,12 @@ conversion of plist files to binary format.
+             executable = True,
+             doc = """
+ A `File` referencing a tool that extracts entitlements from a provisioning profile.
++""",
++        ),
++        "swift_runtime_copy": attr.label(
++            doc = """
++A target providing `AppleSwiftRuntimeCopyInfo`, whose command takes the place of `swift_stdlib_tool`, or one which
++does not, and `swift_stdlib_tool` is run.
+ """,
+         ),
+         "swift_stdlib_tool": attr.label(
+diff --git a/apple/internal/partials/swift_dylibs.bzl b/apple/internal/partials/swift_dylibs.bzl
+index 8020ab1..b9f1bb1 100644
+--- a/apple/internal/partials/swift_dylibs.bzl
++++ b/apple/internal/partials/swift_dylibs.bzl
+@@ -116,6 +116,32 @@ def _swift_dylib_action(
+         xcode_config = platform_prerequisites.xcode_version_config,
+     )
+ 
++def _runtime_copy_action(
++        *,
++        actions,
++        binary_files,
++        output_dir,
++        platform_name,
++        runtime_copy):
++    """Registers the build's own command to gather the runtime libraries to bundle."""
++
++    args = actions.args()
++    args.add("--platform", platform_name)
++    args.add("--output_path", output_dir.path)
++    args.add_all(
++        binary_files,
++        before_each = "--binary",
++    )
++
++    actions.run(
++        arguments = runtime_copy.arguments + [args],
++        env = runtime_copy.env,
++        executable = runtime_copy.executable,
++        inputs = depset(binary_files, transitive = [runtime_copy.inputs]),
++        mnemonic = "SwiftStdlibCopy",
++        outputs = [output_dir],
++    )
++
+ def _swift_dylibs_partial_impl(
+         *,
+         actions,
+@@ -141,8 +167,10 @@ def _swift_dylibs_partial_impl(
+         transitive_binary_sets.append(provider.binary)
+         transitive_swift_support_files.extend(provider.swift_support_files)
+ 
++    # A build's own copy also takes what a binary without Swift loads, such as libc++.
++    runtime_copy = apple_mac_toolchain_info.swift_runtime_copy
+     direct_binaries = []
+-    if binary_artifact and platform_prerequisites.uses_swift:
++    if binary_artifact and (platform_prerequisites.uses_swift or runtime_copy):
+         target_min_os = apple_common.dotted_version(platform_prerequisites.minimum_os)
+         swift_min_os = _MIN_OS_PLATFORM_SWIFT_PRESENCE[str(platform_prerequisites.platform_type)]
+ 
+@@ -175,19 +203,29 @@ def _swift_dylibs_partial_impl(
+                 output_discriminator = output_discriminator,
+                 dir_name = "swiftlibs",
+             )
+-            _swift_dylib_action(
+-                actions = actions,
+-                binary_files = binaries_to_check,
+-                output_dir = output_dir,
+-                platform_name = platform_name,
+-                platform_prerequisites = platform_prerequisites,
+-                strip_bitcode = True,
+-                swift_stdlib_tool = apple_mac_toolchain_info.swift_stdlib_tool,
+-            )
++            if runtime_copy:
++                _runtime_copy_action(
++                    actions = actions,
++                    binary_files = binaries_to_check,
++                    output_dir = output_dir,
++                    platform_name = platform_name,
++                    runtime_copy = runtime_copy,
++                )
++            else:
++                _swift_dylib_action(
++                    actions = actions,
++                    binary_files = binaries_to_check,
++                    output_dir = output_dir,
++                    platform_name = platform_name,
++                    platform_prerequisites = platform_prerequisites,
++                    strip_bitcode = True,
++                    swift_stdlib_tool = apple_mac_toolchain_info.swift_stdlib_tool,
++                )
+ 
+             bundle_files.append((processor.location.framework, None, depset([output_dir])))
+ 
+-            if needs_swift_support:
++            # SwiftSupport/ holds Apple's own stdlibs, which a build's own copy has none of.
++            if needs_swift_support and not runtime_copy:
+                 # We're not allowed to modify stdlibs that are used for
+                 # Swift Support, so we register another action for copying
+                 # them without stripping bitcode.
+diff --git a/apple/swift_runtime_copy.bzl b/apple/swift_runtime_copy.bzl
+new file mode 100644
+index 0000000..d275f69
+--- /dev/null
++++ b/apple/swift_runtime_copy.bzl
+@@ -0,0 +1,36 @@
++"""A build's own tool for the runtime libraries of a bundle's Frameworks/, in place of swift-stdlib-tool."""
++
++AppleSwiftRuntimeCopyInfo = provider(
++    doc = "The command which copies the runtime libraries an application's binaries load.",
++    fields = {
++        "arguments": "The arguments before `--platform`, `--output_path` and `--binary`.",
++        "env": "The environment of the action.",
++        "executable": "The absolute path of the program the action runs.",
++        "inputs": "A `depset` of the files the command reads besides the binaries.",
++    },
++)
++
++def _apple_swift_runtime_copy_impl(ctx):
++    return [AppleSwiftRuntimeCopyInfo(
++        arguments = ctx.attr.interpreter_options + [ctx.file.script.path] + ctx.attr.options,
++        env = ctx.attr.env,
++        executable = ctx.attr.executable,
++        inputs = depset(ctx.files.script + ctx.files.srcs),
++    )]
++
++apple_swift_runtime_copy = rule(
++    doc = """The command a build gives as `--@rules_apple//apple/internal:swift_runtime_copy`.
++
++It is run as `executable interpreter_options script options --platform NAME --output_path FOLDER --binary FILE...` and
++writes into the folder what the bundle's Frameworks/ gets. A build which gives it runs it for every application, with
++Swift or without, and calls neither Xcode nor swift-stdlib-tool.""",
++    implementation = _apple_swift_runtime_copy_impl,
++    attrs = {
++        "env": attr.string_dict(),
++        "executable": attr.string(mandatory = True),
++        "interpreter_options": attr.string_list(),
++        "options": attr.string_list(),
++        "script": attr.label(allow_single_file = True, mandatory = True),
++        "srcs": attr.label_list(allow_files = True),
++    },
++)
+
+-- 
+2.54.0 (Apple Git-157)
+
