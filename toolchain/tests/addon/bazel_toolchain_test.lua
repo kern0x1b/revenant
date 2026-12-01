@@ -13,6 +13,18 @@ local HOST = {"Xcode.app", "XcodeDefault", "CommandLineTools", "MacOSX.sdk"}
 local HOST_REPOSITORIES = {"local_config_xcode", "local_config_apple_cc", "local_config_cc"}
 -- What a link of GNU's or of the toolchain rules_swift assumes would carry.
 local UNWANTED_IN_LINKS = {"swiftrt.o", "--start-group", "--defsym", "--as-needed", "-static-libgcc"}
+-- What the fixture application's executable loads from its bundle: libswiftCore itself, and the C++ runtime which the
+-- thread-local variable and libswiftCore need.
+local CARRIED = {"libc++.1.dylib", "libc++abi.1.dylib", "libswiftCore.dylib"}
+-- Where the phone's own libraries are, the installed Backports among them.
+local PHONE = {"/usr/lib/", "/System/Library/"}
+local BACKPORTS = "/usr/lib/revenant/org.revenant.backports/libFoundationBackports.dylib"
+local EMUTLS = "___emutls_get_address"
+-- The two libraries of the C++ runtime, which every link names, and which of them each binary of the fixture loads:
+-- C and Objective-C which take nothing from it neither, and the others libc++ alone, which a link names first and which
+-- re-exports what libc++abi defines.
+local LIBCXX, LIBCXXABI = "@rpath/libc++.1.dylib", "@rpath/libc++abi.1.dylib"
+local RUNTIME_OF = {plain_app = {}, app = {LIBCXX}, cxx_app = {LIBCXX}}
 
 -- aquery prints the template of a TemplateExpand, which is the text of the file the action writes and no command. The
 -- text of a file which no action reads is never run by the build, so it is left out: ios_application writes the script
@@ -97,6 +109,17 @@ function failures(opt)
     end
     local toolchain = import("bazel", {rootdir = opt.modules, anonymous = true})
     local macho = import("apple.macho", {rootdir = opt.modules, anonymous = true})
+    -- The library each symbol the image binds at load or at its first call is to come from.
+    local function bound_libraries(data, image)
+        local libraries = {}
+        for _, stream in ipairs({{image.bind, false}, {image.lazy_bind, true}}) do
+            for _, entry in ipairs(macho.bind_stream(data, image, stream[1], stream[2])) do
+                libraries[entry.name] = image.libraries[entry.ordinal]
+            end
+        end
+        return libraries
+    end
+
     local bazel = path.join(opt.bazel, "bin", "bazel")
     local repository = path.absolute(path.join(os.scriptdir(), "..", "..", ".."))
     local fixture = path.join(os.scriptdir(), "..", "data", "bazel_toolchain")
@@ -226,7 +249,85 @@ function failures(opt)
         end
     end
 
-    -- The application as it is handed over: the archive, its executable and its Info.plist.
+    -- A binary loads of the C++ runtime what it takes symbols from. An emulated thread-local variable is libc++abi's,
+    -- which an image reaches through either library.
+    local function check_cxx_runtime(binary)
+        local data = macho.read(binary)
+        local image = macho.images(data)[1]
+        local name = path.filename(binary)
+        local loaded = {}
+        for _, library in ipairs(image.libraries) do
+            if library == LIBCXX or library == LIBCXXABI then
+                table.insert(loaded, library)
+            end
+        end
+        table.sort(loaded)
+        if table.concat(loaded, " ") ~= table.concat(RUNTIME_OF[name], " ") then
+            table.insert(found, string.format("//lib:%s must load of the C++ runtime [%s], and loads [%s]", name,
+                                              table.concat(RUNTIME_OF[name], " "), table.concat(loaded, " ")))
+        end
+        local from = bound_libraries(data, image)[EMUTLS]
+        if name == "app" and from ~= LIBCXX and from ~= LIBCXXABI then
+            table.insert(found, string.format("//lib:app must bind %s to the C++ runtime, and binds it to %s", EMUTLS,
+                                              tostring(from)))
+        end
+    end
+
+    -- The images of the bundle's Frameworks/ are the ones the application loads, and nothing else is a copy.
+    local function check_runtime(bundle)
+        local frameworks = path.join(bundle, "Frameworks")
+        local carried = {}
+        for _, file in ipairs(os.files(path.join(bundle, "**.dylib"))) do
+            table.insert(carried, path.relative(file, frameworks))
+        end
+        table.sort(carried)
+        if table.concat(carried, " ") ~= table.concat(CARRIED, " ") then
+            table.insert(found, string.format("app.ipa must carry %s in Frameworks/ and no other library, and carries %s",
+                                              table.concat(CARRIED, " "), table.concat(carried, " ")))
+            return
+        end
+        local executable = path.join(bundle, "app")
+        local loaded = {}
+        for _, file in ipairs(table.join({executable}, os.files(path.join(frameworks, "*.dylib")))) do
+            local image = macho.images(macho.read(file))[1]
+            for _, name in ipairs(image.libraries) do
+                local relative = name:match("^@rpath/(.+)$")
+                local phone = false
+                for _, prefix in ipairs(PHONE) do
+                    phone = phone or name:startswith(prefix)
+                end
+                if relative and table.contains(CARRIED, relative) then
+                    loaded[relative] = true
+                elseif not phone then
+                    table.insert(found, string.format("%s of app.ipa loads %s, which is neither the phone's nor in Frameworks/",
+                                                      path.filename(file), name))
+                end
+            end
+            if file ~= executable and image.identity ~= "@rpath/" .. path.filename(file) then
+                table.insert(found, string.format("%s of app.ipa must be installed as @rpath/ and its name, and is %s",
+                                                  path.filename(file), tostring(image.identity)))
+            end
+        end
+        for _, name in ipairs(CARRIED) do
+            if not loaded[name] then
+                table.insert(found, "no image of app.ipa loads " .. name .. ", which it carries")
+            end
+        end
+        local data = macho.read(executable)
+        local image = macho.images(data)[1]
+        if not table.contains(image.libraries, BACKPORTS) then
+            table.insert(found, "the executable of app.ipa must link the installed Backports at " .. BACKPORTS)
+        end
+        local from = bound_libraries(data, image)[EMUTLS]
+        local abi = macho.read(path.join(frameworks, "libc++abi.1.dylib"))
+        if (from ~= LIBCXX and from ~= LIBCXXABI) or macho.symbol(data, image, EMUTLS) or
+           not macho.symbol(abi, macho.images(abi)[1], EMUTLS) then
+            table.insert(found, "the executable of app.ipa must import " .. EMUTLS .. " from the C++ runtime, and " ..
+                                LIBCXXABI .. " of the bundle define it")
+        end
+    end
+
+    -- The application as it is handed over: the archive, its executable, its libraries and its Info.plist.
     local function check_application()
         local unpacked = path.join(folder, "ipa")
         os.mkdir(unpacked)
@@ -258,6 +359,7 @@ function failures(opt)
         if os.isfile(path.join(bundle, "embedded.mobileprovision")) then
             table.insert(found, "app.ipa, built without a provisioning profile, must embed none")
         end
+        check_runtime(bundle)
     end
 
     local function check()
@@ -326,6 +428,9 @@ function failures(opt)
         if not counter:find("___emutls_get_address", 1, true) or counter:find("__thread_vars", 1, true) then
             table.insert(found, "the thread-local variable of libcounter.a must be emulated: a call of __emutls_get_address and no __thread_vars section")
         end
+        for name, _ in pairs(RUNTIME_OF) do
+            check_cxx_runtime(path.join(binaries, name))
+        end
         local app = macho.read(path.join(binaries, "app"))
         local image = macho.images(app)[1]
         if image.architecture ~= "armv7" or image.minimum ~= six then
@@ -354,7 +459,7 @@ function failures(opt)
         -- Last: ios_application builds in a configuration of its own, which takes bazel-bin with it.
         run({"build", "//app:app", "--config=revenant"})
         check_actions("//app:app", {"ObjcCompile", "SwiftCompile", "ObjcLink", "CompileRootInfoPlist", "BundleApp",
-                                    "ProcessAndSign"})
+                                    "ProcessAndSign", "SwiftStdlibCopy"})
         check_application()
     end
 

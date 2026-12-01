@@ -17,6 +17,9 @@ local APPLE_SUPPORT_MODULE = "apple_support"
 local STARLARK = {"BUILD.bazel", "cc_toolchain_config.bzl", "exec/BUILD.bazel"}
 local SWIFT_STARLARK = {"swift/BUILD.bazel"}
 local APPLE_STARLARK = {"apple/BUILD.bazel"}
+-- The script which copies the runtime into an application and what it imports, from the addon's modules folder. The
+-- repository holds a copy of them, laid out alike, as the inputs of the action.
+local RUNTIME_COPY = {"apple/runtime_copy.lua", "apple/macho.lua", "byteorder.lua"}
 -- bazel_tools, apple_support and rules_cc then configure no toolchain of their own, which would run Xcode's tools.
 local NO_DETECTION = {"BAZEL_DO_NOT_DETECT_CPP_TOOLCHAIN=1", "BAZEL_NO_APPLE_CPP_TOOLCHAIN=1"}
 
@@ -252,12 +255,30 @@ local function environment_plist(sdk, settings)
     return table.concat(table.join(lines, {"</dict>", "</plist>", ""}), "\n")
 end
 
+-- The command with which rules_apple copies the runtime an application loads: the store's xmake running the addon's
+-- script, which takes the images from these folders.
+local function write_runtime_copy(repository, swift)
+    local modules = path.join(os.scriptdir(), "..")
+    for _, file in ipairs(RUNTIME_COPY) do
+        os.cp(path.join(modules, file), path.join(repository, "apple", "tools", file))
+    end
+    local folders = {path.join(project.required_package("libcxx"):installdir(), "lib")}
+    if swift then
+        table.insert(folders, path.join(project.required_package("swift-runtime"):installdir(), "lib", "swift", "iphoneos"))
+    end
+    write_paths(path.join(repository, "apple"), "# Written by xmake bazel-toolchain: the store's xmake and runtime.",
+                {LIBRARY_FOLDERS = folders, XMAKE = os.programfile()})
+end
+
 -- What rules_apple needs besides the toolchain. Its transition derives --platforms from the architectures and
 -- apple_support's platform flags, so those name the repository's platform too.
 local function write_apple(repository, toolchain, names, lines)
     local sdk = toolchain:config("sdkdir")
     local settings = json.loadfile(path.join(sdk, "SDKSettings.json"))
     io.writefile(path.join(repository, "apple", "environment.plist"), environment_plist(sdk, settings))
+    write_runtime_copy(repository, names[SWIFT_MODULE])
+    table.insert(lines, string.format("common:revenant --@%s//apple/internal:swift_runtime_copy=@%s//apple:runtime_copy",
+                                      names[APPLE_MODULE], NAME))
     table.insert(lines, string.format("common:revenant --@%s//apple/internal:environment_plist_ios=@%s//apple:environment.plist",
                                       names[APPLE_MODULE], NAME))
     for _, one in ipairs({{APPLE_SUPPORT_MODULE, "apple-support"}, {APPLE_MODULE, "rules-apple"}}) do
@@ -305,7 +326,14 @@ local function write_toolchain(directory)
     local resources = os.iorunv(clang, {"-print-resource-dir"}):trim()
     local includes = hashset.new()
     local directories = {}
-    for _, folder in ipairs({path.join(resources, "include"), toolchain:config("sdkdir"), path.directory(overlay), copied_neon}) do
+    local searched = {path.join(resources, "include"), toolchain:config("sdkdir"), path.directory(overlay), copied_neon}
+    -- The headers of the runtime's packages, which C++ is compiled against.
+    for index, flag in ipairs(flags.CXX_FLAGS) do
+        if flag == "-isystem" then
+            table.insert(searched, flags.CXX_FLAGS[index + 1])
+        end
+    end
+    for _, folder in ipairs(searched) do
         if not includes:has(folder) then
             includes:insert(folder)
             table.insert(directories, folder)

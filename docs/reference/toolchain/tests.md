@@ -50,7 +50,12 @@ of it has the Command Line Tools as `DEVELOPER_DIR`. It checks the refusals of t
 `rules_swift` gets no Swift toolchain, and that a root module with `rules_apple` and no `apple_support` is refused. Last
 it builds `//app:app`, an `ios_application` of Objective-C and Swift, unpacks the `.ipa` and reads the architecture and
 minimum of its executable and its `Info.plist` (`MinimumOSVersion` 6.0, no Xcode or build machine version, no
-`embedded.mobileprovision`). For both builds it checks that no action calls `xcrun`, sets `DEVELOPER_DIR` or names an
+`embedded.mobileprovision`). In `Frameworks/` it finds `libswiftCore`, `libc++` and `libc++abi` and no other library;
+every name their load commands and the executable's give is one of them or under `/usr/lib/` or `/System/Library/`,
+each is loaded, the executable loads the installed `FoundationBackports`, and it imports `__emutls_get_address`, for
+the thread-local variable of the C library it links, which `libc++abi` of the bundle defines. Of the binaries of
+`//lib`, C which takes nothing from the C++ runtime loads neither of its two libraries, and C with a thread-local
+variable, which binds that symbol to the runtime, and C++ load `libc++` alone. For both builds it checks that no action calls `xcrun`, sets `DEVELOPER_DIR` or names an
 Xcode or SDK version in its environment, for which Bazel runs `xcrun` itself; that the files of the target toolchains
 and the actions for armv7 iOS name neither Xcode nor a macOS SDK; that where an action of the execution platform names
 one of those, it is a path the task wrote to `repository/exec/paths.bzl` or lies inside one; that no link carries a flag
