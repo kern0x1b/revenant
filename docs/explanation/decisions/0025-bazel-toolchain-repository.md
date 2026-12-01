@@ -218,7 +218,7 @@ without the device, and a fixture application with its device suite.
 - An exec action names the host's tools and macOS SDK by the paths the task wrote, which may lie inside an Xcode.app; it
   calls no `xcrun` and sets no developer directory. The repository is written again when the host's tools change.
 - `--inject_repository` came with Bazel 8, so an application that pins an earlier Bazel is not served.
-- Run with Bazel 9.2.0 on the C and Objective-C fixture: an injected repository sees the repositories the root module
+- Run with Bazel 9.3.3, the version the host tests pin (9.2.0 before), on the C and Objective-C fixture: an injected repository sees the repositories the root module
   names (`ModuleFileFunction.injectRepos` declares it through the root module's `use_repo_rule`); and with
   apple_support in the module graph and revenant's toolchain, `local_config_xcode` and `local_config_apple_cc` are not
   loaded, and the one apple_support extension that runs needs no Xcode. rules_apple is not part of that run.
