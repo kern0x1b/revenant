@@ -51,24 +51,28 @@ local function listing()
     try
     {
         function ()
-            out = os.iorunv("lsof", {"-n", "-P", "-F", "pn"})
+            out = os.iorunv("lsof", {"-n", "-P", "-F", "pRn"})
         end
     }
     if not out then
         return nil
     end
-    local files, pid = {}, nil
+    local files, parents, pid = {}, {}, nil
     for line in out:gmatch("[^\n]+") do
         local number = line:match("^p(%d+)$")
         if number then
             pid = tonumber(number)
+        end
+        local parent = line:match("^R(%d+)$")
+        if parent then
+            parents[pid] = tonumber(parent)
         end
         local name = line:match("^n(/.*)$")
         if name then
             table.insert(files, {pid = pid, name = name})
         end
     end
-    return files
+    return files, parents
 end
 
 function open_paths()
@@ -84,25 +88,25 @@ function open_paths()
 end
 
 -- this process and its parents: what started a run is not the work it must not disturb
-local function lineage()
+local function lineage(parents)
     local pids, pid = {}, os.getpid()
     while pid and pid > 0 and not pids[pid] do
         pids[pid] = true
-        local out = try { function () return os.iorunv("ps", {"-o", "ppid=", "-p", tostring(pid)}) end }
-        pid = tonumber(out and out:trim())
+        pid = parents[pid]
     end
     return pids
 end
 
 -- what the running processes use: the files they have open (a working directory and a held lock are among them) and
--- their command lines; nil when either cannot be listed, and then nothing may be judged unused
+-- their command lines (pgrep, which runs where ps does not); nil when either cannot be listed, and then nothing may be
+-- judged unused
 function activity()
-    local files = listing()
-    local out = try { function () return os.iorunv("ps", {"-axww", "-o", "pid=,args="}) end }
+    local files, parents = listing()
+    local out = try { function () return os.iorunv("pgrep", {"-afl", "."}) end }
     if not files or not out then
         return nil
     end
-    local skip = lineage()
+    local skip = lineage(parents)
     local found = {files = {}, commands = {}}
     for _, file in ipairs(files) do
         if not skip[file.pid] then
@@ -110,7 +114,7 @@ function activity()
         end
     end
     for line in out:gmatch("[^\n]+") do
-        local pid, text = line:match("^%s*(%d+)%s+(.*)$")
+        local pid, text = line:match("^(%d+)%s+(.*)$")
         if pid and not skip[tonumber(pid)] then
             table.insert(found.commands, text)
         end
@@ -199,7 +203,7 @@ function sweep(root, options)
     os.mkdir(root)
     local running = activity()
     if not running then
-        report.error = "lsof or ps did not list what runs, so nothing was removed"
+        report.error = "lsof or pgrep did not list what runs, so nothing was removed"
         if not options.dry then
             io.writefile(path.join(root, STAMP), tostring(os.time()))
         end

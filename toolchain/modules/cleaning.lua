@@ -41,7 +41,7 @@ end
 function run(level, options)
     local running = retention.activity()
     if not running then
-        return {error = "lsof or ps did not list what runs, so nothing was removed"}
+        return {error = "lsof or pgrep did not list what runs, so nothing was removed"}
     end
     local minutes = options.minutes or RECENT_MINUTES
     local root = options.root
