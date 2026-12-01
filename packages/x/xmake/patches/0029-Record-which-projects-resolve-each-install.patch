@@ -9,15 +9,16 @@ target links, and never for a toolchain or a binary package.
 
 Every require writes, under users.lock in the global directory, the installs it loaded into a record of its project,
 one set per platform and architecture, before it fetches or installs them. A require of the whole project replaces
-the set; any other adds to it.
+the set once it succeeds; any other adds to it. The registration which a configure runs only adds: it comes before
+anything is installed, so a replacement there would drop what the project resolved before a require which then fails.
 
 Changes-build-output: no
 ---
  .../action/require/impl/install_packages.lua  |  3 +
  .../action/require/impl/record_users.lua      | 80 +++++++++++++++++++
  .../private/action/require/install.lua        |  4 +
- .../private/action/require/register.lua       |  6 ++
- 4 files changed, 93 insertions(+)
+ .../private/action/require/register.lua       |  2 +
+ 4 files changed, 89 insertions(+)
  create mode 100644 xmake/modules/private/action/require/impl/record_users.lua
 
 diff --git a/xmake/modules/private/action/require/impl/install_packages.lua b/xmake/modules/private/action/require/impl/install_packages.lua
@@ -168,15 +169,11 @@ index a14f53a..fbcd2cd 100644
  import("private.action.require.impl.utils.get_requires")
  
  -- register packages
-@@ -55,6 +56,11 @@ function main(requires_raw)
+@@ -55,6 +56,7 @@ function main(requires_raw)
      -- register packages
      local packages = package.load_packages(requires, {requires_extra = requires_extra})
      if packages then
-+        if requires_raw then
-+            record_users.add(packages)
-+        else
-+            record_users.settle(packages)
-+        end
++        record_users.add(packages)
  
          -- fetch and register packages (with system) from local first
          runjobs("fetch_packages", function (index)
