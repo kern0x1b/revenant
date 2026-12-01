@@ -104,7 +104,9 @@ function failures(opt)
             end
         end
 
-        run({"build", "//lib:all", "--config=revenant"})
+        -- A -Wincompatible-sysroot warning becomes an error of the build: the SDK lists the 32-bit architectures.
+        run({"build", "//lib:all", "--config=revenant", "--copt=-Werror=incompatible-sysroot",
+             "--objccopt=-Werror=incompatible-sysroot", "--linkopt=-Werror=incompatible-sysroot"})
         local actions = run({"aquery", "deps(//lib:all)", "--config=revenant"})
         if not actions:find("ObjcCompile", 1, true) or not actions:find("CppCompile", 1, true) then
             table.insert(found, "aquery must list the C and Objective-C compilations, or the check of their environment proves nothing")

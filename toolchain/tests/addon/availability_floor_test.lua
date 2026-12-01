@@ -6,13 +6,31 @@ local SYSTEM = "void platform(void) __attribute__((availability(ios, introduced=
 local FLOOR = "-fapplication-availability-floor="
 
 local function compile(folder, opt, source, extra)
-    return fixtures.run(folder, opt.clang, table.join({"-target", "armv7-apple-ios6.0", "-isysroot", opt.sdk, "-Wno-incompatible-sysroot",
+    return fixtures.run(folder, opt.clang, table.join({"-target", "armv7-apple-ios6.0", "-isysroot", opt.sdk,
+                                                       "-Werror=incompatible-sysroot",
                                                        "-Werror=unguarded-availability", "-I", "own", "-isystem", "system", "-c"},
                                                       extra or {}, {source, "-o", source .. ".o"}))
 end
 
 local function refused(action)
     return fixtures.refusal(action) or ""
+end
+
+-- The SDK lists the 32-bit architectures in SupportedTargets, so clang must not warn -Wincompatible-sysroot for them;
+-- it is an error here, so a warning fails the compile.
+local function sysroot_failures(folder, opt)
+    local found = {}
+    io.writefile(path.join(folder, "plain.c"), "int plain(void) { return 1; }\n")
+    for _, arch in ipairs({"armv6", "armv7", "armv7s"}) do
+        local errors = refused(function ()
+            fixtures.run(folder, opt.clang, {"-target", arch .. "-apple-ios6.0", "-isysroot", opt.sdk,
+                                             "-Werror=incompatible-sysroot", "-c", "plain.c", "-o", "plain-" .. arch .. ".o"})
+        end)
+        if errors ~= "" then
+            table.insert(found, arch .. " must compile against the SDK without -Wincompatible-sysroot: " .. errors)
+        end
+    end
+    return found
 end
 
 function failures(opt)
@@ -46,6 +64,9 @@ function failures(opt)
     local unreadable = refused(function () compile(folder, opt, "app.c", {FLOOR .. "nine"}) end)
     if not unreadable:find("invalid value 'nine'", 1, true) then
         table.insert(found, "a floor that is not a version must be an error naming it: " .. unreadable)
+    end
+    for _, one in ipairs(sysroot_failures(folder, opt)) do
+        table.insert(found, one)
     end
     os.tryrm(folder)
     return found
