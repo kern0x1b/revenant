@@ -158,6 +158,19 @@ without the device, and a fixture application with its device suite.
 - No Xcode, `xcrun` or developer directory is meant to take part in the analysis of a Bazel build or in its actions for
   iOS, so 0023's `--xcode_version` and `xcode_config` patches are not made. The `xcode-toolchain` task of 0023 stays for
   `xcodebuild`.
+- For rules_apple the rc file gives `--xcode_version_config` naming an empty `xcode_config`, with `--ios_sdk_version`
+  of the store's SDK. Left to its default, Bazel configures the build for an Xcode of the machine, and for each action
+  whose environment names an Xcode or an SDK version it runs `xcode-locator` and `xcrun` itself, which `aquery` does not
+  list. apple_support is patched to name no SDK version in a build with no Xcode, so no action's environment holds
+  `XCODE_VERSION_OVERRIDE`, `APPLE_SDK_VERSION_OVERRIDE` or `DEVELOPER_DIR`.
+- The environment `Info.plist` rules_apple merges into a bundle depends on the SDK alone, so no action reads it from
+  Xcode: the task writes it from the store's SDK when it writes the repository, and a patch of rules_apple lets a build
+  give that file. It holds no `DTXcode`, `DTXcodeBuild` or `BuildMachineOSBuild`.
+- The actions of rules_apple run `plutil`, `bash`, `zip` and `unzip`, which are macOS's and not Xcode's: they are taken
+  from the host, by name from its `PATH` or by their paths in `/bin` and `/usr/bin`.
+- A build with no `provisioning_profile` bundles no `embedded.mobileprovision`, which a jailbroken iOS 6 does not need.
+  Until #79 the application carries no Swift runtime copy, and the patch which stops rules_apple's copy says so; until
+  #81 it is not signed, the rc file giving `disable_legacy_signing`.
 - An exec action names the host's tools and macOS SDK by the paths the task wrote, which may lie inside an Xcode.app; it
   calls no `xcrun` and sets no developer directory. The repository is written again when the host's tools change.
 - `--inject_repository` came with Bazel 8, so an application that pins an earlier Bazel is not served.
