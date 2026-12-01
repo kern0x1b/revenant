@@ -17,6 +17,8 @@ add_requires("revenant@iphoneos-sdk 26.2", {alias = "iphoneos-sdk"})
 add_requires("revenant@llvm 23.1.3", {alias = "llvm", configs = {libraries = true}})
 add_requires("revenant@bazel 9.2.0", {alias = "bazel", system = false})
 add_requires("revenant@cctools-lipo 1030.6.3", {alias = "lipo", system = false})
+add_requires("revenant@render-png", {alias = "render-png", system = false})
+add_requires("revenant@resvg 0.50.0", {alias = "resvg", system = false})
 
 local light = {"assets_extract_test", "backports_link_test", "backports_requirement_test", "backports_versions_test", "binding_test", "cache_test", "ccache_test", "clone_copy_test", "checkout_test", "cmake_debug_test", "compat_test", "deb_check_test", "descriptions_test", "device_guard_test", "digest_test", "emulator_boot_test", "emulator_run_test", "emulator_source_test", "exclusive_test", "firmware_test", "golden_generation_test", "host_install_test", "host_load_test", "kernelcache_test", "pin_regress_test", "process_wait_test", "requires_sources_test",
                "data_test", "dependency_keys_test", "launch_test", "llvm_inputs_test", "locale_order_test", "located_test", "lock_test", "lowered_device_macros_test", "lowered_doc_comment_test", "lowered_overlay_introduced_test", "nested_project_test", "nsdata_fallback_test", "os_log_fallback_test", "runtime_reads_test", "rust_test", "sdk_rule_test", "sdk_store_test", "shared_store_test", "sdkstubs_test", "sources_test", "swiftui_package_test", "coverage_test", "export_bundle_test", "touch_test", "app_assets_test", "isolate_test", "retention_test", "source_lock_test", "swift_flags_test", "swift_interface_blocks_test", "swift_rule_test", "vfs_directory_test", "wrapper_test", "workspace_test", "recompiler_fresh_test", "light_suites_test", "tmp_use_test", "sandbox_profile_test", "blur_lifecycle_test"}
@@ -78,6 +80,11 @@ local function suites(name, list, packages, group, own)
             if target:pkg("lipo") then
                 arguments.lipo = path.join(target:pkg("lipo"):installdir(), "bin", "lipo")
             end
+            for name, program in pairs({["render-png"] = "render_png", resvg = "resvg"}) do
+                if target:pkg(name) then
+                    arguments[program] = path.join(target:pkg(name):installdir(), "bin", name)
+                end
+            end
             if target:pkg("swift") then
                 arguments.swift = target:pkg("swift"):installdir()
             end
@@ -110,6 +117,7 @@ suites("toolchain_packages", packaged, packages)
 suites("toolchain_packages", {"sincospi_test"}, packages)
 suites("toolchain_packages", {"bazel_test", "bazel_toolchain_test"}, packages, nil,
        {bazel_test = {"bazel"}, bazel_toolchain_test = {"bazel", "lipo"}})
+suites("toolchain_asset_catalog", {"asset_catalog_test"}, {}, nil, {asset_catalog_test = {"render-png", "resvg"}})
 if get_config("tests") == "device" then
     suites("toolchain_device", device, table.join(packages, {"swift"}), "device", {swift_sdk_test = {"swift-bootstrap"}})
     suites("toolchain_device", {"bazel_imports_test"}, packages, "device", {bazel_imports_test = {"bazel"}})

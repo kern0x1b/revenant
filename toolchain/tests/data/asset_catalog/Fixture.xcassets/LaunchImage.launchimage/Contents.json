@@ -1,0 +1,30 @@
+{
+  "images": [
+    {
+      "filename": "launch.png",
+      "idiom": "iphone",
+      "orientation": "portrait",
+      "extent": "full-screen",
+      "scale": "1x"
+    },
+    {
+      "filename": "launch@2x.png",
+      "idiom": "iphone",
+      "orientation": "portrait",
+      "extent": "full-screen",
+      "scale": "2x"
+    },
+    {
+      "filename": "launch-568h@2x.png",
+      "idiom": "iphone",
+      "orientation": "portrait",
+      "extent": "full-screen",
+      "scale": "2x",
+      "subtype": "retina4"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

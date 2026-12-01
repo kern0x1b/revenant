@@ -1,0 +1,34 @@
+load("@build_apple//apple:ios.bzl", "ios_application")
+load("@build_cc//cc:objc_library.bzl", "objc_library")
+
+# An application whose icons, launch images and images are in an asset catalog and an .alticon folder, which the suite
+# copies from the data of the compilation of a catalog before it builds.
+objc_library(
+    name = "main",
+    srcs = ["main.m"],
+    copts = ["-fobjc-arc"],
+    sdk_frameworks = ["UIKit"],
+)
+
+ios_application(
+    name = "catalog_app",
+    alternate_icons = glob(["Plain.alticon/**"]),
+    app_icons = glob(["Fixture.xcassets/AppIcon.appiconset/**"]),
+    bundle_id = "org.example.catalog",
+    families = [
+        "iphone",
+        "ipad",
+    ],
+    infoplists = ["//app:Info.plist"],
+    launch_images = glob(["Fixture.xcassets/LaunchImage.launchimage/**"]),
+    minimum_os_version = "6.0",
+    primary_app_icon = "AppIcon",
+    resources = glob(
+        ["Fixture.xcassets/**"],
+        exclude = [
+            "Fixture.xcassets/*.appiconset/**",
+            "Fixture.xcassets/*.launchimage/**",
+        ],
+    ),
+    deps = [":main"],
+)
