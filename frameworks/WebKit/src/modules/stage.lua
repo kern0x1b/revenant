@@ -223,6 +223,16 @@ function batteries(package, ctx)
     finish(package, signed)
 end
 
+-- CMake links headers into the build tree, which goes once the engine is installed: the install gets what they name
+function materialize(installdir, build)
+    local found = os.iorunv("find", {installdir, "-type", "l", "-lname", "*/" .. path.filename(build) .. "/*"})
+    for link in found:gmatch("[^\n]+") do
+        local target = os.readlink(link)
+        os.rm(link)
+        os.vrunv("cp", {"-RL", target, link})
+    end
+end
+
 local function carried(ctx)
     local found = {}
     for _, framework in ipairs(frameworks) do
