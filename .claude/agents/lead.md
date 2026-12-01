@@ -40,8 +40,9 @@ Nothing you need is in a previous conversation. Read the open issues and pull re
 
 - One pull request at a time. A green head on the current `main` merges at once; one behind takes the current `main` and is checked again.
 - The review is a separate read-only session against the issue and the rules; a rule change is reviewed like code and named in your next report.
-- Merging removes the branch, local and remote, and its worktree in the same step, then archives the worker. A branch lives
-  minutes: it is merged or deleted, never kept.
+- Merging removes the branch, local and remote, its worktree, its scratch and run outputs in the same step, then
+  archives the worker; a pull request closed unmerged is cleaned up the same way. The firmware in `.cache/dyld` stays.
+  A branch lives minutes: it is merged or deleted, never kept.
 
 ## Your session
 
