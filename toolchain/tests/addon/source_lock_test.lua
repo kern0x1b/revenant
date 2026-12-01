@@ -149,29 +149,25 @@ function failures(opt)
     local found = {}
     local own = OWN:format(opt.modules)
 
-    -- in the one source folder xmake gives a name and version, the second
-    -- install unpacks over the first, which may then fail either of the two
-    local control = two_builds(SHARED)
-    if control.order ~= "before" then
-        table.insert(found, "two installs of different configs do not overlap (" .. tostring(control.order) .. "), so a pass proves nothing: " .. table.concat(control.errors, "\n"))
-    end
-    if control.seen.a ~= "pristine\n" then
-        table.insert(found, "the control, which shares one cache folder, compiled " .. string.format("%q", tostring(control.seen.a)) ..
-            ": the race this test stands for did not happen, so a pass proves nothing")
-    end
-
-    local apart = two_builds(own)
-    for _, line in ipairs(apart.errors) do
-        table.insert(found, line)
-    end
-    for _, variant in ipairs({"a", "b"}) do
-        if apart.seen[variant] ~= "patched\n" then
-            table.insert(found, "the install of build " .. variant .. " compiled the source as " .. string.format("%q", tostring(apart.seen[variant])) ..
-                ", not patched: another install of the same package unpacked over the folder this one was building in")
+    -- xmake itself gives each build a cache folder of its own; own_cache names it
+    -- from the recipe and the request, and must keep the builds apart as well
+    for _, case in ipairs({{"as xmake lays it out", SHARED}, {"own cache", own}}) do
+        local apart = two_builds(case[2])
+        for _, line in ipairs(apart.errors) do
+            table.insert(found, case[1] .. ": " .. line)
+        end
+        if apart.order ~= "before" then
+            table.insert(found, case[1] .. ": two installs of different configs do not overlap (" .. tostring(apart.order) .. "), so a pass proves nothing")
+        end
+        for _, variant in ipairs({"a", "b"}) do
+            if apart.seen[variant] ~= "patched\n" then
+                table.insert(found, case[1] .. ": the install of build " .. variant .. " compiled the source as " .. string.format("%q", tostring(apart.seen[variant])) ..
+                    ", not patched: another install of the same package unpacked over the folder this one was building in")
+            end
         end
     end
 
-    for _, case in ipairs({{"control", SHARED}, {"own cache", own}}) do
+    for _, case in ipairs({{"as xmake lays it out", SHARED}, {"own cache", own}}) do
         local same = two_builds(case[2], true)
         for _, line in ipairs(same.errors) do
             table.insert(found, "two installs of one key, " .. case[1] .. ": " .. line)

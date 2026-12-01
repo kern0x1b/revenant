@@ -1253,6 +1253,14 @@ local EXTRA = {
         "toolchain/tests/addon/fixtures.lua",
         "toolchain/tests/addon/source_lock_test.lua",
     },
+    store_install_test = {
+        "toolchain/modules/**",
+        "toolchain/modules/apple/sdk.lua",
+        "toolchain/tests/light_suites.lua",
+        "toolchain/tests/xmake.lua",
+        "toolchain/tests/addon/fixtures.lua",
+        "toolchain/tests/addon/store_install_test.lua",
+    },
     swift_flags_test = {
         "toolchain/modules/byteorder.lua",
         "toolchain/modules/apple/architectures.lua",
