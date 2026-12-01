@@ -2,7 +2,8 @@
 --
 -- An image set becomes `name[@2x][~iphone|~ipad].png`, an app icon set `name<W>x<H>[@2x][~ipad].png` with
 -- CFBundleIcons, a launch image set the Default*.png files. PNG files are copied, other bitmaps and PDF pages are
--- drawn by render-png and SVG by resvg. What cannot be said with loose files is refused by name.
+-- drawn by render-png and SVG by resvg. Colour and data sets are left out with a warning; insets and the choices a
+-- file name cannot say are refused.
 
 import("core.base.json")
 import("byteorder", {rootdir = path.join(os.scriptdir(), "..")})
@@ -18,7 +19,11 @@ local BITMAPS = {[".png"] = true, [".jpg"] = true, [".jpeg"] = true, [".gif"] = 
                  [".bmp"] = true, [".heic"] = true}
 -- What an image of an image set may be chosen by and the name of a file cannot say.
 local UNSAYABLE = {"subtype", "locale", "language-direction", "width-class", "height-class", "graphics-feature-set",
-                   "memory", "screen-width", "alignment-insets", "resizing"}
+                   "memory", "screen-width"}
+-- Of an image set, and not compiled yet: revenant issue 120.
+local INSETS = {{key = "resizing", name = "cap insets"}, {key = "alignment-insets", name = "alignment insets"}}
+-- Sets which are not compiled yet: revenant issue 119.
+local LEFT_OUT = {[".colorset"] = "colour set", [".dataset"] = "data set"}
 -- The sizes in points of the icons of iOS 6, made from a catalog which holds one 1024 pixel icon.
 local ICONS_OF_ONE = {iphone = {57, 29}, ipad = {72, 50, 29}}
 
@@ -135,6 +140,12 @@ local function image_set(state, folder, name)
     local images = {}
     for _, entry in ipairs(contents(folder).images or {}) do
         if entry.filename and not variant(entry) and entry.scale ~= "3x" and for_devices(state, folder, entry) then
+            for _, inset in ipairs(INSETS) do
+                if entry[inset.key] ~= nil then
+                    raise("%s: the image %s has %s in %s, which are not compiled yet (#120)", folder, name, inset.name,
+                          entry.filename)
+                end
+            end
             for _, key in ipairs(UNSAYABLE) do
                 if entry[key] ~= nil then
                     raise("%s: %s has %s, which loose image files cannot say", folder, entry.filename, key)
@@ -329,6 +340,8 @@ local function walk(state, folder, namespace)
             else
                 warn("%s is not the launch image of the application, and is left out", child)
             end
+        elseif LEFT_OUT[extension] then
+            warn("%s: the %s %s is not compiled yet (#119), and is left out", child, LEFT_OUT[extension], namespace .. name)
         elseif extension:endswith("set") or extension:endswith("atlas") or extension:endswith("stack")
                or extension == ".stickerpack" or extension == ".brandassets" then
             raise("%s: the compilation of a catalog for iOS 6 does not know a %s", child, extension:sub(2))

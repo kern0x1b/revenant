@@ -137,25 +137,48 @@ function failures(opt)
     check(log:find("AppIcon.appiconset is not an app icon of the application", 1, true) ~= nil,
           "an app icon set which is left out is named: " .. log)
 
-    local function refused(what, change, arguments, message)
+    local function changed_catalog(change)
         local changed = path.join(folder, "changed-" .. count, "Fixture.xcassets")
         os.mkdir(path.directory(changed))
         os.cp(catalog, changed)
         change(changed)
-        local done, log = compile({changed}, table.join(IPHONE, arguments))
-        check(not done and log:find(message, 1, true) ~= nil,
-              string.format("%s must be refused with \"%s\", and the compilation said: %s", what, message, log))
+        return changed
+    end
+    local function refused(what, change, arguments, ...)
+        local done, log = compile({changed_catalog(change)}, table.join(IPHONE, arguments))
+        for _, message in ipairs({...}) do
+            check(not done and log:find(message, 1, true) ~= nil,
+                  string.format("%s must be refused with \"%s\", and the compilation said: %s", what, message, log))
+        end
     end
     local function rewrite(file, from, to)
         io.writefile(file, (io.readfile(file):gsub(from, to, 1)))
     end
 
-    refused("a set which loose files cannot say", function (changed)
+    done, log, output = compile({changed_catalog(function (changed)
         os.mkdir(path.join(changed, "Shade.colorset"))
-    end, {}, "does not know a colorset")
-    refused("an image with cap insets", function (changed)
-        rewrite(path.join(changed, "Art.imageset", "Contents.json"), "\"idiom\"", "\"resizing\": {}, \"idiom\"")
-    end, {}, "art.pdf has resizing")
+        os.mkdir(path.join(changed, "Group", "Blob.dataset"))
+    end)}, IPHONE)
+    check(done and listed(output) == "Art.png Art@2x.png Group/Circle.png Group/Circle@2x.png Photo.png Photo@2x.png",
+          "colour and data sets are left out, and the image sets are written: " .. log)
+    for _, warning in ipairs({"the colour set Shade is not compiled yet (#119)",
+                              "the data set Group/Blob is not compiled yet (#119)"}) do
+        check(log:find(warning, 1, true) ~= nil, string.format("\"%s\" must be printed, and the compilation said: %s",
+                                                               warning, log))
+    end
+
+    refused("a set of a kind the compilation does not know", function (changed)
+        os.mkdir(path.join(changed, "Shade.symbolset"))
+    end, {}, "does not know a symbolset")
+    for key, name in pairs({resizing = "cap insets", ["alignment-insets"] = "alignment insets"}) do
+        refused("an image with " .. name, function (changed)
+            rewrite(path.join(changed, "Art.imageset", "Contents.json"), "\"idiom\"", "\"" .. key .. "\": {}, \"idiom\"")
+        end, {}, "the image Art has " .. name .. " in art.pdf, which are not compiled yet (#120)")
+    end
+    refused("an SVG with text, which no font of the machine draws", function (changed)
+        rewrite(path.join(changed, "Group", "Circle.imageset", "circle.svg"), "</svg>",
+                "<text x=\"1\" y=\"10\">A</text></svg>")
+    end, {}, "circle.svg: resvg does not draw all of it", "font-family")
     refused("an SVG which resvg does not draw whole", function (changed)
         rewrite(path.join(changed, "Group", "Circle.imageset", "circle.svg"), "</svg>",
                 "<image href=\"missing.png\" width=\"4\" height=\"4\"/></svg>")
