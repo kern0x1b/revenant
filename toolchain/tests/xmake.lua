@@ -108,6 +108,7 @@ suites("toolchain_packages", {"bazel_test", "bazel_toolchain_test"}, packages, n
        {bazel_test = {"bazel"}, bazel_toolchain_test = {"bazel"}})
 if get_config("tests") == "device" then
     suites("toolchain_device", device, table.join(packages, {"swift"}), "device", {swift_sdk_test = {"swift-bootstrap"}})
+    suites("toolchain_device", {"bazel_imports_test"}, packages, "device", {bazel_imports_test = {"bazel"}})
 
     local bench = path.join(os.scriptdir(), "bench")
     local workloads = {"msgsend", "alloc", "collections", "strings", "compute"}
