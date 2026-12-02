@@ -1,7 +1,7 @@
 package("xmake")
     set_kind("binary")
     set_homepage("https://xmake.io")
-    set_description("A cross-platform build utility based on Lua, with revenant's patches to its addon handling, a job count taken from a GNU make jobserver or XMAKE_MAX_JOBS, one build for two processes that reinstall the same package, package locks waited for without stopping the other jobs, and a package locked by its install directory, so two instances of one package never install into it at once, a record of the projects which resolve each install, and a cache directory per build which goes once the build is installed")
+    set_description("A cross-platform build utility based on Lua, with revenant's patches to its addon handling, a job count taken from a GNU make jobserver or XMAKE_MAX_JOBS, one build for two processes that reinstall the same package, package locks waited for without stopping the other jobs, and a package locked by its install directory, so two instances of one package never install into it at once, a cache directory per build which goes once the build is installed, and the removal of the installs which no project lists and of the build caches of past months once a project has resolved its packages")
     set_license("Apache-2.0")
 
     add_urls("https://github.com/xmake-io/xmake.git")
@@ -31,8 +31,8 @@ package("xmake")
         {"0026-Put-how-a-package-s-strict-dependencies-differ-into-its-hash.patch", "e760122e97fcf258f8196f1fa328b8ddbc17b39cd0b037bd32f5a9efd606caec"},
         {"0027-Clone-files-on-APFS-instead-of-copying-them.patch", "8722b7aa8abdb9ea10969229077919935339eef8fdef2ff1daaee444936ecf5a"},
         {"0028-Put-the-hashes-of-a-shipped-package-s-dependencies-into-it.patch", "b4bd96358736cf90c65e54b57c1a436d8c4f682530ac21fa78abfdc55c70cfeb"},
-        {"0029-Record-which-projects-resolve-each-install.patch", "9a5bd8a73b1a4485c5dd62c8ca758f997b9b5bb5e526614026a51fc25575504b"},
-        {"0030-Remove-what-a-build-left-in-its-cache-directory-once.patch", "dc59409c6ffd2b5c3927d532acef9fd4ae969fec40eebafe195b56be8319064b"}}) do
+        {"0030-Remove-what-a-build-left-in-its-cache-directory-once.patch", "dc59409c6ffd2b5c3927d532acef9fd4ae969fec40eebafe195b56be8319064b"},
+        {"0031-Remove-the-installs-no-project-lists-once-a-project-.patch", "c37f2eb14aa47284b3dcd55977902a4a55811dc3e167c2d6784d1da18aada238"}}) do
         add_patches("2026.10.17", path.join(os.scriptdir(), "patches", patch[1]), patch[2])
     end
 
