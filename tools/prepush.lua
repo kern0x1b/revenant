@@ -204,7 +204,9 @@ end
 
 local function backports_device_globals()
     local tree = gate_tree(gate_folder())
+    local build = path.join(tree, "build")
     return in_own_temporary("step-tmp", function (envs)
+        envs.REVENANT_BACKPORT_SKELETON = path.join(build, "generated", "backports", "skeleton")
         return succeeded({os.programfile(), "l", "-P", tree, path.join(tree, "frameworks", "Backports", "tests", "device_globals_test.lua")}, {envs = envs})
     end)
 end
