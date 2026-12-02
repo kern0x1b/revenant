@@ -16,11 +16,10 @@ machine and the absolute paths in an install never move (the section "The shared
 | `xmake-global/.xmake/packages` | the installed packages, `<letter>/<package>/<version>/<hash>` |
 | `xmake-global/.xmake/cache/packages/<yymm>` | the folders builds work in, one folder per month; the folder of a build goes once it is installed, and stays when it fails |
 | `xmake-global/.xmake/cache/downloads/<sha256>` | the downloaded archives, one copy each |
-| `xmake-global/.xmake/users` | which installs each project resolves ([The package store](../reference/toolchain/store.md)) |
 | `backports/<key>` | the Backports analysis the worktrees share ("Which analysis to share") |
 | `ccache` | the compile cache of the Backports gate |
 | `memo`, `suite-memo` | the remembered verdicts of prepush |
-| `roots/*.txt` | the installs that other tools build against (below) |
+| `roots/*.txt` | the installs that other tools build against; no removal reads them |
 
 The **cache** holds the rest. It is `.cache` in the main checkout and `.cache` in a linked worktree (git ignores both,
 `.gitignore`); `REVENANT_CACHE` names another folder. `toolchain/modules/cache.lua` finds the checkout from any worktree
@@ -58,37 +57,13 @@ Look first at what takes the room:
 
 `du` counts an APFS clone at its full size although the clone takes no room, so the sum can be above what the disk holds.
 
-The build outputs and the scratch of the checkouts go with `tools/clean.lua` (the next two sections), and so do the
-installs and build folders of the store that no project uses, after a term of grace
-([The package store](../reference/toolchain/store.md)). They are listed, with the reason and the size, by
-
-    ./xmakew l -P . tools/clean.lua --dry-run
-
-which reads only. To remove packages by hand, without the term, xmake's own clean names the installs no project refers to. See its list first; this answers every question with no
-and removes only empty version and package folders:
-
-    ./xmakew require -P . --clean --clean_modes=package </dev/null
-
-xmake knows only of the projects whose targets link an install, so its list holds toolchains and installs which `roots/`
-names. Compare it with the report above before removing anything.
-
-A store that an earlier xmake patch set wrote, or that a checkout on an older revenant pin still writes, holds installs as
-folders `<hash>.g<token>` with a link `<hash>` to each. A listed `<hash>.g<token>` is an install in use: xmake looks for
-the folder's own path in the references of a project, which record `<hash>`, so it calls the folder `unused`, and
-removing it leaves the link pointing at nothing. See whether the store has such folders:
-
-    find ~/.revenant/store/xmake-global/.xmake/packages -mindepth 4 -maxdepth 4 -type d -name '*.g*'
-
-While it prints any, do not run the clean with `-y`. Remove by hand only folders that the list names without a `.g`
-suffix, under `xmake-global/.xmake/packages/<letter>/<package>/<version>`. When it prints none, xmake removes the list:
-
-    ./xmakew require -P . --clean --clean_modes=package -y
-
-Either way, remove only when no build runs on this machine, in any checkout (a build may be using what the list names).
-At the question about an install on a terminal, Enter means yes.
+The build outputs and the scratch of the checkouts go with `tools/clean.lua` (the next two sections). The store has no
+cleaning of its own to run: a require removes the installs that no existing project lists and the build caches of past
+months, in the same run ([The package store](../reference/toolchain/store.md)).
 
 An install leaves no cache folder behind, and its downloads are kept once in `cache/downloads`
-([ADR 0026](../explanation/decisions/0026-the-store-keeps-what-a-project-uses.md)). What an earlier xmake left in
+([ADR 0026](../explanation/decisions/0026-the-store-keeps-what-a-project-uses.md),
+[ADR 0027](../explanation/decisions/0027-one-install-of-each-kind.md)). What an earlier xmake left in
 `cache/packages` stays until someone removes it.
 
 ## One clean
@@ -98,13 +73,12 @@ An install leaves no cache folder behind, and its downloads are kept once in `ca
 
 | Level | Removes | Keeps |
 | --- | --- | --- |
-| default | each worktree's ignored `.xmake` and `build`, the scratch folders of the cache, and of the store what has had no user for the term | the rest of the store, the other folders of the cache |
-| `--all` | the build outputs, everything under the cache and its links to the store, and of the store what has had no user for the term | the rest of the store |
+| default | each worktree's ignored `.xmake` and `build`, the scratch folders of the cache | the package store, the other folders of the cache |
+| `--all` | the build outputs, everything under the cache and its links to the store | the package store |
 
-Only ignored and untracked build folders are removed: `git check-ignore` decides. The store is shared by every checkout
-of the machine, so at every level `clean` removes from it only by the rules of
-[the package store](../reference/toolchain/store.md): never what a project, a tool, a running process or a kept install
-uses. With `--dry-run` it removes nothing and prints what of the store no project uses.
+Only ignored and untracked build folders are removed: `git check-ignore` decides. The package store is shared by every
+checkout of the machine, and `clean` leaves it alone at every level; a require removes from it
+([the package store](../reference/toolchain/store.md)).
 
 ## Scratch: kept while it is used, removed when it is not
 
@@ -207,7 +181,8 @@ the pin. A lock without `revenant@` entries is not read further, and `--patchset
 Two builds of one package key never run at once, because the install is locked by its folder (`<installdir>.lock`). The
 long builds that patch their sources (llvm, libcxx, swift-runtime, swift) also unpack into a cache folder of their own
 for each recipe and configs, and every build has a folder of its own below that, named by its build hash, so builds of
-one version can run at once ([ADR 0026](../explanation/decisions/0026-the-store-keeps-what-a-project-uses.md)).
+one version can run at once ([ADR 0026](../explanation/decisions/0026-the-store-keeps-what-a-project-uses.md),
+[ADR 0027](../explanation/decisions/0027-one-install-of-each-kind.md)).
 
 ### What a new cache lacks
 

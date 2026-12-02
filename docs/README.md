@@ -52,7 +52,7 @@ The documents of revenant, by kind ([Diátaxis](https://diataxis.fr)): tutorials
 | [Rules, values and checks](reference/toolchain/rules.md) | the target rules and the values each one reads |
 | [Commands](reference/toolchain/commands.md) | the xmake commands and the environment |
 | [Packages](reference/toolchain/packages.md) | the packages and their versions |
-| [The package store](reference/toolchain/store.md) | what the store keeps and for how long, the records of the projects that use an install, and `roots/` |
+| [The package store](reference/toolchain/store.md) | what the store keeps, and how an install that no project lists is removed |
 | [ld64](reference/toolchain/ld64.md) | the linker package: Apple's ld64 from cctools-port, its patches and why the port needs it |
 | [Tools](reference/toolchain/tools.md) | the developer tools |
 | [Optimisation measurements](reference/toolchain/optimisation.md) | the prototypes' numbers: emulator instructions, page misses and text size, and the codegen reproducers |

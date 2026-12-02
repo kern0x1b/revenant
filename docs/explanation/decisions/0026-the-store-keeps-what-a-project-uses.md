@@ -1,7 +1,8 @@
 # 0026: The store keeps what a project uses
 
-Status: accepted; supersedes [0024](0024-no-own-store-trimming.md), and the shared cache folder and the missing cleanup
-step of [0018](0018-source-folder-per-build.md)
+Status: accepted, in part superseded by [0027](0027-one-install-of-each-kind.md) (the records of projects, the term of
+grace and the sweep); supersedes [0024](0024-no-own-store-trimming.md), and the shared cache folder and the missing
+cleanup step of [0018](0018-source-folder-per-build.md)
 
 ## Context
 
@@ -46,8 +47,5 @@ A size cap would not fix the cause: it removes what is used as readily as what i
 
 ## Enforced by
 
-`toolchain_light/store_install_test` (what a require records and what an install leaves),
-`toolchain_light/store_retention_test` (in stores of its own: of two checkouts with two versions of one package, the
-install of the one which is gone is marked, then removed after the term, and the other stays; an install selected by a
-require which has not recorded it yet stays; an install which a binary of a kept one loads stays),
+`toolchain_light/store_install_test` (what an install leaves),
 `toolchain_light/source_lock_test` (builds of one version at once).
