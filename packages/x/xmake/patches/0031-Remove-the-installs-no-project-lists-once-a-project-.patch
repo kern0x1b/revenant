@@ -33,7 +33,7 @@ new file mode 100644
 index 0000000..373f201
 --- /dev/null
 +++ b/xmake/modules/private/action/require/impl/remove_unused.lua
-@@ -0,0 +1,216 @@
+@@ -0,0 +1,214 @@
 +--!A cross-platform build utility based on Lua
 +--
 +-- Licensed under the Apache License, Version 2.0 (the "License");
@@ -244,8 +244,6 @@ index 0000000..373f201
 +    end
 +    local sweep = _lock("unused.lock")
 +    if sweep:trylock() then
-+        _remove_installs(installdirs)
-+        _remove_past_months()
 +        sweep:unlock()
 +    end
 +    sweep:close()
