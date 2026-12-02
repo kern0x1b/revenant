@@ -14,6 +14,7 @@ local TOOLS = path.absolute(path.join(os.scriptdir(), "tools"))
 local TESTS = path.absolute(path.join(os.scriptdir(), "tests"))
 local SKELETON = path.join(ROOT, "build", "generated", "backports", "skeleton")
 local INSTALL_FOLDER = "/usr/lib/revenant/org.revenant.backports"
+local INSTALL_NAME = "org.revenant.backports"
 local SRC = path.absolute(path.join(os.scriptdir(), "src"))
 local STD_UNEXPORTED = path.join(os.getenv("REVENANT_CACHE") or path.join(ROOT, "build"), "std_namespace.unexp")
 local STD_UNEXPORTED_WRITTEN = false
@@ -294,15 +295,27 @@ if not is_plat("iphoneos") and is_arch("arm64", "x86_64") then
     add_requires("revenant@tessdata", {alias = "tessdata", configs = {languages = "all"}})
 end
 
-local function backports_tests(name, scripts)
+local function backports_tests(name, scripts, product)
     target(name)
         set_kind("phony")
         set_default(false)
+        if product and product.dep then
+            add_deps(product.dep)
+        end
+        if product and product.package then
+            add_packages(product.package)
+        end
         for suite in pairs(scripts) do
             add_tests(suite)
         end
         on_test(function (target, opt)
-            local ok = os.execv(os.programfile(), {"l", "-P", ROOT, path.join(TESTS, scripts[path.filename(opt.name)])}, {try = true, curdir = ROOT})
+            local env = nil
+            if product and product.package then
+                local installdir = target:pkg(product.package):installdir()
+                env = {REVENANT_BACKPORT_LIBRARIES = path.join(installdir, "share", "root", "usr", "lib", "revenant", INSTALL_NAME),
+                       REVENANT_BACKPORT_SKELETON = path.join(installdir, "share", "skeleton")}
+            end
+            local ok = os.execv(os.programfile(), {"l", "-P", ROOT, path.join(TESTS, scripts[path.filename(opt.name)])}, {try = true, curdir = ROOT, envs = env})
             if ok ~= 0 then
                 opt.errors = path.filename(opt.name) .. " failed"
             end
@@ -926,13 +939,32 @@ else
 end
 
 -- These read Apple's firmware (the iOS 6.0 inventory, the iOS 6.1.3 dyld cache) or the Backports built for iphoneos.
+-- devicereads and deviceglobals read the Backports built for iphoneos armv7 and their generated skeleton, which the
+-- macOS configure cannot build; they take both from the revenant@backports package, which the store keeps by digest.
 if get_config("tests") == "device" and not is_plat("iphoneos") then
-    backports_tests("backports_firmware", {device = "device_members_test.lua", deviceglobals = "device_globals_test.lua", devicereads = "device_reads_test.lua"})
+    local names = {}
+    for _, library in ipairs(LIBRARIES) do
+        table.insert(names, library.name)
+    end
+    local sdk_version = get_config("apple_sdk")
+    if not sdk_version or sdk_version == "" then
+        sdk_version = "26.2"
+    end
+    local minimum = get_config("apple_minimum")
+    if not minimum or minimum == "" then
+        minimum = "6.0"
+    end
+    local ld64 = "956.6"
+    local llvm = "23.1.3"
+    local toolchain = string.format("@addon/revenant/apple-ios[minimum=%s,sdk=%s,ld64=%s,llvm=%s,optimize=packages,flags=%s]", minimum, sdk_version, ld64, llvm, "6775bcffd4d2466326e3b9bc06b6c5ea")
+    add_requires("revenant@backports", {alias = "backports-armv7", plat = "iphoneos", arch = "armv7", configs = {libraries = table.concat(names, ","), apple_sdk = sdk_version, toolchains = toolchain}})
+    backports_tests("backports_firmware", {device = "device_members_test.lua", deviceglobals = "device_globals_test.lua", devicereads = "device_reads_test.lua"},
+                    {package = "backports-armv7"})
 end
 
 -- air2es needs revenant@llvm with its libraries, so its check is declared where `--air2es=y` builds it.
 if not is_plat("iphoneos") and has_config("air2es") then
-    backports_tests("backports_air2es", {air2es = "air2es_test.lua"})
+    backports_tests("backports_air2es", {air2es = "air2es_test.lua"}, {dep = "air2es"})
 end
 
 option("backports_libs", {type = "string", default = "", showmenu = true,

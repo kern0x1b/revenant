@@ -1,7 +1,8 @@
 local TOOLS = path.absolute(path.join(os.scriptdir(), "..", "tools"))
 local SRC = path.absolute(path.join(os.scriptdir(), "..", "src"))
 local ROOT = path.absolute(path.join(os.scriptdir(), "..", "..", ".."))
-local LIBRARIES = os.getenv("REVENANT_BACKPORT_LIBRARIES") or path.join(ROOT, "build", "iphoneos", "armv7", "release")
+local LIBRARIES = os.getenv("REVENANT_BACKPORT_LIBRARIES")
+assert(LIBRARIES, "REVENANT_BACKPORT_LIBRARIES is not set: the test target backports_firmware sets it from the revenant@backports package, so run ./xmakew test -P . 'backports_firmware/*'")
 
 local NAMES = {
     "AVVideoColorPrimariesKey",
@@ -160,7 +161,7 @@ for _, name in ipairs(NAMES) do
 end
 
 local libraries = os.files(path.join(LIBRARIES, "lib*Backports.dylib"))
-assert(#libraries > 0, "no built Backports libraries under " .. LIBRARIES .. ": build the Backports before this test")
+assert(#libraries > 0, "the revenant@backports package holds no Backports libraries under " .. LIBRARIES)
 table.sort(libraries)
 local outputs = {}
 for _, library in ipairs(libraries) do

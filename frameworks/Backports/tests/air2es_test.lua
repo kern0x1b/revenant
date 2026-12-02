@@ -145,7 +145,7 @@ local CAPPED = path.join(os.scriptdir(), "air2es", "capped_buffer")
 
 function cappedBufferChecks()
     local binary = path.join(os.scriptdir(), "..", "..", "..", "build", "macosx", "arm64", "release", "air2es")
-    assert(os.isfile(binary), "air2es is not built: configure with --air2es=y, then ./xmakew build air2es")
+    assert(os.isfile(binary), "air2es binary is missing at " .. binary)
     local work = path.join(os.tmpdir(), "air2es-capped-buffer-test")
     if os.isdir(work) then
         os.rm(work)
@@ -175,7 +175,7 @@ local SAMPLING = path.join(os.scriptdir(), "air2es", "sample_mac")
 
 function samplingChecks()
     local binary = path.join(os.scriptdir(), "..", "..", "..", "build", "macosx", "arm64", "release", "air2es")
-    assert(os.isfile(binary), "air2es is not built: configure with --air2es=y, then ./xmakew build air2es")
+    assert(os.isfile(binary), "air2es binary is missing at " .. binary)
     local work = path.join(os.tmpdir(), "air2es-sampling-test")
     if os.isdir(work) then
         os.rm(work)
@@ -199,7 +199,7 @@ local EXIT = path.join(os.scriptdir(), "air2es", "exit_mac")
 
 function exitChecks()
     local binary = path.join(os.scriptdir(), "..", "..", "..", "build", "macosx", "arm64", "release", "air2es")
-    assert(os.isfile(binary), "air2es is not built: configure with --air2es=y, then ./xmakew build air2es")
+    assert(os.isfile(binary), "air2es binary is missing at " .. binary)
     local work = path.join(os.tmpdir(), "air2es-exit-test")
     if os.isdir(work) then
         os.rm(work)
@@ -221,7 +221,7 @@ local DERIV = path.join(os.scriptdir(), "air2es", "deriv_mac")
 
 function derivChecks()
     local binary = path.join(os.scriptdir(), "..", "..", "..", "build", "macosx", "arm64", "release", "air2es")
-    assert(os.isfile(binary), "air2es is not built: configure with --air2es=y, then ./xmakew build air2es")
+    assert(os.isfile(binary), "air2es binary is missing at " .. binary)
     local work = path.join(os.tmpdir(), "air2es-deriv-test")
     if os.isdir(work) then
         os.rm(work)
@@ -242,7 +242,7 @@ local DFDY = path.join(os.scriptdir(), "air2es", "dfdy_mac")
 
 function dfdyChecks()
     local binary = path.join(os.scriptdir(), "..", "..", "..", "build", "macosx", "arm64", "release", "air2es")
-    assert(os.isfile(binary), "air2es is not built: configure with --air2es=y, then ./xmakew build air2es")
+    assert(os.isfile(binary), "air2es binary is missing at " .. binary)
     local work = path.join(os.tmpdir(), "air2es-dfdy-test")
     if os.isdir(work) then
         os.rm(work)
@@ -264,7 +264,7 @@ local LOOP = path.join(os.scriptdir(), "air2es", "loop_mac")
 
 function loopChecks()
     local binary = path.join(os.scriptdir(), "..", "..", "..", "build", "macosx", "arm64", "release", "air2es")
-    assert(os.isfile(binary), "air2es is not built: configure with --air2es=y, then ./xmakew build air2es")
+    assert(os.isfile(binary), "air2es binary is missing at " .. binary)
     local work = path.join(os.tmpdir(), "air2es-loop-test")
     if os.isdir(work) then
         os.rm(work)
@@ -285,7 +285,7 @@ local MASK = path.join(os.scriptdir(), "air2es", "mask_mac")
 
 function maskChecks()
     local binary = path.join(os.scriptdir(), "..", "..", "..", "build", "macosx", "arm64", "release", "air2es")
-    assert(os.isfile(binary), "air2es is not built: configure with --air2es=y, then ./xmakew build air2es")
+    assert(os.isfile(binary), "air2es binary is missing at " .. binary)
     local work = path.join(os.tmpdir(), "air2es-mask-test")
     if os.isdir(work) then
         os.rm(work)
@@ -306,7 +306,7 @@ local FLAG = path.join(os.scriptdir(), "air2es", "flag_mac")
 
 function flagChecks()
     local binary = path.join(os.scriptdir(), "..", "..", "..", "build", "macosx", "arm64", "release", "air2es")
-    assert(os.isfile(binary), "air2es is not built: configure with --air2es=y, then ./xmakew build air2es")
+    assert(os.isfile(binary), "air2es binary is missing at " .. binary)
     local work = path.join(os.tmpdir(), "air2es-flag-test")
     if os.isdir(work) then
         os.rm(work)
@@ -327,7 +327,7 @@ local SHARED = path.join(os.scriptdir(), "air2es", "shared_mac")
 
 function sharedChecks()
     local binary = path.join(os.scriptdir(), "..", "..", "..", "build", "macosx", "arm64", "release", "air2es")
-    assert(os.isfile(binary), "air2es is not built: configure with --air2es=y, then ./xmakew build air2es")
+    assert(os.isfile(binary), "air2es binary is missing at " .. binary)
     local work = path.join(os.tmpdir(), "air2es-shared-test")
     if os.isdir(work) then
         os.rm(work)

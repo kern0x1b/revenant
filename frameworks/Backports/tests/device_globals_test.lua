@@ -5,7 +5,8 @@ local byteorder = import("@addon.revenant.byteorder", {anonymous = true})
 local TOOLS = path.absolute(path.join(os.scriptdir(), "..", "tools"))
 local SRC = path.absolute(path.join(os.scriptdir(), "..", "src"))
 local ROOT = path.absolute(path.join(os.scriptdir(), "..", "..", ".."))
-local SKELETON = path.join(ROOT, "build", "generated", "backports", "skeleton")
+local SKELETON = os.getenv("REVENANT_BACKPORT_SKELETON")
+assert(SKELETON, "REVENANT_BACKPORT_SKELETON is not set: the test target backports_firmware sets it from the revenant@backports package, so run ./xmakew test -P . 'backports_firmware/*'")
 local RELEASE = "6.1.3"
 local PRIVATE = "^/System/Library/PrivateFrameworks/"
 local SOURCE_PATTERNS = {"**.m", "**.mm", "**.c"}
@@ -114,7 +115,7 @@ local function synthetic()
 end
 
 local function generated_storage()
-    assert(os.isdir(SKELETON), "the generated skeleton is absent at " .. SKELETON .. ": build the Backports before this test")
+    assert(os.isdir(SKELETON), "the revenant@backports package holds no skeleton at " .. SKELETON)
     local stored = {}
     for _, file in ipairs(os.files(path.join(SKELETON, "*.m"))) do
         for name in string.gmatch(io.readfile(file), "revenant_global_([%w_]+) __asm__%(") do
