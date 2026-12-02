@@ -53,6 +53,10 @@ package("backports")
             targets = missing
         until #missing == 0
         os.setenv("REVENANT_BACKPORTS_LIBRARIES", "")
+        -- the skeleton the libraries were built with, which tests/device_globals_test.lua reads
+        local skeleton = path.join(root, "build", "generated", "backports", "skeleton")
+        assert(os.isdir(skeleton), "the build generated no skeleton at " .. skeleton)
+        os.cp(path.join(skeleton, "*"), path.join(package:installdir("share"), "skeleton"))
 
         local libraries, found = os.files(path.join(lib, "*.dylib")), {}
         for _, file in ipairs(libraries) do
@@ -76,5 +80,6 @@ package("backports")
         for _, name in ipairs(package:config("libraries"):split("%s*,%s*")) do
             assert(os.isfile(path.join(folder, "lib" .. name .. ".dylib")), "the package holds no lib" .. name .. ".dylib")
         end
+        assert(#os.files(path.join(package:installdir("share"), "skeleton", "*.m")) > 0, "the package holds no skeleton")
         assert(os.isfile(path.join(package:installdir("share"), "shared-packages", NAME .. ".json")), "the package left no description of " .. NAME)
     end)
