@@ -23,7 +23,7 @@ function failures(arguments)
     local library = path.join(folder, "libswiftFoundation.dylib")
 
     -- A stand-in of the Swift runtime's overlay: the dylib exporting the given names, built for the given release
-    local function build_runtime(minimum, symbols)
+    local function build_runtime(minimum, symbols, compatibility)
         local lines = {}
         for index, symbol in ipairs(symbols) do
             table.insert(lines, string.format("int exported_%d __asm__(\"%s\") = 1;", index, symbol))
@@ -31,7 +31,7 @@ function failures(arguments)
         local source = path.join(folder, "runtime.c")
         io.writefile(source, table.concat(lines, "\n") .. "\n")
         os.vrunv(arguments.clang, table.join(target(arguments, minimum), {"-dynamiclib", source, "-install_name", OVERLAY,
-                                                                          "-compatibility_version", "1.0.0", "-o", library}))
+                                                                          "-compatibility_version", compatibility or "1.0.0", "-o", library}))
     end
 
     -- The moves of the two symbols which the Foundation stub holds, read as a later build of the same project reads them
@@ -94,6 +94,19 @@ function failures(arguments)
     stub = stubbed()
     expect("a runtime built for the release of Apple's marker", stub, move("7.0", "7.0", MARKED), false)
     expect("a runtime built for iOS 7.0", stub, move("7.0", "12.2", UNMARKED), true)
+
+    build_runtime("6.0", {MARKED}, "0")
+    local refused
+    try { function ()
+        stubbed()
+    end, catch { function (errors)
+        refused = tostring(errors)
+    end } }
+    if not refused then
+        table.insert(found, "a runtime library with compatibility version 0 must be refused, because ld64 would record the framework's version for a $ld$previous$ marker with that version")
+    elseif not refused:find("compatibility version 0", 1, true) or not refused:find(path.filename(library), 1, true) then
+        table.insert(found, "the refusal for a runtime library with compatibility version 0 must name the library and the zero version: " .. refused)
+    end
 
     os.tryrm(folder)
     return found
