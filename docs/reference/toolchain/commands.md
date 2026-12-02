@@ -303,6 +303,36 @@ The firmware archive holds one `kernelcache.release.*` member. An existing `kern
 
 The catalogue lookup, the archive range reads and the Keys page need the network. The decryption, the decompression and the Mach-O check do not, and `./xmakew test -P . 'toolchain_light/kernelcache_test'` runs them on constructed containers, including a refusal for a wrong key.
 
+## clean
+
+`./xmakew l -P . tools/clean.lua [--all | --scratch] [--dry-run]` frees disk. It is not a plugin; the code is
+`tools/clean.lua`, `toolchain/modules/cleaning.lua` and `toolchain/modules/retention.lua`. `--dry-run` lists what each
+level would remove and what it keeps, and removes nothing. It is the only form to run while work is going on.
+
+Every level asks one question of a folder it may remove, `busy` in `retention.lua`, and keeps the folder when the answer
+is yes, printing `kept <folder>: <reason>`:
+
+- a process has a file of it open (a working directory and a lock a process holds are open files);
+- a process names it in its command line;
+- something in it was written lately: in the last seven days for a scratch folder of `--scratch`, in the last hour in
+  the `build/`, `.xmake/` and scratch folder that the other levels remove.
+
+A worktree is in use when it is itself, or the scratch folder named after it is, by that test. Then its `build/`,
+`.xmake/` and scratch folder all stay. What is open in a worktree nested in a checkout, or in the cache root inside it,
+belongs to that one, not to the checkout. The run that started the command and its parents do not count. When `lsof` or
+`pgrep` cannot list what runs, nothing is removed, and the command exits with status 1 and prints why: the tool that
+failed (`lsof` or `pgrep`) and its error. That holds at every level, with `--dry-run` too, and for the store sweep and
+the `--scratch` sweep that run before it; the daily sweep that `./xmakew` runs says that it did not finish.
+
+| Level | Removes | Keeps |
+| --- | --- | --- |
+| default | the `build/` and `.xmake/` folders of the checkout and of every worktree, and every folder of `.cache/scratch/` | what is in use, as above; the xmake binaries, the package store and the rest of the cache root |
+| `--all` | the same, the links of the cache root to the shared xmake, and the rest of the cache root | what is in use, as above (also a folder of the cache root a process has open, such as a firmware folder being used), and the package store, which `--all` refuses to run beside |
+| `--scratch` | the scratch folders no live worktree is named after, that nothing wrote in for seven days and no process uses; and the firmware the kept releases do not need | what is in use, as above; every scratch folder named after a live worktree; every build output |
+
+`--scratch` is also the daily sweep that `./xmakew` runs before a command. The store has its own rules, in
+[store](store.md).
+
 ## Environment
 
 | Variable | Read by | Meaning |

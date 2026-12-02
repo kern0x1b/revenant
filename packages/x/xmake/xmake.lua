@@ -31,7 +31,7 @@ package("xmake")
         {"0026-Put-how-a-package-s-strict-dependencies-differ-into-its-hash.patch", "e760122e97fcf258f8196f1fa328b8ddbc17b39cd0b037bd32f5a9efd606caec"},
         {"0027-Clone-files-on-APFS-instead-of-copying-them.patch", "8722b7aa8abdb9ea10969229077919935339eef8fdef2ff1daaee444936ecf5a"},
         {"0028-Put-the-hashes-of-a-shipped-package-s-dependencies-into-it.patch", "b4bd96358736cf90c65e54b57c1a436d8c4f682530ac21fa78abfdc55c70cfeb"},
-        {"0029-Record-which-projects-resolve-each-install.patch", "7f89441a69101bd03a2c62133c452efe555436ca00b1becb790f132a56ae54e2"},
+        {"0029-Record-which-projects-resolve-each-install.patch", "9a5bd8a73b1a4485c5dd62c8ca758f997b9b5bb5e526614026a51fc25575504b"},
         {"0030-Remove-what-a-build-left-in-its-cache-directory-once.patch", "dc59409c6ffd2b5c3927d532acef9fd4ae969fec40eebafe195b56be8319064b"}}) do
         add_patches("2026.10.17", path.join(os.scriptdir(), "patches", patch[1]), patch[2])
     end

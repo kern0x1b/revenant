@@ -117,6 +117,10 @@ local function worktrees_of(from)
     return roots
 end
 
+function worktrees(from)
+    return worktrees_of(checkout(from))
+end
+
 local function ignored(root, folder)
     local relative = path.relative(folder, root)
     local tracked = try { function () return os.iorunv("git", {"-C", root, "ls-files", "--", relative}) end }

@@ -168,7 +168,7 @@ them on the claimed phone ([what it proves](../../reference/recompiler/corpus.md
 
 ## Checks
 
-- `./xmakew test -P . 'recompiler_corpus/*'` runs the host part of every corpus check.
+- `./xmakew test -P . 'recompiler_corpus/*'` runs the host part of the corpus checks that need no firmware; `recompiler_firmware` (only with `--tests=device`) runs the rest.
 - `./xmakew build -P . recompiler_cxxinit recompiler_refrepro recompiler_blockid recompiler_devtime` builds the corpus apps and the benchmark.
 - `./xmakew l -P . recompiler/tests/<name>/check.lua <out>` runs a check whole, including its device part where it has
   one (weakimport, classpair, swiftconformance, swiftobjc).
