@@ -1,1 +1,1 @@
-swift_embedded_sources_digest = "01e7eac9f76a699bc649cf831224d060"
+swift_embedded_sources_digest = "ba0d505c4def097361095bc0439e605f"

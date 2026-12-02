@@ -1,1 +1,1 @@
-spatial_sources_digest = "0fa15c89c2b5b540f5fded61fcb98df3"
+spatial_sources_digest = "0ff157a9ecfd2be582e9a2d758970bae"
