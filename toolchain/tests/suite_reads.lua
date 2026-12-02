@@ -1263,14 +1263,6 @@ local EXTRA = {
         "toolchain/tests/addon/fixtures.lua",
         "toolchain/tests/addon/source_lock_test.lua",
     },
-    store_retention_test = {
-        "toolchain/modules/**",
-        "toolchain/modules/apple/sdk.lua",
-        "toolchain/tests/light_suites.lua",
-        "toolchain/tests/xmake.lua",
-        "toolchain/tests/addon/fixtures.lua",
-        "toolchain/tests/addon/store_retention_test.lua",
-    },
     store_install_test = {
         "toolchain/modules/**",
         "toolchain/modules/apple/sdk.lua",

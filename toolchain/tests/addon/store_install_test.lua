@@ -43,17 +43,16 @@ local function require_in(project, envs, variant)
     return status == 0, io.readfile(log) or ""
 end
 
-local function recorded(globaldir)
-    local installs = {}
-    for _, file in ipairs(os.files(path.join(globaldir, "users", "*.txt"))) do
-        local record = io.load(file)
-        for setname, set in pairs(record.sets) do
-            for install in pairs(set) do
-                table.insert(installs, {project = record.project, set = setname, install = install})
-            end
+-- the installs of the package, a link of a generation counted with the folder it points to
+local function installs(globaldir)
+    local found = {}
+    for _, entry in ipairs(os.filedirs(path.join(globaldir, "packages", "k", "kept", "1.0", "*"))) do
+        if not entry:endswith(".lock") and not entry:endswith(".tmp") and not os.islink(entry) then
+            table.insert(found, entry)
         end
     end
-    return installs
+    table.sort(found)
+    return found
 end
 
 local function build_folders(globaldir)
@@ -80,15 +79,23 @@ function failures()
     local globaldir = path.join(store, ".xmake")
     local envs = {XMAKE_GLOBALDIR = store, XMAKE_MAIN_REPO = fixtures.empty_repository(folder), REPOSITORY = repository}
 
+    -- a month of builds that is over, and the install of another project, which still exists
+    local pastmonth = path.join(globaldir, "cache", "packages", "2001")
+    os.mkdir(path.join(pastmonth, "k", "kept", "1.0", "left"))
+    local other = path.join(folder, "other")
+    os.mkdir(other)
+    local other_ok, other_log = require_in(other, envs, "other")
+    expect(other_ok, "the install of the other project failed: " .. other_log)
+    local kept_other = installs(globaldir)
+    expect(#kept_other == 1, "the first require leaves " .. #kept_other .. " installs, not one")
+    expect(not os.isdir(pastmonth), "the build folder of a past month stays after a require")
+
     local ok, log = require_in(project, envs, "a")
     expect(ok, "the first install failed: " .. log)
-    local first = recorded(globaldir)
-    expect(#first == 1, "one require records " .. #first .. " installs, not one")
-    local install = first[1] and first[1].install or ""
-    expect(first[1] and path.filename(first[1].project) == "project", "the record does not name the project which required")
-    expect(first[1] and first[1].set == os.host() .. "/" .. os.arch(), "the record has no set of the platform and architecture")
-    expect(install:startswith("k/kept/1.0/") and os.isfile(path.join(globaldir, "packages", install, "include", "kept.h")),
-           "the record does not name the folder of the install: " .. install)
+    local first = installs(globaldir)
+    expect(#first == 2, "two projects, two variants: " .. #first .. " installs, not two")
+    local install = first[1] and first[1] or ""
+    expect(os.isfile(path.join(install, "include", "kept.h")), "the install has no header: " .. install)
     local left = build_folders(globaldir)
     expect(#left == 0, "the build left its cache folder after the install: " .. table.concat(left, ", "))
     for _, digest in ipairs({sha256, resource_sha256}) do
@@ -100,25 +107,50 @@ function failures()
     os.rm(resource)
     ok, log = require_in(project, envs, "b")
     expect(ok, "a second build did not take the kept downloads: " .. log)
-    local second = recorded(globaldir)
-    expect(#second == 1 and second[1].install ~= install,
-           "a require of the whole project does not replace what the project resolved: " .. #second .. " installs recorded")
+    local second = installs(globaldir)
+    expect(#second == 2, "a require after a change of the configuration leaves " .. #second .. " installs, not two")
+    local names = {}
+    for _, entry in ipairs(second) do
+        names[entry] = true
+    end
+    local survivors = 0
+    for _, entry in ipairs(first) do
+        if names[entry] then
+            survivors = survivors + 1
+        end
+    end
+    expect(survivors == 1, "the install the project left must go and the one of the other project stay: " .. survivors .. " of the first two stay")
     expect(#os.files(path.join(globaldir, "cache", "downloads", "*")) == 2, "a download is kept more than once")
     expect(#build_folders(globaldir) == 0, "the second build left its cache folder")
 
+    -- an install which a process is installing, its lock held, is not touched
+    os.sleep(1100)
+    local held
+    for _, entry in ipairs(second) do
+        if not entry:find(path.filename(path.directory(second[1])), 1, true) then
+            held = entry
+        end
+    end
+    held = held or second[1]
+    local lock = io.openlock(held .. ".lock")
+    expect(lock and lock:trylock(), "the lock of an install cannot be taken")
+    ok, log = require_in(project, envs, "c")
+    expect(ok, "the third variant failed: " .. log)
+    expect(os.isdir(held), "an install whose lock a process holds was removed")
+    if lock then
+        lock:unlock()
+        lock:close()
+    end
+
     -- xmake sees a changed xmake.lua by its time in whole seconds, and then configures before it installs
     os.sleep(1100)
+    local before = installs(globaldir)
     ok, log = require_in(project, envs, "broken")
     expect(not ok, "the broken build succeeded: " .. log)
     left = build_folders(globaldir)
     expect(#left == 1 and #os.files(path.join(left[1], "**", "built.txt")) == 1, "a failed build does not keep what it left")
-    local names = {}
-    for _, entry in ipairs(recorded(globaldir)) do
-        names[path.filename(entry.install)] = true
-    end
-    expect(left[1] and names[path.filename(left[1])], "a failed build is not recorded, so nothing keeps its folder")
-    expect(second[1] and names[path.filename(second[1].install)],
-           "a require which failed dropped the install the project resolved before")
+    local after = installs(globaldir)
+    expect(#after == #before, "a require which failed removed an install: " .. #after .. " of " .. #before .. " stay")
 
     os.tryrm(folder)
     return found

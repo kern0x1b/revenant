@@ -104,6 +104,39 @@ if [ "${1:-}" = --patchset ]; then
 fi
 
 key=$( (printf '%s\n%s\n' "$commit" "$patches"; cat "$root/xmakew") | sha256 | cut -c1-16)
+
+# the key of the xmake which the xmakew of the checkout $1 resolves to, empty when it has none
+key_of() {
+    [ -f "$1/xmakew" ] && [ -f "$1/packages/x/xmake/xmake.lua" ] || return 0
+    other_commit=$(sed -n 's/^ *add_versions("[^"]*", *"\([0-9a-f]*\)").*/\1/p' "$1/packages/x/xmake/xmake.lua")
+    other_patches=$(sed -n 's/^ *{"\([^"]*\.patch\)", *"\([0-9a-f]*\)"}.*/\1 \2/p' "$1/packages/x/xmake/xmake.lua")
+    (printf '%s\n%s\n' "$other_commit" "$other_patches"; cat "$1/xmakew") | sha256 | cut -c1-16
+}
+
+# A new xmake replaces the builds which no checkout of this repository resolves to any more. Without
+# the list of checkouts nothing is known to be unused, so nothing is removed.
+drop_replaced() {
+    checkouts=$(git -C "$root" worktree list --porcelain 2>/dev/null | sed -n 's/^worktree //p') || return 0
+    [ -n "$checkouts" ] || return 0
+    keep=" $key "
+    while read -r checkout_dir; do
+        [ -n "$checkout_dir" ] || continue
+        keep="$keep$(key_of "$checkout_dir") "
+    done <<LIST
+$checkouts
+LIST
+    for built in "$xmakes"/*; do
+        name=${built##*/}
+        case $name in
+            *[!0-9a-f]* | "") continue ;;
+        esac
+        [ ${#name} -eq 16 ] && [ -d "$built" ] || continue
+        case $keep in
+            *" $name "*) ;;
+            *) rm -rf "$built" "$xmakes/$name.lock" "$xmakes/$name.log" ;;
+        esac
+    done
+}
 digest=$(patchset "$package/patches" "$commit" "$patches")
 xmakes=$store/xmake
 prefix=$xmakes/$key
@@ -157,6 +190,7 @@ build_xmake() {
     mv "$work/install" "$prefix"
     rm -rf "$work" "$log"
     trap - EXIT INT TERM
+    drop_replaced
 }
 
 if [ "${1:-}" = --build-xmake ]; then
