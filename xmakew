@@ -190,7 +190,6 @@ build_xmake() {
     mv "$work/install" "$prefix"
     rm -rf "$work" "$log"
     trap - EXIT INT TERM
-    drop_replaced
 }
 
 if [ "${1:-}" = --build-xmake ]; then
