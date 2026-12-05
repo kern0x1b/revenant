@@ -121,6 +121,16 @@ function failures()
         and mismatched[1]:find("libA.dylib", 1, true) ~= nil,
         "got " .. table.concat(mismatched, "; "))
 
+    -- A provider named by an absolute install name (as the runtime's own copies are) is matched by the @rpath name a requirer uses
+    os.tryrm(folder)
+    folder = fixtures.scratch()
+    write_dylib(folder, "libA.dylib", {"/usr/lib/revenant/org.example/libA.dylib", 0, 0}, {})
+    write_dylib(folder, "libB.dylib", {"@rpath/libB.dylib", one, one}, {{"@rpath/libA.dylib", one, one}})
+    local absolute = check.problems({folder})
+    expect("a provider with an absolute install name is matched by the @rpath name a requirer uses and refused when too low",
+        #absolute == 1 and absolute[1]:find("libB.dylib", 1, true) ~= nil and absolute[1]:find("libA.dylib", 1, true) ~= nil,
+        "got " .. table.concat(absolute, "; "))
+
     os.tryrm(folder)
     return found
 end

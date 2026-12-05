@@ -32,8 +32,10 @@ function provided(files)
         local data = macho.read(file)
         for _, image in ipairs(macho.images(data)) do
             if image.identity then
-                found[image.identity] = found[image.identity] or {}
-                table.insert(found[image.identity], {
+                -- a library is named by its install name, which may be absolute, while a requirer names it as @rpath/<leaf>
+                local leaf = path.filename(image.identity)
+                found[leaf] = found[leaf] or {}
+                table.insert(found[leaf], {
                     file = file,
                     identity = image.identity,
                     compatibility = image.compatibility_version or 0,
@@ -54,7 +56,7 @@ function problems(files)
         local data = macho.read(file)
         for _, image in ipairs(macho.images(data)) do
             for index, name in ipairs(image.libraries) do
-                local providers = has[name]
+                local providers = has[path.filename(name)]
                 if providers then
                     local required = image.library_versions[index] and image.library_versions[index].compatibility or 0
                     for _, provider in ipairs(providers) do
