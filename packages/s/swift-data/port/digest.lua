@@ -1,1 +1,1 @@
-swift_data_sources_digest = "787491869c5909cab766f90805857ed5"
+swift_data_sources_digest = "2c3c024628e73dba0e259d95dd6962f6"

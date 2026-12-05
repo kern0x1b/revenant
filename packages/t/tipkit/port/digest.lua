@@ -1,1 +1,1 @@
-tipkit_sources_digest = "07a9d708757202fa89714ccf1237e52d"
+tipkit_sources_digest = "53b426a0cf73324a78b5bdbce0efacf4"
