@@ -40,9 +40,9 @@ The index is written to `.cache/cache-index/`: one file per release of the names
 
 ## library_versions
 
-`toolchain/modules/apple/library_versions.lua` checks a set of Mach-O dylibs: no library in the set may require from another library in the same set a higher compatibility version than that one provides. A dependency outside the set is not checked. It runs when a wrapper package with dylibs is installed (its own libraries with those of its dependencies) and in the `swift-runtime` recipe; it can also be run by hand on a list of files or folders:
+`toolchain/tools/library_versions.lua` checks a set of Mach-O dylibs: no library in the set may require from another library in the same set a higher compatibility version than that one provides. A fat library is compared slice by slice, so a library is held to the version of the slice of its own architecture. A dependency outside the set is not checked. The check itself is `toolchain/modules/apple/library_versions.lua`; it runs when a wrapper package with dylibs is installed (its own libraries with those of its dependencies) and in the `swift-runtime` recipe. It can also be run by hand on a list of files or folders:
 
-    ./xmakew l -P . toolchain/modules/apple/library_versions.lua <path>...
+    ./xmakew l -P . toolchain/tools/library_versions.lua <path>...
 
 ## Other tools
 

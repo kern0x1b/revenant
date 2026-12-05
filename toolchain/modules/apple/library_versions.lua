@@ -1,7 +1,6 @@
 -- Checks a set of Mach-O dylibs: no library in the set may require from another library in the set a higher
--- compatibility version than that one provides. A dependency outside the set is not checked.
---
--- `xmake l toolchain/modules/apple/library_versions.lua <path>...` checks every dylib under the given files or folders.
+-- compatibility version than that one provides. A dependency outside the set is not checked. The set is run by
+-- toolchain/tools/library_versions.lua on a list of files or folders.
 
 import("macho", {rootdir = os.scriptdir()})
 import("byteorder", {rootdir = path.join(os.scriptdir(), "..")})
@@ -59,7 +58,8 @@ function problems(files)
                 if providers then
                     local required = image.library_versions[index] and image.library_versions[index].compatibility or 0
                     for _, provider in ipairs(providers) do
-                        if required > provider.compatibility then
+                        -- a fat library holds one slice per architecture, and a slice links the slice of its own architecture
+                        if provider.architecture == image.architecture and required > provider.compatibility then
                             local key = table.concat({file, image.architecture or "", name, tostring(required), provider.file}, "\0")
                             if not seen[key] then
                                 seen[key] = true
@@ -82,13 +82,4 @@ function check(paths)
     if #found > 0 then
         raise("libraries require a newer compatibility version than another library in the set provides:\n  " .. table.concat(found, "\n  "))
     end
-end
-
-function main(...)
-    local paths = {...}
-    if #paths == 0 then
-        raise("library_versions.lua checks a list of files or folders for dylib compatibility versions: give it at least one path")
-    end
-    check(paths)
-    print("library versions: ok (%d dylibs)", #collect(paths))
 end
