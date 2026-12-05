@@ -71,6 +71,16 @@ function install(package, opt)
         os.vrunv(os.programfile(), table.join({"install", "-P", project, "-y", "--libraries=n", "-o", package:installdir()}, opt.targets), {curdir = project})
     end)
     copy_own_libraries(project, package:installdir("lib"), opt.targets)
+    local own = os.files(path.join(package:installdir("lib"), "**.dylib"))
+    if #own > 0 then
+        local deps = {}
+        for _, dep in ipairs(package:orderdeps()) do
+            if not dep:is_binary() and not dep:is_toolchain() then
+                table.join2(deps, os.files(path.join(dep:installdir(), "**.dylib")))
+            end
+        end
+        import("library_versions", {rootdir = os.scriptdir(), anonymous = true}).check(table.join(own, deps))
+    end
     if opt.modules then
         package:setenv("REVENANT_SWIFT_MODULES", path.join(package:installdir("lib"), "swift", "iphoneos"))
     end

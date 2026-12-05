@@ -45,6 +45,9 @@ local function exports(libraries)
     for _, file in ipairs(libraries) do
         local data = macho.read(file)
         local image = macho.images(data)[1]
+        if image.compatibility_version == 0 then
+            raise("the runtime library %s has compatibility version 0: a $ld$previous$ marker with version 0 makes ld64 record the framework's version, so it must be at least 1.0.0", file)
+        end
         local library = {install = image.identity, compatibility = macho.version_text(image.compatibility_version),
                          minimum = macho.version_text(image.minimum), arch = image.architecture}
         for _, symbol in ipairs(macho.exported_symbols(data, image)) do
