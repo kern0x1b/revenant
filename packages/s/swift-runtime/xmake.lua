@@ -157,7 +157,10 @@ package("swift-runtime")
         end
 
         local ninja = assert(import("lib.detect.find_tool")("ninja"), "ninja builds the Swift runtime").program
+        local dylib_version_xlinker = {"-Xlinker", "-current_version", "-Xlinker", "1.0.0", "-Xlinker", "-compatibility_version", "-Xlinker", "1.0.0"}
         local function configure(name, sourcedir, extra, configs)
+            extra = table.copy(extra or {})
+            extra.shflags = table.join(extra.shflags or {}, dylib_version_xlinker)
             local builddir = path.absolute(path.join("build", name))
             os.vrunv("cmake", table.join({"-G", "Ninja", "-S", sourcedir, "-B", builddir,
                 "-DCMAKE_TOOLCHAIN_FILE=" .. toolchain_file(name, extra), "-DCMAKE_POLICY_DEFAULT_CMP0195=NEW",
@@ -238,7 +241,7 @@ package("swift-runtime")
                  path.join(darwin_module, package:arch() .. "-apple-ios.swiftmodule"),
                  "-emit-object", "-module-link-name", "swiftDarwin", "-o", path.join(generated, "Darwin.o")}, overlay_sources))
         os.vrunv(swiftc, table.join(overlay_flags, {"-emit-library", "-o", path.join(install, "libswiftDarwin.dylib"),
-                 path.join(generated, "Darwin.o"), "-Xlinker", "-install_name", "-Xlinker", "@rpath/libswiftDarwin.dylib", "-Xlinker", "-headerpad_max_install_names",
+                 path.join(generated, "Darwin.o"), "-Xlinker", "-install_name", "-Xlinker", "@rpath/libswiftDarwin.dylib"}, dylib_version_xlinker, {"-Xlinker", "-headerpad_max_install_names",
                  "-L" .. install, "-lswiftCore"}))
         offer(path.join(install, "Darwin.swiftmodule"))
         offer(path.join(install, "libswiftDarwin.dylib"))
@@ -275,7 +278,7 @@ package("swift-runtime")
                      path.join(module, package:arch() .. "-apple-ios.swiftmodule"),
                      "-emit-object", "-module-link-name", "swift" .. name, "-o", object}, overlay_sources))
             os.vrunv(swiftc, table.join(flags, {"-emit-library", "-o", path.join(install, "libswift" .. name .. ".dylib"),
-                     object, table.unpack(objects or {})}, {"-Xlinker", "-install_name", "-Xlinker", "@rpath/libswift" .. name .. ".dylib", "-Xlinker", "-headerpad_max_install_names",
+                     object, table.unpack(objects or {})}, {"-Xlinker", "-install_name", "-Xlinker", "@rpath/libswift" .. name .. ".dylib"}, dylib_version_xlinker, {"-Xlinker", "-headerpad_max_install_names",
                      "-L" .. install, "-lswiftCore"}, linked))
             offer(module)
             offer(path.join(install, "libswift" .. name .. ".dylib"))
@@ -603,6 +606,16 @@ package("swift-runtime")
         end
         os.vcp(path.join(platform_root, "LICENSE.txt"), package:installdir("licenses") .. "/")
         timed("install:layout")
+        local own = os.files(path.join(platform_dir, "*.dylib"))
+        if #own > 0 then
+            local deps = {}
+            for _, dep in ipairs(package:orderdeps()) do
+                if not dep:is_binary() and not dep:is_toolchain() then
+                    table.join2(deps, os.files(path.join(dep:installdir(), "**.dylib")))
+                end
+            end
+            import("@addon.revenant.apple.library_versions", {anonymous = true}).check(table.join(own, deps))
+        end
         if package:config("shared") then
             local runtime = import("@addon.revenant.apple.shared_runtime", {anonymous = true})
             local name, ui = runtime.package_name("swift-runtime", package:buildhash()), runtime.package_name("swift-runtime-ui", package:buildhash())

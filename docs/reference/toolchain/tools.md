@@ -38,6 +38,12 @@ The index is written to `.cache/cache-index/`: one file per release of the names
 
 `DIR` is the `bin` folder of the llvm package with its `libraries` config, which installs `llvm-nm` and `llvm-objdump` beside clang. `BINARY` is the host copy of the program the run executed, and `--image` is the name the profile gives it (its basename, by default). The symbols come from `llvm-nm -n` and the `__TEXT` base from `llvm-objdump --private-headers`. The packaged test `toolchain_packages/order_file_test` builds a program, writes a profile for it and checks the order that comes out. Its use is in [the optimisation measurements](optimisation.md).
 
+## library_versions
+
+`toolchain/tools/library_versions.lua` checks a set of Mach-O dylibs: no library in the set may require from another library in the same set a higher compatibility version than that one provides. A fat library is compared slice by slice, so a library is held to the version of the slice of its own architecture. A dependency outside the set is not checked. The check itself is `toolchain/modules/apple/library_versions.lua`; it runs when a wrapper package with dylibs is installed (its own libraries with those of its dependencies) and in the `swift-runtime` recipe. It can also be run by hand on a list of files or folders:
+
+    ./xmakew l -P . toolchain/tools/library_versions.lua <path>...
+
 ## Other tools
 
 `toolchain/tools/recipe_digests.lua` writes the `port/digest.lua` of every recipe from the recipe and the
