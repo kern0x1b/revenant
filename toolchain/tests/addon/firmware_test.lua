@@ -45,23 +45,31 @@ local function detach_volume(volume)
     return false, errors
 end
 
--- The resident memory of this process, in KiB.
-local function resident_kib()
-    return tonumber(os.iorunv("/bin/ps", {"-o", "rss=", "-p", tostring(os.getpid())}):trim()) or 0
-end
-
 -- A stand-in for the server: answers a byte range of a local file. The copy is made by tail and head,
--- outside this process, so the test adds nothing to the memory it measures. Every range asked is
--- logged in calls; calls.peak is the largest resident memory of this process (KiB) seen around them.
+-- outside this process, so the test adds nothing to what it measures. Every range asked is logged in calls.
 local function serving(remote, calls)
     return function (url, output, opt)
         local first, last = opt.range:match("^(%d+)%-(%d+)$")
         first, last = tonumber(first), tonumber(last)
         table.insert(calls, first)
-        calls.peak = math.max(calls.peak or 0, resident_kib())
         os.vrunv("sh", {"-c", "tail -c +\"$2\" \"$1\" | head -c \"$3\" > \"$4\"", "sh", remote, tostring(first + 1), tostring(last - first + 1), output})
-        calls.peak = math.max(calls.peak, resident_kib())
     end
+end
+
+-- Runs action while recording the largest file io.readfile reads into a Lua string, in bytes. A
+-- piece of a member read into memory would show as that size.
+local function largest_read(action)
+    local real, largest = io.readfile, 0
+    io.readfile = function (file, opt)
+        local bytes = real(file, opt)
+        if bytes and #bytes > largest then
+            largest = #bytes
+        end
+        return bytes
+    end
+    local errors = fixtures.refusal(action)
+    io.readfile = real
+    return largest, errors
 end
 
 -- A zip holding one deflate member at offset 0, as a local file header and the data, and the member
@@ -86,18 +94,16 @@ local function deflated(folder, name, size)
 end
 
 local function stream_tests(folder, firmware, found)
-    -- A 32 MB member fetched in 4 MB pieces lands on disk as its own bytes, and the Lua heap does not
-    -- grow by a piece: no piece is ever read into memory.
+    -- A 32 MB member fetched in 4 MB pieces lands on disk as its own bytes, and no piece is ever read
+    -- into a Lua string.
     local size = 32 * 1024 * 1024
     local deflate, crc, source = deflated(folder, "large", size)
     local remote, member = zipped(folder, "large", deflate, crc, size)
     local output = path.join(folder, "large.out")
     local calls = {}
-    local base = resident_kib()
-    local errors = fixtures.refusal(function ()
+    local largest, errors = largest_read(function ()
         firmware.fetch_member("https://example.invalid/large.ipsw", member, output, {transfer = serving(remote, calls), chunk = 4 * 1024 * 1024})
     end)
-    local growth = (calls.peak or base) - base
     if errors or not os.isfile(output) or hash.sha256(output) ~= hash.sha256(source) then
         table.insert(found, "a 32 MB member is fetched to disk and inflated to its own bytes: " .. tostring(errors))
     end
@@ -105,8 +111,8 @@ local function stream_tests(folder, firmware, found)
     if #calls ~= expected then
         table.insert(found, "a member is fetched in pieces of the chunk size, the header first: " .. expected .. " ranges expected, " .. #calls .. " asked")
     end
-    if growth > 2048 then
-        table.insert(found, string.format("a member's pieces are streamed to disk, not held in memory: the process grew %d KiB while a 4 MiB piece was fetched", growth))
+    if largest > 64 * 1024 then
+        table.insert(found, string.format("a member's pieces are streamed to disk, not read into memory: a %d byte file was read into a Lua string while a 4 MiB piece was fetched", largest))
     end
     os.tryrm(output)
     os.tryrm(source)
