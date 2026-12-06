@@ -292,6 +292,8 @@ A boot that never ran the command, whose reports show a daemon was killed, is ex
 
 `-a` is one of `armv6`, `armv7`, `armv7s`, `arm64` and `arm64e`; the default is the configured architecture. Firmware and caches are downloaded from Apple's servers and from the catalogue kept in `.cache/firmware/catalog.json`. Only the system image is downloaded.
 
+Only this command downloads them: a build whose imports need a release's libraries stops with the command, and does not fetch them itself. A member of the firmware archive is streamed to disk in pieces of 64 MB, never held whole in memory. A member that does not inflate is downloaded once more, and then the command stops naming the file, the step (inflate) and gzip's cause.
+
 ### kernelcache
 
 The firmware archive holds one `kernelcache.release.*` member. An existing `kernel.macho` is returned as it is, and a `kernelcache.release.*` already held beside it is decoded without a download. Otherwise the member is read out of the archive by its range, and decoded in four steps, each checked before the next:

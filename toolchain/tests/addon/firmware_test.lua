@@ -45,6 +45,168 @@ local function detach_volume(volume)
     return false, errors
 end
 
+-- A stand-in for the server: answers a byte range of a local file. The copy is made by tail and head,
+-- outside this process, so the test adds nothing to what it measures. Every range asked is logged in
+-- calls, and calls.bytes and calls.largest count the bytes asked and the largest single range.
+local function serving(remote, calls)
+    return function (url, output, opt)
+        local first, last = opt.range:match("^(%d+)%-(%d+)$")
+        first, last = tonumber(first), tonumber(last)
+        table.insert(calls, first)
+        calls.bytes = (calls.bytes or 0) + (last - first + 1)
+        calls.largest = math.max(calls.largest or 0, last - first + 1)
+        os.vrunv("sh", {"-c", "tail -c +\"$2\" \"$1\" | head -c \"$3\" > \"$4\"", "sh", remote, tostring(first + 1), tostring(last - first + 1), output})
+    end
+end
+
+-- Runs action while recording the largest file io.readfile reads into a Lua string, in bytes. A
+-- piece of a member read into memory would show as that size.
+local function largest_read(action)
+    local real, largest = io.readfile, 0
+    io.readfile = function (file, opt)
+        local bytes = real(file, opt)
+        if bytes and #bytes > largest then
+            largest = #bytes
+        end
+        return bytes
+    end
+    local errors = fixtures.refusal(action)
+    io.readfile = real
+    return largest, errors
+end
+
+-- A zip holding one deflate member at offset 0, as a local file header and the data, and the member
+-- as fetch_member reads it: the crc and sizes of the gzip trailer that the deflate data came with.
+local function zipped(folder, name, deflate, crc, uncompressed)
+    local member = "member.bin"
+    local file = path.join(folder, name .. ".zip")
+    local header = string.pack("<I4I2I2I2I2I2I4I4I4I2I2", 0x04034b50, 20, 0, 8, 0, 0, crc, #deflate, uncompressed, #member, 0)
+    local handle = io.open(file, "wb")
+    handle:write(header .. member .. deflate)
+    handle:close()
+    return file, {method = 8, crc = crc, compressed = #deflate, uncompressed = uncompressed, offset = 0}
+end
+
+-- Raw deflate of size random bytes, as gzip -n writes it, with the gzip trailer's crc.
+local function deflated(folder, name, size)
+    local source, gz = path.join(folder, name .. ".bin"), path.join(folder, name .. ".gz")
+    os.vrunv("sh", {"-c", "head -c " .. size .. " /dev/urandom > \"$1\" && gzip -n -6 -c \"$1\" > \"$2\"", "sh", source, gz})
+    local wrapped = io.readfile(gz, {encoding = "binary"})
+    local crc = string.unpack("<I4", wrapped, #wrapped - 7)
+    return wrapped:sub(11, -9), crc, source
+end
+
+local function stream_tests(folder, firmware, found)
+    -- A 32 MB member fetched in 4 MB pieces lands on disk as its own bytes, and no piece is ever read
+    -- into a Lua string.
+    local size = 32 * 1024 * 1024
+    local deflate, crc, source = deflated(folder, "large", size)
+    local remote, member = zipped(folder, "large", deflate, crc, size)
+    local output = path.join(folder, "large.out")
+    local calls = {}
+    local largest, errors = largest_read(function ()
+        firmware.fetch_member("https://example.invalid/large.ipsw", member, output, {transfer = serving(remote, calls), chunk = 4 * 1024 * 1024})
+    end)
+    if errors or not os.isfile(output) or hash.sha256(output) ~= hash.sha256(source) then
+        table.insert(found, "a 32 MB member is fetched to disk and inflated to its own bytes: " .. tostring(errors))
+    end
+    local expected = math.ceil(#deflate / (4 * 1024 * 1024)) + 1
+    if #calls ~= expected then
+        table.insert(found, "a member is fetched in pieces of the chunk size, the header first: " .. expected .. " ranges expected, " .. #calls .. " asked")
+    end
+    if (calls.largest or 0) > 4 * 1024 * 1024 or (calls.bytes or 0) ~= 30 + #deflate then
+        table.insert(found, string.format("every piece is at most the chunk size and the pieces cover the member once: largest %s, %s bytes asked for %d",
+                                          tostring(calls.largest), tostring(calls.bytes), 30 + #deflate))
+    end
+    if largest > 64 * 1024 then
+        table.insert(found, string.format("a member's pieces are streamed to disk, not read into memory: a %d byte file was read into a Lua string while a 4 MiB piece was fetched", largest))
+    end
+    os.tryrm(output)
+    os.tryrm(source)
+
+    -- A member that does not inflate is downloaded again once, then the error names the file, the
+    -- step and gzip's cause, and leaves no output behind. Eight piece downloads, not an endless loop.
+    local garbage = string.rep("\255", 1024)
+    local broken, broken_member = zipped(folder, "broken", garbage, 0, 65536)
+    local failed = path.join(folder, "broken.out")
+    calls = {}
+    errors = fixtures.refusal(function ()
+        firmware.fetch_member("https://example.invalid/broken.ipsw", broken_member, failed, {transfer = serving(broken, calls), chunk = 256})
+    end)
+    local pieces = 0
+    for _, first in ipairs(calls) do
+        if first > 29 then
+            pieces = pieces + 1
+        end
+    end
+    if not errors or pieces ~= 8 then
+        table.insert(found, "a member that does not inflate is downloaded twice at most, then refused: " .. pieces .. " pieces: " .. tostring(errors))
+    end
+    for _, text in ipairs({"broken.out", "https://example.invalid/broken.ipsw", "inflate", "gzip:"}) do
+        if errors and not errors:find(text, 1, true) then
+            table.insert(found, "the error of a corrupt member names the file, the URL, the step and gzip's cause; missing " .. text .. ": " .. errors)
+        end
+    end
+    if os.isfile(failed) then
+        table.insert(found, "a corrupt member leaves no output behind")
+    end
+end
+
+-- Runs action and returns the programs it started through os.vrunv or os.execv, and its error text.
+local function programs_run(action)
+    local real_vrunv, real_execv, ran = os.vrunv, os.execv, {}
+    os.vrunv = function (program, ...)
+        table.insert(ran, program)
+        return real_vrunv(program, ...)
+    end
+    os.execv = function (program, ...)
+        table.insert(ran, program)
+        return real_execv(program, ...)
+    end
+    local errors = fixtures.refusal(action)
+    os.vrunv, os.execv = real_vrunv, real_execv
+    return ran, errors
+end
+
+local function download_tests(folder, firmware, found)
+    -- A download that fails raises at once, naming the file, the URL, the step and curl's own words.
+    -- The address is a closed local port, and no retries are asked, so no network is used and it is quick.
+    local file, url = path.join(folder, "closed.ipsw"), "http://127.0.0.1:9/closed.ipsw"
+    local errors = fixtures.refusal(function () firmware.download(url, file, {retries = 0}) end)
+    for _, text in ipairs({"closed.ipsw", url, "step: download", "curl: ("}) do
+        if not errors or not errors:find(text, 1, true) then
+            table.insert(found, "a failed download names the file, the URL, the step and curl's words; missing " .. text .. ": " .. tostring(errors))
+        end
+    end
+    -- os.execv with try returns the program's exit status, which the download and the inflate both read.
+    if os.execv("sh", {"-c", "exit 3"}, {try = true}) ~= 3 or os.execv("sh", {"-c", "exit 0"}, {try = true}) ~= 0 then
+        table.insert(found, "os.execv with try returns the exit status of the program it ran")
+    end
+end
+
+local function immediate_tests(folder, firmware, found)
+    -- With no catalog on disk, the build stops at once, names the catalog and the command that
+    -- fetches it, and starts no program (no curl) and creates no scratch folder.
+    local empty = path.join(folder, "empty")
+    os.setenv("REVENANT_CACHE", empty)
+    local ran, errors = programs_run(function () firmware.ensure("armv7", "6.0") end)
+    if not errors or not errors:find("xmake firmware --arch=armv7 fetch 6.0", 1, true) or not errors:find("catalog", 1, true)
+       or #ran > 0 or os.isdir(path.join(empty, "firmware", "scratch")) then
+        table.insert(found, "a build with no catalog stops naming the command that fetches it, and starts nothing: " .. tostring(errors) .. " (programs: " .. #ran .. ")")
+    end
+
+    -- With a catalog but no libraries of its release, the same: named, not downloaded.
+    local json = import("core.base.json")
+    json.savefile(path.join(empty, "firmware", "catalog.json"), {sources = firmware.sources(), devices = {
+        {identifier = "iPhone3,1", platform = "s5l8930x", firmwares = {{version = "6.0", build = "10A403", url = "https://example.invalid/a.ipsw", size = 1048576}}}
+    }})
+    ran, errors = programs_run(function () firmware.ensure("armv7", "6.0") end)
+    if not errors or not errors:find("xmake firmware --arch=armv7 fetch 6.0", 1, true) or not errors:find("iPhone3,1 10A403", 1, true)
+       or #ran > 0 or os.isdir(path.join(empty, "firmware", "scratch")) or os.isdir(path.join(empty, "dyld", "6.0")) then
+        table.insert(found, "a build whose libraries are missing names them and the command that fetches them, and fetches nothing: " .. tostring(errors) .. " (programs: " .. #ran .. ")")
+    end
+end
+
 function failures(opt)
     local found = {}
     local folder = fixtures.scratch()
@@ -244,6 +406,9 @@ function failures(opt)
         table.insert(found, "a held arm64 cache of iOS 12 is returned without a download: " .. tostring(fetched) .. " " .. tostring(fetched_release))
     end
 
+    download_tests(folder, firmware, found)
+    stream_tests(folder, firmware, found)
+    immediate_tests(folder, firmware, found)
     os.setenv("REVENANT_CACHE", home or nil)
     os.tryrm(folder)
     return found

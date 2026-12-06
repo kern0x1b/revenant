@@ -107,8 +107,9 @@ function failures(opt)
             if #loaded ~= 1 or loaded[1] ~= "/usr/lib/libSystem.B.dylib" then
                 table.insert(found, label .. ": Embedded Swift must load nothing but libSystem, not " .. table.concat(loaded, " "))
             end
-            local cache, release = firmware.source(architecture, deployment)
-            if not os.exists(cache) then
+            local release = firmware.release_for(architecture, deployment)
+            local cache = dyld.held_source(path.join(dyld.root(), release), architecture)
+            if not cache then
                 table.insert(found, string.format("%s: the imports are checked against iOS %s, whose libraries are not held; run xmake firmware --arch=%s fetch %s", label, release, architecture, release))
             else
                 for _, missing in ipairs((dyld.missing_imports(cache, {binary}))) do
