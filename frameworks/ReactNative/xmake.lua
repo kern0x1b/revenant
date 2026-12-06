@@ -41,3 +41,17 @@ target("react-native")
         return ok == 0
     end)
 target_end()
+
+target("react-native-modules")
+    set_kind("phony")
+    set_default(false)
+    add_tests("module_build")
+    on_test(function (target, opt)
+        local root = os.projectdir()
+        local ok = os.execv(os.programfile(), {"l", "-P", root, path.join(root, "frameworks", "ReactNative", "tests", "module_build_test.lua")}, {try = true, curdir = root})
+        if ok ~= 0 then
+            opt.errors = "module build failed"
+        end
+        return ok == 0
+    end)
+target_end()

@@ -1,0 +1,325 @@
+-- Builds each real React Native and Expo SDK row of frameworks/ReactNative/src/coverage.json that is not
+-- core, for armv7 iOS 6, through the module's own package, and reports every row as passing or failing.
+-- A row whose package, or a package it is built from, applies a patch, drops a file or stands in with a
+-- stub fails before anything is built; the reason is printed. The counter is computed from these results and
+-- written to build/react-native/module-build.json; nothing here changes a status in coverage.json.
+import("core.base.json")
+
+local workspace = import("@addon.revenant.workspace", {anonymous = true})
+local ROOT = path.absolute(path.join(os.scriptdir(), "..", "..", ".."))
+local SRC = path.join(ROOT, "frameworks", "ReactNative", "src")
+local RESULTS = path.join(ROOT, "build", "react-native", "module-build.json")
+-- The packages every module is built on, the way the app builds it. A base that applies a patch is core work:
+-- a row built on it still reports, but does not count until that base is clean.
+local BASES = {"react-native"}
+local SOURCE_EXTENSIONS = {m = true, mm = true, c = true, cpp = true, swift = true}
+local PROBE_PROJECT = [[
+set_project("module-probe")
+set_version("0.0.1")
+local root = os.getenv("REVENANT_REPO")
+add_repositories("revenant " .. root)
+add_addons("revenant", {sourcedir = path.join(root, "toolchain")})
+set_config("apple_minimum", "6.0")
+includes("@addon/revenant/apple-ios")
+set_allowedplats("iphoneos")
+set_allowedarchs("iphoneos|armv7")
+set_defaultplat("iphoneos")
+set_defaultarchs("iphoneos|armv7")
+add_requires("revenant@%s", {alias = "module"})
+target("probe")
+    set_kind("phony")
+    add_packages("module")
+    on_config(function (target)
+        io.writefile(os.getenv("MODULE_PROBE"), target:pkg("module"):installdir())
+    end)
+]]
+local BUILD_PROJECT = [[
+set_project("module-build")
+set_version("0.0.1")
+local root = os.getenv("REVENANT_REPO")
+add_repositories("revenant " .. root)
+add_addons("revenant", {sourcedir = path.join(root, "toolchain")})
+set_config("apple_minimum", "6.0")
+includes("@addon/revenant/apple-ios")
+set_allowedplats("iphoneos")
+set_allowedarchs("iphoneos|armv7")
+set_defaultplat("iphoneos")
+set_defaultarchs("iphoneos|armv7")
+add_requires("revenant@%s", {alias = "module"})
+add_requires("revenant@swift-runtime 6.4.0", {alias = "swift-runtime"})
+add_requires("revenant@libcxx 23.1.1", {alias = "libcxx"})
+add_requires("revenant@react-native 0.86.3", {alias = "react-native"})
+target("module")
+    add_rules("@addon/revenant/swift")
+    set_kind("static")
+    add_packages("module", "swift-runtime", "libcxx", "react-native")
+    add_mflags("-include", "UIKit/UIKit.h", {force = true})
+    add_mxxflags("-include", "UIKit/UIKit.h", {force = true})
+    add_includedirs(%s)
+    add_files(%s)
+target_end()
+]]
+
+local function expect(name, condition, detail)
+    if not condition then
+        raise("%s: %s", name, detail)
+    end
+    print(name .. ": passes")
+end
+
+local function recipe_file(id)
+    if id:startswith("@") then
+        return nil
+    end
+    return path.join(ROOT, "packages", id:sub(1, 1), id, "xmake.lua")
+end
+
+local function patch_files(file)
+    return #os.files(path.join(path.directory(file), "patches", "*")) > 0
+end
+
+-- The problems a recipe's text and folder raise on their own. set_description and set_homepage are text
+-- for the reader, so they are left out of the search.
+local function recipe_problems(text, has_patch_files)
+    local problems = {}
+    local body = text:gsub("set_description%b()", ""):gsub("set_homepage%b()", "")
+    if has_patch_files then
+        table.insert(problems, "applies a patch from its patches/ folder")
+    end
+    if body:find("add_patches", 1, true) then
+        table.insert(problems, "applies a patch (add_patches)")
+    end
+    for _, word in ipairs({"os.rm", "os.tryrm", "remove_files"}) do
+        if body:find(word, 1, true) then
+            table.insert(problems, "drops a source file (" .. word .. ")")
+        end
+    end
+    if body:lower():find("stub", 1, true) then
+        table.insert(problems, "stands in with a stub")
+    end
+    return problems
+end
+
+local function recipe_deps(text)
+    local deps = {}
+    for line in text:gmatch("[^\n]*add_deps%(([^)]*)%)") do
+        for dep in line:gmatch('"([^"]+)"') do
+            table.insert(deps, dep)
+        end
+    end
+    return deps
+end
+
+-- The problems of a row's package and of the packages it is built from. A dependency with no recipe is a
+-- toolchain package, not a module, and is not checked here; the row's own package must exist.
+local function package_problems(id, top, seen, problems)
+    if seen[id] then
+        return
+    end
+    seen[id] = true
+    local file = recipe_file(id)
+    if not file or not os.isfile(file) then
+        if top then
+            table.insert(problems, "no package in packages/ builds it")
+        end
+        return
+    end
+    for _, problem in ipairs(recipe_problems(io.readfile(file), patch_files(file))) do
+        table.insert(problems, id .. " " .. problem)
+    end
+    for _, dep in ipairs(recipe_deps(io.readfile(file))) do
+        package_problems(dep, false, seen, problems)
+    end
+end
+
+local function base_problems()
+    local problems = {}
+    for _, id in ipairs(BASES) do
+        package_problems(id, true, {}, problems)
+    end
+    return problems
+end
+
+-- A missing module the test cannot yet supply, with the issue that tracks it. A row that fails on one
+-- reports that issue number beside the compiler's own message.
+local KNOWN_GAPS = {ExpoModulesCore = "#167"}
+
+-- The compiler's own error lines. The driver's wrapper ("error: swiftc failed for module") says that a
+-- compile failed, not why, so it is left out; a diagnostic that shares its line with the wrapper's
+-- command ("... swiftc failed for module with: <command>") keeps the part before that command.
+local WRAPPER_COMMAND = "swiftc failed for module with"
+
+local function diagnostic(line)
+    local cut = line:find(WRAPPER_COMMAND, 1, true)
+    if cut then
+        return line:sub(1, cut - 1):trim()
+    end
+    return line:trim()
+end
+
+local function first_errors(log)
+    local text = (io.readfile(log) or ""):gsub("\27%[[%d;]*m", "")
+    local found = {}
+    for raw in text:gmatch("[^\n]+") do
+        local line = diagnostic(raw)
+        -- "error:" is the compiler's marker; a bare "error" also matches flag probes such as -Werror.
+        if line:find("error:", 1, true) and not line:lower():find("warning", 1, true) and line ~= "error: swiftc failed for module" then
+            table.insert(found, line:trim())
+            if #found == 2 then
+                break
+            end
+        end
+    end
+    if #found == 0 then
+        local last = ""
+        for line in text:gmatch("[^\n]+") do
+            if line:trim() ~= "" then
+                last = line:trim()
+            end
+        end
+        return last
+    end
+    return table.concat(found, " | ")
+end
+
+-- Adds the issue that tracks a missing module to a failure that is a missing module. The compiler's
+-- line can be cut short where its command is written beside it, so the module is read from the row's
+-- own sources: a row that imports a tracked module and fails for a missing module is tracked by that
+-- module's issue.
+local function explain(reason, files)
+    if not reason:find("no such module '", 1, true) then
+        return reason
+    end
+    for module, issue in pairs(KNOWN_GAPS) do
+        for _, file in ipairs(files) do
+            if (io.readfile(file) or ""):find("import " .. module, 1, true) then
+                return reason .. " (" .. module .. " is tracked in " .. issue .. ")"
+            end
+        end
+    end
+    return reason
+end
+
+local function xmake_in(project, arguments, log, envs)
+    return os.execv(os.programfile(), arguments, {try = true, curdir = project, stdin = os.nuldev(), stdout = log, stderr = log, envs = envs})
+end
+
+local function sources(installdir)
+    local files = {}
+    for _, file in ipairs(os.files(path.join(installdir, "ios", "**"))) do
+        local extension = path.extension(file):sub(2)
+        if SOURCE_EXTENSIONS[extension] and not file:find("/[Tt]ests?/", 1) and not file:find("/example", 1, true) then
+            table.insert(files, file)
+        end
+    end
+    return files
+end
+
+local function quoted(values)
+    local parts = {}
+    for _, value in ipairs(values) do
+        table.insert(parts, string.format("%q", value))
+    end
+    return "{" .. table.concat(parts, ", ") .. "}"
+end
+
+-- Builds one row through its package; returns passes, and the compiler's reason when it does not.
+local function build_row(id, folder)
+    local envs = {REVENANT_REPO = ROOT}
+    local probe_dir = path.join(folder, "probe")
+    os.mkdir(probe_dir)
+    io.writefile(path.join(probe_dir, "xmake.lua"), PROBE_PROJECT:format(id))
+    local probe_log = path.join(folder, "probe.log")
+    local installdir_file = path.join(folder, "installdir.txt")
+    local probe_envs = table.join(envs, {MODULE_PROBE = installdir_file})
+    if xmake_in(probe_dir, {"f", "-P", probe_dir, "-y", "-c", "-p", "iphoneos", "-a", "armv7"}, probe_log, probe_envs) ~= 0 then
+        return false, "the package does not install for iphoneos armv7: " .. first_errors(probe_log)
+    end
+    local installdir = io.readfile(installdir_file):trim()
+    local files = sources(installdir)
+    if #files == 0 then
+        return false, "the package has no iOS sources under ios/"
+    end
+    local build_dir = path.join(folder, "build")
+    os.mkdir(build_dir)
+    io.writefile(path.join(build_dir, "xmake.lua"), BUILD_PROJECT:format(id, quoted({path.join(installdir, "ios")}), quoted(files)))
+    local log = path.join(folder, "build.log")
+    if xmake_in(build_dir, {"f", "-P", build_dir, "-y", "-c", "-p", "iphoneos", "-a", "armv7"}, log, envs) ~= 0 then
+        return false, "configure failed: " .. first_errors(log)
+    end
+    -- -v puts the compiler's own diagnostics in the log; without it a failed compile names only its wrapper.
+    if xmake_in(build_dir, {"build", "-P", build_dir, "-y", "-v", "module"}, log, envs) ~= 0 then
+        return false, explain(first_errors(log), files)
+    end
+    local library = os.files(path.join(build_dir, "build", "**", "libmodule.a"))[1]
+    if not library then
+        return false, "the build made no library, see " .. log
+    end
+    local probe = import("@addon.revenant.apple.probe", {anonymous = true})
+    local mismatch
+    try { function () probe.require_architecture(library, "armv7") end, catch { function (errors) mismatch = tostring(errors) end } }
+    if mismatch then
+        return false, "the library is not armv7: " .. mismatch
+    end
+    return true, ""
+end
+
+local function self_test()
+    expect("a recipe with a patch folder fails", #recipe_problems("package(\"x\")", true) == 1, "no problem")
+    expect("a recipe with add_patches fails", #recipe_problems("add_patches(\"1\", \"p.patch\", \"h\")", false) == 1, "no problem")
+    expect("a recipe that drops a file fails", #recipe_problems("on_install(function (p) os.rm(\"a.m\") end)", false) == 1, "no problem")
+    expect("a recipe that stands in with a stub fails", #recipe_problems("-- a StubModule instead", false) == 1, "no problem")
+    expect("a stub named only in the description passes",
+        #recipe_problems("set_description(\"the stub of nothing\")\non_install(function (p) os.cp(\"*\", p:installdir()) end)", false) == 0, "a problem")
+    expect("a clean recipe passes", #recipe_problems("on_install(function (p) os.cp(\"*\", p:installdir()) end)", false) == 0, "a problem")
+end
+
+function main()
+    self_test()
+    local json_data = json.decode(io.readfile(path.join(SRC, "coverage.json")))
+    local candidates = {}
+    for _, row in ipairs(json_data.rows) do
+        if row.status == "real" and row.group ~= "core" then
+            table.insert(candidates, row)
+        end
+    end
+    expect("the candidates are the real rows that are not React Native core", #candidates > 0, "no real row")
+
+    local results = {}
+    local folder = workspace.fresh("module-build")
+    for _, row in ipairs(candidates) do
+        local problems = {}
+        package_problems(row.id, true, {}, problems)
+        local verdict = {id = row.id, group = row.group, passes = false, counted = false, reason = ""}
+        if #problems > 0 then
+            verdict.reason = table.concat(problems, "; ")
+        else
+            local safe = row.id:gsub("[^%w]", "-")
+            local row_folder = path.join(folder, safe)
+            os.mkdir(row_folder)
+            verdict.passes, verdict.reason = build_row(row.id, row_folder)
+            local base = base_problems()
+            verdict.counted = verdict.passes and #base == 0
+            if verdict.passes and #base > 0 then
+                verdict.reason = "built on a base with core patches, not counted: " .. table.concat(base, "; ")
+            end
+        end
+        table.insert(results, verdict)
+        print(string.format("%s %s%s", verdict.passes and "PASS" or "FAIL", row.id, verdict.passes and "" or (": " .. verdict.reason)))
+    end
+
+    local passing, counted_passing = 0, 0
+    for _, verdict in ipairs(results) do
+        if verdict.passes then
+            passing = passing + 1
+        end
+        if verdict.counted then
+            counted_passing = counted_passing + 1
+        end
+        expect(verdict.id .. " has a reason when it fails", verdict.passes or verdict.reason ~= "", "no reason")
+    end
+    local counted = {total = #json_data.rows, real = #candidates, passing = passing, counted = counted_passing, failing = #candidates - passing, rows = results}
+    os.mkdir(path.directory(RESULTS))
+    io.writefile(RESULTS, json.encode(counted))
+    print(string.format("module build: %d of %d real rows build from their packages; %d count on a clean base; %d fail, see %s", passing, #candidates, counted_passing, #candidates - passing, RESULTS))
+end
