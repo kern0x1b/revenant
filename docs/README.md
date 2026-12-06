@@ -271,6 +271,7 @@ The documents of revenant, by kind ([Diátaxis](https://diataxis.fr)): tutorials
 | [Tools](reference/webkit/tools.md) | the probes, and what each one answers |
 | [SDK usage](reference/webkit/sdk-usage.md) | what this port reads from Apple's SDKs |
 | [Upstream](reference/webkit/upstream.md) | what belongs upstream, not here |
+| [Upstream removals](reference/webkit/upstream-removals.md) | what upstream removed between the port's base and its target, and which patches break |
 | [Measurements](reference/webkit/measurements.md) | what was measured on the phone, and the hypotheses the measurements refuted |
 | [Third-party](reference/webkit/third-party.md) | every dependency, its licence, and the screenshots' trademarks |
 
