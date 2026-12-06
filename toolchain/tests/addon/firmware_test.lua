@@ -45,6 +45,127 @@ local function detach_volume(volume)
     return false, errors
 end
 
+-- The resident memory of this process, in KiB.
+local function resident_kib()
+    return tonumber(os.iorunv("/bin/ps", {"-o", "rss=", "-p", tostring(os.getpid())}):trim()) or 0
+end
+
+-- A stand-in for the server: answers a byte range of a local file. The copy is made by tail and head,
+-- outside this process, so the test adds nothing to the memory it measures. Every range asked is
+-- logged in calls; calls.peak is the largest resident memory of this process (KiB) seen around them.
+local function serving(remote, calls)
+    return function (url, output, opt)
+        local first, last = opt.range:match("^(%d+)%-(%d+)$")
+        first, last = tonumber(first), tonumber(last)
+        table.insert(calls, first)
+        calls.peak = math.max(calls.peak or 0, resident_kib())
+        os.vrunv("sh", {"-c", "tail -c +\"$2\" \"$1\" | head -c \"$3\" > \"$4\"", "sh", remote, tostring(first + 1), tostring(last - first + 1), output})
+        calls.peak = math.max(calls.peak, resident_kib())
+    end
+end
+
+-- A zip holding one deflate member at offset 0, as a local file header and the data, and the member
+-- as fetch_member reads it: the crc and sizes of the gzip trailer that the deflate data came with.
+local function zipped(folder, name, deflate, crc, uncompressed)
+    local member = "member.bin"
+    local file = path.join(folder, name .. ".zip")
+    local header = string.pack("<I4I2I2I2I2I2I4I4I4I2I2", 0x04034b50, 20, 0, 8, 0, 0, crc, #deflate, uncompressed, #member, 0)
+    local handle = io.open(file, "wb")
+    handle:write(header .. member .. deflate)
+    handle:close()
+    return file, {method = 8, crc = crc, compressed = #deflate, uncompressed = uncompressed, offset = 0}
+end
+
+-- Raw deflate of size random bytes, as gzip -n writes it, with the gzip trailer's crc.
+local function deflated(folder, name, size)
+    local source, gz = path.join(folder, name .. ".bin"), path.join(folder, name .. ".gz")
+    os.vrunv("sh", {"-c", "head -c " .. size .. " /dev/urandom > \"$1\" && gzip -n -6 -c \"$1\" > \"$2\"", "sh", source, gz})
+    local wrapped = io.readfile(gz, {encoding = "binary"})
+    local crc = string.unpack("<I4", wrapped, #wrapped - 7)
+    return wrapped:sub(11, -9), crc, source
+end
+
+local function stream_tests(folder, firmware, found)
+    -- A 32 MB member fetched in 4 MB pieces lands on disk as its own bytes, and the Lua heap does not
+    -- grow by a piece: no piece is ever read into memory.
+    local size = 32 * 1024 * 1024
+    local deflate, crc, source = deflated(folder, "large", size)
+    local remote, member = zipped(folder, "large", deflate, crc, size)
+    local output = path.join(folder, "large.out")
+    local calls = {}
+    local base = resident_kib()
+    local errors = fixtures.refusal(function ()
+        firmware.fetch_member("https://example.invalid/large.ipsw", member, output, {transfer = serving(remote, calls), chunk = 4 * 1024 * 1024})
+    end)
+    local growth = (calls.peak or base) - base
+    if errors or not os.isfile(output) or hash.sha256(output) ~= hash.sha256(source) then
+        table.insert(found, "a 32 MB member is fetched to disk and inflated to its own bytes: " .. tostring(errors))
+    end
+    local expected = math.ceil(#deflate / (4 * 1024 * 1024)) + 1
+    if #calls ~= expected then
+        table.insert(found, "a member is fetched in pieces of the chunk size, the header first: " .. expected .. " ranges expected, " .. #calls .. " asked")
+    end
+    if growth > 2048 then
+        table.insert(found, string.format("a member's pieces are streamed to disk, not held in memory: the process grew %d KiB while a 4 MiB piece was fetched", growth))
+    end
+    os.tryrm(output)
+    os.tryrm(source)
+
+    -- A member that does not inflate is downloaded again once, then the error names the file, the
+    -- step and gzip's cause, and leaves no output behind. Eight piece downloads, not an endless loop.
+    local garbage = string.rep("\255", 1024)
+    local broken, broken_member = zipped(folder, "broken", garbage, 0, 65536)
+    local failed = path.join(folder, "broken.out")
+    calls = {}
+    errors = fixtures.refusal(function ()
+        firmware.fetch_member("https://example.invalid/broken.ipsw", broken_member, failed, {transfer = serving(broken, calls), chunk = 256})
+    end)
+    local pieces = 0
+    for _, first in ipairs(calls) do
+        if first > 29 then
+            pieces = pieces + 1
+        end
+    end
+    if not errors or pieces ~= 8 then
+        table.insert(found, "a member that does not inflate is downloaded twice at most, then refused: " .. pieces .. " pieces: " .. tostring(errors))
+    end
+    for _, text in ipairs({"broken.out", "https://example.invalid/broken.ipsw", "inflate", "gzip:"}) do
+        if errors and not errors:find(text, 1, true) then
+            table.insert(found, "the error of a corrupt member names the file, the URL, the step and gzip's cause; missing " .. text .. ": " .. errors)
+        end
+    end
+    if os.isfile(failed) then
+        table.insert(found, "a corrupt member leaves no output behind")
+    end
+end
+
+local function immediate_tests(folder, firmware, found)
+    -- With no catalog on disk, the build stops at once, names the catalog and the command that
+    -- fetches it, and touches no network and no scratch folder.
+    local empty = path.join(folder, "empty")
+    os.setenv("REVENANT_CACHE", empty)
+    local started = os.mclock()
+    local errors = fixtures.refusal(function () firmware.ensure("armv7", "6.0", {}) end)
+    local took = os.mclock() - started
+    if not errors or not errors:find("xmake firmware --arch=armv7 fetch 6.0", 1, true) or not errors:find("catalog", 1, true)
+       or took > 5000 or os.isdir(path.join(empty, "firmware", "scratch")) then
+        table.insert(found, "a build with no catalog stops at once, naming the command that fetches it: " .. tostring(errors) .. " (" .. took .. " ms)")
+    end
+
+    -- With a catalog but no libraries of its release, the same: named, not downloaded.
+    local json = import("core.base.json")
+    json.savefile(path.join(empty, "firmware", "catalog.json"), {sources = firmware.sources(), devices = {
+        {identifier = "iPhone3,1", platform = "s5l8930x", firmwares = {{version = "6.0", build = "10A403", url = "https://example.invalid/a.ipsw", size = 1048576}}}
+    }})
+    started = os.mclock()
+    errors = fixtures.refusal(function () firmware.ensure("armv7", "6.0", {}) end)
+    took = os.mclock() - started
+    if not errors or not errors:find("xmake firmware --arch=armv7 fetch 6.0", 1, true) or not errors:find("iPhone3,1 10A403", 1, true)
+       or took > 5000 or os.isdir(path.join(empty, "firmware", "scratch")) or os.isdir(path.join(empty, "dyld", "6.0")) then
+        table.insert(found, "a build whose libraries are missing names them and the command that fetches them, and fetches nothing: " .. tostring(errors) .. " (" .. took .. " ms)")
+    end
+end
+
 function failures(opt)
     local found = {}
     local folder = fixtures.scratch()
@@ -244,6 +365,8 @@ function failures(opt)
         table.insert(found, "a held arm64 cache of iOS 12 is returned without a download: " .. tostring(fetched) .. " " .. tostring(fetched_release))
     end
 
+    stream_tests(folder, firmware, found)
+    immediate_tests(folder, firmware, found)
     os.setenv("REVENANT_CACHE", home or nil)
     os.tryrm(folder)
     return found

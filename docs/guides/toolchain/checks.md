@@ -38,7 +38,7 @@ The import check also reports the selectors a binary sends that no class of the 
 
 ## Import checks need the release's libraries
 
-The import check reads the system libraries of a release from `.cache/dyld/<release>/`. When they are not held, the check offers to fetch them, and `-y` accepts:
+The import check reads the system libraries of a release from `.cache/dyld/<release>/`. When they are not held, the build stops at once and names the missing folder, the release and the command that fetches them. A build never downloads them, and reads no network to find out what is missing; only the command does:
 
     xmake firmware fetch 6.1.3                # the shared cache for the release, by hand
     xmake firmware list                       # what is held

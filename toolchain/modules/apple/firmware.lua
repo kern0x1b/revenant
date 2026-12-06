@@ -44,8 +44,18 @@ local function download(url, output, opt)
     os.vrunv("curl", argv)
 end
 
+-- Downloads and their pieces live under the cache, never in the system temporary folder, so a
+-- large firmware lands on the volume the cache is on.
+local scratch_count = 0
+local function scratch_file()
+    local folder = path.join(home(), "firmware", "scratch")
+    os.mkdir(folder)
+    scratch_count = scratch_count + 1
+    return path.join(folder, string.format("%d-%d", os.getpid(), scratch_count))
+end
+
 local function fetch_json(url)
-    local file = os.tmpfile() .. ".json"
+    local file = scratch_file() .. ".json"
     download(url, file)
     local decoded = json.loadfile(file)
     os.tryrm(file)
@@ -162,37 +172,45 @@ local function unknown_platforms(catalog)
     return table.orderkeys(unknown)
 end
 
+-- The catalog on disk, or nil when there is none or it was made for other sources. Reads no network.
+local function local_catalog()
+    local catalog = os.isfile(catalog_file()) and json.loadfile(catalog_file())
+    if catalog and table.concat(catalog.sources or {}, " ") ~= table.concat(sources(), " ") then
+        return nil
+    end
+    return catalog or nil
+end
+
+-- The earliest release of the architecture not older than minimum, and its firmwares smallest first.
+local function choose_release(from, architecture, minimum)
+    local earliest
+    for _, firmware in ipairs(releases(from, architecture)) do
+        if dyld.compare_versions(firmware.version, minimum) >= 0 and (not earliest or dyld.compare_versions(firmware.version, earliest) < 0) then
+            earliest = firmware.version
+        end
+    end
+    local chosen = {}
+    for _, firmware in ipairs(releases(from, architecture)) do
+        if earliest and firmware.version == earliest then
+            table.insert(chosen, firmware)
+        end
+    end
+    table.sort(chosen, function (a, b) return a.size < b.size end)
+    return earliest, chosen
+end
+
 function candidates(architecture, minimum)
     if not PLATFORMS[architecture] then
         raise("no Apple device runs %s; the architectures devices use are %s", architecture, table.concat(table.orderkeys(PLATFORMS), ", "))
     end
-    local catalog = os.isfile(catalog_file()) and json.loadfile(catalog_file())
-    if catalog and table.concat(catalog.sources or {}, " ") ~= table.concat(sources(), " ") then
-        catalog = nil
-    end
-    local function choose(from)
-        local earliest
-        for _, firmware in ipairs(releases(from, architecture)) do
-            if dyld.compare_versions(firmware.version, minimum) >= 0 and (not earliest or dyld.compare_versions(firmware.version, earliest) < 0) then
-                earliest = firmware.version
-            end
-        end
-        local chosen = {}
-        for _, firmware in ipairs(releases(from, architecture)) do
-            if earliest and firmware.version == earliest then
-                table.insert(chosen, firmware)
-            end
-        end
-        table.sort(chosen, function (a, b) return a.size < b.size end)
-        return earliest, chosen
-    end
+    local catalog = local_catalog()
     local release, chosen
     if catalog then
-        release, chosen = choose(catalog)
+        release, chosen = choose_release(catalog, architecture, minimum)
     end
     if not release then
         catalog = refresh_catalog()
-        release, chosen = choose(catalog)
+        release, chosen = choose_release(catalog, architecture, minimum)
     end
     if not release then
         local unknown = unknown_platforms(catalog)
@@ -221,16 +239,19 @@ function release_for(architecture, minimum)
 end
 
 local function remote_tail(url, size)
-    local file = os.tmpfile()
+    local file = scratch_file()
     download(url, file, {range = "-" .. size})
     local bytes = io.readfile(file, {encoding = "binary"})
     os.tryrm(file)
     return bytes
 end
 
-local function remote_range(url, first, count)
-    local file = os.tmpfile()
-    download(url, file, {range = first .. "-" .. (first + count - 1)})
+-- The bytes of one range, read into memory: only for the small structures of a zip (headers, the
+-- central directory). A member's data is never read this way; see fetch_member.
+local function remote_range(url, first, count, opt)
+    local file = scratch_file()
+    local transfer = opt and opt.transfer or download
+    transfer(url, file, {range = first .. "-" .. (first + count - 1)})
     local bytes = io.readfile(file, {encoding = "binary"})
     os.tryrm(file)
     if #bytes ~= count then
@@ -284,51 +305,86 @@ local function zip_members(url)
     return members
 end
 
-local function fetch_member(url, member, output)
-    local header = remote_range(url, member.offset, 30)
+-- A member's compressed bytes are fetched in pieces of opt.chunk bytes, each piece appended to the
+-- part file on disk by cat, so the bytes never pass through Lua memory whatever the member's size.
+-- A deflate member that does not inflate is downloaded again once (MEMBER_ATTEMPTS in all); then
+-- the error names the file, the step and gzip's own words for the cause.
+MEMBER_ATTEMPTS = 2
+local CHUNK = 64 * 1024 * 1024
+
+-- Inflates the part file (deflate, wrapped in a gzip header and trailer built here) into output.
+-- Returns nil on success, or gzip's cause when the stream is damaged.
+local function inflate(part, member, output)
+    local gzip = part .. ".gz"
+    local errors = part .. ".err"
+    local sink = io.open(gzip, "wb")
+    sink:write("\31\139\8\0\0\0\0\0\0\3")
+    sink:close()
+    os.vrunv("sh", {"-c", "cat \"$1\" >> \"$2\"", "sh", part, gzip})
+    os.tryrm(part)
+    sink = io.open(gzip, "ab")
+    sink:write(string.pack("<I4I4", member.crc, member.uncompressed & 0xFFFFFFFF))
+    sink:close()
+    local status = os.execv("sh", {"-c", "gzip -dc \"$1\" > \"$2\" 2> \"$3\"", "sh", gzip, output, errors}, {try = true})
+    local cause = os.isfile(errors) and io.readfile(errors):trim() or ""
+    os.tryrm(errors)
+    os.tryrm(gzip)
+    if status == 0 then
+        return nil
+    end
+    os.tryrm(output)
+    return cause ~= "" and cause or string.format("gzip exited with status %s", tostring(status))
+end
+
+function fetch_member(url, member, output, opt)
+    opt = opt or {}
+    local transfer = opt.transfer or download
+    local chunk = opt.chunk or CHUNK
+    local header = remote_range(url, member.offset, 30, opt)
     local name_length, extra_length = string.unpack("<I2I2", header, 27)
     local first = member.offset + 30 + name_length + extra_length
     local part = output .. ".part"
-    local chunk = 64 * 1024 * 1024
-    local done = os.isfile(part) and os.filesize(part) or 0
-    while done < member.compressed do
-        local count = math.min(chunk, member.compressed - done)
-        local piece = os.tmpfile()
-        download(url, piece, {range = (first + done) .. "-" .. (first + done + count - 1)})
-        if os.filesize(piece) ~= count then
-            raise("%s answered %d bytes for a range of %d", url, os.filesize(piece), count)
-        end
-        local sink = io.open(part, "ab")
-        sink:write(io.readfile(piece, {encoding = "binary"}))
-        sink:close()
-        os.tryrm(piece)
-        done = done + count
-        progress.show(math.floor(done * 100 / member.compressed), "${color.build.object}downloading %s", path.filename(output))
-    end
-    if member.method == 0 then
-        os.mv(part, output)
-    elseif member.method == 8 then
-        local gzip = output .. ".gz"
-        local sink = io.open(gzip, "wb")
-        sink:write("\31\139\8\0\0\0\0\0\0\3")
-        sink:close()
-        os.vrunv("sh", {"-c", "cat \"$1\" >> \"$2\"", "sh", part, gzip})
-        sink = io.open(gzip, "ab")
-        sink:write(string.pack("<I4I4", member.crc, member.uncompressed & 0xFFFFFFFF))
-        sink:close()
-        os.tryrm(part)
-        os.vrunv("sh", {"-c", "gzip -dc \"$1\" > \"$2\"", "sh", gzip, output})
-        os.tryrm(gzip)
-    else
+    if member.method ~= 0 and member.method ~= 8 then
         raise("%s stores %s with compression method %d, which is neither stored nor deflate", url, path.filename(output), member.method)
     end
+    local cause
+    for attempt = 1, MEMBER_ATTEMPTS do
+        local piece = part .. ".piece"
+        local done = os.isfile(part) and os.filesize(part) or 0
+        if done > member.compressed then
+            os.tryrm(part)
+            done = 0
+        end
+        while done < member.compressed do
+            local count = math.min(chunk, member.compressed - done)
+            transfer(url, piece, {range = (first + done) .. "-" .. (first + done + count - 1)})
+            if not os.isfile(piece) or os.filesize(piece) ~= count then
+                raise("downloading %s from %s (step: download, at byte %d of %d) answered %d bytes for a range of %d",
+                      path.filename(output), url, done, member.compressed, os.isfile(piece) and os.filesize(piece) or 0, count)
+            end
+            os.vrunv("sh", {"-c", "cat \"$1\" >> \"$2\" && rm -f \"$1\"", "sh", piece, part})
+            done = done + count
+            progress.show(math.floor(done * 100 / member.compressed), "${color.build.object}downloading %s", path.filename(output))
+        end
+        if member.method == 0 then
+            os.mv(part, output)
+            return
+        end
+        cause = inflate(part, member, output)
+        if not cause then
+            return
+        end
+        cprint("${color.warning}%s from %s did not inflate (attempt %d of %d):${clear} %s", path.filename(output), url, attempt, MEMBER_ATTEMPTS, cause)
+    end
+    raise("%s from %s could not be decompressed (step: inflate, after %d attempts; cause: %s)",
+          path.filename(output), url, MEMBER_ATTEMPTS, cause)
 end
 
 local function plist_values(url, members, name, keypaths)
     if not members[name] then
         return nil
     end
-    local file = os.tmpfile() .. ".plist"
+    local file = scratch_file() .. ".plist"
     fetch_member(url, members[name], file)
     local values = {}
     for _, keypath in ipairs(keypaths) do
@@ -708,19 +764,29 @@ function source(architecture, minimum)
     return path.join(folder, expected .. architecture), release
 end
 
+-- The libraries a build's imports are checked against, when they are held. A build never fetches
+-- them: when they are missing, this stops at once, names what is missing and the command that fetches
+-- it, and reads no network. Only that command (xmake firmware fetch) downloads.
 function ensure(architecture, minimum, opt)
-    local held, release = source(architecture, minimum)
-    if os.exists(held) then
+    local command = string.format("xmake firmware --arch=%s fetch %s", architecture, minimum)
+    local catalog = local_catalog()
+    if not catalog then
+        raise("the imports of this %s build are checked against the earliest iOS release of %s or later, and no firmware catalog is on disk at %s, so that release is not known; a build does not download it. Run `%s` once to fetch the catalog and the firmware",
+              architecture, minimum, catalog_file(), command)
+    end
+    local release, firmwares = choose_release(catalog, architecture, minimum)
+    if not release then
+        raise("the firmware catalog at %s has no %s firmware of release %s or later; a build does not refresh it. Run `%s` to refresh it and fetch the firmware",
+              catalog_file(), architecture, minimum, command)
+    end
+    local folder = path.join(dyld.root(), release)
+    local held = dyld.held_source(folder, architecture)
+    if held then
         return held, release
     end
-    local _, firmwares = candidates(architecture, minimum)
-    local accepted = utils.confirm({default = true, description = string.format(
-        "the imports of this %s build are checked against iOS %s, the earliest %s release not older than %s, whose system libraries are not under %s yet; fetch them from Apple's firmware %s %s (%d MB, only its system image is downloaded)",
-        architecture, release, architecture, minimum, dyld.root(), firmwares[1].identifier, firmwares[1].build, math.floor(firmwares[1].size / 1048576))})
-    if not accepted then
-        raise("the imports of this %s build cannot be checked without the libraries of iOS %s; run xmake firmware --arch=%s fetch %s", architecture, release, architecture, release)
-    end
-    return fetch(architecture, minimum, opt)
+    local first = firmwares[1]
+    raise("the imports of this %s build are checked against the libraries of iOS %s, which are not under %s, and a build does not download them. Run `%s` to fetch them from Apple's firmware %s %s (%d MB; only its system image is downloaded)",
+          architecture, release, folder, command, first.identifier, first.build, math.floor(first.size / 1048576))
 end
 
 function architecture(platform)
