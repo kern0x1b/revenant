@@ -222,17 +222,19 @@ local function deployment_of(target)
     return toolchain:config("deployment"), toolchain
 end
 
-local function scenekit_flags(target, modules)
+-- The overlay of SceneKit's apinotes, or nil where the SDK needs none (below iOS 8.0). It is written beside the
+-- lowered overlay of the apple-ios rule, which already exists when the target is configured, and not into the
+-- target's generated folder: swiftc reads a file there as one of its inputs. The sandbox that loads a target's
+-- configuration has no os.mkdir, so no folder is made here.
+local function scenekit_overlay(target, modules)
     local minimum, toolchain = deployment_of(target)
     local headers = path.join(toolchain:config("sdkdir"), "System", "Library", "Frameworks", "SceneKit.framework", "Headers")
     local apinote = path.join(headers, "SceneKit.apinotes")
     if modules.semver.compare(minimum, "8.0") < 0 or not os.isfile(apinote) then
-        return {}
+        return nil
     end
-    local folder = path.join(target:autogendir(), "scenekit")
-    os.mkdir(folder)
-    local overlay = modules.apinotes.overlay(headers, apinote, folder)
-    return {"-Xcc", "-ivfsoverlay", "-Xcc", overlay}
+    local folder = modules.lowered.build_folder(os.projectdir(), modules.swift.triple(target:arch(), minimum))
+    return modules.apinotes.overlay(headers, apinote, folder)
 end
 
 local function generate_spatial(spatial, folder)
@@ -306,11 +308,19 @@ local function overlay(name, folder, opt)
                 table.join2(flags, UNDERLYING)
             end
             table.join2(flags, table.wrap(opt.flags))
-            if opt.scenekit then
-                table.join2(flags, scenekit_flags(target, {semver = import("core.base.semver"),
-                                                           apinotes = import("apinotes", {rootdir = TOOLS, anonymous = true})}))
-            end
             add_flags(target, flags)
+            if opt.scenekit then
+                local overlay = scenekit_overlay(target, {semver = import("core.base.semver"),
+                                                          apinotes = import("apinotes", {rootdir = TOOLS, anonymous = true}),
+                                                          lowered = import("@addon.revenant.apple.lowered", {anonymous = true}),
+                                                          swift = import("@addon.revenant.apple.swift", {anonymous = true})})
+                if overlay then
+                    -- The Clang importer reads the overlay as its own -ivfsoverlay, joined to its path and passed through
+                    -- -Xcc, as the apple-ios rule passes its include directory. "-Xcc" is already a value of the rule, and
+                    -- xmake drops a repeated value, so the pair goes to the swift rule as data, which it appends as it is.
+                    target:data_set("swift.grouped_flags", {"-Xcc", "-ivfsoverlay" .. overlay})
+                end
+            end
             if opt.cmodule then
                 import("cmodule_flags", {rootdir = SWIFT_DIR, anonymous = true}).apply(target, SRC, folder, table.wrap(opt.cmodule))
                 for _, name in ipairs(table.wrap(opt.packages)) do

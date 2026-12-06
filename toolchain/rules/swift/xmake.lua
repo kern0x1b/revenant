@@ -1,3 +1,9 @@
+-- The flags of a target's swift.flags values, then the pairs a rule sets as data (grouped_flags). xmake keeps one copy of
+-- each value, so a second "-Xcc" among the values is dropped and the option it carries reaches swiftc without its flag.
+local function swift_flags(target)
+    return table.join(table.wrap(target:values("swift.flags")), table.wrap(target:data("swift.grouped_flags")))
+end
+
 local function availability_floor_flags(version)
     return version and {"-Xfrontend", "-application-availability-floor", "-Xfrontend", version} or {}
 end
@@ -143,7 +149,7 @@ rule("swift")
                     symbols = table.contains(table.wrap(target:get("symbols")), "debug"),
                     prefix_map = os.projectdir() .. "=/port",
                     has_main = has_main
-                }), modules, plugins, table.wrap(target:values("swift.flags")), availability_floor_flags(floor), emitted, {"-c"},
+                }), modules, plugins, swift_flags(target), availability_floor_flags(floor), emitted, {"-c"},
                                     sourcebatch.sourcefiles, {"-o", objectfile})
                 depend.on_changed(function ()
                     progress.show(jobopt.progress, "${color.build.object}compiling.swift %s", target:name())
@@ -170,7 +176,7 @@ rule("swift")
                 symbols = table.contains(table.wrap(target:get("symbols")), "debug"),
                 prefix_map = os.projectdir() .. "=/port",
                 has_main = has_main
-            }), table.wrap(target:values("swift.flags")), availability_floor_flags(floor), {"-emit-bc"}, sourcebatch.sourcefiles,
+            }), swift_flags(target), availability_floor_flags(floor), {"-emit-bc"}, sourcebatch.sourcefiles,
                                     {"-o", bitcode})
             local codegen = table.join(table.wrap(toolchain:get("cxflags")), swift.codegen_flags({optimize = target:get("optimize")}),
                                        {"-c", bitcode, "-o", objectfile})
