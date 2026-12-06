@@ -125,6 +125,26 @@ CHANGED = {
     dispatch_source_set_event_handler = {iOS = "10.0", Macos = "10.12", tvOS = "10.0", watchOS = "3.0"}
 }
 
+-- The shims the Swift runtime's Dispatch overlay calls on every release, with no availability check around the calls
+-- (packages/s/swift-runtime/patches/overlays): the overlay's calls are the same on every release, and each shim makes
+-- the system's call where the release has it, so each is linked into an image of any deployment, not only one below
+-- the release that has the symbol.
+OVERLAID = {
+    ["dispatch_get_global_queue"] = true, ["dispatch_async"] = true, ["dispatch_sync"] = true,
+    ["dispatch_group_async"] = true, ["dispatch_group_notify"] = true, ["dispatch_after"] = true,
+    ["dispatch_source_set_event_handler"] = true, ["dispatch_activate"] = true,
+    ["dispatch_assert_queue$V2"] = true, ["dispatch_assert_queue_barrier"] = true, ["dispatch_assert_queue_not$V2"] = true,
+    ["dispatch_queue_attr_make_initially_inactive"] = true, ["dispatch_queue_attr_make_with_autorelease_frequency"] = true
+}
+
+-- The shim the libSystem backport falls back to on every release: the generated trampoline of libSystemBackports calls
+-- ___revenant_fb_memset_s, which frameworks/Backports/src/libSystem/RevenantMemsetS.c defines through revenant_memset_s
+-- of this package. That file is built into the library on every deployment, so the shim is linked into every deployment,
+-- not only one below iOS 7.0, the release that arrived memset_s.
+FALLBACK = {
+    memset_s = true
+}
+
 EMITTED = {
     {by = "arclite, which clang force-loads when -fobjc-arc is on the link and not only on the compile",
      symbols = {"objc_retain", "objc_release", "objc_autorelease", "objc_retainAutorelease", "objc_retainAutoreleasedReturnValue",
@@ -180,6 +200,10 @@ function process_wide()
     return table.copy(PROCESS_WIDE)
 end
 
+function fallback()
+    return table.copy(FALLBACK)
+end
+
 function provided(system)
     local found = arrived(system)
     for symbol, releases in pairs(CHANGED) do
@@ -193,7 +217,7 @@ function needed(deployment)
     local shared = process_wide()
     local symbols, sharing = {}, {}
     for symbol, release in pairs(provided("iOS")) do
-        if semver.compare(deployment, release) < 0 then
+        if semver.compare(deployment, release) < 0 or OVERLAID[symbol] or FALLBACK[symbol] then
             table.insert(shared[symbol] and sharing or symbols, symbol)
         end
     end
