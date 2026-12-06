@@ -109,20 +109,24 @@ function failures(opt)
         end
     end
 
-    -- REVENANT_CACHE alone names no store, so the shared default does not apply and nothing is made.
+    -- REVENANT_CACHE alone keeps the shared default store, and its cache is linked to that store as before.
     do
         local folder = fixtures.scratch()
         local root = checkout_of(folder, repository)
         local home = path.join(folder, "home")
-        local shared = path.join(home, ".revenant", "store")
+        local shared = stub_into(path.join(home, ".revenant", "store"), launcher)
         local cache = path.join(folder, "cache-only")
+        os.mkdir(cache)
         local status, output = run(folder, root, {HOME = home, REVENANT_STORE = "", REVENANT_CACHE = cache,
                                                   STUB_LOG = path.join(folder, "trail.txt")})
-        if status == 0 or not output:find("REVENANT_STORE", 1, true) then
-            table.insert(found, "a REVENANT_CACHE without REVENANT_STORE is refused, naming REVENANT_STORE: " .. tostring(status) .. "\n" .. output)
+        if status ~= 0 then
+            table.insert(found, "a REVENANT_CACHE without REVENANT_STORE starts with the shared store: " .. tostring(status) .. "\n" .. output)
         end
-        if exists(shared) or exists(cache) then
-            table.insert(found, "the refusal of a REVENANT_CACHE without a store makes no store and no cache: " .. shared)
+        if not trail_of(folder):find("globaldir=" .. shared .. "/xmake-global ", 1, true) then
+            table.insert(found, "a REVENANT_CACHE without REVENANT_STORE runs with the shared store: " .. trail_of(folder))
+        end
+        if target(path.join(cache, "xmake-global")) ~= path.join(shared, "xmake-global") then
+            table.insert(found, "a REVENANT_CACHE without REVENANT_STORE links its xmake-global to the shared store: " .. tostring(target(path.join(cache, "xmake-global"))))
         end
     end
 

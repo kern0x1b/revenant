@@ -30,10 +30,6 @@ REVENANT_CACHE=$cache
 export REVENANT_CACHE
 store=$caller_store
 if [ -z "$store" ]; then
-    if [ -n "$caller_cache" ]; then
-        echo "xmakew: REVENANT_CACHE is $caller_cache but REVENANT_STORE is not set: a cache the caller names needs the store it belongs to, and the shared store ~/.revenant/store is the default only when neither REVENANT_STORE nor REVENANT_CACHE is set: set REVENANT_STORE to an absolute path" >&2
-        exit 1
-    fi
     if [ -z "${HOME:-}" ]; then
         echo "xmakew: HOME is unset, so the shared store has no default place: set REVENANT_STORE to an absolute path" >&2
         exit 1
@@ -232,9 +228,8 @@ mkdir -p "$cache"
 for part in xmake xmake-global; do
     mkdir -p "$store/$part"
 done
-# A cache the caller named, with the store it belongs to, gets no links: they are made only in the cache xmakew
-# picks for the checkout itself, which always belongs to the store in use.
-if [ -z "$caller_cache" ]; then
+# A cache the caller names together with its own store gets no links; every other cache gets them.
+if [ -z "$caller_cache" ] || [ -z "$caller_store" ]; then
     for part in xmake xmake-global; do
         if [ -L "$cache/$part" ]; then
             [ "$(readlink "$cache/$part")" = "$store/$part" ] || ln -sfn "$store/$part" "$cache/$part"
