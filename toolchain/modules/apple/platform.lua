@@ -134,8 +134,7 @@ function verify_minimum(target, binary)
 end
 
 function imports_source(target, architecture)
-    local tool = path.join(target:pkg("firmware-tools"):installdir(), "bin", "revenant-firmware")
-    return (firmware.ensure(architecture or target:arch(), deployment(target), {tool = tool}))
+    return (firmware.ensure(architecture or target:arch(), deployment(target)))
 end
 
 function backport_targets(target)

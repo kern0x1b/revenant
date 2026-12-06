@@ -34,14 +34,23 @@ local function architecture_of(platform)
     end
 end
 
-local function download(url, output, opt)
+-- Downloads url to output. A failure raises naming the file, the URL, the step and curl's own words.
+-- opt.range asks for a byte range; opt.retries (default 5) bounds curl's retries.
+function download(url, output, opt)
     opt = opt or {}
-    local argv = {"-fsSL", "--retry", "5", "--retry-all-errors", "-A", "revenant", "-o", output}
+    local argv = {"-fsSL", "--retry", tostring(opt.retries or 5), "--retry-all-errors", "-A", "revenant", "-o", output}
     if opt.range then
         table.join2(argv, {"-r", opt.range})
     end
     table.insert(argv, url)
-    os.vrunv("curl", argv)
+    local errors = output .. ".curl"
+    local status = os.execv("curl", argv, {try = true, stderr = errors})
+    local cause = os.isfile(errors) and io.readfile(errors):trim() or ""
+    os.tryrm(errors)
+    if status ~= 0 then
+        raise("downloading %s from %s (step: download%s) failed: %s", path.filename(output), url,
+              opt.range and (", bytes " .. opt.range) or "", cause ~= "" and cause or string.format("curl exited with status %s", tostring(status)))
+    end
 end
 
 -- Downloads and their pieces live under the cache, never in the system temporary folder, so a
@@ -309,7 +318,7 @@ end
 -- part file on disk by cat, so the bytes never pass through Lua memory whatever the member's size.
 -- A deflate member that does not inflate is downloaded again once (MEMBER_ATTEMPTS in all); then
 -- the error names the file, the step and gzip's own words for the cause.
-MEMBER_ATTEMPTS = 2
+local MEMBER_ATTEMPTS = 2
 local CHUNK = 64 * 1024 * 1024
 
 -- Inflates the part file (deflate, wrapped in a gzip header and trailer built here) into output.
@@ -753,21 +762,10 @@ function fetch(architecture, minimum, opt)
     raise("no firmware of iOS %s yielded the %s system libraries:\n  %s", release, architecture, table.concat(failures, "\n  "))
 end
 
-function source(architecture, minimum)
-    local release = release_for(architecture, minimum)
-    local folder = path.join(dyld.root(), release)
-    local held = dyld.held_source(folder, architecture)
-    if held then
-        return held, release
-    end
-    local expected = dyld.compare_versions(release, "3.1") < 0 and "libraries_" or "dyld_shared_cache_"
-    return path.join(folder, expected .. architecture), release
-end
-
 -- The libraries a build's imports are checked against, when they are held. A build never fetches
 -- them: when they are missing, this stops at once, names what is missing and the command that fetches
 -- it, and reads no network. Only that command (xmake firmware fetch) downloads.
-function ensure(architecture, minimum, opt)
+function ensure(architecture, minimum)
     local command = string.format("xmake firmware --arch=%s fetch %s", architecture, minimum)
     local catalog = local_catalog()
     if not catalog then
