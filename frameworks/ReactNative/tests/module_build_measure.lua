@@ -1,8 +1,11 @@
--- Builds each real React Native and Expo SDK row of frameworks/ReactNative/src/coverage.json that is not
--- core, for armv7 iOS 6, through the module's own package, and reports every row as passing or failing.
--- A row whose package, or a package it is built from, applies a patch, drops a file or stands in with a
--- stub fails before anything is built; the reason is printed. The counter is computed from these results and
--- written to build/react-native/module-build.json; nothing here changes a status in coverage.json.
+-- A MEASUREMENT, not a gate. It builds each real React Native and Expo SDK row of
+-- frameworks/ReactNative/src/coverage.json that is not core, for armv7 iOS 6, through the module's own
+-- package, and prints every row as PASS or FAIL with its reason. The counter is computed from these
+-- results and written to build/react-native/module-build.json; nothing here changes a status in
+-- coverage.json. This check exits 0 when the measurement completes and its own integrity checks hold;
+-- it does not exit non-zero because a row fails. A row's FAIL is the data, not a failure of the check.
+-- The "stub", "os.rm" and "add_patches" searches below are HEURISTICS: text matches on a recipe, not a
+-- parse of it. Lua comments in a recipe are not searched.
 import("core.base.json")
 
 local workspace = import("@addon.revenant.workspace", {anonymous = true})
@@ -78,11 +81,12 @@ local function patch_files(file)
     return #os.files(path.join(path.directory(file), "patches", "*")) > 0
 end
 
--- The problems a recipe's text and folder raise on their own. set_description and set_homepage are text
--- for the reader, so they are left out of the search.
+-- HEURISTIC: the problems a recipe's text and folder raise, by plain text search (not a parse of the recipe).
+-- set_description and set_homepage are text for the reader, and Lua comments are notes, so none of them
+-- are searched.
 local function recipe_problems(text, has_patch_files)
     local problems = {}
-    local body = text:gsub("set_description%b()", ""):gsub("set_homepage%b()", "")
+    local body = text:gsub("set_description%b()", ""):gsub("set_homepage%b()", ""):gsub("%-%-[^\n]*", "")
     if has_patch_files then
         table.insert(problems, "applies a patch from its patches/ folder")
     end
@@ -140,9 +144,12 @@ local function base_problems()
     return problems
 end
 
--- A missing module the test cannot yet supply, with the issue that tracks it. A row that fails on one
--- reports that issue number beside the compiler's own message.
-local KNOWN_GAPS = {ExpoModulesCore = "#167"}
+-- The missing modules the check cannot yet supply, read from src/known-gaps.json: module name to the
+-- issue that tracks it. A row that fails on one reports that issue beside the compiler's own message.
+local KNOWN_GAPS = {}
+for _, gap in ipairs(json.decode(io.readfile(path.join(SRC, "known-gaps.json"))).gaps) do
+    KNOWN_GAPS[gap.module] = gap.issue
+end
 
 -- The compiler's own error lines. The driver's wrapper ("error: swiftc failed for module") says that a
 -- compile failed, not why, so it is left out; a diagnostic that shares its line with the wrapper's
@@ -268,7 +275,8 @@ local function self_test()
     expect("a recipe with a patch folder fails", #recipe_problems("package(\"x\")", true) == 1, "no problem")
     expect("a recipe with add_patches fails", #recipe_problems("add_patches(\"1\", \"p.patch\", \"h\")", false) == 1, "no problem")
     expect("a recipe that drops a file fails", #recipe_problems("on_install(function (p) os.rm(\"a.m\") end)", false) == 1, "no problem")
-    expect("a recipe that stands in with a stub fails", #recipe_problems("-- a StubModule instead", false) == 1, "no problem")
+    expect("a recipe that stands in with a stub fails", #recipe_problems("on_install(function (p) use_stub(\"x\") end)", false) == 1, "no problem")
+    expect("a stub named only in a comment passes", #recipe_problems("-- a StubModule instead\non_install(function (p) os.cp(\"*\", p:installdir()) end)", false) == 0, "a problem")
     expect("a stub named only in the description passes",
         #recipe_problems("set_description(\"the stub of nothing\")\non_install(function (p) os.cp(\"*\", p:installdir()) end)", false) == 0, "a problem")
     expect("a clean recipe passes", #recipe_problems("on_install(function (p) os.cp(\"*\", p:installdir()) end)", false) == 0, "a problem")
@@ -285,41 +293,40 @@ function main()
     end
     expect("the candidates are the real rows that are not React Native core", #candidates > 0, "no real row")
 
+    -- A row is built on react-native, so a patch in that base fails every row built on it, whatever the row's own package.
+    local base = base_problems()
     local results = {}
     local folder = workspace.fresh("module-build")
     for _, row in ipairs(candidates) do
         local problems = {}
         package_problems(row.id, true, {}, problems)
-        local verdict = {id = row.id, group = row.group, passes = false, counted = false, reason = ""}
-        if #problems > 0 then
-            verdict.reason = table.concat(problems, "; ")
-        else
-            local safe = row.id:gsub("[^%w]", "-")
-            local row_folder = path.join(folder, safe)
+        local built, reason = false, table.concat(problems, "; ")
+        if #problems == 0 then
+            local row_folder = path.join(folder, (row.id:gsub("[^%w]", "-")))
             os.mkdir(row_folder)
-            verdict.passes, verdict.reason = build_row(row.id, row_folder)
-            local base = base_problems()
-            verdict.counted = verdict.passes and #base == 0
-            if verdict.passes and #base > 0 then
-                verdict.reason = "built on a base with core patches, not counted: " .. table.concat(base, "; ")
-            end
+            built, reason = build_row(row.id, row_folder)
         end
+        local reasons = {}
+        if #base > 0 then
+            table.insert(reasons, "the base applies a patch: " .. table.concat(base, "; "))
+        end
+        if not built then
+            table.insert(reasons, reason)
+        end
+        local verdict = {id = row.id, group = row.group, passes = built and #base == 0, reason = table.concat(reasons, "; ")}
         table.insert(results, verdict)
         print(string.format("%s %s%s", verdict.passes and "PASS" or "FAIL", row.id, verdict.passes and "" or (": " .. verdict.reason)))
     end
 
-    local passing, counted_passing = 0, 0
+    local passing = 0
     for _, verdict in ipairs(results) do
         if verdict.passes then
             passing = passing + 1
         end
-        if verdict.counted then
-            counted_passing = counted_passing + 1
-        end
         expect(verdict.id .. " has a reason when it fails", verdict.passes or verdict.reason ~= "", "no reason")
     end
-    local counted = {total = #json_data.rows, real = #candidates, passing = passing, counted = counted_passing, failing = #candidates - passing, rows = results}
+    local counted = {total = #json_data.rows, real = #candidates, passing = passing, failing = #candidates - passing, rows = results}
     os.mkdir(path.directory(RESULTS))
     io.writefile(RESULTS, json.encode(counted))
-    print(string.format("module build: %d of %d real rows build from their packages; %d count on a clean base; %d fail, see %s", passing, #candidates, counted_passing, #candidates - passing, RESULTS))
+    print(string.format("module build measure: %d of %d real rows pass; %d fail, see %s", passing, #candidates, #candidates - passing, RESULTS))
 end
