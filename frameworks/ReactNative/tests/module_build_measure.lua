@@ -5,7 +5,9 @@
 -- coverage.json. This check exits 0 when the measurement completes and its own integrity checks hold;
 -- it does not exit non-zero because a row fails. A row's FAIL is the data, not a failure of the check.
 -- The "stub", "os.rm" and "add_patches" searches below are HEURISTICS: text matches on a recipe, not a
--- parse of it. Lua comments in a recipe are not searched.
+-- parse of it. Lua comments in a recipe (line and block) are not searched; a "--" inside a string is cut too.
+-- Each row is compiled as its package ships it: no header is forced into the sources, so a row that uses a
+-- UIKit type without importing UIKit fails with the compiler's own error.
 import("core.base.json")
 
 local workspace = import("@addon.revenant.workspace", {anonymous = true})
@@ -13,7 +15,7 @@ local ROOT = path.absolute(path.join(os.scriptdir(), "..", "..", ".."))
 local SRC = path.join(ROOT, "frameworks", "ReactNative", "src")
 local RESULTS = path.join(ROOT, "build", "react-native", "module-build.json")
 -- The packages every module is built on, the way the app builds it. A base that applies a patch is core work:
--- a row built on it still reports, but does not count until that base is clean.
+-- every row built on it fails with that patch as its reason, even when the row compiles.
 local BASES = {"react-native"}
 local SOURCE_EXTENSIONS = {m = true, mm = true, c = true, cpp = true, swift = true}
 local PROBE_PROJECT = [[
@@ -56,8 +58,6 @@ target("module")
     add_rules("@addon/revenant/swift")
     set_kind("static")
     add_packages("module", "swift-runtime", "libcxx", "react-native")
-    add_mflags("-include", "UIKit/UIKit.h", {force = true})
-    add_mxxflags("-include", "UIKit/UIKit.h", {force = true})
     add_includedirs(%s)
     add_files(%s)
 target_end()
@@ -82,11 +82,12 @@ local function patch_files(file)
 end
 
 -- HEURISTIC: the problems a recipe's text and folder raise, by plain text search (not a parse of the recipe).
--- set_description and set_homepage are text for the reader, and Lua comments are notes, so none of them
--- are searched.
+-- set_description and set_homepage are text for the reader, and Lua comments (block comments first, then
+-- line comments) are notes, so none of them are searched.
 local function recipe_problems(text, has_patch_files)
     local problems = {}
-    local body = text:gsub("set_description%b()", ""):gsub("set_homepage%b()", ""):gsub("%-%-[^\n]*", "")
+    local body = text:gsub("set_description%b()", ""):gsub("set_homepage%b()", "")
+        :gsub("%-%-%[(=*)%[.-%]%1%]", ""):gsub("%-%-[^\n]*", "")
     if has_patch_files then
         table.insert(problems, "applies a patch from its patches/ folder")
     end
@@ -142,6 +143,19 @@ local function base_problems()
         package_problems(id, true, {}, problems)
     end
     return problems
+end
+
+-- The verdict of a row: it passes only when the row compiles and its base applies no patch. The reason
+-- names the base's patches and, when the row does not compile, the compiler's reason.
+local function judge(built, reason, base)
+    local reasons = {}
+    if #base > 0 then
+        table.insert(reasons, "the base applies a patch: " .. table.concat(base, "; "))
+    end
+    if not built then
+        table.insert(reasons, reason)
+    end
+    return built and #base == 0, table.concat(reasons, "; ")
 end
 
 -- The missing modules the check cannot yet supply, read from src/known-gaps.json: module name to the
@@ -280,6 +294,66 @@ local function self_test()
     expect("a stub named only in the description passes",
         #recipe_problems("set_description(\"the stub of nothing\")\non_install(function (p) os.cp(\"*\", p:installdir()) end)", false) == 0, "a problem")
     expect("a clean recipe passes", #recipe_problems("on_install(function (p) os.cp(\"*\", p:installdir()) end)", false) == 0, "a problem")
+    expect("a block comment naming a stub passes",
+        #recipe_problems("--[==[ a StubModule\ninstead ]==]\non_install(function (p) os.cp(\"*\", p:installdir()) end)", false) == 0, "a problem")
+    expect("a block comment naming add_patches passes",
+        #recipe_problems("--[[ add_patches(\"1\") ]]\non_install(function (p) os.cp(\"*\", p:installdir()) end)", false) == 0, "a problem")
+    expect("a recipe with a patch folder, add_patches and os.rm reports all three",
+        #recipe_problems("add_patches(\"1\", \"p\", \"h\")\non_install(function (p) os.rm(\"a\") end)", true) == 3, "not three problems")
+
+    local deps = recipe_deps("add_deps(\"libcxx\", \"swift-runtime\")\nadd_deps(\"zlib\")")
+    expect("the add_deps lines of a recipe give its dependencies", table.concat(deps, ",") == "libcxx,swift-runtime,zlib", table.concat(deps, ","))
+
+    expect("a wrapper line keeps the diagnostic before its command",
+        diagnostic("foo.mm:3:1: error: unknown type name 'UIView' swiftc failed for module with: /bin/swiftc -c x")
+        == "foo.mm:3:1: error: unknown type name 'UIView'", "the wrong part")
+    expect("a warning that names an error is not an error line", diagnostic("x: warning: error: y") == "x: warning: error: y", "changed")
+
+    local scratch = workspace.fresh("module-build-self")
+    local log = path.join(scratch, "build.log")
+    io.writefile(log, "\27[31mfoo.m:1:1: error: first\27[0m\nbar.m:2:1: warning: error: skipped\nbaz.m:3:1: error: second\nqux.m:4:1: error: third\n")
+    expect("the first two compiler errors are reported, without colours or warnings",
+        first_errors(log) == "foo.m:1:1: error: first | baz.m:3:1: error: second", first_errors(log))
+    local bare = path.join(scratch, "bare.log")
+    io.writefile(bare, "compiling\n\nlinking failed\n")
+    expect("a log with no error line gives its last non-empty line", first_errors(bare) == "linking failed", first_errors(bare))
+
+    local importer = path.join(scratch, "Importer.swift")
+    io.writefile(importer, "import ExpoModulesCore\n")
+    local plain = path.join(scratch, "Plain.m")
+    io.writefile(plain, "#import <UIKit/UIKit.h>\n")
+    local missing = "no such module 'ExpoModulesCore'"
+    expect("a missing module that a row imports names its issue",
+        explain(missing, {plain, importer}) == missing .. " (ExpoModulesCore is tracked in #167)", explain(missing, {plain, importer}))
+    expect("a missing module that a row does not import names no issue", explain(missing, {plain}) == missing, explain(missing, {plain}))
+    expect("another reason is left as it is", explain("error: x", {importer}) == "error: x", "changed")
+
+    local with = path.join(scratch, "with", "xmake.lua")
+    io.writefile(with, "x")
+    os.mkdir(path.join(scratch, "with", "patches"))
+    io.writefile(path.join(scratch, "with", "patches", "a.patch"), "p")
+    local without = path.join(scratch, "without", "xmake.lua")
+    io.writefile(without, "x")
+    expect("a package with a patches folder is seen", patch_files(with), "not seen")
+    expect("a package without one is not", not patch_files(without), "seen")
+
+    local install = path.join(scratch, "install")
+    os.mkdir(path.join(install, "ios", "Tests"))
+    io.writefile(path.join(install, "ios", "A.m"), "")
+    io.writefile(path.join(install, "ios", "Tests", "B.m"), "")
+    io.writefile(path.join(install, "ios", "C.txt"), "")
+    local found = sources(install)
+    expect("only the iOS sources outside Tests are built", #found == 1 and path.filename(found[1]) == "A.m", #found .. " files")
+    expect("paths are quoted for the generated project", quoted({"a b", "c"}) == '{"a b", "c"}', quoted({"a b", "c"}))
+
+    local passes, verdict = judge(true, "", {"react-native applies a patch (add_patches)"})
+    expect("a row that compiles on a patched base fails, with the base as its reason",
+        passes == false and verdict:find("the base applies a patch", 1, true) == 1, tostring(passes) .. " " .. verdict)
+    passes, verdict = judge(false, "fatal error: x", {})
+    expect("a row that does not compile fails with the compiler's reason", passes == false and verdict == "fatal error: x", verdict)
+    passes, verdict = judge(true, "", {})
+    expect("a row that compiles on a clean base passes", passes == true and verdict == "", verdict)
+    expect("the react-native base is found to apply its patches", #base_problems() > 0, "no problem")
 end
 
 function main()
@@ -306,14 +380,8 @@ function main()
             os.mkdir(row_folder)
             built, reason = build_row(row.id, row_folder)
         end
-        local reasons = {}
-        if #base > 0 then
-            table.insert(reasons, "the base applies a patch: " .. table.concat(base, "; "))
-        end
-        if not built then
-            table.insert(reasons, reason)
-        end
-        local verdict = {id = row.id, group = row.group, passes = built and #base == 0, reason = table.concat(reasons, "; ")}
+        local passes, verdict_reason = judge(built, reason, base)
+        local verdict = {id = row.id, group = row.group, built = built, passes = passes, reason = verdict_reason}
         table.insert(results, verdict)
         print(string.format("%s %s%s", verdict.passes and "PASS" or "FAIL", row.id, verdict.passes and "" or (": " .. verdict.reason)))
     end
