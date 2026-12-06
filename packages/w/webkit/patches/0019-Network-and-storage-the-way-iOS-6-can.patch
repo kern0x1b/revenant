@@ -1,0 +1,438 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: kern0x1b <kern0x1b@users.noreply.github.com>
+Date: Wed, 16 Sep 2026 12:00:00 +0200
+Subject: [PATCH 19/43] Network and storage the way iOS 6 can
+
+A ws:// WebSocket opens without asking CFNetwork about HSTS, which this release
+cannot answer; a private session's cookies stay out of the shared jar; Brotli
+streams say they are unavailable instead of pretending to work; SQLite is not
+initialized from the main thread; a resource that closing a tab already took
+away is not dereferenced; and the icon a page declares is loaded by the engine.
+
+ResourceLoaderMac.mm is taken at its new path loader/cocoa/ResourceLoaderCocoa.mm.
+WebFrameLoaderClient.mm keeps the target API (RetainPtr, protect) in every hunk;
+the iOS 6 deferred delegate calls for didFinishLoading and didFailLoading are kept.
+CallResourceLoadDelegateDeferred is defined by patch 0022, so this patch
+does not compile on its own; the same holds for other cross-patch references.
+The iOS 6 main frame icon notification constants are kept.
+---
+ .../Modules/compression/CompressionStream.cpp |  3 +-
+ .../loader/cocoa/ResourceLoaderCocoa.mm       |  6 +-
+ .../WebCore/platform/sql/SQLiteDatabase.cpp   | 75 +++++++++++++---
+ .../Cookies/cocoa/CookieStorageObserver.mm    |  3 +
+ .../SocketStreamHandleImplCFNet.cpp           |  6 ++
+ .../mac/WebCoreSupport/WebFrameLoaderClient.h |  2 +-
+ .../WebCoreSupport/WebFrameLoaderClient.mm    | 88 +++++++++++++++----
+ 7 files changed, 152 insertions(+), 31 deletions(-)
+
+diff --git a/Source/WebCore/Modules/compression/CompressionStream.cpp b/Source/WebCore/Modules/compression/CompressionStream.cpp
+index a1cfae2a156..deddf02495f 100644
+--- a/Source/WebCore/Modules/compression/CompressionStream.cpp
++++ b/Source/WebCore/Modules/compression/CompressionStream.cpp
+@@ -48,7 +48,7 @@ bool CompressionStream::initializeIfNecessary(Algorithm algorithm, Operation ope
+ {
+     if (m_isInitialized)
+         return true;
+-#if PLATFORM(COCOA)
++#if PLATFORM(COCOA) && !defined(WEBKIT_IOS6)
+     switch (algorithm) {
+     case Algorithm::Brotli:
+         auto result = compression_stream_init(&m_stream, operation == Operation::Compression ? COMPRESSION_STREAM_ENCODE : COMPRESSION_STREAM_DECODE, COMPRESSION_BROTLI);
+@@ -59,6 +59,7 @@ bool CompressionStream::initializeIfNecessary(Algorithm algorithm, Operation ope
+ #else
+     UNUSED_PARAM(algorithm);
+     UNUSED_PARAM(operation);
++    return false;
+ #endif
+     m_isInitialized = true;
+     return true;
+diff --git a/Source/WebCore/loader/cocoa/ResourceLoaderCocoa.mm b/Source/WebCore/loader/cocoa/ResourceLoaderCocoa.mm
+index b047e6adf05..43da0af40ba 100644
+--- a/Source/WebCore/loader/cocoa/ResourceLoaderCocoa.mm
++++ b/Source/WebCore/loader/cocoa/ResourceLoaderCocoa.mm
+@@ -40,7 +40,11 @@ void ResourceLoader::willCacheResponseAsync(ResourceHandle*, NSCachedURLResponse
+ {
+     if (m_options.sendLoadCallbacks == SendCallbackPolicy::DoNotSendCallbacks)
+         return completionHandler(nullptr);
+-    protect(frameLoader()->client())->willCacheResponse(protect(documentLoader()).get(), *identifier(), response, WTF::move(completionHandler));
++
++    RefPtr frameLoader = this->frameLoader();
++    if (!frameLoader || !identifier())
++        return completionHandler(nullptr);
++    protect(frameLoader->client())->willCacheResponse(protect(documentLoader()).get(), *identifier(), response, WTF::move(completionHandler));
+ }
+ 
+ }
+diff --git a/Source/WebCore/platform/sql/SQLiteDatabase.cpp b/Source/WebCore/platform/sql/SQLiteDatabase.cpp
+index fef210b620d..7073fd5fdb3 100644
+--- a/Source/WebCore/platform/sql/SQLiteDatabase.cpp
++++ b/Source/WebCore/platform/sql/SQLiteDatabase.cpp
+@@ -35,6 +35,8 @@
+ #include "SQLiteFileSystem.h"
+ #include "SQLiteStatement.h"
+ #include <bmalloc/BPlatform.h>
++#include <stdlib.h>
++#include <limits>
+ #include <mutex>
+ #include <sqlite3.h>
+ #include <thread>
+@@ -53,6 +55,45 @@ WTF_MAKE_TZONE_ALLOCATED_IMPL(SQLiteDatabase);
+ 
+ static constexpr auto notOpenErrorMessage = "database is not open"_s;
+ 
++#if defined(WEBKIT_IOS6)
++static int sqliteDatabaseTuningValue(const char* name, int defaultValue, int minimumValue, int maximumValue)
++{
++    const char* text = getenv(name);
++    if (!text || !*text)
++        return defaultValue;
++
++    char* end = nullptr;
++    long parsed = strtol(text, &end, 10);
++    if (end == text || *end)
++        return defaultValue;
++    if (parsed < minimumValue || parsed > maximumValue)
++        return defaultValue;
++
++    return static_cast<int>(parsed);
++}
++
++static int sqliteDatabaseTuningPageSize()
++{
++    int pageSize = sqliteDatabaseTuningValue("WEBKIT_SQLITE_PAGE_SIZE", 4096, 512, 65536);
++    if (pageSize & (pageSize - 1))
++        return 4096;
++    return pageSize;
++}
++
++static void sqliteDatabaseApplyPragma(SQLiteDatabase& database, ASCIILiteral pragma, int64_t value)
++{
++    auto statement = database.prepareStatementSlow(makeString("PRAGMA "_s, pragma, " = "_s, value));
++    if (!statement) {
++        LOG_ERROR("SQLite database could not prepare PRAGMA %s", pragma.characters());
++        return;
++    }
++
++    int result = statement->step();
++    if (result != SQLITE_DONE && result != SQLITE_ROW)
++        LOG_ERROR("SQLite database could not apply PRAGMA %s - %d", pragma.characters(), result);
++}
++#endif
++
+ static void unauthorizedSQLFunction(sqlite3_context *context, int, sqlite3_value **)
+ {
+     auto* functionName = static_cast<const char*>(sqlite3_user_data(context));
+@@ -68,26 +109,21 @@ static void initializeSQLiteIfNecessary()
+         // aren't confident that it really is, and we still support ancient versions of SQLite. So
+         // std::call_once is used to stay on the safe side. See bug #143245.
+ 
+-#if OS(DARWIN)
++#if OS(DARWIN) && !defined(WEBKIT_IOS6)
+         int ret;
+         callOnMainThreadAndWait([&] {
+-            // In the Network process, this function can be called on a background thread when
+-            // creating WebKit::ResourceLoadStatisticsStore, which then races with
+-            // WebKit::NetworkProcess::initializeNetworkProcess(). Since both of those calls query
+-            // the Darwin user temp directory via confstr(), this should only be called from the
+-            // main thread.
+             ret = sqlite3_initialize();
+         });
++#elif OS(DARWIN)
++        int ret = sqlite3_initialize();
+ #else
+-        // On non-Darwin systems confstr() is MT-safe and it does not try to fiddle with environment
+-        // variables, and it is better initialize directly. This is true at least on Linux with the
+-        // supported C libraries (glibc, Musl, uClibc), the "big" BSDs (FreeBSD, NetBSD, OpenBSD),
+-        // and the Android C library (Bionic) does not even provide confstr().
+         int ret = sqlite3_initialize();
+ #endif
+ 
+         if (ret != SQLITE_OK) {
+-#if SQLITE_VERSION_NUMBER >= 3007015
++#if defined(WEBKIT_IOS6)
++            WTFLogAlways("Failed to initialize SQLite: %d", ret);
++#elif SQLITE_VERSION_NUMBER >= 3007015
+             WTFLogAlways("Failed to initialize SQLite: %s", sqlite3_errstr(ret));
+ #else
+             WTFLogAlways("Failed to initialize SQLite");
+@@ -182,6 +218,15 @@ bool SQLiteDatabase::open(const String& filename, OpenMode openMode, OptionSet<O
+     if (sqlite3_extended_result_codes(m_db, 1) != SQLITE_OK)
+         return false;
+ 
++#if defined(WEBKIT_IOS6)
++    {
++        SQLiteTransactionInProgressAutoCounter transactionCounter;
++        if (filename != inMemoryPath())
++            sqliteDatabaseApplyPragma(*this, "page_size"_s, sqliteDatabaseTuningPageSize());
++        sqliteDatabaseApplyPragma(*this, "cache_size"_s, -sqliteDatabaseTuningValue("WEBKIT_SQLITE_CACHE_SIZE_KB", 2048, 32, 65536));
++    }
++#endif
++
+     {
+         SQLiteTransactionInProgressAutoCounter transactionCounter;
+         if (!executeCommand("PRAGMA temp_store = MEMORY;"_s))
+@@ -192,6 +237,14 @@ bool SQLiteDatabase::open(const String& filename, OpenMode openMode, OptionSet<O
+         if (openMode != OpenMode::ReadOnly && !useWALJournalMode())
+             return false;
+ 
++#if defined(WEBKIT_IOS6)
++        if (openMode != OpenMode::ReadOnly) {
++            SQLiteTransactionInProgressAutoCounter transactionCounter;
++            sqliteDatabaseApplyPragma(*this, "synchronous"_s, sqliteDatabaseTuningValue("WEBKIT_SQLITE_SYNCHRONOUS", 1, 0, 2));
++            sqliteDatabaseApplyPragma(*this, "journal_size_limit"_s, static_cast<int64_t>(sqliteDatabaseTuningValue("WEBKIT_SQLITE_JOURNAL_SIZE_LIMIT_KB", 512, 0, 65536)) * 1024);
++        }
++#endif
++
+         auto shmFileName = makeString(filename, "-shm"_s);
+         if (FileSystem::fileExists(shmFileName) && !FileSystem::isSafeToUseMemoryMapForPath(shmFileName)) {
+             RELEASE_LOG_FAULT(SQLDatabase, "Opened an SQLite database with a Class A -shm file. This may trigger a crash when the user locks the device. (%s)", makeUTF8CString(shmFileName));
+diff --git a/Source/WebKit/NetworkProcess/Cookies/cocoa/CookieStorageObserver.mm b/Source/WebKit/NetworkProcess/Cookies/cocoa/CookieStorageObserver.mm
+index e33766c04fd..d79299d6ed1 100644
+--- a/Source/WebKit/NetworkProcess/Cookies/cocoa/CookieStorageObserver.mm
++++ b/Source/WebKit/NetworkProcess/Cookies/cocoa/CookieStorageObserver.mm
+@@ -126,10 +126,13 @@ void CookieStorageObserver::registerInternalsForNotifications(bool isReregisteri
+     if (isReregistering && !m_hasRegisteredInternalsForNotifications)
+         return;
+ 
++#if defined(WEBKIT_IOS6)
++#else
+     if (m_cookieStorage.get() != [NSHTTPCookieStorage sharedHTTPCookieStorage]) {
+         RetainPtr internalObject = (static_cast<WKNSHTTPCookieStorageDummyForInternalAccess *>(m_cookieStorage.get()))->_internal;
+         [internalObject registerForPostingNotificationsWithContext:m_cookieStorage.get()];
+     }
++#endif
+ }
+ 
+ void CookieStorageObserver::stopObserving()
+diff --git a/Source/WebKitLegacy/WebCoreSupport/SocketStreamHandleImplCFNet.cpp b/Source/WebKitLegacy/WebCoreSupport/SocketStreamHandleImplCFNet.cpp
+index 13f9461cbb5..f4865fc7b87 100644
+--- a/Source/WebKitLegacy/WebCoreSupport/SocketStreamHandleImplCFNet.cpp
++++ b/Source/WebKitLegacy/WebCoreSupport/SocketStreamHandleImplCFNet.cpp
+@@ -93,6 +93,7 @@ SocketStreamHandleImpl::SocketStreamHandleImpl(const URL& url, SocketStreamHandl
+     URL httpsURL { makeString("https://"_s, m_url.host()) };
+     lazyInitialize(m_httpsURL, httpsURL.createCFURL());
+ 
++#if !defined(WEBKIT_IOS6)
+     // Don't check for HSTS violation for ephemeral sessions since
+     // HSTS state should not transfer between regular and private browsing.
+     if (url.protocolIs("ws"_s)
+@@ -104,6 +105,9 @@ SocketStreamHandleImpl::SocketStreamHandleImpl(const URL& url, SocketStreamHandl
+         });
+         return;
+     }
++#else
++    UNUSED_PARAM(sessionID);
++#endif
+ 
+     createStreams();
+     ASSERT(!m_readStream == !m_writeStream);
+@@ -298,10 +302,12 @@ void SocketStreamHandleImpl::createStreams()
+     CFWriteStreamRef writeStream = 0;
+     CFStreamCreatePairWithSocketToHost(0, host.get(), port(), &readStream, &writeStream);
+     CFWriteStreamSetProperty(writeStream, _kCFStreamSocketSetNoDelay, kCFBooleanTrue);
++#if !defined(WEBKIT_IOS6)
+     if (m_auditData.sourceApplicationAuditData && m_auditData.sourceApplicationAuditData.get()) {
+         CFReadStreamSetProperty(readStream, kCFStreamPropertySourceApplication, m_auditData.sourceApplicationAuditData.get());
+         CFWriteStreamSetProperty(writeStream, kCFStreamPropertySourceApplication, m_auditData.sourceApplicationAuditData.get());
+     }
++#endif
+ 
+     // CFStreamCreatePairWithSocketToHost() returns both streams +1 through its out-parameters.
+     SUPPRESS_RETAINPTR_CTOR_ADOPT m_readStream = adoptCF(readStream);
+diff --git a/Source/WebKitLegacy/mac/WebCoreSupport/WebFrameLoaderClient.h b/Source/WebKitLegacy/mac/WebCoreSupport/WebFrameLoaderClient.h
+index 5583b71a4ff..d11724fe63d 100644
+--- a/Source/WebKitLegacy/mac/WebCoreSupport/WebFrameLoaderClient.h
++++ b/Source/WebKitLegacy/mac/WebCoreSupport/WebFrameLoaderClient.h
+@@ -249,7 +249,7 @@ private:
+ 
+     RefPtr<WebCore::HistoryItem> createHistoryItemTree(bool clipAtTarget, WebCore::BackForwardItemIdentifier) const final;
+ 
+-#if !PLATFORM(IOS_FAMILY)
++#if !PLATFORM(IOS_FAMILY) || defined(WEBKIT_IOS6)
+     bool m_loadingIcon { false };
+ #endif
+ 
+diff --git a/Source/WebKitLegacy/mac/WebCoreSupport/WebFrameLoaderClient.mm b/Source/WebKitLegacy/mac/WebCoreSupport/WebFrameLoaderClient.mm
+index 33a05f4679a..8bafc4e122c 100644
+--- a/Source/WebKitLegacy/mac/WebCoreSupport/WebFrameLoaderClient.mm
++++ b/Source/WebKitLegacy/mac/WebCoreSupport/WebFrameLoaderClient.mm
+@@ -348,7 +348,7 @@ void WebFrameLoaderClient::assignIdentifierToInitialRequest(WebCore::ResourceLoa
+     else
+         object = adoptNS([[NSObject alloc] init]);
+ 
+-    [webView.get() _addObject:object.get() forIdentifier:identifier];
++    [webView _addObject:object.get() forIdentifier:identifier];
+ }
+ 
+ void WebFrameLoaderClient::dispatchWillSendRequest(WebCore::DocumentLoader* loader, WebCore::ResourceLoaderIdentifier identifier, WebCore::ResourceRequest& request, const WebCore::ResourceResponse& redirectResponse)
+@@ -384,8 +384,8 @@ void WebFrameLoaderClient::dispatchWillSendRequest(WebCore::DocumentLoader* load
+ 
+ bool WebFrameLoaderClient::shouldUseCredentialStorage(WebCore::DocumentLoader* loader, WebCore::ResourceLoaderIdentifier identifier)
+ {
+-    RetainPtr webView = getWebView(m_webFrame.get());
+-    WebResourceDelegateImplementationCache* implementations = WebViewGetResourceLoadDelegateImplementations(webView.get());
++    WebView *webView = getWebView(m_webFrame.get());
++    WebResourceDelegateImplementationCache* implementations = WebViewGetResourceLoadDelegateImplementations(webView);
+ 
+     if (implementations->shouldUseCredentialStorageFunc) {
+         if (id resource = [webView.get() _objectForIdentifier:identifier])
+@@ -485,8 +485,8 @@ void WebFrameLoaderClient::dispatchDidReceiveResponse(WebCore::DocumentLoader* l
+ 
+ void WebFrameLoaderClient::willCacheResponse(WebCore::DocumentLoader* loader, WebCore::ResourceLoaderIdentifier identifier, NSCachedURLResponse* response, CompletionHandler<void(NSCachedURLResponse *)>&& completionHandler) const
+ {
+-    RetainPtr webView = getWebView(m_webFrame.get());
+-    WebResourceDelegateImplementationCache* implementations = WebViewGetResourceLoadDelegateImplementations(webView.get());
++    WebView *webView = getWebView(m_webFrame.get());
++    WebResourceDelegateImplementationCache* implementations = WebViewGetResourceLoadDelegateImplementations(webView);
+ 
+ #if PLATFORM(IOS_FAMILY)
+     if (implementations->webThreadWillCacheResponseFunc) {
+@@ -504,8 +504,8 @@ void WebFrameLoaderClient::willCacheResponse(WebCore::DocumentLoader* loader, We
+ 
+ void WebFrameLoaderClient::dispatchDidReceiveContentLength(WebCore::DocumentLoader* loader, WebCore::ResourceLoaderIdentifier identifier, int dataLength)
+ {
+-    RetainPtr webView = getWebView(m_webFrame.get());
+-    WebResourceDelegateImplementationCache* implementations = WebViewGetResourceLoadDelegateImplementations(webView.get());
++    WebView *webView = getWebView(m_webFrame.get());
++    WebResourceDelegateImplementationCache* implementations = WebViewGetResourceLoadDelegateImplementations(webView);
+ #if PLATFORM(IOS_FAMILY)
+     if (implementations->webThreadDidReceiveContentLengthFunc) {
+         if (id resource = [webView.get() _objectForIdentifier:identifier])
+@@ -526,8 +526,8 @@ void WebFrameLoaderClient::dispatchDidFinishDataDetection(NSArray *)
+ 
+ void WebFrameLoaderClient::dispatchDidFinishLoading(WebCore::DocumentLoader* loader, WebCore::ResourceLoaderIdentifier identifier)
+ {
+-    RetainPtr webView = getWebView(m_webFrame.get());
+-    WebResourceDelegateImplementationCache* implementations = WebViewGetResourceLoadDelegateImplementations(webView.get());
++    WebView *webView = getWebView(m_webFrame.get());
++    WebResourceDelegateImplementationCache* implementations = WebViewGetResourceLoadDelegateImplementations(webView);
+ 
+ #if PLATFORM(IOS_FAMILY)
+     if (implementations->webThreadDidFinishLoadingFromDataSourceFunc) {
+@@ -537,19 +537,24 @@ void WebFrameLoaderClient::dispatchDidFinishLoading(WebCore::DocumentLoader* loa
+ #endif
+ 
+     if (implementations->didFinishLoadingFromDataSourceFunc) {
+-        if (id resource = [webView.get() _objectForIdentifier:identifier])
++        if (id resource = [webView.get() _objectForIdentifier:identifier]) {
++#if defined(WEBKIT_IOS6)
++            CallResourceLoadDelegateDeferred(webView.get(), @selector(webView:resource:didFinishLoadingFromDataSource:), resource, protect(dataSource(loader)));
++#else
+             CallResourceLoadDelegate(implementations->didFinishLoadingFromDataSourceFunc, webView.get(), @selector(webView:resource:didFinishLoadingFromDataSource:), resource, protect(dataSource(loader)));
++#endif
++        }
+     }
+ 
+-    [webView.get() _removeObjectForIdentifier:identifier];
++    [webView _removeObjectForIdentifier:identifier];
+ 
+     downcast<WebDocumentLoaderMac>(*loader).decreaseLoadCount(identifier);
+ }
+ 
+ void WebFrameLoaderClient::dispatchDidFailLoading(WebCore::DocumentLoader* loader, WebCore::ResourceLoaderIdentifier identifier, const WebCore::ResourceError& error)
+ {
+-    RetainPtr webView = getWebView(m_webFrame.get());
+-    WebResourceDelegateImplementationCache* implementations = WebViewGetResourceLoadDelegateImplementations(webView.get());
++    WebView *webView = getWebView(m_webFrame.get());
++    WebResourceDelegateImplementationCache* implementations = WebViewGetResourceLoadDelegateImplementations(webView);
+ 
+ #if PLATFORM(IOS_FAMILY)
+     if (implementations->webThreadDidFailLoadingWithErrorFromDataSourceFunc) {
+@@ -558,11 +563,16 @@ void WebFrameLoaderClient::dispatchDidFailLoading(WebCore::DocumentLoader* loade
+     } else
+ #endif
+     if (implementations->didFailLoadingWithErrorFromDataSourceFunc) {
+-        if (id resource = [webView.get() _objectForIdentifier:identifier])
++        if (id resource = [webView.get() _objectForIdentifier:identifier]) {
++#if defined(WEBKIT_IOS6)
++            CallResourceLoadDelegateDeferred(webView.get(), @selector(webView:resource:didFailLoadingWithError:fromDataSource:), resource, protect((NSError *)error), protect(dataSource(loader)));
++#else
+             CallResourceLoadDelegate(implementations->didFailLoadingWithErrorFromDataSourceFunc, webView.get(), @selector(webView:resource:didFailLoadingWithError:fromDataSource:), resource, protect((NSError *)error), protect(dataSource(loader)));
++#endif
++        }
+     }
+ 
+-    [webView.get() _removeObjectForIdentifier:identifier];
++    [webView _removeObjectForIdentifier:identifier];
+ 
+     downcast<WebDocumentLoaderMac>(*loader).decreaseLoadCount(identifier);
+ }
+@@ -1865,11 +1875,25 @@ AtomString WebFrameLoaderClient::overrideMediaType() const
+     return nullAtom();
+ }
+ 
++#if defined(WEBKIT_IOS6)
++static WebWindowObjectClearedCallback s_windowObjectClearedCallback;
++
++extern "C" __attribute__((visibility("default"))) void WebSetWindowObjectClearedCallback(WebWindowObjectClearedCallback callback)
++{
++    s_windowObjectClearedCallback = callback;
++}
++#endif
++
+ void WebFrameLoaderClient::dispatchDidClearWindowObjectInWorld(WebCore::DOMWrapperWorld& world)
+ {
+     RetainPtr webView = getWebView(m_webFrame.get());
+     WebFrameLoadDelegateImplementationCache* implementations = WebViewGetFrameLoadDelegateImplementations(webView.get());
+ 
++#if defined(WEBKIT_IOS6)
++    if (s_windowObjectClearedCallback && &world == &WebCore::mainThreadNormalWorldSingleton())
++        s_windowObjectClearedCallback(webView.get(), m_webFrame.get());
++#endif
++
+     if (implementations->didClearWindowObjectForFrameInScriptWorldFunc) {
+         CallFrameLoadDelegate(implementations->didClearWindowObjectForFrameInScriptWorldFunc,
+             webView.get(), @selector(webView:didClearWindowObjectForFrame:inScriptWorld:), m_webFrame.get(), [WebScriptWorld findOrCreateWorld:world]);
+@@ -2019,7 +2043,7 @@ void WebFrameLoaderClient::getLoadDecisionForIcons(const Vector<std::pair<WebCor
+         return;
+     }
+ 
+-#if !PLATFORM(IOS_FAMILY)
++#if !PLATFORM(IOS_FAMILY) || defined(WEBKIT_IOS6)
+     ASSERT(!m_loadingIcon);
+     // WebKit 1 supports one icon per page URL. Load the smallest favicon, and the last declared of those.
+     std::optional<size_t> iconToLoad;
+@@ -2048,9 +2072,39 @@ void WebFrameLoaderClient::getLoadDecisionForIcons(const Vector<std::pair<WebCor
+ #endif
+ }
+ 
++#if defined(WEBKIT_IOS6)
++NSString * const WebViewDidLoadMainFrameIconNotification = @"WebViewDidLoadMainFrameIconNotification";
++NSString * const WebViewMainFrameIconDataKey = @"WebViewMainFrameIconData";
++NSString * const WebViewMainFrameIconPageURLKey = @"WebViewMainFrameIconPageURL";
++#endif
++
+ void WebFrameLoaderClient::finishedLoadingIcon(WebCore::FragmentedSharedBuffer* iconData)
+ {
+-#if !PLATFORM(IOS_FAMILY)
++#if defined(WEBKIT_IOS6)
++    ASSERT(m_loadingIcon);
++    m_loadingIcon = false;
++
++    RetainPtr webView = getWebView(m_webFrame.get());
++    if (!webView || !iconData)
++        return;
++
++    RefPtr contiguous = iconData->makeContiguous();
++    RetainPtr data = contiguous->createNSData();
++    if (![data.get() length])
++        return;
++
++    RetainPtr<NSString> pageURL;
++    if (auto* frame = core(m_webFrame.get())) {
++        if (RefPtr loader = frame->loader().documentLoader())
++            pageURL = loader->url().string().createNSString();
++    }
++    if (![pageURL.get() length])
++        return;
++
++    [[NSNotificationCenter defaultCenter] postNotificationName:WebViewDidLoadMainFrameIconNotification
++        object:webView.get()
++        userInfo:@{ WebViewMainFrameIconDataKey: data.get(), WebViewMainFrameIconPageURLKey: pageURL.get() }];
++#elif !PLATFORM(IOS_FAMILY)
+     ASSERT(m_loadingIcon);
+     m_loadingIcon = false;
+ 
+-- 
+2.54.0 (Apple Git-157)
+

@@ -1,0 +1,221 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: kern0x1b <kern0x1b@users.noreply.github.com>
+Date: Sun, 6 Dec 2026 14:29:25 +0100
+Subject: [PATCH 42/43] Drop the always-on diagnostic logs from the iOS 6 hot
+ paths
+
+---
+ .../bindings/js/ScriptBytecodeCache.cpp       | 65 +------------------
+ .../WebCore/bindings/js/ScriptBytecodeCache.h |  1 -
+ .../ContentExtensionsBackend.cpp              |  4 --
+ Source/WebCore/platform/Timer.cpp             |  7 +-
+ 4 files changed, 4 insertions(+), 73 deletions(-)
+
+diff --git a/Source/WebCore/bindings/js/ScriptBytecodeCache.cpp b/Source/WebCore/bindings/js/ScriptBytecodeCache.cpp
+index 25da10836d4..6b4c80b21bc 100644
+--- a/Source/WebCore/bindings/js/ScriptBytecodeCache.cpp
++++ b/Source/WebCore/bindings/js/ScriptBytecodeCache.cpp
+@@ -53,11 +53,6 @@
+ 
+ namespace WebCore {
+ 
+-static bool scriptBytecodeCacheChatterEnabled()
+-{
+-    return false;
+-}
+-
+ static constexpr uint32_t bytecodeCacheMagic = 0x4a424332;
+ static constexpr uint32_t bytecodeCacheFormatVersion = 2;
+ static constexpr size_t bytecodeCacheMetaSize = 128;
+@@ -336,7 +331,6 @@ void ScriptBytecodeCache::setDirectory(const String& directory, uint64_t maximum
+         m_directory = String();
+         m_maximumSize = 0;
+         m_scanned = false;
+-        WTFLogAlways("BYTECODE disabled");
+         return;
+     }
+ 
+@@ -352,14 +346,6 @@ void ScriptBytecodeCache::setDirectory(const String& directory, uint64_t maximum
+     m_currentSize = 0;
+     scanDirectory();
+ 
+-    WTFLogAlways("BYTECODE dir %s cap %llu MB used %llu KB purged %u jscVersion %u jscBuild %016llx boot '%s'",
+-        directory.utf8().legacyCStringPointer(),
+-        static_cast<unsigned long long>(maximumSize / (1024 * 1024)),
+-        static_cast<unsigned long long>(m_currentSize / 1024),
+-        m_purgedOnScan,
+-        JSC::computeJSCBytecodeCacheVersion(),
+-        static_cast<unsigned long long>(JSC::computeJSCBinaryIdentity()),
+-        bootSessionUUIDString().utf8().legacyCStringPointer());
+ }
+ 
+ void ScriptBytecodeCache::scanDirectory()
+@@ -416,13 +402,9 @@ void ScriptBytecodeCache::clear()
+     if (m_directory.isEmpty())
+         return;
+ 
+-    unsigned removed = 0;
+-    for (auto& name : namesInDirectory(m_directory)) {
+-        if (removePath(appendPathComponent(m_directory, name)))
+-            ++removed;
+-    }
++    for (auto& name : namesInDirectory(m_directory))
++        removePath(appendPathComponent(m_directory, name));
+     m_currentSize = 0;
+-    WTFLogAlways("BYTECODE cleared %u files", removed);
+ }
+ 
+ void ScriptBytecodeCache::flush()
+@@ -431,17 +413,6 @@ void ScriptBytecodeCache::flush()
+         return;
+     for (auto* entry : copyToVector(m_entries))
+         entry->commit();
+-    reportTotals();
+-}
+-
+-void ScriptBytecodeCache::reportTotals()
+-{
+-    WTFLogAlways("BYTECODE totals hits %u (%llu KB blob, %.0f ms load) misses %u (%llu KB source, %.0f ms compile) encoded %llu KB in %.0f ms committed %llu KB in %.0f ms disk %llu KB",
+-        m_hitCount, static_cast<unsigned long long>(m_hitBytes / 1024), m_loadTime.milliseconds(),
+-        m_missCount, static_cast<unsigned long long>(m_missSourceBytes / 1024), m_compileTime.milliseconds(),
+-        static_cast<unsigned long long>(m_encodedBytes / 1024), m_encodeTime.milliseconds(),
+-        static_cast<unsigned long long>(m_committedBytes / 1024), m_commitTime.milliseconds(),
+-        static_cast<unsigned long long>(m_currentSize / 1024));
+ }
+ 
+ void ScriptBytecodeCache::registerEntry(ScriptBytecodeCacheEntry& entry)
+@@ -528,20 +499,14 @@ void ScriptBytecodeCache::evictIfNeeded()
+     });
+ 
+     uint64_t target = m_maximumSize - m_maximumSize / 4;
+-    unsigned removed = 0;
+-    uint64_t removedBytes = 0;
+     for (auto& candidate : ordered) {
+         if (m_currentSize <= target)
+             break;
+         removePath(appendPathComponent(m_directory, makeString(candidate.key, ".bc"_s)));
+         removePath(appendPathComponent(m_directory, makeString(candidate.key, ".meta"_s)));
+         m_currentSize = candidate.size > m_currentSize ? 0 : m_currentSize - candidate.size;
+-        removedBytes += candidate.size;
+-        ++removed;
+     }
+ 
+-    if (removed)
+-        WTFLogAlways("BYTECODE evict %u entries %llu KB, disk now %llu KB", removed, static_cast<unsigned long long>(removedBytes / 1024), static_cast<unsigned long long>(m_currentSize / 1024));
+ }
+ 
+ ScriptBytecodeCacheEntry::ScriptBytecodeCacheEntry(const JSC::SourceProvider& provider)
+@@ -612,15 +577,11 @@ RefPtr<JSC::CachedBytecode> ScriptBytecodeCacheEntry::load()
+     auto reject = [&](const char* reason) -> RefPtr<JSC::CachedBytecode> {
+         removePath(metaPath);
+         removePath(payloadPath);
+-        if (scriptBytecodeCacheChatterEnabled())
+-            WTFLogAlways("BYTECODE miss %s reason %s", shortenedURL(m_provider.sourceURL()).utf8().legacyCStringPointer(), reason);
+         return nullptr;
+     };
+ 
+     auto meta = readMeta(metaPath);
+     if (!meta) {
+-        if (scriptBytecodeCacheChatterEnabled())
+-            WTFLogAlways("BYTECODE miss %s reason absent source %llu B", shortenedURL(m_provider.sourceURL()).utf8().legacyCStringPointer(), static_cast<unsigned long long>(m_sourceLength));
+         return nullptr;
+     }
+ 
+@@ -660,13 +621,6 @@ RefPtr<JSC::CachedBytecode> ScriptBytecodeCacheEntry::load()
+     Seconds elapsed = MonotonicTime::now() - m_lookupStart;
+     cache.didHit(meta->payloadSize, elapsed);
+     touchLastUsed(metaPath, nowInSeconds());
+-    if (scriptBytecodeCacheChatterEnabled()) {
+-        WTFLogAlways("BYTECODE hit %s blob %llu B source %llu B load %.1f ms",
+-            shortenedURL(m_provider.sourceURL()).utf8().legacyCStringPointer(),
+-            static_cast<unsigned long long>(meta->payloadSize),
+-            static_cast<unsigned long long>(m_sourceLength),
+-            elapsed.milliseconds());
+-    }
+     return m_cachedBytecode;
+ }
+ 
+@@ -682,8 +636,7 @@ void ScriptBytecodeCacheEntry::store(const JSC::BytecodeCacheGenerator& generato
+         String rejectedBase = appendPathComponent(cache.directory(), m_key);
+         removePath(makeString(rejectedBase, ".meta"_s));
+         removePath(makeString(rejectedBase, ".bc"_s));
+-        if (scriptBytecodeCacheChatterEnabled())
+-            WTFLogAlways("BYTECODE reject %s: decode refused a loaded blob, regenerating", shortenedURL(m_provider.sourceURL()).utf8().legacyCStringPointer());
++        WTFLogAlways("BYTECODE reject %s: decode refused a loaded blob, regenerating", shortenedURL(m_provider.sourceURL()).utf8().legacyCStringPointer());
+     }
+ 
+     if (m_cachedBytecode && m_cachedBytecode->hasUpdates())
+@@ -704,13 +657,6 @@ void ScriptBytecodeCacheEntry::store(const JSC::BytecodeCacheGenerator& generato
+ 
+     Seconds encodeElapsed = MonotonicTime::now() - encodeStart;
+     cache.didEncode(bytes, encodeElapsed);
+-    if (scriptBytecodeCacheChatterEnabled()) {
+-        WTFLogAlways("BYTECODE encode %s blob %llu B source %llu B compile %.1f ms encode %.1f ms",
+-            shortenedURL(m_provider.sourceURL()).utf8().legacyCStringPointer(),
+-            static_cast<unsigned long long>(bytes),
+-            static_cast<unsigned long long>(m_sourceLength),
+-            compileTime.milliseconds(), encodeElapsed.milliseconds());
+-    }
+ }
+ 
+ void ScriptBytecodeCacheEntry::discard()
+@@ -808,11 +754,6 @@ void ScriptBytecodeCacheEntry::commit()
+     Seconds elapsed = MonotonicTime::now() - start;
+     cache.noteWritten(totalSize + bytecodeCacheMetaSize);
+     cache.didCommit(totalSize, elapsed);
+-    if (scriptBytecodeCacheChatterEnabled()) {
+-        WTFLogAlways("BYTECODE commit %s blob %llu B in %.1f ms",
+-            shortenedURL(m_provider.sourceURL()).utf8().legacyCStringPointer(),
+-            static_cast<unsigned long long>(totalSize), elapsed.milliseconds());
+-    }
+     cache.evictIfNeeded();
+ }
+ 
+diff --git a/Source/WebCore/bindings/js/ScriptBytecodeCache.h b/Source/WebCore/bindings/js/ScriptBytecodeCache.h
+index 2d1c2b644d3..b59179815e2 100644
+--- a/Source/WebCore/bindings/js/ScriptBytecodeCache.h
++++ b/Source/WebCore/bindings/js/ScriptBytecodeCache.h
+@@ -76,7 +76,6 @@ public:
+     WEBCORE_EXPORT void setDirectory(const String&, uint64_t maximumSize);
+     WEBCORE_EXPORT void clear();
+     WEBCORE_EXPORT void flush();
+-    WEBCORE_EXPORT void reportTotals();
+ 
+     bool isEnabled() const { return !m_directory.isEmpty(); }
+     const String& directory() const { return m_directory; }
+diff --git a/Source/WebCore/contentextensions/ContentExtensionsBackend.cpp b/Source/WebCore/contentextensions/ContentExtensionsBackend.cpp
+index a32dcbecb88..87516ae2d86 100644
+--- a/Source/WebCore/contentextensions/ContentExtensionsBackend.cpp
++++ b/Source/WebCore/contentextensions/ContentExtensionsBackend.cpp
+@@ -396,10 +396,6 @@ ContentRuleListResults ContentExtensionsBackend::processContentRuleListsForLoad(
+         }
+     }
+ 
+-    if (results.shouldBlock()) {
+-        static std::atomic<unsigned> blockedLoadCount { 0 };
+-        WTFLogAlways("CONTENTBLOCK blocked %u %s", blockedLoadCount.fetch_add(1) + 1, url.string().utf8().data());
+-    }
+ 
+     return results;
+ }
+diff --git a/Source/WebCore/platform/Timer.cpp b/Source/WebCore/platform/Timer.cpp
+index 5e08ff5ff40..b7cf5b76444 100644
+--- a/Source/WebCore/platform/Timer.cpp
++++ b/Source/WebCore/platform/Timer.cpp
+@@ -288,12 +288,7 @@ static void ensureTimerThreadIsSane(const char* what)
+     bool onAThreadThatOwnsTheHeap = WebThreadIsCurrent() || pthread_main_np();
+     RELEASE_ASSERT(onAThreadThatOwnsTheHeap);
+ 
+-    static bool reported;
+-    if (!reported) {
+-        reported = true;
+-        WTFLogAlways("[timer] %s on the %s thread without the web lock held", what,
+-            WebThreadIsCurrent() ? "web" : "main");
+-    }
++    UNUSED_PARAM(what);
+ }
+ #endif
+ 
+-- 
+2.54.0 (Apple Git-157)
+

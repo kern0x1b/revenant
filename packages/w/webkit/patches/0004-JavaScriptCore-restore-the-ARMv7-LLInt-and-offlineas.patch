@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Wed, 16 Sep 2026 12:00:00 +0200
-Subject: [PATCH] JavaScriptCore: restore the ARMv7 LLInt and offlineasm
+Subject: [PATCH 04/43] JavaScriptCore: restore the ARMv7 LLInt and offlineasm 
  backend
 
 Upstream removed the 32-bit interpreter paths and the ARMv7 offlineasm
@@ -11,23 +11,29 @@ shared interpreter files, the 32-bit offlineasm dialect, the ARM PC base, the
 callee saves are saved on entry again, both saved registers are popped when
 the interpreter hands a frame to the JIT, and the put_by_id slow path no longer
 takes the CodeBlock lock twice.
+
+Port notes (not checked by a build yet):
+
+- LLIntOfflineAsmConfig.h and LowLevelInterpreter.asm: the patch's JSVALUE64 switch and the 32-bit tag constants are kept.
+- LowLevelInterpreter64.asm: the target's loadVariable form of the iterator open array profile is kept; the patch used the
+  older get(...) macro inside "if not C_LOOP". Check with the C_LOOP build when the series builds.
 ---
- .../llint/LLIntOfflineAsmConfig.h             |   30 +-
- Source/JavaScriptCore/llint/LLIntThunks.cpp   |   61 +-
- .../llint/LowLevelInterpreter.asm             |  370 +-
- .../llint/LowLevelInterpreter.cpp             |  163 +-
+ .../llint/LLIntOfflineAsmConfig.h             |   36 +-
+ Source/JavaScriptCore/llint/LLIntThunks.cpp   |   54 +-
+ .../llint/LowLevelInterpreter.asm             |  366 +-
+ .../llint/LowLevelInterpreter.cpp             |  155 +-
  .../llint/LowLevelInterpreter32_64.asm        | 3296 +++++++++++++++++
- .../llint/LowLevelInterpreter64.asm           |   36 +-
+ .../llint/LowLevelInterpreter64.asm           |   24 +-
  Source/JavaScriptCore/offlineasm/arm.rb       | 1090 ++++++
  Source/JavaScriptCore/offlineasm/backends.rb  |    4 +
  Source/JavaScriptCore/offlineasm/cloop.rb     |   13 +-
  .../JavaScriptCore/offlineasm/instructions.rb |   26 +-
- 10 files changed, 4935 insertions(+), 154 deletions(-)
+ 10 files changed, 4919 insertions(+), 145 deletions(-)
  create mode 100644 Source/JavaScriptCore/llint/LowLevelInterpreter32_64.asm
  create mode 100644 Source/JavaScriptCore/offlineasm/arm.rb
 
 diff --git a/Source/JavaScriptCore/llint/LLIntOfflineAsmConfig.h b/Source/JavaScriptCore/llint/LLIntOfflineAsmConfig.h
-index 1872e8cf358f92718d95fb548f77916ff4e0dc4b..eecb7d07c03ab0c5188948ad96dc083cf14edf03 100644
+index 2f0ee12029c..eecb7d07c03 100644
 --- a/Source/JavaScriptCore/llint/LLIntOfflineAsmConfig.h
 +++ b/Source/JavaScriptCore/llint/LLIntOfflineAsmConfig.h
 @@ -33,6 +33,9 @@
@@ -66,7 +72,7 @@ index 1872e8cf358f92718d95fb548f77916ff4e0dc4b..eecb7d07c03ab0c5188948ad96dc083c
  #if CPU(X86_64)
  #define OFFLINE_ASM_X86_64 1
  #else
-@@ -70,6 +92,12 @@
+@@ -70,6 +92,18 @@
  
  #endif // ENABLE(C_LOOP)
  
@@ -76,10 +82,16 @@ index 1872e8cf358f92718d95fb548f77916ff4e0dc4b..eecb7d07c03ab0c5188948ad96dc083c
 +#define OFFLINE_ASM_JSVALUE64 0
 +#endif
 +
- #if USE(BIGINT32)
- #define OFFLINE_ASM_BIGINT32 1
++#if USE(BIGINT32)
++#define OFFLINE_ASM_BIGINT32 1
++#else
++#define OFFLINE_ASM_BIGINT32 0
++#endif
++
+ #if USE(LARGE_TYPED_ARRAYS)
+ #define OFFLINE_ASM_LARGE_TYPED_ARRAYS 1
  #else
-@@ -88,7 +116,7 @@
+@@ -82,7 +116,7 @@
  #define OFFLINE_ASM_ADDRESS64 0
  #endif
  
@@ -89,10 +101,10 @@ index 1872e8cf358f92718d95fb548f77916ff4e0dc4b..eecb7d07c03ab0c5188948ad96dc083c
  #else
  #define OFFLINE_ASM_ASSERT_ENABLED 0
 diff --git a/Source/JavaScriptCore/llint/LLIntThunks.cpp b/Source/JavaScriptCore/llint/LLIntThunks.cpp
-index 560b7396ba88790ce5ad807aa74e110e192dc6c8..689f76f15df7de38d326e9eff1f215c8d97c958e 100644
+index f8dba485ec1..8bea4d31d59 100644
 --- a/Source/JavaScriptCore/llint/LLIntThunks.cpp
 +++ b/Source/JavaScriptCore/llint/LLIntThunks.cpp
-@@ -281,7 +281,7 @@ MacroAssemblerCodeRef<JSEntryPtrTag> getHostCallReturnValueThunk()
+@@ -286,7 +286,7 @@ MacroAssemblerCodeRef<JSEntryPtrTag> getHostCallReturnValueThunk()
          jit.loadPtr(CCallHelpers::Address(GPRInfo::regT0, PreciseAllocation::offsetOfWeakSet() + WeakSet::offsetOfVM() - PreciseAllocation::headerSize()), GPRInfo::regT0);
  
          loadedCase.link(&jit);
@@ -101,7 +113,7 @@ index 560b7396ba88790ce5ad807aa74e110e192dc6c8..689f76f15df7de38d326e9eff1f215c8
          jit.emitFunctionEpilogue();
          jit.ret();
  
-@@ -397,6 +397,7 @@ MacroAssemblerCodeRef<JITThunkPtrTag> arityFixupThunk()
+@@ -402,6 +402,7 @@ MacroAssemblerCodeRef<JITThunkPtrTag> arityFixupThunk()
          // Caller's linkRegister in argumentGPR1
          // argumentCountIncludingThis in argumentGPR2
          // We have the guarantee that a0, a1, a2, t3, t4 and t5 (or t0 for Windows) are all distinct :-)
@@ -109,7 +121,7 @@ index 560b7396ba88790ce5ad807aa74e110e192dc6c8..689f76f15df7de38d326e9eff1f215c8
          static_assert(noOverlap(GPRInfo::argumentGPR0, GPRInfo::argumentGPR1, GPRInfo::argumentGPR2, GPRInfo::regT3, GPRInfo::regT4, GPRInfo::regT5));
  #if CPU(X86_64)
          jit.pop(JSInterfaceJIT::regT4);
-@@ -466,6 +467,54 @@ MacroAssemblerCodeRef<JITThunkPtrTag> arityFixupThunk()
+@@ -471,6 +472,54 @@ MacroAssemblerCodeRef<JITThunkPtrTag> arityFixupThunk()
  #endif
          jit.ret();
  
@@ -164,7 +176,7 @@ index 560b7396ba88790ce5ad807aa74e110e192dc6c8..689f76f15df7de38d326e9eff1f215c8
          LinkBuffer patchBuffer(jit, GLOBAL_THUNK_ID, LinkBuffer::Profile::LLIntThunk);
          codeRef.construct(FINALIZE_CODE(patchBuffer, JITThunkPtrTag, "arityFixup"_s, "fixup arity"));
      });
-@@ -891,9 +940,6 @@ MacroAssemblerCodeRef<NativeToJITGatePtrTag> getSentinelFrameReturnPCGateThunk(v
+@@ -953,9 +1002,6 @@ MacroAssemblerCodeRef<NativeToJITGatePtrTag> getSentinelFrameReturnPCGateThunk(v
  
  #endif
  
@@ -175,7 +187,7 @@ index 560b7396ba88790ce5ad807aa74e110e192dc6c8..689f76f15df7de38d326e9eff1f215c8
  DEFINE_IPINT_THUNK_FOR_CATCH(inPlaceInterpreterCatchAllEntryThunk, ipint_catch_all_entry)
  DEFINE_IPINT_THUNK_FOR_CATCH(inPlaceInterpreterTableCatchEntryThunk, ipint_table_catch_entry)
 diff --git a/Source/JavaScriptCore/llint/LowLevelInterpreter.asm b/Source/JavaScriptCore/llint/LowLevelInterpreter.asm
-index c8ccb60421c6ba23f7b1ab0c7d46b0507bee27cd..a88cc5ae12be631d02b4f0f2d8a0d522d7d8a9b3 100644
+index 48bb7f3b169..2d0db2d420b 100644
 --- a/Source/JavaScriptCore/llint/LowLevelInterpreter.asm
 +++ b/Source/JavaScriptCore/llint/LowLevelInterpreter.asm
 @@ -152,6 +152,7 @@ const SeenMultipleCalleeObjects = 1
@@ -186,7 +198,7 @@ index c8ccb60421c6ba23f7b1ab0c7d46b0507bee27cd..a88cc5ae12be631d02b4f0f2d8a0d522
  
  const JSLexicalEnvironment_variables = (sizeof JSLexicalEnvironment + SlotSize - 1) & ~(SlotSize - 1)
  const DirectArguments_storage = (sizeof DirectArguments + SlotSize - 1) & ~(SlotSize - 1)
-@@ -178,21 +179,44 @@ const MetadataOffsetTable32Offset = constexpr UnlinkedMetadataTable::s_offset16T
+@@ -178,17 +179,44 @@ const MetadataOffsetTable32Offset = constexpr UnlinkedMetadataTable::s_offset16T
  const NumberOfJSOpcodeIDs = constexpr numOpcodeIDs
  
  # Some value representation constants.
@@ -200,10 +212,6 @@ index c8ccb60421c6ba23f7b1ab0c7d46b0507bee27cd..a88cc5ae12be631d02b4f0f2d8a0d522
 -const ValueNull       = constexpr JSValue::ValueNull
 -const TagNumber       = constexpr JSValue::NumberTag
 -const NotCellMask     = constexpr JSValue::NotCellMask
--if BIGINT32
--    const TagBigInt32 = constexpr JSValue::BigInt32Tag
--    const MaskBigInt32 = constexpr JSValue::BigInt32Mask
--end
 -const LowestOfHighBits = constexpr JSValue::LowestOfHighBits
 +if JSVALUE64
 +    const TagOther        = constexpr JSValue::OtherTag
@@ -246,7 +254,7 @@ index c8ccb60421c6ba23f7b1ab0c7d46b0507bee27cd..a88cc5ae12be631d02b4f0f2d8a0d522
  
  if LARGE_TYPED_ARRAYS
      const SmallTypedArrayMaxLength = constexpr ArrayProfile::s_smallTypedArrayMaxLength
-@@ -202,7 +226,7 @@ const maxFrameExtentForSlowPathCall = constexpr maxFrameExtentForSlowPathCall
+@@ -198,7 +226,7 @@ const maxFrameExtentForSlowPathCall = constexpr maxFrameExtentForSlowPathCall
  
  if X86_64 or ARM64 or ARM64E or RISCV64
      const CalleeSaveSpaceAsVirtualRegisters = 4
@@ -255,7 +263,7 @@ index c8ccb60421c6ba23f7b1ab0c7d46b0507bee27cd..a88cc5ae12be631d02b4f0f2d8a0d522
      const CalleeSaveSpaceAsVirtualRegisters = 1
  else
      const CalleeSaveSpaceAsVirtualRegisters = 0
-@@ -256,7 +280,49 @@ const VMSoftStackLimitOffset = VM::m_threadContext + VMThreadContext::m_traps +
+@@ -252,7 +280,49 @@ const VMSoftStackLimitOffset = VM::m_threadContext + VMThreadContext::m_traps +
  
  # Registers
  
@@ -306,7 +314,7 @@ index c8ccb60421c6ba23f7b1ab0c7d46b0507bee27cd..a88cc5ae12be631d02b4f0f2d8a0d522
      const a0 = t6
      const a1 = t1
      const a2 = t2
-@@ -342,6 +408,38 @@ else
+@@ -338,6 +408,38 @@ else
      const fr = fa0
  end
  
@@ -345,7 +353,7 @@ index c8ccb60421c6ba23f7b1ab0c7d46b0507bee27cd..a88cc5ae12be631d02b4f0f2d8a0d522
  # Some register conventions.
  # - We use a pair of registers to represent the PC: one register for the
  #   base of the bytecodes, and one register for the index.
-@@ -349,24 +447,6 @@ end
+@@ -345,24 +447,6 @@ end
  # - The metadata (PM / pointer to metadata) must be stored in a callee-save register.
  # - C calls are still given the Instruction* rather than the PC index.
  #   This requires an add before the call, and a sub after.
@@ -370,7 +378,7 @@ index c8ccb60421c6ba23f7b1ab0c7d46b0507bee27cd..a88cc5ae12be631d02b4f0f2d8a0d522
  if GIGACAGE_ENABLED
      const GigacagePrimitiveBasePtrOffset = constexpr Gigacage::offsetOfPrimitiveGigacageBasePtr
  end
-@@ -665,6 +745,9 @@ const FunctionCode = constexpr FunctionCode
+@@ -663,6 +747,9 @@ const FunctionCode = constexpr FunctionCode
  const ModuleCode = constexpr ModuleCode
  
  # The interpreter steals the tag word of the argument count.
@@ -380,7 +388,7 @@ index c8ccb60421c6ba23f7b1ab0c7d46b0507bee27cd..a88cc5ae12be631d02b4f0f2d8a0d522
  const CallSiteIndex = ArgumentCountIncludingThis + HighWordOffset
  
  # String flags.
-@@ -752,10 +835,10 @@ end
+@@ -750,10 +837,10 @@ end
  #     LLIntSlowPaths.cpp:
  #     extern "C" void cProbeCallbackFunction(uint64_t i) {}
  #
@@ -393,7 +401,7 @@ index c8ccb60421c6ba23f7b1ab0c7d46b0507bee27cd..a88cc5ae12be631d02b4f0f2d8a0d522
              push cfr, lr
          end
          push a0, a1
-@@ -771,6 +854,8 @@ if X86_64 or ARM64 or ARM64E
+@@ -769,6 +856,8 @@ if X86_64 or ARM64 or ARM64E
              push csr4, csr5
              push csr6, csr7
              push csr8, csr9
@@ -402,7 +410,7 @@ index c8ccb60421c6ba23f7b1ab0c7d46b0507bee27cd..a88cc5ae12be631d02b4f0f2d8a0d522
          end
  
          action()
-@@ -782,6 +867,8 @@ if X86_64 or ARM64 or ARM64E
+@@ -780,6 +869,8 @@ if X86_64 or ARM64 or ARM64E
              pop csr5, csr4
              pop csr3, csr2
              pop csr1, csr0
@@ -411,7 +419,7 @@ index c8ccb60421c6ba23f7b1ab0c7d46b0507bee27cd..a88cc5ae12be631d02b4f0f2d8a0d522
          end
          pop ws1, ws0
          pop t7, t6
-@@ -790,7 +877,7 @@ if X86_64 or ARM64 or ARM64E
+@@ -788,7 +879,7 @@ if X86_64 or ARM64 or ARM64E
          pop t1, t0
          pop a3, a2
          pop a1, a0
@@ -420,7 +428,7 @@ index c8ccb60421c6ba23f7b1ab0c7d46b0507bee27cd..a88cc5ae12be631d02b4f0f2d8a0d522
              pop lr, cfr
          end
      end
-@@ -806,7 +893,12 @@ macro checkStackPointerAlignment(tempReg, location)
+@@ -804,7 +895,12 @@ macro checkStackPointerAlignment(tempReg, location)
              # C_LOOP does not need the alignment, and can use a little perf
              # improvement from avoiding useless work.
          else
@@ -434,7 +442,7 @@ index c8ccb60421c6ba23f7b1ab0c7d46b0507bee27cd..a88cc5ae12be631d02b4f0f2d8a0d522
              btpz tempReg, .stackPointerOkay
              move location, tempReg
              break
-@@ -817,6 +909,8 @@ end
+@@ -815,6 +911,8 @@ end
  
  if C_LOOP or ARM64 or ARM64E or X86_64 or RISCV64
      const CalleeSaveRegisterCount = 0
@@ -443,7 +451,7 @@ index c8ccb60421c6ba23f7b1ab0c7d46b0507bee27cd..a88cc5ae12be631d02b4f0f2d8a0d522
  end
  
  const CalleeRegisterSaveSize = CalleeSaveRegisterCount * MachineRegisterSize
-@@ -826,7 +920,7 @@ const CalleeRegisterSaveSize = CalleeSaveRegisterCount * MachineRegisterSize
+@@ -824,7 +922,7 @@ const CalleeRegisterSaveSize = CalleeSaveRegisterCount * MachineRegisterSize
  const VMEntryTotalFrameSize = (CalleeRegisterSaveSize + sizeof VMEntryRecord + StackAlignment - 1) & ~StackAlignmentMask
  
  macro preserveCallerPCAndCFR()
@@ -452,7 +460,7 @@ index c8ccb60421c6ba23f7b1ab0c7d46b0507bee27cd..a88cc5ae12be631d02b4f0f2d8a0d522
          push lr
          push cfr
      elsif X86_64
-@@ -841,7 +935,7 @@ end
+@@ -839,7 +937,7 @@ end
  
  macro restoreCallerPCAndCFR()
      move cfr, sp
@@ -461,7 +469,7 @@ index c8ccb60421c6ba23f7b1ab0c7d46b0507bee27cd..a88cc5ae12be631d02b4f0f2d8a0d522
          pop cfr
          pop lr
      elsif X86_64
-@@ -851,10 +945,29 @@ macro restoreCallerPCAndCFR()
+@@ -849,10 +947,29 @@ macro restoreCallerPCAndCFR()
      end
  end
  
@@ -491,7 +499,7 @@ index c8ccb60421c6ba23f7b1ab0c7d46b0507bee27cd..a88cc5ae12be631d02b4f0f2d8a0d522
      elsif ARM64 or ARM64E
          storepairq csr8, csr9, -16[cfr]
          storepairq csr6, csr7, -32[cfr]
-@@ -874,6 +987,9 @@ end
+@@ -872,6 +989,9 @@ end
  macro restoreCalleeSavesUsedByLLInt()
      if C_LOOP
          loadp -PtrSize[cfr], metadataTable
@@ -501,7 +509,7 @@ index c8ccb60421c6ba23f7b1ab0c7d46b0507bee27cd..a88cc5ae12be631d02b4f0f2d8a0d522
      elsif ARM64 or ARM64E
          loadpairq -32[cfr], csr6, csr7
          loadpairq -16[cfr], csr8, csr9
-@@ -946,6 +1062,15 @@ macro copyCalleeSavesToBuffer(buffer)
+@@ -944,6 +1064,15 @@ macro copyCalleeSavesToBuffer(buffer)
          storeq csr2, 16[buffer]
          storeq csr3, 24[buffer]
          storeq csr4, 32[buffer]
@@ -517,7 +525,7 @@ index c8ccb60421c6ba23f7b1ab0c7d46b0507bee27cd..a88cc5ae12be631d02b4f0f2d8a0d522
      elsif RISCV64
          storep csr0, [buffer]
          storep csr1, 8[buffer]
-@@ -974,7 +1099,7 @@ macro copyCalleeSavesToBuffer(buffer)
+@@ -972,7 +1101,7 @@ macro copyCalleeSavesToBuffer(buffer)
  end
  
  macro copyCalleeSavesToEntryFrameCalleeSavesBuffer(entryFrame)
@@ -526,7 +534,7 @@ index c8ccb60421c6ba23f7b1ab0c7d46b0507bee27cd..a88cc5ae12be631d02b4f0f2d8a0d522
          vmEntryRecord(entryFrame, entryFrame)
          leap VMEntryRecord::calleeSaveRegistersBuffer[entryFrame], entryFrame
          copyCalleeSavesToBuffer(entryFrame)
-@@ -982,7 +1107,7 @@ macro copyCalleeSavesToEntryFrameCalleeSavesBuffer(entryFrame)
+@@ -980,7 +1109,7 @@ macro copyCalleeSavesToEntryFrameCalleeSavesBuffer(entryFrame)
  end
  
  macro copyCalleeSavesToVMEntryFrameCalleeSavesBuffer(vm, temp)
@@ -535,7 +543,7 @@ index c8ccb60421c6ba23f7b1ab0c7d46b0507bee27cd..a88cc5ae12be631d02b4f0f2d8a0d522
          loadp VM::topEntryFrame[vm], temp
          copyCalleeSavesToEntryFrameCalleeSavesBuffer(temp)
      end
-@@ -1005,6 +1130,15 @@ macro restoreCalleeSavesFromBuffer(buffer)
+@@ -1003,6 +1132,15 @@ macro restoreCalleeSavesFromBuffer(buffer)
          loadq 16[buffer], csr2
          loadq 24[buffer], csr3
          loadq 32[buffer], csr4
@@ -551,7 +559,7 @@ index c8ccb60421c6ba23f7b1ab0c7d46b0507bee27cd..a88cc5ae12be631d02b4f0f2d8a0d522
      elsif RISCV64
          loadq [buffer], csr0
          loadq 8[buffer], csr1
-@@ -1033,7 +1167,7 @@ macro restoreCalleeSavesFromBuffer(buffer)
+@@ -1031,7 +1169,7 @@ macro restoreCalleeSavesFromBuffer(buffer)
  end
  
  macro restoreCalleeSavesFromVMEntryFrameCalleeSavesBuffer(vm, temp)
@@ -560,7 +568,7 @@ index c8ccb60421c6ba23f7b1ab0c7d46b0507bee27cd..a88cc5ae12be631d02b4f0f2d8a0d522
          loadp VM::topEntryFrame[vm], temp
          vmEntryRecord(temp, temp)
          leap VMEntryRecord::calleeSaveRegistersBuffer[temp], temp
-@@ -1042,7 +1176,7 @@ macro restoreCalleeSavesFromVMEntryFrameCalleeSavesBuffer(vm, temp)
+@@ -1040,7 +1178,7 @@ macro restoreCalleeSavesFromVMEntryFrameCalleeSavesBuffer(vm, temp)
  end
  
  macro preserveReturnAddressAfterCall(destinationRegister)
@@ -569,7 +577,7 @@ index c8ccb60421c6ba23f7b1ab0c7d46b0507bee27cd..a88cc5ae12be631d02b4f0f2d8a0d522
          # In C_LOOP case, we're only preserving the bytecode vPC.
          move lr, destinationRegister
      elsif X86_64
-@@ -1058,7 +1192,7 @@ macro functionPrologue()
+@@ -1056,7 +1194,7 @@ macro functionPrologue()
          push cfr
      elsif ARM64 or ARM64E or RISCV64
          push cfr, lr
@@ -578,7 +586,7 @@ index c8ccb60421c6ba23f7b1ab0c7d46b0507bee27cd..a88cc5ae12be631d02b4f0f2d8a0d522
          push lr
          push cfr
      end
-@@ -1070,7 +1204,7 @@ macro functionEpilogue()
+@@ -1068,7 +1206,7 @@ macro functionEpilogue()
          pop cfr
      elsif ARM64 or ARM64E or RISCV64
          pop lr, cfr
@@ -587,7 +595,7 @@ index c8ccb60421c6ba23f7b1ab0c7d46b0507bee27cd..a88cc5ae12be631d02b4f0f2d8a0d522
          pop cfr
          pop lr
      end
-@@ -1222,7 +1356,7 @@ macro prepareForTailCall(temp1, temp2, temp3, temp4, storeCodeBlock)
+@@ -1220,7 +1358,7 @@ macro prepareForTailCall(temp1, temp2, temp3, temp4, storeCodeBlock)
      addi StackAlignment - 1 + CallFrameHeaderSize, temp2
      andi ~StackAlignmentMask, temp2
  
@@ -596,7 +604,7 @@ index c8ccb60421c6ba23f7b1ab0c7d46b0507bee27cd..a88cc5ae12be631d02b4f0f2d8a0d522
          subi CallerFrameAndPCSize, temp2
          loadp CallerFrameAndPC::returnPC[cfr], lr
      else
-@@ -1299,8 +1433,10 @@ macro getterSetterOSRExitReturnPoint(opName, size)
+@@ -1297,8 +1435,10 @@ macro getterSetterOSRExitReturnPoint(opName, size)
  end
  
  macro arrayProfile(offset, cell, metadata, scratch)
@@ -608,8 +616,8 @@ index c8ccb60421c6ba23f7b1ab0c7d46b0507bee27cd..a88cc5ae12be631d02b4f0f2d8a0d522
 +    end
  end
  
- # Note that index is already sign-extended to be a register width.
-@@ -1467,10 +1603,16 @@ end
+ # Index must already be sign-extended to register width. On success, t2 holds the array type minus
+@@ -1471,10 +1611,16 @@ end
  
  macro getVMFromCallFrame(vm, scratch)
  if WEBASSEMBLY
@@ -630,7 +638,7 @@ index c8ccb60421c6ba23f7b1ab0c7d46b0507bee27cd..a88cc5ae12be631d02b4f0f2d8a0d522
          convertJSCalleeToVM(vm)
          jmp .loaded
      .isWasmCallee:
-@@ -1498,9 +1640,17 @@ macro prologue(osrSlowPath, traceSlowPath)
+@@ -1502,9 +1648,17 @@ macro prologue(osrSlowPath, traceSlowPath)
      if not C_LOOP
          loadp CodeBlock::m_unlinkedCode[t1], t0
          baddis 5, (UnlinkedCodeBlock::m_llintExecuteCounter + BaselineExecutionCounter::m_counter)[t0], .continue
@@ -651,7 +659,7 @@ index c8ccb60421c6ba23f7b1ab0c7d46b0507bee27cd..a88cc5ae12be631d02b4f0f2d8a0d522
          btpz r0, .recover
          move cfr, sp # restore the previous sp
          # pop the callerFrame since we will jump to a function that wants to save it
-@@ -1509,6 +1659,9 @@ macro prologue(osrSlowPath, traceSlowPath)
+@@ -1513,6 +1667,9 @@ macro prologue(osrSlowPath, traceSlowPath)
          elsif ARM64E
              # untagReturnAddress will be performed in Gate::entryOSREntry.
              pop lr, cfr
@@ -661,7 +669,7 @@ index c8ccb60421c6ba23f7b1ab0c7d46b0507bee27cd..a88cc5ae12be631d02b4f0f2d8a0d522
          else
              pop cfr
          end
-@@ -1603,8 +1756,10 @@ end
+@@ -1607,8 +1764,10 @@ end
  
      loadp CodeBlock::m_metadata[t1], metadataTable
  
@@ -674,7 +682,7 @@ index c8ccb60421c6ba23f7b1ab0c7d46b0507bee27cd..a88cc5ae12be631d02b4f0f2d8a0d522
  end
  
  # Expects that CodeBlock is in t1, which is what prologue() leaves behind.
-@@ -1628,9 +1783,22 @@ macro functionInitialization(profileArgSkip)
+@@ -1632,9 +1791,22 @@ macro functionInitialization(profileArgSkip)
      addp (constexpr (ArgumentValueProfileFixedVector::Storage::offsetOfData())), t3
      addp t2, t3 # pointer to end of ValueProfile array in the value profile array.
  .argumentProfileLoop:
@@ -700,7 +708,7 @@ index c8ccb60421c6ba23f7b1ab0c7d46b0507bee27cd..a88cc5ae12be631d02b4f0f2d8a0d522
      baddpnz -8, t0, .argumentProfileLoop
  .argumentProfileDone:
  end
-@@ -2120,6 +2288,10 @@ else
+@@ -2122,6 +2294,10 @@ else
      macro initPCRelative(kind, pcBase)
          if X86_64
          elsif ARM64 or ARM64E
@@ -711,7 +719,7 @@ index c8ccb60421c6ba23f7b1ab0c7d46b0507bee27cd..a88cc5ae12be631d02b4f0f2d8a0d522
          end
      end
  
-@@ -2132,6 +2304,11 @@ else
+@@ -2134,6 +2310,11 @@ else
              leap [map, t4, PtrSize], t4
              tagCodePtr t3, BytecodePtrTag, AddressDiversified, t4
              storep t3, [t4]
@@ -723,7 +731,7 @@ index c8ccb60421c6ba23f7b1ab0c7d46b0507bee27cd..a88cc5ae12be631d02b4f0f2d8a0d522
          else # X86_64, ARM64, RISCV64
              pcrtoaddr label, t3
              move index, t4
-@@ -2162,6 +2339,7 @@ macro entry(kind, initialize)
+@@ -2164,6 +2345,7 @@ macro entry(kind, initialize)
      global _%kind%_entry
      _%kind%_entry:
          functionPrologue()
@@ -731,7 +739,7 @@ index c8ccb60421c6ba23f7b1ab0c7d46b0507bee27cd..a88cc5ae12be631d02b4f0f2d8a0d522
  
          initPCRelative(kind, t3)
  
-@@ -2173,6 +2351,7 @@ macro entry(kind, initialize)
+@@ -2175,6 +2357,7 @@ macro entry(kind, initialize)
          crash()
      .notFrozen:
  
@@ -739,7 +747,7 @@ index c8ccb60421c6ba23f7b1ab0c7d46b0507bee27cd..a88cc5ae12be631d02b4f0f2d8a0d522
          functionEpilogue()
          ret
  end
-@@ -2270,7 +2449,12 @@ macro getArgumentIncludingThisCountForAsyncIteratorNext(size, dst)
+@@ -2272,7 +2455,12 @@ macro getArgumentIncludingThisCountForAsyncIteratorNext(size, dst)
      addi 1, dst
  end
  
@@ -753,7 +761,7 @@ index c8ccb60421c6ba23f7b1ab0c7d46b0507bee27cd..a88cc5ae12be631d02b4f0f2d8a0d522
  
  
  
-@@ -2528,18 +2712,20 @@ commonCallOp(op_construct, OpConstruct, prepareForRegularCall, invokeForRegularC
+@@ -2528,18 +2716,20 @@ commonCallOp(op_construct, OpConstruct, prepareForRegularCall, invokeForRegularC
  end, dispatchAfterRegularCall)
  
  commonCallOp(op_super_construct, OpSuperConstruct, prepareForRegularCall, invokeForRegularCall, prepareForSlowRegularCall, macro (getu, metadata)
@@ -786,7 +794,7 @@ index c8ccb60421c6ba23f7b1ab0c7d46b0507bee27cd..a88cc5ae12be631d02b4f0f2d8a0d522
  .done:
  end, dispatchAfterRegularCall)
  
-@@ -2720,7 +2906,11 @@ end
+@@ -2719,7 +2909,11 @@ end
  # t0 is callee
  # t2 is CallLinkInfo*
  macro virtualThunkFor(offsetOfJITCodeWithArityCheck, offsetOfCodeBlock, internalFunctionTrampoline, slowCase)
@@ -799,7 +807,7 @@ index c8ccb60421c6ba23f7b1ab0c7d46b0507bee27cd..a88cc5ae12be631d02b4f0f2d8a0d522
      bbneq JSCell::m_type[t0], JSFunctionType, .notJSFunction
      loadp JSFunction::m_executableOrRareData[t0], t5
      btpz t5, (constexpr JSFunction::rareDataTag), .isExecutable
-@@ -2796,7 +2986,11 @@ end)
+@@ -2795,7 +2989,11 @@ end)
  # t0 is callee
  # t2 is CallLinkInfo*
  op(llint_polymorphic_closure_call_trampoline, macro ()
@@ -812,7 +820,7 @@ index c8ccb60421c6ba23f7b1ab0c7d46b0507bee27cd..a88cc5ae12be631d02b4f0f2d8a0d522
      bbneq JSCell::m_type[t0], JSFunctionType, .slowCase
      loadp JSFunction::m_executableOrRareData[t0], t6
      btpz t6, (constexpr JSFunction::rareDataTag), .isExecutable
-@@ -2856,10 +3050,18 @@ op(checkpoint_osr_exit_from_inlined_call_trampoline, macro ()
+@@ -2855,10 +3053,18 @@ op(checkpoint_osr_exit_from_inlined_call_trampoline, macro ()
          restoreStackPointerAfterCall()
  
          # Make sure we move r0 to a1 first since r0 might be the same as a0, for instance, on arm.
@@ -835,7 +843,7 @@ index c8ccb60421c6ba23f7b1ab0c7d46b0507bee27cd..a88cc5ae12be631d02b4f0f2d8a0d522
  
          setupReturnToBaselineAfterCheckpointExitIfNeeded()
          # At this point, a throw would've been reported via VM::m_exception, not via the
-@@ -2917,7 +3119,11 @@ op(array_sort_comparator_return_trampoline, macro ()
+@@ -2916,7 +3122,11 @@ op(array_sort_comparator_return_trampoline, macro ()
          restoreStackPointerAfterCall()
  
          move cfr, a0
@@ -849,7 +857,7 @@ index c8ccb60421c6ba23f7b1ab0c7d46b0507bee27cd..a88cc5ae12be631d02b4f0f2d8a0d522
          setupReturnToBaselineAfterCheckpointExitIfNeeded()
          # At this point, a throw would've been reported via VM::m_exception, not via the
 diff --git a/Source/JavaScriptCore/llint/LowLevelInterpreter.cpp b/Source/JavaScriptCore/llint/LowLevelInterpreter.cpp
-index c50c248beb76bae04c735f90c0e3332396babda4..e4b630c2add24cf3c11dbfe9ca36f14bddde065b 100644
+index b2ec3cc81f8..9310a75735a 100644
 --- a/Source/JavaScriptCore/llint/LowLevelInterpreter.cpp
 +++ b/Source/JavaScriptCore/llint/LowLevelInterpreter.cpp
 @@ -141,58 +141,63 @@ class CallLinkInfo;
@@ -955,7 +963,7 @@ index c50c248beb76bae04c735f90c0e3332396babda4..e4b630c2add24cf3c11dbfe9ca36f14b
  };
  
  class CLoopDoubleRegister {
-@@ -219,6 +224,21 @@ private:
+@@ -222,6 +227,21 @@ private:
  
  namespace LLInt {
  
@@ -977,7 +985,7 @@ index c50c248beb76bae04c735f90c0e3332396babda4..e4b630c2add24cf3c11dbfe9ca36f14b
  static void decodeResult(UGPRPair result, CLoopRegister& t0, CLoopRegister& t1)
  {
      const void* t0Result;
-@@ -289,18 +309,13 @@ JSValue CLoop::execute(OpcodeID entryOpcodeID, void* executableAddress, VM* vm,
+@@ -292,18 +312,13 @@ JSValue CLoop::execute(OpcodeID entryOpcodeID, void* executableAddress, VM* vm,
          return JSValue();
      }
  
@@ -999,7 +1007,7 @@ index c50c248beb76bae04c735f90c0e3332396babda4..e4b630c2add24cf3c11dbfe9ca36f14b
      CLoopRegister pcBase;
      CLoopRegister metadataTable;
      CLoopDoubleRegister d0, d1;
-@@ -345,10 +360,12 @@ JSValue CLoop::execute(OpcodeID entryOpcodeID, void* executableAddress, VM* vm,
+@@ -348,10 +363,12 @@ JSValue CLoop::execute(OpcodeID entryOpcodeID, void* executableAddress, VM* vm,
      t1 = vm;
      t2 = protoCallFrame;
  
@@ -1012,7 +1020,7 @@ index c50c248beb76bae04c735f90c0e3332396babda4..e4b630c2add24cf3c11dbfe9ca36f14b
  
      // Interpreter variables for value passing between opcodes and/or helpers:
      NativeFunction nativeFunc = nullptr;
-@@ -419,7 +436,11 @@ JSValue CLoop::execute(OpcodeID entryOpcodeID, void* executableAddress, VM* vm,
+@@ -422,7 +439,11 @@ JSValue CLoop::execute(OpcodeID entryOpcodeID, void* executableAddress, VM* vm,
          {
              ASSERT(startSP == sp.vp());
              ASSERT(startCFR == cfr.callFrame());
@@ -1024,7 +1032,7 @@ index c50c248beb76bae04c735f90c0e3332396babda4..e4b630c2add24cf3c11dbfe9ca36f14b
          }
  
  #if !ENABLE(COMPUTED_GOTO_OPCODES)
-@@ -469,7 +490,9 @@ WTF_ALLOW_UNSAFE_BUFFER_USAGE_END
+@@ -472,7 +493,9 @@ WTF_ALLOW_UNSAFE_BUFFER_USAGE_END
  // For the spacer instruction, we'll choose a breakpoint instruction. However, we can
  // also just emit an unused piece of data. A breakpoint instruction is preferable.
  
@@ -1035,7 +1043,7 @@ index c50c248beb76bae04c735f90c0e3332396babda4..e4b630c2add24cf3c11dbfe9ca36f14b
  #define OFFLINE_ASM_BEGIN_SPACER "brk #" STRINGIZE_VALUE_OF(WTF_FATAL_CRASH_CODE) "\n"
  #elif CPU(X86_64)
  #define OFFLINE_ASM_BEGIN_SPACER "int3\n"
-@@ -520,7 +543,17 @@ WTF_ALLOW_UNSAFE_BUFFER_USAGE_END
+@@ -523,7 +546,17 @@ WTF_ALLOW_UNSAFE_BUFFER_USAGE_END
  #define OFFLINE_ASM_TEXT_SECTION ".text\n"
  #endif
  
@@ -1054,7 +1062,7 @@ index c50c248beb76bae04c735f90c0e3332396babda4..e4b630c2add24cf3c11dbfe9ca36f14b
  #define OFFLINE_ASM_GLOBAL_LABEL_IMPL(label, ALT_ENTRY, ALIGNMENT, VISIBILITY) \
      OFFLINE_ASM_TEXT_SECTION                    \
      ALIGNMENT                                   \
-@@ -555,6 +588,8 @@ WTF_ALLOW_UNSAFE_BUFFER_USAGE_END
+@@ -560,6 +593,8 @@ WTF_ALLOW_UNSAFE_BUFFER_USAGE_END
  #define OFFLINE_ASM_ALIGN_TRAP(align) OFFLINE_ASM_BEGIN_SPACER "\n .balignl " #align ", 0xd4388e20\n" // pad with brk instructions
  #elif CPU(X86_64)
  #define OFFLINE_ASM_ALIGN_TRAP(align) OFFLINE_ASM_BEGIN_SPACER "\n .balign " #align ", 0xcc\n" // pad with int 3 instructions
@@ -1063,7 +1071,7 @@ index c50c248beb76bae04c735f90c0e3332396babda4..e4b630c2add24cf3c11dbfe9ca36f14b
  #elif CPU(RISCV64)
  #define OFFLINE_ASM_ALIGN_TRAP(align) OFFLINE_ASM_BEGIN_SPACER "\n .balignw " #align ", 0x9002\n" // pad with c.ebreak instructions
  #endif
-@@ -578,9 +613,16 @@ WTF_ALLOW_UNSAFE_BUFFER_USAGE_END
+@@ -583,9 +618,16 @@ WTF_ALLOW_UNSAFE_BUFFER_USAGE_END
  #define OFFLINE_ASM_ALT_GLOBAL_LABEL(label)
  #endif
  
@@ -1080,7 +1088,7 @@ index c50c248beb76bae04c735f90c0e3332396babda4..e4b630c2add24cf3c11dbfe9ca36f14b
  
  #if OS(LINUX)
  #define OFFLINE_ASM_OPCODE_DEBUG_LABEL(label)  #label ":\n"
-@@ -624,6 +666,19 @@ __asm__(
+@@ -629,6 +671,19 @@ __asm__(
      ".cfi_offset fp, -16\n"
      OFFLINE_ASM_BEGIN_SPACER
  );
@@ -1100,7 +1108,7 @@ index c50c248beb76bae04c735f90c0e3332396babda4..e4b630c2add24cf3c11dbfe9ca36f14b
  #endif
  #endif
  
-@@ -633,7 +688,7 @@ __asm__(
+@@ -638,7 +693,7 @@ __asm__(
  
  // See GdbJIT.cpp for a detailed explanation.
  #if !OS(DARWIN) && COMPILER(CLANG)
@@ -1111,7 +1119,7 @@ index c50c248beb76bae04c735f90c0e3332396babda4..e4b630c2add24cf3c11dbfe9ca36f14b
  );
 diff --git a/Source/JavaScriptCore/llint/LowLevelInterpreter32_64.asm b/Source/JavaScriptCore/llint/LowLevelInterpreter32_64.asm
 new file mode 100644
-index 0000000000000000000000000000000000000000..0854099e1760fc1c30b7bca4fb0bc5d20e23cab1
+index 00000000000..0854099e176
 --- /dev/null
 +++ b/Source/JavaScriptCore/llint/LowLevelInterpreter32_64.asm
 @@ -0,0 +1,3296 @@
@@ -4412,7 +4420,7 @@ index 0000000000000000000000000000000000000000..0854099e1760fc1c30b7bca4fb0bc5d2
 +
 +llintSlowPathOp(has_structure_with_flags)
 diff --git a/Source/JavaScriptCore/llint/LowLevelInterpreter64.asm b/Source/JavaScriptCore/llint/LowLevelInterpreter64.asm
-index 7a86852bbfbd86c34d4cbf4c557ef96988643325..ddf9a8fe849c4200e76eb857275e6173e020c34b 100644
+index 150f8e861ad..c61be9b8f57 100644
 --- a/Source/JavaScriptCore/llint/LowLevelInterpreter64.asm
 +++ b/Source/JavaScriptCore/llint/LowLevelInterpreter64.asm
 @@ -75,9 +75,11 @@ macro makeReturnProfiled(size, opcodeStruct, get, metadata, dispatch, fn)
@@ -4430,7 +4438,7 @@ index 7a86852bbfbd86c34d4cbf4c557ef96988643325..ddf9a8fe849c4200e76eb857275e6173
  end
  
  # After calling, calling bytecode is claiming input registers are not used.
-@@ -2473,13 +2475,15 @@ end)
+@@ -2574,13 +2576,15 @@ end)
  
  # we assume t5 contains the metadata, and we should not scratch that
  macro arrayProfileForCall(opcodeStruct, getu)
@@ -4453,28 +4461,9 @@ index 7a86852bbfbd86c34d4cbf4c557ef96988643325..ddf9a8fe849c4200e76eb857275e6173
  end
  
  # t5 holds metadata.
-@@ -3338,11 +3342,13 @@ end
- llintOpWithMetadata(op_iterator_open, OpIteratorOpen, macro (size, get, dispatch, metadata, return)
-     macro updateArrayProfile(get, metadata)
-         metadata(t5, t0)
--        get(m_iterable, t0)
--        btqnz t0, notCellMask, .iteratorOpenArrayProfileDone
--        loadi JSCell::m_structureID[t0], t3
--        storei t3, OpIteratorOpen::Metadata::m_arrayProfile.m_lastSeenStructureID[t5]
--    .iteratorOpenArrayProfileDone:
-+        if not C_LOOP
-+            get(m_iterable, t0)
-+            btqnz t0, notCellMask, .iteratorOpenArrayProfileDone
-+            loadi JSCell::m_structureID[t0], t3
-+            storei t3, OpIteratorOpen::Metadata::m_arrayProfile.m_lastSeenStructureID[t5]
-+        .iteratorOpenArrayProfileDone:
-+        end
-     end
-     iteratorOpenGenericImpl(size, get, dispatch, metadata, OpIteratorOpen, op_iterator_open, _iterator_open_try_fast_narrow, _iterator_open_try_fast_wide16, _iterator_open_try_fast_wide32, _llint_slow_path_iterator_open_get_next, updateArrayProfile)
- end)
 diff --git a/Source/JavaScriptCore/offlineasm/arm.rb b/Source/JavaScriptCore/offlineasm/arm.rb
 new file mode 100644
-index 0000000000000000000000000000000000000000..0e4be74a17e2a3c546cea8c6ccd8b97b4d591116
+index 00000000000..0e4be74a17e
 --- /dev/null
 +++ b/Source/JavaScriptCore/offlineasm/arm.rb
 @@ -0,0 +1,1090 @@
@@ -5569,7 +5558,7 @@ index 0000000000000000000000000000000000000000..0e4be74a17e2a3c546cea8c6ccd8b97b
 +    end
 +end
 diff --git a/Source/JavaScriptCore/offlineasm/backends.rb b/Source/JavaScriptCore/offlineasm/backends.rb
-index ffdc362123a0dc5f442f66d30a46a6442e109e66..75451d38c4273228407e9b1a873d0b98a84d561a 100644
+index ffdc362123a..75451d38c42 100644
 --- a/Source/JavaScriptCore/offlineasm/backends.rb
 +++ b/Source/JavaScriptCore/offlineasm/backends.rb
 @@ -22,6 +22,7 @@
@@ -5605,10 +5594,10 @@ index ffdc362123a0dc5f442f66d30a46a6442e109e66..75451d38c4273228407e9b1a873d0b98
          newBackendNames << backendName
      }
 diff --git a/Source/JavaScriptCore/offlineasm/cloop.rb b/Source/JavaScriptCore/offlineasm/cloop.rb
-index fee42ba48a27f0cc6677af2d51dbeeea69eb8553..ab48eaf0077d54234c061917fd1b1aa3e2bdc98b 100644
+index bf84f2de35b..e1090748db4 100644
 --- a/Source/JavaScriptCore/offlineasm/cloop.rb
 +++ b/Source/JavaScriptCore/offlineasm/cloop.rb
-@@ -1084,6 +1084,12 @@ class Instruction
+@@ -1100,6 +1100,12 @@ class Instruction
              $asm.putc "    t0 = (uint32_t)(dividend / divisor); // quotient"
              $asm.putc "}"
  
@@ -5621,7 +5610,7 @@ index fee42ba48a27f0cc6677af2d51dbeeea69eb8553..ab48eaf0077d54234c061917fd1b1aa3
          # 64-bit instruction: fq2d int64Op dblOp (based on X64)
          # Copy a bit-encoded double in a 64-bit int register to a double register.
          when "fq2d"
-@@ -1180,7 +1186,12 @@ class Instruction
+@@ -1196,7 +1202,12 @@ class Instruction
              $asm.putc "cloopStack.setCurrentStackPointer(sp.vp());"
              $asm.putc "nativeFunc = #{operands[0].clValue(:nativeFunc)};"
              $asm.putc "functionReturnValue = JSValue::decode(nativeFunc(uncheckedDowncast<JSGlobalObject>(t0.cell()), t1.callFrame()));"
@@ -5636,10 +5625,10 @@ index fee42ba48a27f0cc6677af2d51dbeeea69eb8553..ab48eaf0077d54234c061917fd1b1aa3
          # We can't do generic function calls with an arbitrary set of args, but
          # fortunately we don't have to here. All slow path function calls always
 diff --git a/Source/JavaScriptCore/offlineasm/instructions.rb b/Source/JavaScriptCore/offlineasm/instructions.rb
-index 6f76a44567c938f73a5993aa24e71b19d1448d8c..302fb2946aa5314d1cad17463d902a5785873663 100644
+index 89ffa6f4bf4..e01c0749313 100644
 --- a/Source/JavaScriptCore/offlineasm/instructions.rb
 +++ b/Source/JavaScriptCore/offlineasm/instructions.rb
-@@ -389,6 +389,30 @@ X86_SIMD_INSTRUCTIONS =
+@@ -390,6 +390,30 @@ X86_SIMD_INSTRUCTIONS =
      [
      ]
  
@@ -5670,7 +5659,7 @@ index 6f76a44567c938f73a5993aa24e71b19d1448d8c..302fb2946aa5314d1cad17463d902a57
  ARM64_INSTRUCTIONS =
      [
       "bfiq", # Bit field insert <source reg> <last bit written> <width immediate> <dest reg>
-@@ -509,7 +533,7 @@ CXX_INSTRUCTIONS =
+@@ -513,7 +537,7 @@ CXX_INSTRUCTIONS =
       "cloopDo",              # no operands
      ]
  
@@ -5679,3 +5668,6 @@ index 6f76a44567c938f73a5993aa24e71b19d1448d8c..302fb2946aa5314d1cad17463d902a57
  
  INSTRUCTION_SET = INSTRUCTIONS.to_set
  
+-- 
+2.54.0 (Apple Git-157)
+

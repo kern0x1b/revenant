@@ -1,7 +1,8 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Mon, 2 Nov 2026 12:00:00 +0200
-Subject: [PATCH] Enable Objective-C before the compile flags are mirrored
+Subject: [PATCH 36/43] Enable Objective-C before the compile flags are
+ mirrored
 
 The compiler flag macros write CMAKE_OBJCXX_FLAGS as they run, and
 OptionsCommon runs them before Options${PORT} enables OBJC and OBJCXX. The
@@ -14,10 +15,14 @@ had the full set.
 
 Enable the two languages before the first flag macro runs.
 ---
+ Source/cmake/WebKitCommon.cmake | 1 +
+ 1 file changed, 1 insertion(+)
+
 diff --git a/Source/cmake/WebKitCommon.cmake b/Source/cmake/WebKitCommon.cmake
+index eb711f54c6a..442e392c37b 100644
 --- a/Source/cmake/WebKitCommon.cmake
 +++ b/Source/cmake/WebKitCommon.cmake
-@@ -335,6 +335,7 @@
+@@ -353,6 +353,7 @@ if (NOT HAS_RUN_WEBKIT_COMMON)
          include(WebKitAdditions)
      endif ()
  
@@ -25,3 +30,6 @@ diff --git a/Source/cmake/WebKitCommon.cmake b/Source/cmake/WebKitCommon.cmake
      include(OptionsCommon)
      include(Options${PORT})
  
+-- 
+2.54.0 (Apple Git-157)
+

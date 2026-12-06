@@ -1,0 +1,768 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: kern0x1b <kern0x1b@users.noreply.github.com>
+Date: Sun, 6 Dec 2026 09:24:53 +0100
+Subject: [PATCH 39/43] Drop the iOS 6 tuning environment switches and
+ diagnostics from WebCore
+
+---
+ .../bindings/js/ScriptBytecodeCache.cpp       | 10 +--
+ Source/WebCore/css/StyleSheetContents.cpp     | 13 ---
+ Source/WebCore/dom/EventLoop.cpp              | 13 ---
+ Source/WebCore/loader/cache/MemoryCache.cpp   | 19 +----
+ Source/WebCore/page/LocalFrameView.cpp        |  9 ---
+ Source/WebCore/page/MemoryRelease.cpp         | 11 ---
+ .../page/OpportunisticTaskScheduler.cpp       |  3 +-
+ Source/WebCore/page/Scheduling.cpp            | 81 ++-----------------
+ Source/WebCore/page/Scheduling.h              |  2 -
+ .../WebCore/platform/graphics/FontCache.cpp   | 24 +-----
+ .../graphics/cocoa/UnrealizedCoreTextFont.cpp | 20 -----
+ .../graphics/filters/FEGaussianBlur.cpp       | 10 +--
+ .../platform/graphics/filters/Filter.cpp      | 10 +--
+ .../graphics/filters/FilterResults.cpp        | 10 +--
+ .../WebCore/platform/ios/LegacyTileCache.mm   | 25 +-----
+ Source/WebCore/platform/ios/LegacyTileGrid.mm | 16 +---
+ .../platform/ios/LegacyTileLayerPool.mm       | 10 +--
+ Source/WebCore/platform/ios/wak/WAKWindow.mm  |  4 -
+ .../platform/network/DNSResolveQueue.cpp      | 16 +---
+ .../network/cf/ResourceRequestCFNet.cpp       | 11 ---
+ .../WebCore/platform/sql/SQLiteDatabase.cpp   | 32 +-------
+ Source/WebCore/svg/SVGPathElement.cpp         | 22 +----
+ 22 files changed, 31 insertions(+), 340 deletions(-)
+
+diff --git a/Source/WebCore/bindings/js/ScriptBytecodeCache.cpp b/Source/WebCore/bindings/js/ScriptBytecodeCache.cpp
+index f8398be66da..25da10836d4 100644
+--- a/Source/WebCore/bindings/js/ScriptBytecodeCache.cpp
++++ b/Source/WebCore/bindings/js/ScriptBytecodeCache.cpp
+@@ -66,15 +66,7 @@ static constexpr size_t bytecodeCacheLastUsedOffset = 32;
+ static constexpr uint64_t bytecodeCacheMinimumBlobSize = 1024;
+ static size_t bytecodeCacheMinimumSourceLength()
+ {
+-    static const size_t minimum = [] -> size_t {
+-        if (const char* override = getenv("WEBKIT_IOS6_BYTECODE_MINIMUM_BYTES")) {
+-            long value = atol(override);
+-            if (value > 0)
+-                return static_cast<size_t>(value);
+-        }
+-        return 512 * 1024;
+-    }();
+-    return minimum;
++    return 512 * 1024;
+ }
+ 
+ struct BytecodeCacheMeta {
+diff --git a/Source/WebCore/css/StyleSheetContents.cpp b/Source/WebCore/css/StyleSheetContents.cpp
+index e22a4ebbb49..44f9c34afd2 100644
+--- a/Source/WebCore/css/StyleSheetContents.cpp
++++ b/Source/WebCore/css/StyleSheetContents.cpp
+@@ -407,19 +407,6 @@ const AtomString& StyleSheetContents::namespaceURIFromPrefix(const AtomString& p
+ bool StyleSheetContents::parseAuthorStyleSheet(const CachedCSSStyleSheet& cachedStyleSheet, const SecurityOrigin* securityOrigin)
+ {
+ #if defined(WEBKIT_IOS6)
+-    static const bool logSheets = getenv("WEBKIT_IOS6_STYLE_LOG");
+-    if (logSheets) [[unlikely]] {
+-        static unsigned sheets;
+-        static double totalMilliseconds;
+-        MonotonicTime started = MonotonicTime::now();
+-        bool result = parseAuthorStyleSheetInternal(cachedStyleSheet, securityOrigin);
+-        double milliseconds = (MonotonicTime::now() - started).milliseconds();
+-        sheets++;
+-        totalMilliseconds += milliseconds;
+-        WTFLogAlways("[sheet] %u: %.0f ms, %.0f ms in total, ended %.0f, %s", sheets, milliseconds, totalMilliseconds,
+-            WallTime::now().secondsSinceEpoch().milliseconds(), originalURL().utf8().data());
+-        return result;
+-    }
+     return parseAuthorStyleSheetInternal(cachedStyleSheet, securityOrigin);
+ }
+ 
+diff --git a/Source/WebCore/dom/EventLoop.cpp b/Source/WebCore/dom/EventLoop.cpp
+index 76ece028ed5..04c1ba5c643 100644
+--- a/Source/WebCore/dom/EventLoop.cpp
++++ b/Source/WebCore/dom/EventLoop.cpp
+@@ -344,20 +344,11 @@ void EventLoop::run(JSC::VM& vm, std::optional<ApproximateTime> deadline)
+         if (auto scrollBudget = ios6ScrollTaskBudget()) {
+             auto scrollDeadline = ApproximateTime::now() + *scrollBudget;
+             bool tighter = !deadline || scrollDeadline < *deadline;
+-            if (getenv("WEBKIT_IOS6_DEBUG_EXPOSED_RECT")) {
+-                if (deadline)
+-                    WTFLogAlways("[deadlinecmp] hasDeadline=1 existingAheadMs=%.2f tighter=%d", (deadline->secondsSinceEpoch() - ApproximateTime::now().secondsSinceEpoch()).milliseconds(), tighter);
+-                else
+-                    WTFLogAlways("[deadlinecmp] hasDeadline=0 tighter=%d", tighter);
+-            }
+             if (tighter) {
+                 deadline = scrollDeadline;
+                 scrollPriority = true;
+             }
+         }
+-        if (getenv("WEBKIT_IOS6_DEBUG_EXPOSED_RECT"))
+-            WTFLogAlways("[notecall] scrollPriority=%d taskCount=%zu", scrollPriority, tasks.size());
+-        ios6NoteEventLoopRun(static_cast<unsigned>(tasks.size()), scrollPriority);
+ #endif
+         for (auto& task : tasks) {
+             {
+@@ -373,10 +364,6 @@ void EventLoop::run(JSC::VM& vm, std::optional<ApproximateTime> deadline)
+                 if (group->isSuspended() || hasReachedDeadline) {
+                     m_groupsWithSuspendedTasks.add(*group);
+                     remainingTasks.append(WTF::move(task));
+-#if defined(WEBKIT_IOS6)
+-                    if (scrollPriority)
+-                        ios6NoteScrollPriorityDeferral();
+-#endif
+                     continue;
+                 }
+             }
+diff --git a/Source/WebCore/loader/cache/MemoryCache.cpp b/Source/WebCore/loader/cache/MemoryCache.cpp
+index 8585cf42c00..803576b62a1 100644
+--- a/Source/WebCore/loader/cache/MemoryCache.cpp
++++ b/Source/WebCore/loader/cache/MemoryCache.cpp
+@@ -225,15 +225,7 @@ unsigned MemoryCache::deadCapacity() const
+ 
+ unsigned MemoryCache::liveDecodedCapacity()
+ {
+-    static const unsigned capacity = [] -> unsigned {
+-        if (const char* override = getenv("WEBKIT_IOS6_LIVE_DECODED_KB")) {
+-            int value = atoi(override);
+-            if (value >= 0 && value <= 128 * 1024)
+-                return static_cast<unsigned>(value) * 1024;
+-        }
+-        return 6 * 1024 * 1024;
+-    }();
+-    return capacity;
++    return 6 * 1024 * 1024;
+ }
+ 
+ unsigned MemoryCache::liveDecodedSize() const
+@@ -460,14 +452,7 @@ void MemoryCache::setCapacities(unsigned minDeadBytes, unsigned maxDeadBytes, un
+     m_maxDeadCapacity = maxDeadBytes;
+     m_capacity = totalBytes;
+ #if defined(WEBKIT_IOS6)
+-    static const unsigned deadCapacityOverride = [] -> unsigned {
+-        if (const char* override = getenv("WEBKIT_IOS6_DEAD_CACHE_KB")) {
+-            int value = atoi(override);
+-            if (value >= 0 && value <= 128 * 1024)
+-                return static_cast<unsigned>(value) * 1024;
+-        }
+-        return 4 * 1024 * 1024;
+-    }();
++    static const unsigned deadCapacityOverride = 4 * 1024 * 1024;
+     m_maxDeadCapacity = deadCapacityOverride;
+     m_minDeadCapacity = std::min(m_minDeadCapacity, m_maxDeadCapacity);
+     m_capacity = std::max(m_capacity, m_maxDeadCapacity);
+diff --git a/Source/WebCore/page/LocalFrameView.cpp b/Source/WebCore/page/LocalFrameView.cpp
+index ed25caa0b8d..b81e6b891f2 100644
+--- a/Source/WebCore/page/LocalFrameView.cpp
++++ b/Source/WebCore/page/LocalFrameView.cpp
+@@ -6184,15 +6184,6 @@ void LocalFrameView::paintContents(GraphicsContext& context, const IntRect& dirt
+ 
+ void LocalFrameView::paintContents(GraphicsContext& context, const IntRect& dirtyRect, Node* subtreePaintRoot, SecurityOriginPaintPolicy securityOriginPaintPolicy, RegionContext* regionContext)
+ {
+-#if defined(WEBKIT_IOS6)
+-    if (([]() { static const bool logPaintOnce = getenv("WEBKIT_IOS6_LOG_PAINT") != nullptr; return logPaintOnce; }())) {
+-        fprintf(stderr, "[ios6 paint] paintContents %d,%d %dx%d transparent %d disabled %d base %s\n",
+-            dirtyRect.x(), dirtyRect.y(), dirtyRect.width(), dirtyRect.height(),
+-            isTransparent(), context.paintingDisabled(),
+-            baseBackgroundColor().isOpaque() ? "opaque" : "not opaque");
+-        fflush(stderr);
+-    }
+-#endif
+ #ifndef NDEBUG
+     bool fillWithWarningColor = [&] {
+         if (m_frame->document()->printing())
+diff --git a/Source/WebCore/page/MemoryRelease.cpp b/Source/WebCore/page/MemoryRelease.cpp
+index 61ad1509b5a..9f74c6391df 100644
+--- a/Source/WebCore/page/MemoryRelease.cpp
++++ b/Source/WebCore/page/MemoryRelease.cpp
+@@ -91,15 +91,6 @@
+ namespace WebCore {
+ 
+ #if defined(WEBKIT_IOS6)
+-static double residentMegabytes()
+-{
+-    struct task_basic_info info;
+-    mach_msg_type_number_t count = TASK_BASIC_INFO_COUNT;
+-    if (task_info(mach_task_self(), TASK_BASIC_INFO, reinterpret_cast<task_info_t>(&info), &count) != KERN_SUCCESS)
+-        return 0;
+-    return info.resident_size / 1048576.0;
+-}
+-
+ bool shouldDeleteAllCodeForMemoryPressure()
+ {
+     static constexpr double codeDeletionThresholdMegabytes = 275;
+@@ -205,8 +196,6 @@ static void releaseCriticalMemory(Synchronous synchronous, MaintainBackForwardCa
+ 
+ #if defined(WEBKIT_IOS6)
+     if (shouldDeleteAllCodeForMemoryPressure()) {
+-        WTFLogAlways("[codewipe] footprint %.0f MB, resident %.0f MB, threshold %.0f MB",
+-            WTF::memoryFootprint() / 1048576.0, residentMegabytes(), codeDeletionThresholdMegabytes());
+         if (synchronous == Synchronous::Yes)
+             GarbageCollectionController::singleton().deleteAllCode(JSC::PreventCollectionAndDeleteAllCode);
+         else
+diff --git a/Source/WebCore/page/OpportunisticTaskScheduler.cpp b/Source/WebCore/page/OpportunisticTaskScheduler.cpp
+index 4e4b8d0f694..53537336cc8 100644
+--- a/Source/WebCore/page/OpportunisticTaskScheduler.cpp
++++ b/Source/WebCore/page/OpportunisticTaskScheduler.cpp
+@@ -55,8 +55,7 @@ OpportunisticTaskScheduler::~OpportunisticTaskScheduler() = default;
+ void OpportunisticTaskScheduler::rescheduleIfNeeded(MonotonicTime deadline)
+ {
+ #if defined(WEBKIT_IOS6) && USE(WEB_THREAD)
+-    static const bool honourOpportunisticTasks = getenv("WEBKIT_IOS6_OPPORTUNISTIC_TASKS") != nullptr;
+-    if (WebThreadIsEnabled() && !honourOpportunisticTasks)
++    if (WebThreadIsEnabled())
+         return;
+ #endif
+ 
+diff --git a/Source/WebCore/page/Scheduling.cpp b/Source/WebCore/page/Scheduling.cpp
+index cbf44e8de71..30190995842 100644
+--- a/Source/WebCore/page/Scheduling.cpp
++++ b/Source/WebCore/page/Scheduling.cpp
+@@ -20,8 +20,6 @@
+ #include <wtf/TZoneMallocInlines.h>
+ 
+ #if defined(WEBKIT_IOS6)
+-#include <stdlib.h>
+-#include <unistd.h>
+ #include <wtf/MonotonicTime.h>
+ #endif
+ 
+@@ -48,18 +46,6 @@ bool Scheduling::isInputPending(std::optional<Scheduling::IsInputPendingOptions>
+ static volatile int g_ios6RenderingUpdatePending = 0;
+ static MonotonicTime g_ios6LastScrollMovement;
+ 
+-static double ios6SchedulingIntervalFromEnvironment(const char* name, double fallback)
+-{
+-    const char* value = getenv(name);
+-    if (!value || !*value)
+-        return fallback;
+-    char* end = nullptr;
+-    double milliseconds = strtod(value, &end);
+-    if (end == value || milliseconds < 0)
+-        return fallback;
+-    return milliseconds / 1000;
+-}
+-
+ static bool ios6ScrollPriorityEnabled()
+ {
+     return true;
+@@ -77,78 +63,23 @@ void ios6SetRenderingUpdatePending(bool pending)
+ 
+ std::optional<Seconds> ios6ScrollTaskBudget()
+ {
+-    bool debug = getenv("WEBKIT_IOS6_DEBUG_EXPOSED_RECT");
+-    if (!ios6ScrollPriorityEnabled()) {
+-        if (debug) WTFLogAlways("[budget] disabled");
++    if (!ios6ScrollPriorityEnabled())
+         return std::nullopt;
+-    }
+-    if (!g_ios6LastScrollMovement) {
+-        if (debug) WTFLogAlways("[budget] never moved");
++    if (!g_ios6LastScrollMovement)
+         return std::nullopt;
+-    }
+ 
+-    static const Seconds scrollWindow { ios6SchedulingIntervalFromEnvironment("WEBKIT_IOS6_SCROLL_WINDOW_MS", 0.250) };
++    static const Seconds scrollWindow { 0.250 };
+     Seconds age = MonotonicTime::now() - g_ios6LastScrollMovement;
+-    if (age > scrollWindow) {
+-        if (debug) WTFLogAlways("[budget] stale age=%.3f window=%.3f", age.seconds(), scrollWindow.seconds());
++    if (age > scrollWindow)
+         return std::nullopt;
+-    }
+ 
+-    if (g_ios6RenderingUpdatePending) {
+-        if (debug) WTFLogAlways("[budget] zero, update pending");
++    if (g_ios6RenderingUpdatePending)
+         return 0_s;
+-    }
+ 
+-    if (debug) WTFLogAlways("[budget] granted age=%.3f", age.seconds());
+-    static const Seconds taskBudget { ios6SchedulingIntervalFromEnvironment("WEBKIT_IOS6_SCROLL_TASK_BUDGET_MS", 0.004) };
++    static const Seconds taskBudget { 0.004 };
+     return taskBudget;
+ }
+ 
+-static bool ios6SchedulingLogEnabled()
+-{
+-    return false;
+-}
+-
+-static unsigned g_ios6SchedRuns;
+-static unsigned g_ios6SchedScrollPriorityRuns;
+-static unsigned g_ios6SchedTasksDeferredByScrollPriority;
+-static unsigned g_ios6SchedLargestScrollBatch;
+-static MonotonicTime g_ios6SchedLastReport;
+-
+-static void ios6ReportSchedulingCountersIfDue()
+-{
+-    MonotonicTime now = MonotonicTime::now();
+-    if (g_ios6SchedLastReport && now - g_ios6SchedLastReport < 2_s)
+-        return;
+-    g_ios6SchedLastReport = now;
+-    WTFLogAlways("[sched] %u event loop passes, scroll priority engaged %u times, %u tasks deferred under it, largest scroll batch %u",
+-        g_ios6SchedRuns, g_ios6SchedScrollPriorityRuns, g_ios6SchedTasksDeferredByScrollPriority, g_ios6SchedLargestScrollBatch);
+-    g_ios6SchedRuns = 0;
+-    g_ios6SchedScrollPriorityRuns = 0;
+-    g_ios6SchedTasksDeferredByScrollPriority = 0;
+-    g_ios6SchedLargestScrollBatch = 0;
+-}
+-
+-void ios6NoteEventLoopRun(unsigned taskBatchSize, bool scrollPriority)
+-{
+-    if (!ios6SchedulingLogEnabled())
+-        return;
+-    ++g_ios6SchedRuns;
+-    if (scrollPriority) {
+-        ++g_ios6SchedScrollPriorityRuns;
+-        if (taskBatchSize > g_ios6SchedLargestScrollBatch)
+-            g_ios6SchedLargestScrollBatch = taskBatchSize;
+-    }
+-    ios6ReportSchedulingCountersIfDue();
+-}
+-
+-void ios6NoteScrollPriorityDeferral()
+-{
+-    if (!ios6SchedulingLogEnabled())
+-        return;
+-    ++g_ios6SchedTasksDeferredByScrollPriority;
+-}
+-
+ #endif
+ 
+ }
+diff --git a/Source/WebCore/page/Scheduling.h b/Source/WebCore/page/Scheduling.h
+index 08102a95cfc..63ae1cc68ce 100644
+--- a/Source/WebCore/page/Scheduling.h
++++ b/Source/WebCore/page/Scheduling.h
+@@ -43,8 +43,6 @@ private:
+ WEBCORE_EXPORT void ios6NoteScrollMovement();
+ WEBCORE_EXPORT void ios6SetRenderingUpdatePending(bool);
+ WEBCORE_EXPORT std::optional<Seconds> ios6ScrollTaskBudget();
+-WEBCORE_EXPORT void ios6NoteEventLoopRun(unsigned taskBatchSize, bool scrollPriority);
+-WEBCORE_EXPORT void ios6NoteScrollPriorityDeferral();
+ #endif
+ 
+ }
+diff --git a/Source/WebCore/platform/graphics/FontCache.cpp b/Source/WebCore/platform/graphics/FontCache.cpp
+index 8419043f0fa..523283826ba 100644
+--- a/Source/WebCore/platform/graphics/FontCache.cpp
++++ b/Source/WebCore/platform/graphics/FontCache.cpp
+@@ -232,28 +232,14 @@ FontPlatformData* FontCache::cachedFontPlatformData(const FontDescription& fontD
+ }
+ 
+ #if defined(WEBKIT_IOS6)
+-static unsigned fontCachePurgeLimitFromEnvironment(const char* name, unsigned fallback)
+-{
+-    const char* value = std::getenv(name);
+-    if (!value || !*value)
+-        return fallback;
+-    char* end = nullptr;
+-    unsigned long parsed = std::strtoul(value, &end, 10);
+-    if (end == value)
+-        return fallback;
+-    return static_cast<unsigned>(parsed);
+-}
+-
+ static unsigned fontCachePurgeMaxInactiveFontData()
+ {
+-    static const unsigned value = fontCachePurgeLimitFromEnvironment("WEBKIT_IOS6_MAX_INACTIVE_FONT_DATA", 40);
+-    return value;
++    return 40;
+ }
+ 
+ static unsigned fontCachePurgeTargetInactiveFontData()
+ {
+-    static const unsigned value = fontCachePurgeLimitFromEnvironment("WEBKIT_IOS6_TARGET_INACTIVE_FONT_DATA", 24);
+-    return value;
++    return 24;
+ }
+ 
+ #elif PLATFORM(IOS_FAMILY)
+@@ -267,14 +253,12 @@ const unsigned cTargetInactiveFontData = 200;
+ #if defined(WEBKIT_IOS6)
+ static unsigned fontCachePurgeMaxUnderMemoryPressureInactiveFontData()
+ {
+-    static const unsigned value = fontCachePurgeLimitFromEnvironment("WEBKIT_IOS6_MAX_INACTIVE_FONT_DATA_UNDER_PRESSURE", 16);
+-    return value;
++    return 16;
+ }
+ 
+ static unsigned fontCachePurgeTargetUnderMemoryPressureInactiveFontData()
+ {
+-    static const unsigned value = fontCachePurgeLimitFromEnvironment("WEBKIT_IOS6_TARGET_INACTIVE_FONT_DATA_UNDER_PRESSURE", 8);
+-    return value;
++    return 8;
+ }
+ #else
+ const unsigned cMaxUnderMemoryPressureInactiveFontData = 50;
+diff --git a/Source/WebCore/platform/graphics/cocoa/UnrealizedCoreTextFont.cpp b/Source/WebCore/platform/graphics/cocoa/UnrealizedCoreTextFont.cpp
+index dc2dc543dfc..c10ce69789b 100644
+--- a/Source/WebCore/platform/graphics/cocoa/UnrealizedCoreTextFont.cpp
++++ b/Source/WebCore/platform/graphics/cocoa/UnrealizedCoreTextFont.cpp
+@@ -476,26 +476,6 @@ RetainPtr<CTFontRef> UnrealizedCoreTextFont::realize() const
+     if (!static_cast<bool>(*this))
+         return nullptr;
+ 
+-#if defined(WEBKIT_IOS6)
+-    if (([]() { static const bool logFontsOnce = getenv("WEBKIT_IOS6_LOG_FONTS") != nullptr; return logFontsOnce; }())) {
+-        auto base = WTF::switchOn(m_baseFont, [](const RetainPtr<CTFontRef>& font) -> RetainPtr<CFStringRef> {
+-            return font ? adoptCF(CTFontCopyFamilyName(font.get())) : nullptr;
+-        }, [](const RetainPtr<CTFontDescriptorRef>& descriptor) -> RetainPtr<CFStringRef> {
+-            return descriptor ? adoptCF(static_cast<CFStringRef>(CTFontDescriptorCopyAttribute(descriptor.get(), kCTFontFamilyNameAttribute))) : nullptr;
+-        });
+-        auto keys = adoptCF(CFDictionaryCreateMutable(kCFAllocatorDefault, 0, &kCFTypeDictionaryKeyCallBacks, nullptr));
+-        CFDictionaryApplyFunction(m_attributes.get(), [](const void* key, const void*, void* context) {
+-            CFDictionarySetValue(static_cast<CFMutableDictionaryRef>(context), key, kCFBooleanTrue);
+-        }, keys.get());
+-        auto description = adoptCF(CFCopyDescription(keys.get()));
+-        auto baseDescription = base ? String(base.get()).utf8() : CString("(no base)"_s);
+-        fprintf(stderr, "[ios6 font] realize %s size %g keys %s\n",
+-            baseDescription.legacyCStringPointer(), m_size,
+-            String(description.get()).utf8().legacyCStringPointer());
+-        fflush(stderr);
+-    }
+-#endif
+-
+     auto font = WTF::switchOn(m_baseFont, [this](const RetainPtr<CTFontRef>& font) -> RetainPtr<CTFontRef> {
+         if (!font)
+             return nullptr;
+diff --git a/Source/WebCore/platform/graphics/filters/FEGaussianBlur.cpp b/Source/WebCore/platform/graphics/filters/FEGaussianBlur.cpp
+index 32fef3435d6..86664a85560 100644
+--- a/Source/WebCore/platform/graphics/filters/FEGaussianBlur.cpp
++++ b/Source/WebCore/platform/graphics/filters/FEGaussianBlur.cpp
+@@ -93,15 +93,7 @@ bool FEGaussianBlur::setEdgeMode(EdgeModeType edgeMode)
+ #if defined(WEBKIT_IOS6)
+ static float feGaussianBlurIOS6StdDeviationCap()
+ {
+-    static const float cap = [] -> float {
+-        if (const char* override = getenv("WEBKIT_IOS6_MAX_BLUR_STD_DEVIATION")) {
+-            double parsed = atof(override);
+-            if (parsed > 0)
+-                return static_cast<float>(parsed);
+-        }
+-        return 8.0f;
+-    }();
+-    return cap;
++    return 8.0f;
+ }
+ #endif
+ 
+diff --git a/Source/WebCore/platform/graphics/filters/Filter.cpp b/Source/WebCore/platform/graphics/filters/Filter.cpp
+index 76212e6b97c..5932fd4150a 100644
+--- a/Source/WebCore/platform/graphics/filters/Filter.cpp
++++ b/Source/WebCore/platform/graphics/filters/Filter.cpp
+@@ -42,15 +42,7 @@ namespace WebCore {
+ #if defined(WEBKIT_IOS6)
+ static float filterIOS6MaxRegionPixels()
+ {
+-    static const float maxPixels = [] -> float {
+-        if (const char* override = getenv("WEBKIT_IOS6_FILTER_MAX_PIXELS")) {
+-            int parsed = atoi(override);
+-            if (parsed > 0)
+-                return static_cast<float>(parsed);
+-        }
+-        return 640 * 960;
+-    }();
+-    return maxPixels;
++    return 640 * 960;
+ }
+ #endif
+ 
+diff --git a/Source/WebCore/platform/graphics/filters/FilterResults.cpp b/Source/WebCore/platform/graphics/filters/FilterResults.cpp
+index ddfbb5482d6..bf6d7748154 100644
+--- a/Source/WebCore/platform/graphics/filters/FilterResults.cpp
++++ b/Source/WebCore/platform/graphics/filters/FilterResults.cpp
+@@ -40,15 +40,7 @@ WTF_MAKE_TZONE_ALLOCATED_IMPL(FilterResults);
+ #if defined(WEBKIT_IOS6)
+ static size_t filterResultsIOS6MemoryCapBytes()
+ {
+-    static const size_t cap = [] -> size_t {
+-        if (const char* override = getenv("WEBKIT_IOS6_FILTER_RESULT_CACHE_KB")) {
+-            int parsed = atoi(override);
+-            if (parsed > 0)
+-                return static_cast<size_t>(parsed) * KB;
+-        }
+-        return 4 * MB;
+-    }();
+-    return cap;
++    return 4 * MB;
+ }
+ #endif
+ 
+diff --git a/Source/WebCore/platform/ios/LegacyTileCache.mm b/Source/WebCore/platform/ios/LegacyTileCache.mm
+index d780bf44ae8..c2caeb280c7 100644
+--- a/Source/WebCore/platform/ios/LegacyTileCache.mm
++++ b/Source/WebCore/platform/ios/LegacyTileCache.mm
+@@ -586,16 +586,6 @@ void LegacyTileCache::drawWindowContent(LegacyTileLayer* layer, CGContextRef con
+     } else {
+         // Simple repaint
+         CGRect dirtyRectInSuper = [hostLayer convertRect:dirtyRect fromLayer:layer];
+-#if defined(WEBKIT_IOS6)
+-        if (([]() { static const bool logTilePaintOnce = getenv("WEBKIT_IOS6_LOG_PAINT") != nullptr; return logTilePaintOnce; }())) {
+-            fprintf(stderr, "[ios6 paint] tile %g,%g %gx%g dirty %g,%g %gx%g content view %s\n",
+-                frame.origin.x, frame.origin.y, frame.size.width, frame.size.height,
+-                dirtyRectInSuper.origin.x, dirtyRectInSuper.origin.y,
+-                dirtyRectInSuper.size.width, dirtyRectInSuper.size.height,
+-                [window contentView] ? object_getClassName([window contentView]) : "(none)");
+-            fflush(stderr);
+-        }
+-#endif
+         [window displayRect:dirtyRectInSuper];
+     }
+     
+@@ -863,20 +853,9 @@ void LegacyTileCache::setSpeculativeTileCreationEnabled(bool enabled)
+ extern "C" { int g_webkitIOS6PendingDrawWork = 1; }
+ extern "C" { unsigned g_webkitIOS6PaintsRefusedForLayout = 0; }
+ 
+-static double webkitIOS6EngineIntervalFromEnvironment(const char* name, double fallback)
+-{
+-    const char* value = getenv(name);
+-    if (!value)
+-        return fallback;
+-    double milliseconds = atof(value);
+-    if (milliseconds < 0)
+-        return fallback;
+-    return milliseconds / 1000.0;
+-}
+-
+ bool LegacyTileCache::mainThreadMustWaitForEngine()
+ {
+-    static const double mustWaitAfter = webkitIOS6EngineIntervalFromEnvironment("WEBKIT_IOS6_ENGINE_MUST_WAIT_MS", 0.15);
++    static const double mustWaitAfter = 0.15;
+     return CFAbsoluteTimeGetCurrent() - lastPreparedToDraw() > mustWaitAfter;
+ }
+ 
+@@ -891,7 +870,7 @@ bool LegacyTileCache::mainThreadShouldWaitForEngine()
+     if (g_webkitIOS6PendingDrawWork)
+         return true;
+ 
+-    static const double resyncAfter = webkitIOS6EngineIntervalFromEnvironment("WEBKIT_IOS6_ENGINE_RESYNC_MS", 0.25);
++    static const double resyncAfter = 0.25;
+     static CFAbsoluteTime lastSynchronised;
+     CFAbsoluteTime now = CFAbsoluteTimeGetCurrent();
+     if (now - lastSynchronised > resyncAfter) {
+diff --git a/Source/WebCore/platform/ios/LegacyTileGrid.mm b/Source/WebCore/platform/ios/LegacyTileGrid.mm
+index 0951811d345..5c726717641 100644
+--- a/Source/WebCore/platform/ios/LegacyTileGrid.mm
++++ b/Source/WebCore/platform/ios/LegacyTileGrid.mm
+@@ -415,16 +415,11 @@ bool LegacyTileGrid::shouldUseMinimalTileCoverage() const
+     bool minimalMode = m_tileCache->tilingMode() == LegacyTileCache::Minimal;
+     bool noSpeculative = !m_tileCache->isSpeculativeTileCreationEnabled();
+ #if defined(WEBKIT_IOS6)
+-    static const bool coverageFollowsPolicy = !!getenv("WEBKIT_IOS6_MINIMAL_TILES");
+-    bool underPressure = coverageFollowsPolicy
+-        ? MemoryPressureHandler::singleton().isUnderMemoryPressure()
+-        : MemoryPressureHandler::singleton().memoryPressureStatus() == SystemMemoryPressureStatus::Critical;
++    bool underPressure = MemoryPressureHandler::singleton().memoryPressureStatus() == SystemMemoryPressureStatus::Critical;
+ #else
+     bool underPressure = MemoryPressureHandler::singleton().isUnderMemoryPressure();
+ #endif
+ 
+-    int state = (minimalMode ? 1 : 0) | (noSpeculative ? 2 : 0) | (underPressure ? 4 : 0);
+-
+     return minimalMode || noSpeculative || underPressure;
+ }
+ 
+@@ -457,14 +452,7 @@ IntRect LegacyTileGrid::calculateCoverRect(const IntRect& visibleRect, bool& cen
+     IntRect coverRect = visibleRect;
+     centerGrid = false;
+ 
+-    static const int verticalScreens = [] -> int {
+-        if (const char* override = getenv("WEBKIT_IOS6_TILE_COVERAGE_HALVES")) {
+-            int value = atoi(override);
+-            if (value > 0 && value <= 8)
+-                return value;
+-        }
+-        return 4;
+-    }();
++    static const int verticalScreens = 4;
+     coverRect.inflateX(visibleRect.width() / 2);
+     coverRect.inflateY(visibleRect.height() * verticalScreens / 2);
+     return adjustCoverRectForPageBounds(coverRect, false);
+diff --git a/Source/WebCore/platform/ios/LegacyTileLayerPool.mm b/Source/WebCore/platform/ios/LegacyTileLayerPool.mm
+index 03484e56aa5..7402fd0f311 100644
+--- a/Source/WebCore/platform/ios/LegacyTileLayerPool.mm
++++ b/Source/WebCore/platform/ios/LegacyTileLayerPool.mm
+@@ -42,15 +42,7 @@ static const Seconds capacityDecayTime { 5_s };
+ #if defined(WEBKIT_IOS6)
+ static unsigned legacyTileLayerPoolDefaultCapacity()
+ {
+-    static const unsigned capacity = [] -> unsigned {
+-        if (const char* override = getenv("WEBKIT_IOS6_TILE_LAYER_POOL_MB")) {
+-            int value = atoi(override);
+-            if (value >= 0 && value <= 64)
+-                return static_cast<unsigned>(value) * 1024 * 1024;
+-        }
+-        return 12 * 1024 * 1024;
+-    }();
+-    return capacity;
++    return 12 * 1024 * 1024;
+ }
+ #endif
+ 
+diff --git a/Source/WebCore/platform/ios/wak/WAKWindow.mm b/Source/WebCore/platform/ios/wak/WAKWindow.mm
+index 9552a1cb1b4..b1231fd6850 100644
+--- a/Source/WebCore/platform/ios/wak/WAKWindow.mm
++++ b/Source/WebCore/platform/ios/wak/WAKWindow.mm
+@@ -409,10 +409,6 @@ static RetainPtr<WebEvent>& currentEvent()
+     }
+     if (moved)
+         WebCore::ios6NoteScrollMovement();
+-    if (getenv("WEBKIT_IOS6_DEBUG_EXPOSED_RECT"))
+-        WTFLogAlways("[exposedrect] moved=%d rect=%.1f,%.1f,%.1f,%.1f", moved,
+-            exposedScrollViewRect.origin.x, exposedScrollViewRect.origin.y,
+-            exposedScrollViewRect.size.width, exposedScrollViewRect.size.height);
+ #else
+     Locker locker { _exposedScrollViewRectLock };
+     _exposedScrollViewRect = exposedScrollViewRect;
+diff --git a/Source/WebCore/platform/network/DNSResolveQueue.cpp b/Source/WebCore/platform/network/DNSResolveQueue.cpp
+index 9e6ee1ad933..f0b593beef8 100644
+--- a/Source/WebCore/platform/network/DNSResolveQueue.cpp
++++ b/Source/WebCore/platform/network/DNSResolveQueue.cpp
+@@ -45,19 +45,7 @@ namespace WebCore {
+ WTF_MAKE_TZONE_ALLOCATED_IMPL(DNSResolveQueue);
+ 
+ #if defined(WEBKIT_IOS6)
+-static int webkitIOS6DNSLimit(const char* name, int defaultValue)
+-{
+-    if (const char* override = getenv(name)) {
+-        int value = atoi(override);
+-        if (value >= 0 && value <= 64)
+-            return value;
+-    }
+-    return defaultValue;
+-}
+-#endif
+-
+-#if defined(WEBKIT_IOS6)
+-static const int gNamesToResolveImmediately = webkitIOS6DNSLimit("WEBKIT_IOS6_DNS_IMMEDIATE", 1);
++static const int gNamesToResolveImmediately = 1;
+ #else
+ static const int gNamesToResolveImmediately = 4;
+ #endif
+@@ -66,7 +54,7 @@ static const int gNamesToResolveImmediately = 4;
+ static const Seconds coalesceDelay { 1_s };
+ 
+ #if defined(WEBKIT_IOS6)
+-static const int gMaxSimultaneousRequests = webkitIOS6DNSLimit("WEBKIT_IOS6_DNS_MAX_IN_FLIGHT", 2);
++static const int gMaxSimultaneousRequests = 2;
+ #else
+ static const int gMaxSimultaneousRequests = 8;
+ #endif
+diff --git a/Source/WebCore/platform/network/cf/ResourceRequestCFNet.cpp b/Source/WebCore/platform/network/cf/ResourceRequestCFNet.cpp
+index 13887c65ad5..b785577e41c 100644
+--- a/Source/WebCore/platform/network/cf/ResourceRequestCFNet.cpp
++++ b/Source/WebCore/platform/network/cf/ResourceRequestCFNet.cpp
+@@ -88,18 +88,7 @@ void ResourceRequest::setHTTPPipeliningEnabled(bool flag)
+ // FIXME: It is confusing that this function both sets connection count and determines maximum request count at network layer. This can and should be done separately.
+ unsigned initializeMaximumHTTPConnectionCountPerHost()
+ {
+-#if defined(WEBKIT_IOS6)
+-    static const unsigned preferredConnectionCount = [] -> unsigned {
+-        if (const char* override = getenv("WEBKIT_IOS6_MAX_CONNECTIONS")) {
+-            int value = atoi(override);
+-            if (value > 0 && value <= 64)
+-                return static_cast<unsigned>(value);
+-        }
+-        return 6;
+-    }();
+-#else
+     static const unsigned preferredConnectionCount = 6;
+-#endif
+     static const unsigned unlimitedRequestCount = 10000;
+ 
+     _CFNetworkHTTPConnectionCacheSetLimit(kHTTPLoadWidth, preferredConnectionCount);
+diff --git a/Source/WebCore/platform/sql/SQLiteDatabase.cpp b/Source/WebCore/platform/sql/SQLiteDatabase.cpp
+index 7073fd5fdb3..7a80a6af37a 100644
+--- a/Source/WebCore/platform/sql/SQLiteDatabase.cpp
++++ b/Source/WebCore/platform/sql/SQLiteDatabase.cpp
+@@ -56,30 +56,6 @@ WTF_MAKE_TZONE_ALLOCATED_IMPL(SQLiteDatabase);
+ static constexpr auto notOpenErrorMessage = "database is not open"_s;
+ 
+ #if defined(WEBKIT_IOS6)
+-static int sqliteDatabaseTuningValue(const char* name, int defaultValue, int minimumValue, int maximumValue)
+-{
+-    const char* text = getenv(name);
+-    if (!text || !*text)
+-        return defaultValue;
+-
+-    char* end = nullptr;
+-    long parsed = strtol(text, &end, 10);
+-    if (end == text || *end)
+-        return defaultValue;
+-    if (parsed < minimumValue || parsed > maximumValue)
+-        return defaultValue;
+-
+-    return static_cast<int>(parsed);
+-}
+-
+-static int sqliteDatabaseTuningPageSize()
+-{
+-    int pageSize = sqliteDatabaseTuningValue("WEBKIT_SQLITE_PAGE_SIZE", 4096, 512, 65536);
+-    if (pageSize & (pageSize - 1))
+-        return 4096;
+-    return pageSize;
+-}
+-
+ static void sqliteDatabaseApplyPragma(SQLiteDatabase& database, ASCIILiteral pragma, int64_t value)
+ {
+     auto statement = database.prepareStatementSlow(makeString("PRAGMA "_s, pragma, " = "_s, value));
+@@ -222,8 +198,8 @@ bool SQLiteDatabase::open(const String& filename, OpenMode openMode, OptionSet<O
+     {
+         SQLiteTransactionInProgressAutoCounter transactionCounter;
+         if (filename != inMemoryPath())
+-            sqliteDatabaseApplyPragma(*this, "page_size"_s, sqliteDatabaseTuningPageSize());
+-        sqliteDatabaseApplyPragma(*this, "cache_size"_s, -sqliteDatabaseTuningValue("WEBKIT_SQLITE_CACHE_SIZE_KB", 2048, 32, 65536));
++            sqliteDatabaseApplyPragma(*this, "page_size"_s, 4096);
++        sqliteDatabaseApplyPragma(*this, "cache_size"_s, -2048);
+     }
+ #endif
+ 
+@@ -240,8 +216,8 @@ bool SQLiteDatabase::open(const String& filename, OpenMode openMode, OptionSet<O
+ #if defined(WEBKIT_IOS6)
+         if (openMode != OpenMode::ReadOnly) {
+             SQLiteTransactionInProgressAutoCounter transactionCounter;
+-            sqliteDatabaseApplyPragma(*this, "synchronous"_s, sqliteDatabaseTuningValue("WEBKIT_SQLITE_SYNCHRONOUS", 1, 0, 2));
+-            sqliteDatabaseApplyPragma(*this, "journal_size_limit"_s, static_cast<int64_t>(sqliteDatabaseTuningValue("WEBKIT_SQLITE_JOURNAL_SIZE_LIMIT_KB", 512, 0, 65536)) * 1024);
++            sqliteDatabaseApplyPragma(*this, "synchronous"_s, 1);
++            sqliteDatabaseApplyPragma(*this, "journal_size_limit"_s, static_cast<int64_t>(512) * 1024);
+         }
+ #endif
+ 
+diff --git a/Source/WebCore/svg/SVGPathElement.cpp b/Source/WebCore/svg/SVGPathElement.cpp
+index d45598f6b89..3fc0a47b85f 100644
+--- a/Source/WebCore/svg/SVGPathElement.cpp
++++ b/Source/WebCore/svg/SVGPathElement.cpp
+@@ -49,29 +49,13 @@ WTF_MAKE_TZONE_ALLOCATED_IMPL(SVGPathElement);
+ 
+ static uint64_t svgPathSegListCacheMaxSizeInBytes()
+ {
+-    static const uint64_t maxSize = [] -> uint64_t {
+-        if (const char* override = getenv("WEBKIT_IOS6_SVG_PATH_CACHE_KB")) {
+-            int parsed = atoi(override);
+-            if (parsed > 0)
+-                return static_cast<uint64_t>(parsed) * 1024;
+-        }
+-        return 150 * 1024;
+-    }();
+-    return maxSize;
++    return 150 * 1024;
+ }
+ 
+ static uint64_t svgPathSegListCacheMaxItemSizeInBytes()
+ {
+-    static const uint64_t maxItemSize = [] -> uint64_t {
+-        uint64_t requested = 5 * 1024;
+-        if (const char* override = getenv("WEBKIT_IOS6_SVG_PATH_CACHE_ITEM_KB")) {
+-            int parsed = atoi(override);
+-            if (parsed > 0)
+-                requested = static_cast<uint64_t>(parsed) * 1024;
+-        }
+-        return std::min(requested, svgPathSegListCacheMaxSizeInBytes());
+-    }();
+-    return maxItemSize;
++    uint64_t requested = 5 * 1024;
++    return std::min(requested, svgPathSegListCacheMaxSizeInBytes());
+ }
+ 
+ class PathCache {
+-- 
+2.54.0 (Apple Git-157)
+

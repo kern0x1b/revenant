@@ -1,13 +1,18 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Fri, 30 Oct 2026 11:22:45 +0100
-Subject: [PATCH] Stage the WebKit1 headers the iOS sources import
+Subject: [PATCH 30/43] Stage the WebKit1 headers the iOS sources import
 
 The iOS WebKitLegacy list left out the mac and iOS headers that compiled sources import as <WebKitLegacy/X.h>: seventeen were excluded to match the Xcode PrivateHeaders set, and six iOS headers were in no list. The units that import them are compiled for iOS, so the framework layout has to stage them. config.h lives in WebCore, so WebCore is on the include path, and the flat WebCore private directory is too, because WebCore's WAK headers include PlatformExportMacros.h by its quoted name.
 ---
+ Source/WebKitLegacy/PlatformCocoa.cmake | 25 ++++++++-----------------
+ 1 file changed, 8 insertions(+), 17 deletions(-)
+
+diff --git a/Source/WebKitLegacy/PlatformCocoa.cmake b/Source/WebKitLegacy/PlatformCocoa.cmake
+index ee92b3220c7..6d7eacda310 100644
 --- a/Source/WebKitLegacy/PlatformCocoa.cmake
 +++ b/Source/WebKitLegacy/PlatformCocoa.cmake
-@@ -40,6 +40,8 @@
+@@ -46,6 +46,8 @@ list(APPEND WebKitLegacy_PRIVATE_INCLUDE_DIRECTORIES
      "${CMAKE_SOURCE_DIR}/Source/ThirdParty/libwebrtc/Source"
      "${CMAKE_SOURCE_DIR}/Source/ThirdParty/libwebrtc/Source/third_party/abseil-cpp"
      "${CMAKE_SOURCE_DIR}/Source/ThirdParty/libwebrtc/Source/webrtc"
@@ -16,7 +21,7 @@ The iOS WebKitLegacy list left out the mac and iOS headers that compiled sources
  )
  
  list(APPEND WebKitLegacy_UNIFIED_SOURCE_LIST_FILES
-@@ -698,6 +700,12 @@
+@@ -624,6 +626,12 @@ set(WebKitLegacy_LEGACY_FORWARDING_HEADERS_FILES
      mac/WebView/WebViewInternal.h
      mac/WebView/WebViewPrivate.h
      mac/WebView/WebWindowAnimation.h
@@ -29,7 +34,7 @@ The iOS WebKitLegacy list left out the mac and iOS headers that compiled sources
  )
  
  # Add these to the project header map.
-@@ -973,9 +981,7 @@
+@@ -899,9 +907,7 @@ set(_wkl_excluded_for_ios
      WebApplicationCacheInternal.h
      WebApplicationCacheQuotaManager.h
      WebArchiveInternal.h
@@ -39,7 +44,7 @@ The iOS WebKitLegacy list left out the mac and iOS headers that compiled sources
      WebChromeClient.h
      WebClipView.h
      WebContextMenuClient.h
-@@ -984,12 +990,9 @@
+@@ -910,12 +916,9 @@ set(_wkl_excluded_for_ios
      WebDatabaseManagerClient.h
      WebDatabaseManagerInternal.h
      WebDefaultContextMenuDelegate.h
@@ -52,7 +57,7 @@ The iOS WebKitLegacy list left out the mac and iOS headers that compiled sources
      WebDocumentLoaderMac.h
      WebDragClient.h
      WebDynamicScrollBarsView.h
-@@ -999,7 +1002,6 @@
+@@ -925,7 +928,6 @@ set(_wkl_excluded_for_ios
      WebFrameInternal.h
      WebFrameLoaderClient.h
      WebFrameNetworkingContext.h
@@ -60,7 +65,7 @@ The iOS WebKitLegacy list left out the mac and iOS headers that compiled sources
      WebFullScreenController.h
      WebGeolocationClient.h
      WebGeolocationPositionInternal.h
-@@ -1014,37 +1016,26 @@
+@@ -940,37 +942,26 @@ set(_wkl_excluded_for_ios
      WebInspectorFrontend.h
      WebJavaScriptTextInputPanel.h
      WebKitFullScreenListener.h
@@ -98,3 +103,6 @@ The iOS WebKitLegacy list left out the mac and iOS headers that compiled sources
      WebProgressTrackerClient.h
      WebResourceInternal.h
      WebScriptDebugger.h
+-- 
+2.54.0 (Apple Git-157)
+

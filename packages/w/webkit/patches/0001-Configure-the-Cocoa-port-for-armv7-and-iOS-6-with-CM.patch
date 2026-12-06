@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Wed, 16 Sep 2026 12:00:00 +0200
-Subject: [PATCH] Configure the Cocoa port for armv7 and iOS 6 with CMake
+Subject: [PATCH 01/43] Configure the Cocoa port for armv7 and iOS 6 with CMake
 
 The port is built by CMake as PORT=Cocoa with WEBKIT_IOS6 on, for an armv7
 iPhone 4S on iOS 6.1.3, by a package recipe outside this tree rather than by
@@ -24,14 +24,14 @@ Xcode. This gives that build what it needs:
  Source/JavaScriptCore/CMakeLists.txt          |   13 +
  Source/JavaScriptCore/PlatformCocoa.cmake     |   20 +-
  Source/ThirdParty/ANGLE/CMakeLists.txt        |    4 +-
- Source/WTF/CMakeLists.txt                     |    4 -
+ Source/WTF/CMakeLists.txt                     |    6 -
  Source/WTF/wtf/PlatformCocoa.cmake            |   11 +-
  Source/WTF/wtf/PlatformJSCOnly.cmake          |    2 +-
  Source/WebCore/Headers.cmake                  |    2 +
- .../commoncrypto/CryptoDigestCommonCrypto.cpp |  123 +-
- Source/WebCore/PlatformCocoa.cmake            |  142 ++-
- Source/WebCore/Sources.txt                    |   41 +-
- .../WebCore/animation/KeyframeEffectStack.cpp |   42 +-
+ .../commoncrypto/CryptoDigestCommonCrypto.cpp |  143 ++-
+ Source/WebCore/PlatformCocoa.cmake            |  144 ++-
+ Source/WebCore/Sources.txt                    |   12 +-
+ .../WebCore/animation/KeyframeEffectStack.cpp |   44 +-
  .../WebCore/animation/KeyframeEffectStack.h   |    2 +
  Source/WebCore/bridge/objc/WebScriptObject.h  |    2 +
  .../contentextensions/URLFilterParser.cpp     |    2 +-
@@ -48,39 +48,38 @@ Xcode. This gives that build what it needs:
  .../WebCore/platform/graphics/NativeImage.h   |    3 +
  .../platform/graphics/PlatformTimeRanges.h    |    2 +
  .../FormatDescriptionUtilities.cpp            |    2 +-
- .../platform/graphics/cg/NativeImageCG.cpp    |  127 +-
+ .../platform/graphics/cg/NativeImageCG.cpp    |  132 +-
  .../WebCore/platform/ios/wak/WAKResponder.h   |    2 +
  Source/WebCore/platform/ios/wak/WAKView.h     |    2 +
- Source/WebCore/platform/ios/wak/WAKWindow.h   |    2 +
+ Source/WebCore/platform/ios/wak/WAKWindow.h   |    6 +
  .../rev/RevMediaPlayerMediaStream.mm          |  226 ++++
  .../WebCore/platform/network/CredentialBase.h |    2 +
  Source/WebCore/platform/sql/SQLiteDatabase.h  |    2 +
  Source/WebCore/plugins/PluginData.h           |    2 +
- .../rendering/GridTrackSizingAlgorithm.cpp    |   68 +-
+ .../rendering/GridTrackSizingAlgorithm.cpp    |   71 +-
  .../rendering/GridTrackSizingAlgorithm.h      |   38 +
- Source/WebCore/style/RuleFeature.cpp          |  123 +-
+ Source/WebCore/style/RuleFeature.cpp          |  124 +-
  Source/WebCore/style/RuleFeature.h            |   42 +-
  Source/WebCore/style/StyleScopeRuleSets.cpp   |   34 +
  Source/WebCore/style/StyleScopeRuleSets.h     |   28 +
  Source/WebCore/style/StyleTreeResolver.cpp    |   14 +-
  .../style/computed/StyleComputedStyleBase.cpp |   14 +
- Source/WebKitLegacy/PlatformCocoa.cmake       |   15 +-
+ Source/WebKitLegacy/PlatformCocoa.cmake       |    8 +-
  Source/WebKitLegacy/PlatformIOS.cmake         | 1107 +++++++++++++++++
  Source/WebKitLegacy/SourcesCocoa.txt          |  132 +-
- .../WebCoreSupport/LegacySocketProvider.cpp   |   16 +-
  Source/bmalloc/PlatformCocoa.cmake            |    6 +
- Source/cmake/FindICU.cmake                    |    1 +
+ Source/cmake/FindICU.cmake                    |    5 +-
  Source/cmake/FindWOFF2.cmake                  |    4 +
- Source/cmake/OptionsCocoa.cmake               |   78 +-
+ Source/cmake/OptionsCocoa.cmake               |   77 +-
  Source/cmake/OptionsIOS6.cmake                |  134 ++
  Source/cmake/WebKitMacros.cmake               |   16 +
- 53 files changed, 2371 insertions(+), 422 deletions(-)
+ 52 files changed, 2401 insertions(+), 382 deletions(-)
  create mode 100644 Source/WebCore/platform/mediastream/rev/RevMediaPlayerMediaStream.mm
  create mode 100644 Source/WebKitLegacy/PlatformIOS.cmake
  create mode 100644 Source/cmake/OptionsIOS6.cmake
 
 diff --git a/Source/JavaScriptCore/CMakeLists.txt b/Source/JavaScriptCore/CMakeLists.txt
-index e29bff754fd399dfa3dfd98b759d66f33a222cb8..5dd4d37a7cf503d7f23bb42c0e99687dd57c02a8 100644
+index 9d79f3d1870..ddbde9c3ca2 100644
 --- a/Source/JavaScriptCore/CMakeLists.txt
 +++ b/Source/JavaScriptCore/CMakeLists.txt
 @@ -26,6 +26,7 @@ set(JavaScriptCore_PRIVATE_INCLUDE_DIRECTORIES
@@ -91,7 +90,7 @@ index e29bff754fd399dfa3dfd98b759d66f33a222cb8..5dd4d37a7cf503d7f23bb42c0e99687d
      "${JAVASCRIPTCORE_DIR}/disassembler/zydis"
      "${JAVASCRIPTCORE_DIR}/domjit"
      "${JAVASCRIPTCORE_DIR}/ftl"
-@@ -314,6 +315,8 @@ list(APPEND JavaScriptCore_HEADERS
+@@ -351,6 +352,8 @@ list(APPEND JavaScriptCore_HEADERS
  
  if (WTF_CPU_X86_64)
      set(OFFLINE_ASM_BACKEND "X86_64")
@@ -100,7 +99,7 @@ index e29bff754fd399dfa3dfd98b759d66f33a222cb8..5dd4d37a7cf503d7f23bb42c0e99687d
  elseif (WTF_CPU_ARM64)
      if (CMAKE_OSX_ARCHITECTURES STREQUAL "arm64e")
          set(OFFLINE_ASM_BACKEND "ARM64E")
-@@ -621,6 +624,9 @@ set(JavaScriptCore_PRIVATE_FRAMEWORK_HEADERS
+@@ -663,6 +666,9 @@ set(JavaScriptCore_PRIVATE_FRAMEWORK_HEADERS
      API/glib/JSCVirtualMachinePrivate.h
      API/glib/JSCWrapperMap.h
  
@@ -110,7 +109,7 @@ index e29bff754fd399dfa3dfd98b759d66f33a222cb8..5dd4d37a7cf503d7f23bb42c0e99687d
      assembler/ARM64Assembler.h
      assembler/ARM64EAssembler.h
      assembler/ARM64Registers.h
-@@ -995,6 +1001,7 @@ set(JavaScriptCore_PRIVATE_FRAMEWORK_HEADERS
+@@ -1040,6 +1046,7 @@ set(JavaScriptCore_PRIVATE_FRAMEWORK_HEADERS
      jit/ScratchRegisterAllocator.h
      jit/Snippet.h
      jit/SnippetParams.h
@@ -118,7 +117,7 @@ index e29bff754fd399dfa3dfd98b759d66f33a222cb8..5dd4d37a7cf503d7f23bb42c0e99687d
      jit/SnippetSlowPathCalls.h
      jit/SpillRegistersMode.h
      jit/TagRegistersMode.h
-@@ -1820,6 +1827,12 @@ add_dependencies(JavaScriptCore_CopyPrivateHeaders Bytecodes JSCBuiltins JSCWebP
+@@ -1876,6 +1883,12 @@ add_dependencies(JavaScriptCore_CopyPrivateHeaders Bytecodes JSCBuiltins JSCWebP
  target_include_directories(LowLevelInterpreterLib
      PRIVATE "$<TARGET_PROPERTY:JavaScriptCore,INCLUDE_DIRECTORIES>" "${JavaScriptCore_PRIVATE_FRAMEWORK_HEADERS_DIR}/JavaScriptCore")
  add_dependencies(LowLevelInterpreterLib Bytecodes JSCBuiltins JSCWebPreferenceOptions)
@@ -132,7 +131,7 @@ index e29bff754fd399dfa3dfd98b759d66f33a222cb8..5dd4d37a7cf503d7f23bb42c0e99687d
      add_dependencies(LowLevelInterpreterLib WTF_CopyHeaders)
  endif ()
 diff --git a/Source/JavaScriptCore/PlatformCocoa.cmake b/Source/JavaScriptCore/PlatformCocoa.cmake
-index c007319c75d6705aaa933c4ff9f6300824723c55..7d63c3f81826229276a369932626ab3628ceddd9 100644
+index b068cbbdded..79b9edea6eb 100644
 --- a/Source/JavaScriptCore/PlatformCocoa.cmake
 +++ b/Source/JavaScriptCore/PlatformCocoa.cmake
 @@ -5,8 +5,20 @@ target_compile_options(JavaScriptCore PRIVATE
@@ -156,7 +155,7 @@ index c007319c75d6705aaa933c4ff9f6300824723c55..7d63c3f81826229276a369932626ab36
  list(APPEND JavaScriptCore_LIBRARIES
      ${SECURITY_LIBRARY}
      ${COREGRAPHICS_LIBRARY}
-@@ -195,7 +207,13 @@ if (WEBKIT_SDK_IS_IOS_FAMILY)
+@@ -203,7 +215,13 @@ if (WEBKIT_SDK_IS_IOS_FAMILY)
  
      # BrowserEngineCore provides the inline-JIT-permissions API (be_memory_*)
      # that threadSelfRestrict uses; weak-linked (iOS 17.4+).
@@ -170,12 +169,12 @@ index c007319c75d6705aaa933c4ff9f6300824723c55..7d63c3f81826229276a369932626ab36
 +    endif ()
  
      target_compile_definitions(JavaScriptCore PRIVATE PAS_BMALLOC_HIDDEN=1)
-     target_compile_options(JavaScriptCore PRIVATE
+ 
 diff --git a/Source/ThirdParty/ANGLE/CMakeLists.txt b/Source/ThirdParty/ANGLE/CMakeLists.txt
-index 145984b2c6a7a5020b434d0324544e0c0bc77741..6cc53e7a3a95b000c418c11bb93be6c4503cd0ff 100644
+index fcd8eabd717..0e2614f4458 100644
 --- a/Source/ThirdParty/ANGLE/CMakeLists.txt
 +++ b/Source/ThirdParty/ANGLE/CMakeLists.txt
-@@ -49,7 +49,7 @@ set(EGL_LIBRARY_TYPE STATIC)
+@@ -52,7 +52,7 @@ set(EGL_LIBRARY_TYPE STATIC)
  # attribute the Khronos headers put on the entry points, leaving them unexported.
  set(_angle_prototypes ${no_gl_prototypes})
  set(_angle_egl_api_definition EGLAPI=)
@@ -184,7 +183,7 @@ index 145984b2c6a7a5020b434d0324544e0c0bc77741..6cc53e7a3a95b000c418c11bb93be6c4
      set(ANGLE_LIBRARY_TYPE OBJECT)
      set(GLESv2_LIBRARY_TYPE OBJECT)
      set(EGL_LIBRARY_TYPE OBJECT)
-@@ -212,7 +212,7 @@ if (USE_ANGLE_EGL OR ENABLE_WEBGL)
+@@ -238,7 +238,7 @@ if (USE_ANGLE_EGL OR ENABLE_WEBGL)
          add_library(ANGLE::EGL ALIAS EGLFramework)
      endif ()
  
@@ -194,19 +193,21 @@ index 145984b2c6a7a5020b434d0324544e0c0bc77741..6cc53e7a3a95b000c418c11bb93be6c4
          # ObjC++ Metal backend would export all of rx::*Mtl from the dylib.
          foreach (_angle_object_target IN ITEMS ANGLE GLESv2 EGL)
 diff --git a/Source/WTF/CMakeLists.txt b/Source/WTF/CMakeLists.txt
-index bd1a345ef393304eeda0e8411a5126e48eba8682..1b2684bf2eec95a10909b7f554dc92da6946ab8b 100644
+index b5f759c4e4d..1b2684bf2ee 100644
 --- a/Source/WTF/CMakeLists.txt
 +++ b/Source/WTF/CMakeLists.txt
-@@ -1,7 +1,3 @@
+@@ -1,9 +1,3 @@
  set_property(DIRECTORY . PROPERTY FOLDER "WTF")
  
  add_subdirectory(wtf)
 -
 -if (APPLE AND NOT USE_APPLE_INTERNAL_SDK)
+-    # FIXME: These should be copied by ninja for proper dependency tracking.
 -    file(COPY ${WTF_DIR}/icu/unicode DESTINATION ${ICU_INCLUDE_DIRS})
+-    file(COPY ${WTF_DIR}/icu/module.modulemap DESTINATION ${ICU_INCLUDE_DIRS}/unicode)
 -endif ()
 diff --git a/Source/WTF/wtf/PlatformCocoa.cmake b/Source/WTF/wtf/PlatformCocoa.cmake
-index 60810ebba8f43057b25824d1e1b3eaac3190929a..3a4c488b9efbf629a6358f55b7d9de25870e09b0 100644
+index 773da122340..8efc3425722 100644
 --- a/Source/WTF/wtf/PlatformCocoa.cmake
 +++ b/Source/WTF/wtf/PlatformCocoa.cmake
 @@ -1,6 +1,15 @@
@@ -225,7 +226,7 @@ index 60810ebba8f43057b25824d1e1b3eaac3190929a..3a4c488b9efbf629a6358f55b7d9de25
  list(APPEND WTF_LIBRARIES
      ${COREFOUNDATION_LIBRARY}
      ${READLINE_LIBRARY}
-@@ -136,7 +145,7 @@ if (CMAKE_SYSTEM_NAME STREQUAL "Darwin" OR USE_APPLE_INTERNAL_SDK)
+@@ -138,7 +147,7 @@ if (CMAKE_SYSTEM_NAME STREQUAL "Darwin" OR USE_APPLE_INTERNAL_SDK)
          WORKING_DIRECTORY ${WTF_DERIVED_SOURCES_DIR}
          COMMAND ${Mig_EXECUTABLE} -header mach_exc.h -user mach_excUser.c
              -sheader MachExceptionsServer.h -server mach_excServer.c
@@ -235,7 +236,7 @@ index 60810ebba8f43057b25824d1e1b3eaac3190929a..3a4c488b9efbf629a6358f55b7d9de25
          VERBATIM)
      list(APPEND WTF_SOURCES
 diff --git a/Source/WTF/wtf/PlatformJSCOnly.cmake b/Source/WTF/wtf/PlatformJSCOnly.cmake
-index b78f744819363d815d8268c8e853aa8051950aba..3418565ec097480e58edca4a0cd4b4c7da0f8755 100644
+index 87aeafce6c1..7f83186f107 100644
 --- a/Source/WTF/wtf/PlatformJSCOnly.cmake
 +++ b/Source/WTF/wtf/PlatformJSCOnly.cmake
 @@ -88,7 +88,7 @@ elseif (APPLE)
@@ -248,10 +249,10 @@ index b78f744819363d815d8268c8e853aa8051950aba..3418565ec097480e58edca4a0cd4b4c7
          VERBATIM)
      if (NOT USE_GLIB)
 diff --git a/Source/WebCore/Headers.cmake b/Source/WebCore/Headers.cmake
-index d5651f18f9d909b8413fab4759f73cead88c3424..922101883c6d7709a843bb2a277fd6568d8e805c 100644
+index b92753fe9b2..d844e545ff4 100644
 --- a/Source/WebCore/Headers.cmake
 +++ b/Source/WebCore/Headers.cmake
-@@ -989,6 +989,7 @@ set(WebCore_PRIVATE_FRAMEWORK_HEADERS
+@@ -876,6 +876,7 @@ set(WebCore_PRIVATE_FRAMEWORK_HEADERS
      bindings/js/ReadableStreamDefaultController.h
      bindings/js/RunJavaScriptParameters.h
      bindings/js/ScriptCachedFrameData.h
@@ -259,16 +260,16 @@ index d5651f18f9d909b8413fab4759f73cead88c3424..922101883c6d7709a843bb2a277fd656
      bindings/js/ScriptController.h
      bindings/js/ScriptWrappable.h
      bindings/js/ScriptWrappableInlines.h
-@@ -2118,6 +2119,7 @@ set(WebCore_PRIVATE_FRAMEWORK_HEADERS
+@@ -2038,6 +2039,7 @@ set(WebCore_PRIVATE_FRAMEWORK_HEADERS
+     page/SecurityPolicy.h
      page/SettingsBase.h
-     page/ShadowRealmGlobalScope.h
      page/ShareData.h
 +    page/Scheduling.h
      page/SocketProvider.h
      page/SpeechRecognitionProvider.h
      page/SpeechSynthesisClient.h
 diff --git a/Source/WebCore/PAL/pal/crypto/commoncrypto/CryptoDigestCommonCrypto.cpp b/Source/WebCore/PAL/pal/crypto/commoncrypto/CryptoDigestCommonCrypto.cpp
-index de7e8754fe7e0e41fc0cd9b0e8afd97644b7c460..c4f8e306bf3bdecd03dbcbfade3fd5dbaecaf18f 100644
+index de7e8754fe7..82f7b7c5058 100644
 --- a/Source/WebCore/PAL/pal/crypto/commoncrypto/CryptoDigestCommonCrypto.cpp
 +++ b/Source/WebCore/PAL/pal/crypto/commoncrypto/CryptoDigestCommonCrypto.cpp
 @@ -1,37 +1,8 @@
@@ -326,7 +327,7 @@ index de7e8754fe7e0e41fc0cd9b0e8afd97644b7c460..c4f8e306bf3bdecd03dbcbfade3fd5db
  };
  
  WTF_MAKE_STRUCT_TZONE_ALLOCATED_IMPL(CryptoDigestContext);
-@@ -52,65 +27,79 @@ CryptoDigest::CryptoDigest()
+@@ -52,65 +27,89 @@ CryptoDigest::CryptoDigest()
  
  CryptoDigest::~CryptoDigest() = default;
  
@@ -358,52 +359,67 @@ index de7e8754fe7e0e41fc0cd9b0e8afd97644b7c460..c4f8e306bf3bdecd03dbcbfade3fd5db
 -    ASSERT(digest->m_context);
      digest->m_context->algorithm = algorithm;
 -    digest->m_context->ccContext = createCryptoDigest(algorithm);
-+
+-    return digest;
+-}
+ 
+-void CryptoDigest::addBytes(std::span<const uint8_t> input)
+-{
+-    switch (m_context->algorithm) {
 +    switch (algorithm) {
-+    case CryptoDigest::Algorithm::SHA_1:
+     case CryptoDigest::Algorithm::SHA_1:
 +        CC_SHA1_Init(&digest->m_context->state.sha1);
 +        break;
-+    case CryptoDigest::Algorithm::SHA_256:
-+        CC_SHA256_Init(&digest->m_context->state.sha256);
-+        break;
-+    case CryptoDigest::Algorithm::SHA_384:
-+        CC_SHA384_Init(&digest->m_context->state.sha512);
-+        break;
-+    case CryptoDigest::Algorithm::SHA_512:
-+        CC_SHA512_Init(&digest->m_context->state.sha512);
-+        break;
-+    case CryptoDigest::Algorithm::DEPRECATED_SHA_224:
-+        CC_SHA224_Init(&digest->m_context->state.sha256);
-+        break;
-+    }
-     return digest;
- }
- 
- void CryptoDigest::addBytes(std::span<const uint8_t> input)
- {
-+    CC_LONG length = static_cast<CC_LONG>(input.size());
-     switch (m_context->algorithm) {
-     case CryptoDigest::Algorithm::SHA_1:
-+        CC_SHA1_Update(&m_context->state.sha1, input.data(), length);
-+        break;
      case CryptoDigest::Algorithm::SHA_256:
-+        CC_SHA256_Update(&m_context->state.sha256, input.data(), length);
++        CC_SHA256_Init(&digest->m_context->state.sha256);
 +        break;
      case CryptoDigest::Algorithm::SHA_384:
 -    case CryptoDigest::Algorithm::SHA_512: {
 -        m_context->ccContext->update(escapableSpan(input));
 -        return;
 -    }
-+        CC_SHA384_Update(&m_context->state.sha512, input.data(), length);
++        CC_SHA384_Init(&digest->m_context->state.sha512);
 +        break;
 +    case CryptoDigest::Algorithm::SHA_512:
-+        CC_SHA512_Update(&m_context->state.sha512, input.data(), length);
++        CC_SHA512_Init(&digest->m_context->state.sha512);
 +        break;
      case CryptoDigest::Algorithm::DEPRECATED_SHA_224:
 -        RELEASE_ASSERT_NOT_REACHED_WITH_MESSAGE("SHA224 is not supported.");
 -        return;
-+        CC_SHA224_Update(&m_context->state.sha256, input.data(), length);
++        CC_SHA224_Init(&digest->m_context->state.sha256);
 +        break;
++    }
++    return digest;
++}
++
++void CryptoDigest::addBytes(std::span<const uint8_t> input)
++{
++    auto addChunk = [this](std::span<const uint8_t> chunk) {
++        CC_LONG length = static_cast<CC_LONG>(chunk.size());
++        switch (m_context->algorithm) {
++        case CryptoDigest::Algorithm::SHA_1:
++            CC_SHA1_Update(&m_context->state.sha1, chunk.data(), length);
++            break;
++        case CryptoDigest::Algorithm::SHA_256:
++            CC_SHA256_Update(&m_context->state.sha256, chunk.data(), length);
++            break;
++        case CryptoDigest::Algorithm::SHA_384:
++            CC_SHA384_Update(&m_context->state.sha512, chunk.data(), length);
++            break;
++        case CryptoDigest::Algorithm::SHA_512:
++            CC_SHA512_Update(&m_context->state.sha512, chunk.data(), length);
++            break;
++        case CryptoDigest::Algorithm::DEPRECATED_SHA_224:
++            CC_SHA224_Update(&m_context->state.sha256, chunk.data(), length);
++            break;
++        }
++    };
++
++    // CC_LONG is 32 bits: feed the input in chunks it can count.
++    constexpr size_t maxChunkLength = std::numeric_limits<CC_LONG>::max();
++    while (!input.empty()) {
++        size_t length = std::min(input.size(), maxChunkLength);
++        addChunk(input.first(length));
++        input = input.subspan(length);
      }
  }
  
@@ -441,7 +457,7 @@ index de7e8754fe7e0e41fc0cd9b0e8afd97644b7c460..c4f8e306bf3bdecd03dbcbfade3fd5db
 -} // namespace PAL
 +}
 diff --git a/Source/WebCore/PlatformCocoa.cmake b/Source/WebCore/PlatformCocoa.cmake
-index 01dbad84abf9f030f91ba5892e757a4523fc7396..49988ac86fa3adc1ac704886bfb74ab7d128b886 100644
+index 951ffa70979..f91c4cbb024 100644
 --- a/Source/WebCore/PlatformCocoa.cmake
 +++ b/Source/WebCore/PlatformCocoa.cmake
 @@ -5,6 +5,21 @@ if (WebCore_INSTALL_NAME_DIR)
@@ -466,21 +482,22 @@ index 01dbad84abf9f030f91ba5892e757a4523fc7396..49988ac86fa3adc1ac704886bfb74ab7
  file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/WebCore/Modules")
  configure_file(${WEBCORE_DIR}/WebCore.modulemap ${CMAKE_BINARY_DIR}/WebCore/Modules/module.modulemap COPYONLY)
  configure_file(${WEBCORE_DIR}/WebCore_Private.modulemap ${CMAKE_BINARY_DIR}/WebCore/Modules/module.private.modulemap COPYONLY)
-@@ -14,32 +29,94 @@ target_compile_options(WebCore PRIVATE
+@@ -14,8 +29,12 @@ target_compile_options(WebCore PRIVATE
  
  target_compile_options(WebCore PRIVATE ${WEBKIT_PRIVATE_FRAMEWORKS_COMPILE_FLAG})
  
--target_link_options(WebCore PRIVATE "LINKER:-weak_framework,BrowserEngineKit")
+-if (NOT WEBKIT_SDK_IS_MACCATALYST)
+-    target_link_options(WebCore PRIVATE "LINKER:-weak_framework,BrowserEngineKit")
 +find_library(BROWSERENGINEKIT_LIBRARY BrowserEngineKit
 +    PATHS "${CMAKE_OSX_SYSROOT}/System/Library/Frameworks"
 +    NO_DEFAULT_PATH
 +)
 +if (BROWSERENGINEKIT_LIBRARY)
 +    target_link_options(WebCore PRIVATE -weak_framework BrowserEngineKit)
-+endif ()
+ endif ()
  
  target_link_options(WebCore PRIVATE
-     "LINKER:-unexported_symbols_list,${WEBCORE_DIR}/Configurations/WebCore.unexp"
+@@ -23,27 +42,81 @@ target_link_options(WebCore PRIVATE
  )
  
  find_library(ACCELERATE_LIBRARY Accelerate)
@@ -524,13 +541,15 @@ index 01dbad84abf9f030f91ba5892e757a4523fc7396..49988ac86fa3adc1ac704886bfb74ab7
 +    set(IOSURFACE_LIBRARY "")
 +endif ()
  find_library(LIBACCESSIBILITY_LIBRARY Accessibility PATHS ${CMAKE_OSX_SYSROOT}/usr/lib NO_CMAKE_FIND_ROOT_PATH NO_DEFAULT_PATH)
+-if (NOT WEBKIT_SDK_IS_MACCATALYST)
+-    find_library(ACCESSIBILITYSUPPORT_LIBRARY AccessibilitySupport HINTS ${CMAKE_OSX_SYSROOT}/System/Library/PrivateFrameworks)
 +if (NOT LIBACCESSIBILITY_LIBRARY)
 +    set(LIBACCESSIBILITY_LIBRARY "")
 +endif ()
- find_library(ACCESSIBILITYSUPPORT_LIBRARY AccessibilitySupport HINTS ${CMAKE_OSX_SYSROOT}/System/Library/PrivateFrameworks)
++find_library(ACCESSIBILITYSUPPORT_LIBRARY AccessibilitySupport HINTS ${CMAKE_OSX_SYSROOT}/System/Library/PrivateFrameworks)
 +if (NOT ACCESSIBILITYSUPPORT_LIBRARY)
 +    set(ACCESSIBILITYSUPPORT_LIBRARY "")
-+endif ()
+ endif ()
  find_library(METAL_LIBRARY Metal)
 +if (NOT METAL_LIBRARY)
 +    set(METAL_LIBRARY "")
@@ -563,16 +582,16 @@ index 01dbad84abf9f030f91ba5892e757a4523fc7396..49988ac86fa3adc1ac704886bfb74ab7
  find_library(APPLICATIONSERVICES_LIBRARY ApplicationServices)
  find_library(AUDIOUNIT_LIBRARY AudioUnit)
  find_library(CARBON_LIBRARY Carbon)
-@@ -105,7 +182,6 @@ list(APPEND WebCore_LIBRARIES
+@@ -111,7 +184,6 @@ list(APPEND WebCore_LIBRARIES
      ${SYSTEMCONFIGURATION_LIBRARY}
      ${UNIFORMTYPEIDENTIFIERS_LIBRARY}
      ${VIDEOTOOLBOX_LIBRARY}
 -    ${XML2_LIBRARY}
  )
  
- if (WEBKIT_SDK_IS_MACOS)
-@@ -175,14 +251,33 @@ else ()
-     list(APPEND WebCore_PRIVATE_INCLUDE_DIRECTORIES "${CMAKE_BINARY_DIR}/WebGPU/Headers")
+ if (WEBKIT_PLATFORM_MAC)
+@@ -204,14 +276,33 @@ if (ENABLE_WEBGPU)
+     list(APPEND WebCore_FRAMEWORKS WebGPU)
  endif ()
  
 +list(APPEND WebCore_PRIVATE_INCLUDE_DIRECTORIES
@@ -605,7 +624,7 @@ index 01dbad84abf9f030f91ba5892e757a4523fc7396..49988ac86fa3adc1ac704886bfb74ab7
  if (DATADETECTORSCORE_FRAMEWORK)
      list(APPEND WebCore_LIBRARIES ${DATADETECTORSCORE_FRAMEWORK})
  endif ()
-@@ -260,6 +355,7 @@ list(APPEND WebCore_PRIVATE_INCLUDE_DIRECTORIES
+@@ -289,6 +380,7 @@ list(APPEND WebCore_PRIVATE_INCLUDE_DIRECTORIES
      "${WEBCORE_DIR}/platform/graphics/opengl"
      "${WEBCORE_DIR}/platform/graphics/re"
      "${WEBCORE_DIR}/platform/image-decoders"
@@ -613,7 +632,7 @@ index 01dbad84abf9f030f91ba5892e757a4523fc7396..49988ac86fa3adc1ac704886bfb74ab7
      "${WEBCORE_DIR}/platform/mediacapabilities"
      "${WEBCORE_DIR}/platform/mediarecorder/cocoa"
      "${WEBCORE_DIR}/platform/mediastream/cocoa"
-@@ -306,11 +402,6 @@ list(APPEND WebCore_PRIVATE_INCLUDE_DIRECTORIES
+@@ -335,11 +427,6 @@ list(APPEND WebCore_PRIVATE_INCLUDE_DIRECTORIES
      "${WebCore_PRIVATE_FRAMEWORK_HEADERS_DIR}"
  )
  
@@ -625,7 +644,7 @@ index 01dbad84abf9f030f91ba5892e757a4523fc7396..49988ac86fa3adc1ac704886bfb74ab7
  list(APPEND WebCore_SOURCES
      Modules/geolocation/cocoa/GeolocationPositionDataCocoa.mm
  
-@@ -367,7 +458,6 @@ list(APPEND WebCore_SOURCES
+@@ -399,7 +486,6 @@ list(APPEND WebCore_SOURCES
      platform/cocoa/LoggingCocoa.mm
      platform/cocoa/MIMETypeRegistryCocoa.mm
      platform/cocoa/MediaRemoteSoftLink.mm
@@ -633,7 +652,7 @@ index 01dbad84abf9f030f91ba5892e757a4523fc7396..49988ac86fa3adc1ac704886bfb74ab7
      platform/cocoa/ParentalControlsContentFilter.mm
      platform/cocoa/PasteboardCocoa.mm
      platform/cocoa/SearchPopupMenuCocoa.mm
-@@ -407,23 +497,6 @@ list(APPEND WebCore_SOURCES
+@@ -440,23 +526,6 @@ list(APPEND WebCore_SOURCES
      platform/graphics/avfoundation/MediaSelectionGroupAVFObjC.mm
      platform/graphics/avfoundation/WebAVSampleBufferListener.mm
  
@@ -657,7 +676,7 @@ index 01dbad84abf9f030f91ba5892e757a4523fc7396..49988ac86fa3adc1ac704886bfb74ab7
  
      platform/graphics/ca/FrameProcessIndicators.cpp
      platform/graphics/ca/GraphicsLayerCA.cpp
-@@ -490,7 +563,6 @@ list(APPEND WebCore_SOURCES
+@@ -520,7 +589,6 @@ list(APPEND WebCore_SOURCES
      platform/graphics/cocoa/UnrealizedCoreTextFont.cpp
      platform/graphics/cocoa/WebActionDisablingCALayerDelegate.mm
      platform/graphics/cocoa/WebCoreCALayerExtras.mm
@@ -665,7 +684,7 @@ index 01dbad84abf9f030f91ba5892e757a4523fc7396..49988ac86fa3adc1ac704886bfb74ab7
      platform/graphics/cocoa/WebLayer.mm
      platform/graphics/cocoa/WebMAudioUtilitiesCocoa.mm
      platform/graphics/cocoa/WebProcessGraphicsContextGLCocoa.mm
-@@ -516,12 +588,7 @@ list(APPEND WebCore_SOURCES
+@@ -545,12 +613,7 @@ list(APPEND WebCore_SOURCES
  
      platform/mediarecorder/MediaRecorderPrivateWriter.cpp
  
@@ -678,7 +697,7 @@ index 01dbad84abf9f030f91ba5892e757a4523fc7396..49988ac86fa3adc1ac704886bfb74ab7
  
      platform/network/cf/CertificateInfoCFNet.cpp
      platform/network/cf/CookieStorageSessionCFNet.cpp
-@@ -1028,8 +1095,6 @@ list(REMOVE_ITEM WebCore_PRIVATE_FRAMEWORK_HEADERS
+@@ -1012,8 +1075,6 @@ list(REMOVE_ITEM WebCore_PRIVATE_FRAMEWORK_HEADERS
      page/WebKitNamespace.h
  
      platform/AbortableTaskQueue.h
@@ -687,7 +706,7 @@ index 01dbad84abf9f030f91ba5892e757a4523fc7396..49988ac86fa3adc1ac704886bfb74ab7
      platform/StringEntropyHelpers.h
  
      platform/encryptedmedia/CDMUtilities.h
-@@ -1265,7 +1330,6 @@ list(APPEND WebCore_PRIVATE_FRAMEWORK_HEADERS
+@@ -1260,7 +1321,6 @@ list(APPEND WebCore_PRIVATE_FRAMEWORK_HEADERS
      platform/cocoa/CoreVideoSoftLink.h
      platform/cocoa/LocalCurrentGraphicsContext.h
      platform/cocoa/NSURLUtilities.h
@@ -695,7 +714,7 @@ index 01dbad84abf9f030f91ba5892e757a4523fc7396..49988ac86fa3adc1ac704886bfb74ab7
      platform/cocoa/ParentalControlsContentFilter.h
      platform/cocoa/ParentalControlsURLFilter.h
      platform/cocoa/ParentalControlsURLFilterParameters.h
-@@ -1436,6 +1500,7 @@ list(APPEND WebCore_PRIVATE_FRAMEWORK_HEADERS
+@@ -1435,6 +1495,7 @@ list(APPEND WebCore_PRIVATE_FRAMEWORK_HEADERS
      platform/ios/wak/WKUtilities.h
      platform/ios/wak/WKView.h
      platform/ios/wak/WKViewPrivate.h
@@ -703,7 +722,7 @@ index 01dbad84abf9f030f91ba5892e757a4523fc7396..49988ac86fa3adc1ac704886bfb74ab7
      platform/ios/wak/WebCoreThread.h
      platform/ios/wak/WebCoreThreadInternal.h
      platform/ios/wak/WebCoreThreadMessage.h
-@@ -1504,6 +1569,7 @@ list(APPEND WebCore_PRIVATE_FRAMEWORK_HEADERS
+@@ -1505,6 +1566,7 @@ list(APPEND WebCore_PRIVATE_FRAMEWORK_HEADERS
      accessibility/cocoa/CocoaAccessibilityConstants.h
  )
  
@@ -711,7 +730,7 @@ index 01dbad84abf9f030f91ba5892e757a4523fc7396..49988ac86fa3adc1ac704886bfb74ab7
  list(APPEND WebCore_IDL_FILES
      Modules/applepay/ApplePayAutomaticReloadPaymentRequest.idl
      Modules/applepay/ApplePayCancelEvent.idl
-@@ -1564,6 +1630,7 @@ list(APPEND WebCore_IDL_FILES
+@@ -1567,6 +1629,7 @@ list(APPEND WebCore_IDL_FILES
      Modules/applepay/paymentrequest/ApplePayPaymentCompleteDetails.idl
      Modules/applepay/paymentrequest/ApplePayRequest.idl
  )
@@ -719,10 +738,10 @@ index 01dbad84abf9f030f91ba5892e757a4523fc7396..49988ac86fa3adc1ac704886bfb74ab7
  
  set(FEATURE_DEFINES_OBJECTIVE_C "LANGUAGE_OBJECTIVE_C=1 ${FEATURE_DEFINES_WITH_SPACE_SEPARATOR}")
  set(ADDITIONAL_BINDINGS_DEPENDENCIES
-@@ -1635,6 +1702,11 @@ list(APPEND WebCore_PRIVATE_FRAMEWORK_HEADERS
-     platform/mac/WebCoreView.h
- )
+@@ -1678,6 +1741,11 @@ set(PRODUCT_NAME "WebCore")
+ set(PRODUCT_BUNDLE_IDENTIFIER "com.apple.WebCore")
  
+ WEBKIT_PROCESS_INFO_PLIST(${WEBCORE_DIR}/Info.plist ${CMAKE_CURRENT_BINARY_DIR}/WebCore-Info.plist TARGET WebCore)
 +list(APPEND WebCore_SOURCES
 +    platform/graphics/cg/IOSurfacePool.cpp
 +    platform/graphics/cocoa/IOSurface.mm
@@ -732,56 +751,20 @@ index 01dbad84abf9f030f91ba5892e757a4523fc7396..49988ac86fa3adc1ac704886bfb74ab7
  if (WEBKIT_SDK_IS_MACOS)
  
 diff --git a/Source/WebCore/Sources.txt b/Source/WebCore/Sources.txt
-index 7e9e375084c16e91ae8a9a2692542bd3d3a299e3..279c1760a5cd2e11b732e88772266378cca18c5d 100644
+index 68b5725e62a..b22b3089098 100644
 --- a/Source/WebCore/Sources.txt
 +++ b/Source/WebCore/Sources.txt
-@@ -107,37 +107,6 @@ Modules/WebGPU/GPUValidationError.cpp
+@@ -107,9 +107,6 @@ Modules/WebGPU/GPUValidationError.cpp
  Modules/WebGPU/GPUVertexAttribute.cpp
  Modules/WebGPU/GPUVertexBufferLayout.cpp
  Modules/WebGPU/GPUVertexState.cpp
--Modules/WebGPU/Implementation/WebGPUAdapterImpl.cpp
--Modules/WebGPU/Implementation/WebGPUBindGroupImpl.cpp
--Modules/WebGPU/Implementation/WebGPUBindGroupLayoutImpl.cpp
--Modules/WebGPU/Implementation/WebGPUBufferImpl.cpp
--Modules/WebGPU/Implementation/WebGPUCommandBufferImpl.cpp
--Modules/WebGPU/Implementation/WebGPUCommandEncoderImpl.cpp
 -Modules/WebGPU/Implementation/WebGPUCompositorIntegrationImpl.cpp
--Modules/WebGPU/Implementation/WebGPUComputePassEncoderImpl.cpp
--Modules/WebGPU/Implementation/WebGPUComputePipelineImpl.cpp
--Modules/WebGPU/Implementation/WebGPUConvertToBackingContext.cpp
 -Modules/WebGPU/Implementation/WebGPUCreateImpl.cpp
--Modules/WebGPU/Implementation/WebGPUDeviceImpl.cpp
--Modules/WebGPU/Implementation/WebGPUDowncastConvertToBackingContext.cpp
--Modules/WebGPU/Implementation/WebGPUExternalTextureImpl.cpp
 -Modules/WebGPU/Implementation/WebGPUImpl.cpp
--Modules/WebGPU/Implementation/WebGPUPipelineLayoutImpl.cpp
--Modules/WebGPU/Implementation/WebGPUPresentationContextImpl.cpp
--Modules/WebGPU/Implementation/WebGPUQuerySetImpl.cpp
--Modules/WebGPU/Implementation/WebGPUQueueImpl.cpp
--Modules/WebGPU/Implementation/WebGPURenderBundleEncoderImpl.cpp
--Modules/WebGPU/Implementation/WebGPURenderBundleImpl.cpp
--Modules/WebGPU/Implementation/WebGPURenderPassEncoderImpl.cpp
--Modules/WebGPU/Implementation/WebGPURenderPipelineImpl.cpp
--Modules/WebGPU/Implementation/WebGPUSamplerImpl.cpp
--Modules/WebGPU/Implementation/WebGPUShaderModuleImpl.cpp
--Modules/WebGPU/Implementation/WebGPUTextureImpl.cpp
--Modules/WebGPU/Implementation/WebGPUTextureViewImpl.cpp
--Modules/WebGPU/Implementation/WebGPUXRBindingImpl.cpp
--Modules/WebGPU/Implementation/WebGPUXRProjectionLayerImpl.cpp
--Modules/WebGPU/Implementation/WebGPUXRSubImageImpl.cpp
--Modules/WebGPU/Implementation/WebGPUXRViewImpl.cpp
  Modules/WebGPU/WGSLLanguageFeatures.cpp
+ Modules/WebGPU/WebGPUXRLayerBacking.cpp
  Modules/airplay/WebKitPlaybackTargetAvailabilityEvent.cpp
- Modules/applicationmanifest/ApplicationManifestParser.cpp
-@@ -800,6 +769,7 @@ bindings/js/JSGPUErrorCustom.cpp
- bindings/js/JSHTMLAllCollectionCustom.cpp
- bindings/js/JSHTMLCanvasElementCustom.cpp
- bindings/js/JSHTMLElementCustom.cpp @cost:3
-+bindings/js/JSHTMLMediaElementCustom.cpp
- bindings/js/JSHTMLTemplateElementCustom.cpp
- bindings/js/JSHistoryCustom.cpp
- bindings/js/JSIDBCursorCustom.cpp
-@@ -880,6 +850,7 @@ bindings/js/JSXPathResultCustom.cpp
+@@ -871,6 +868,7 @@ bindings/js/JSXPathResultCustom.cpp
  bindings/js/ModuleScriptLoader.cpp
  bindings/js/ReadableStreamDefaultController.cpp
  bindings/js/ScheduledAction.cpp
@@ -789,7 +772,7 @@ index 7e9e375084c16e91ae8a9a2692542bd3d3a299e3..279c1760a5cd2e11b732e88772266378
  bindings/js/ScriptCachedFrameData.cpp
  bindings/js/ScriptController.cpp
  bindings/js/ScriptModuleLoader.cpp
-@@ -2335,6 +2306,8 @@ page/NavigationHistoryEntry.cpp
+@@ -2363,6 +2361,8 @@ page/NavigationHistoryEntry.cpp
  page/NavigationPrecommitController.cpp
  page/NavigationTransition.cpp
  page/Navigator.cpp
@@ -798,7 +781,7 @@ index 7e9e375084c16e91ae8a9a2692542bd3d3a299e3..279c1760a5cd2e11b732e88772266378
  page/NavigatorBase.cpp
  page/NavigatorGlobalPrivacyControl.cpp
  page/NavigatorLoginStatus.cpp
-@@ -2932,12 +2905,10 @@ platform/mediastream/RealtimeMediaSourceSupportedConstraints.cpp
+@@ -2968,12 +2968,10 @@ platform/mediastream/RealtimeMediaSourceSupportedConstraints.cpp
  platform/mediastream/RealtimeOutgoingAudioSource.cpp
  platform/mediastream/RealtimeOutgoingVideoSource.cpp
  platform/mediastream/RealtimeVideoCaptureSource.cpp
@@ -812,14 +795,14 @@ index 7e9e375084c16e91ae8a9a2692542bd3d3a299e3..279c1760a5cd2e11b732e88772266378
  platform/mock/PlatformMediaEngineConfigurationFactoryMock.cpp
  platform/mock/PlatformSpeechSynthesizerMock.cpp
  platform/mock/RTCDataChannelHandlerMock.cpp
-@@ -5505,3 +5476,5 @@ JSXRWebGLBinding.cpp
+@@ -5576,3 +5574,5 @@ JSXRWebGLBinding.cpp
  JSXRWebGLLayerInit.cpp
  JSXRWebGLSubImage.cpp
  JSXSLTProcessor.cpp
 +platform/graphics/DestinationColorSpace.cpp
 +platform/graphics/avfoundation/FormatDescriptionUtilities.cpp
 diff --git a/Source/WebCore/animation/KeyframeEffectStack.cpp b/Source/WebCore/animation/KeyframeEffectStack.cpp
-index 1545cdc87808ef76c6860632d22aa7eea23e704c..30706bbd0c623ded3a4689ff40f1687e2bf15e0d 100644
+index e861b03f651..48da4f7ec35 100644
 --- a/Source/WebCore/animation/KeyframeEffectStack.cpp
 +++ b/Source/WebCore/animation/KeyframeEffectStack.cpp
 @@ -88,7 +88,7 @@ void KeyframeEffectStack::removeEffect(KeyframeEffect& effect)
@@ -829,7 +812,7 @@ index 1545cdc87808ef76c6860632d22aa7eea23e704c..30706bbd0c623ded3a4689ff40f1687e
 -bool KeyframeEffectStack::hasMatchingEffect(NOESCAPE const Function<bool(const KeyframeEffect&)>& function) const
 +bool KeyframeEffectStack::hasMatchingEffect(const ScopedLambda<bool(const KeyframeEffect&)>& function) const
  {
-     for (auto& effect : m_effects) {
+     for (RefPtr effect : m_effects) {
          if (function(*effect))
 @@ -97,25 +97,33 @@ bool KeyframeEffectStack::hasMatchingEffect(NOESCAPE const Function<bool(const K
      return false;
@@ -871,19 +854,21 @@ index 1545cdc87808ef76c6860632d22aa7eea23e704c..30706bbd0c623ded3a4689ff40f1687e
  }
  
  const Vector<WeakPtr<KeyframeEffect>>& KeyframeEffectStack::sortedEffects()
-@@ -151,10 +159,19 @@ OptionSet<AnimationImpact> KeyframeEffectStack::applyKeyframeEffects(Style::Comp
+@@ -151,10 +159,21 @@ OptionSet<AnimationImpact> KeyframeEffectStack::applyKeyframeEffects(Style::Comp
              || targetStyle.transform() != previousStyle.transform();
      }();
  
 -    auto unanimatedStyle = Style::ComputedStyle::clone(targetStyle);
 -
      // We iterate over a snapshot of the effect list as it may mutate during application.
--    for (const auto& effect : copyToVector(sortedEffects())) {
+-    for (RefPtr effect : copyToVector(sortedEffects())) {
 +    auto& effects = sortedEffects();
-+    Vector<WeakPtr<KeyframeEffect>, 4> effectsSnapshot;
++    Vector<RefPtr<KeyframeEffect>, 4> effectsSnapshot;
 +    effectsSnapshot.reserveInitialCapacity(effects.size());
-+    for (auto& effect : effects)
-+        effectsSnapshot.append(effect);
++    for (auto& effect : effects) {
++        if (RefPtr strongEffect = effect.get())
++            effectsSnapshot.append(strongEffect.releaseNonNull());
++    }
 +
 +    std::unique_ptr<Style::ComputedStyle> unanimatedStyleSnapshot;
 +    if (effectsSnapshot.size() > 1)
@@ -894,7 +879,7 @@ index 1545cdc87808ef76c6860632d22aa7eea23e704c..30706bbd0c623ded3a4689ff40f1687e
          auto keyframeRecomputationReason = effect->recomputeKeyframesIfNecessary(previousLastStyleChangeEventStyle, unanimatedStyle, resolutionContext);
  
          auto wasOrWasAboutToRunAccelerated = effect->isRunningAccelerated() || effect->isAboutToRunAccelerated();
-@@ -344,9 +361,10 @@ void KeyframeEffectStack::applyPendingAcceleratedActions() const
+@@ -344,9 +363,10 @@ void KeyframeEffectStack::applyPendingAcceleratedActions() const
  
  bool KeyframeEffectStack::hasAcceleratedEffects() const
  {
@@ -908,7 +893,7 @@ index 1545cdc87808ef76c6860632d22aa7eea23e704c..30706bbd0c623ded3a4689ff40f1687e
  
  } // namespace WebCore
 diff --git a/Source/WebCore/animation/KeyframeEffectStack.h b/Source/WebCore/animation/KeyframeEffectStack.h
-index 1c2d158540bcbc931b01c06a45833b0948d8b898..26672a74a3a0498c942ee63a673ca935e96a97f4 100644
+index 7f26926f404..43bf72af9bc 100644
 --- a/Source/WebCore/animation/KeyframeEffectStack.h
 +++ b/Source/WebCore/animation/KeyframeEffectStack.h
 @@ -29,6 +29,7 @@
@@ -928,7 +913,7 @@ index 1c2d158540bcbc931b01c06a45833b0948d8b898..26672a74a3a0498c942ee63a673ca935
      void effectAbilityToBeAcceleratedDidChange(const KeyframeEffect&);
      bool allowsAcceleration() const;
 diff --git a/Source/WebCore/bridge/objc/WebScriptObject.h b/Source/WebCore/bridge/objc/WebScriptObject.h
-index 09ab5589bc00410a6f9b872bb3ba720b4d63d685..cff657b813e6068c266ed302dd20b4f4c2092c0a 100644
+index 204bbba91bd..bc016e21b25 100644
 --- a/Source/WebCore/bridge/objc/WebScriptObject.h
 +++ b/Source/WebCore/bridge/objc/WebScriptObject.h
 @@ -27,6 +27,8 @@
@@ -941,10 +926,10 @@ index 09ab5589bc00410a6f9b872bb3ba720b4d63d685..cff657b813e6068c266ed302dd20b4f4
  #import <WebCore/WebKitAvailability.h>
  
 diff --git a/Source/WebCore/contentextensions/URLFilterParser.cpp b/Source/WebCore/contentextensions/URLFilterParser.cpp
-index 19bcf443fcb0f6c51227361c38ba4255bc255806..6e12f5b4ac853a6cc2026af0fae5cd62dab9c7dd 100644
+index c3719626fe6..df27bf3780e 100644
 --- a/Source/WebCore/contentextensions/URLFilterParser.cpp
 +++ b/Source/WebCore/contentextensions/URLFilterParser.cpp
-@@ -408,7 +408,7 @@ URLFilterParser::ParseStatus URLFilterParser::addPattern(StringView pattern, boo
+@@ -406,7 +406,7 @@ URLFilterParser::ParseStatus URLFilterParser::addPattern(StringView pattern, boo
  
      ParseStatus status = Ok;
      PatternParser patternParser(patternIsCaseSensitive);
@@ -954,7 +939,7 @@ index 19bcf443fcb0f6c51227361c38ba4255bc255806..6e12f5b4ac853a6cc2026af0fae5cd62
      else
          status = YarrError;
 diff --git a/Source/WebCore/css/parser/CSSParserToken.cpp b/Source/WebCore/css/parser/CSSParserToken.cpp
-index 1233bc844569aa8fecba6cc703d398166c1ce151..1696465d11b135cd382f98e18e431bfdabfcb709 100644
+index cdbe847dcf8..5611fddff6a 100644
 --- a/Source/WebCore/css/parser/CSSParserToken.cpp
 +++ b/Source/WebCore/css/parser/CSSParserToken.cpp
 @@ -351,55 +351,6 @@ CSSUnitType CSSParserToken::stringToUnitType(StringView stringView)
@@ -1010,11 +995,11 @@ index 1233bc844569aa8fecba6cc703d398166c1ce151..1696465d11b135cd382f98e18e431bfd
 -    initValueFromStringView(value);
 -}
 -
- static StringView NODELETE mergeIfAdjacent(StringView a, StringView b)
+ NODELETE static StringView mergeIfAdjacent(StringView a, StringView b)
  {
      if (a.is8Bit() && b.is8Bit()) {
 diff --git a/Source/WebCore/dom/ContextDestructionObserver.h b/Source/WebCore/dom/ContextDestructionObserver.h
-index 3bad0aa919ea5ef94c6368fd5aa8785c52fbba53..7ec4b27fa05ac858cf7578ba3b20604aeca48c33 100644
+index 32d22ca583c..d1f76daeffa 100644
 --- a/Source/WebCore/dom/ContextDestructionObserver.h
 +++ b/Source/WebCore/dom/ContextDestructionObserver.h
 @@ -26,6 +26,8 @@
@@ -1027,7 +1012,7 @@ index 3bad0aa919ea5ef94c6368fd5aa8785c52fbba53..7ec4b27fa05ac858cf7578ba3b20604a
  #include <wtf/Forward.h>
  #include <wtf/WeakPtr.h>
 diff --git a/Source/WebCore/dom/ElementIterator.h b/Source/WebCore/dom/ElementIterator.h
-index f90d36fbfeab784c8f29e8f1819da9fdf210a4ea..e137332e4488c1e32baf238ac0420dbddd311381 100644
+index f90d36fbfea..e137332e448 100644
 --- a/Source/WebCore/dom/ElementIterator.h
 +++ b/Source/WebCore/dom/ElementIterator.h
 @@ -50,7 +50,7 @@ public:
@@ -1063,26 +1048,26 @@ index f90d36fbfeab784c8f29e8f1819da9fdf210a4ea..e137332e4488c1e32baf238ac0420dbd
  
  template <typename ElementType>
 diff --git a/Source/WebCore/layout/formattingContexts/grid/GridFormattingContext.cpp b/Source/WebCore/layout/formattingContexts/grid/GridFormattingContext.cpp
-index 775116301ea7823abf38e4931847db3f482d4582..f69f5ead68029d2d7e1afd3704735d797b9bbe8b 100644
+index 827c529e61e..c192d836f00 100644
 --- a/Source/WebCore/layout/formattingContexts/grid/GridFormattingContext.cpp
 +++ b/Source/WebCore/layout/formattingContexts/grid/GridFormattingContext.cpp
-@@ -257,10 +257,9 @@ PlacedGridItems GridFormattingContext::constructPlacedGridItems(const GridAreas&
+@@ -482,10 +482,9 @@ GridLayoutResult GridFormattingContext::layout(GridLayoutConstraints layoutConst
+ PlacedGridItems GridFormattingContext::constructPlacedGridItems(const GridAreas& gridAreas) const
  {
-     PlacedGridItems placedGridItems;
-     placedGridItems.reserveInitialCapacity(gridAreas.size());
+     PlacedGridItems placedGridItems(ReserveCapacityTag { }, gridAreas.size());
 -    CheckedRef formattingContextStyle = root().style();
 +    CheckedRef gridContainerStyle = this->gridContainerStyle();
-     for (auto [ unplacedGridItem, gridAreaLines ] : gridAreas) {
+     for (auto& [ unplacedGridItem, gridAreaLines ] : gridAreas) {
          CheckedRef gridItem = unplacedGridItem.m_layoutBox;
 -        CheckedRef gridContainerStyle = this->gridContainerStyle();
          placedGridItems.constructAndAppend(gridItem, gridAreaLines, gridContainerStyle);
      }
      return placedGridItems;
 diff --git a/Source/WebCore/page/LocalFrameView.cpp b/Source/WebCore/page/LocalFrameView.cpp
-index 52f8cd72fa2e3073163713fd16fc2f1677b96695..978c7b8e57befbd6244d1e29dadf416ee54f0970 100644
+index 2b751488ece..ed25caa0b8d 100644
 --- a/Source/WebCore/page/LocalFrameView.cpp
 +++ b/Source/WebCore/page/LocalFrameView.cpp
-@@ -162,6 +162,11 @@
+@@ -170,6 +170,11 @@
  #define FRAME_ID m_frame->frameID().toUInt64()
  #define FRAMEVIEW_RELEASE_LOG(channel, fmt, ...) RELEASE_LOG_FORWARDABLE(channel, fmt, PAGE_ID, FRAME_ID, m_frame->isMainFrame(), ##__VA_ARGS__)
  
@@ -1094,7 +1079,7 @@ index 52f8cd72fa2e3073163713fd16fc2f1677b96695..978c7b8e57befbd6244d1e29dadf416e
  namespace WebCore {
  
  using namespace HTMLNames;
-@@ -3831,7 +3836,8 @@ void LocalFrameView::scrollPositionChanged(const ScrollPosition& oldPosition, co
+@@ -4074,7 +4079,8 @@ void LocalFrameView::scrollPositionChanged(const ScrollPosition& oldPosition, co
      }
  }
  
@@ -1104,7 +1089,7 @@ index 52f8cd72fa2e3073163713fd16fc2f1677b96695..978c7b8e57befbd6244d1e29dadf416e
  {
      IntRect windowClipRect = this->windowClipRect();
      auto visibleRect = windowToContents(windowClipRect);
-@@ -5499,6 +5505,8 @@ bool LocalFrameView::shouldSuspendScrollAnimations() const
+@@ -5776,6 +5782,8 @@ bool LocalFrameView::shouldSuspendScrollAnimations() const
  
  void LocalFrameView::notifyAllFramesThatContentAreaWillPaint() const
  {
@@ -1113,7 +1098,7 @@ index 52f8cd72fa2e3073163713fd16fc2f1677b96695..978c7b8e57befbd6244d1e29dadf416e
      notifyScrollableAreasThatContentAreaWillPaint();
  
      for (RefPtr child = m_frame->tree().firstRenderedChild(); child; child = child->tree().traverseNextRendered(m_frame.ptr())) {
-@@ -5508,10 +5516,13 @@ void LocalFrameView::notifyAllFramesThatContentAreaWillPaint() const
+@@ -5785,10 +5793,13 @@ void LocalFrameView::notifyAllFramesThatContentAreaWillPaint() const
          if (RefPtr frameView = localChild->view())
              frameView->notifyScrollableAreasThatContentAreaWillPaint();
      }
@@ -1127,7 +1112,7 @@ index 52f8cd72fa2e3073163713fd16fc2f1677b96695..978c7b8e57befbd6244d1e29dadf416e
      RefPtr page = m_frame->page();
      if (!page)
          return;
-@@ -5527,6 +5538,7 @@ void LocalFrameView::notifyScrollableAreasThatContentAreaWillPaint() const
+@@ -5804,6 +5815,7 @@ void LocalFrameView::notifyScrollableAreasThatContentAreaWillPaint() const
          if (!is<ScrollView>(scrollableArea))
              scrollableArea->contentAreaWillPaint();
      }
@@ -1135,7 +1120,7 @@ index 52f8cd72fa2e3073163713fd16fc2f1677b96695..978c7b8e57befbd6244d1e29dadf416e
  }
  
  void LocalFrameView::updateScrollCorner()
-@@ -5875,6 +5887,15 @@ void LocalFrameView::paintContents(GraphicsContext& context, const IntRect& dirt
+@@ -6172,6 +6184,15 @@ void LocalFrameView::paintContents(GraphicsContext& context, const IntRect& dirt
  
  void LocalFrameView::paintContents(GraphicsContext& context, const IntRect& dirtyRect, Node* subtreePaintRoot, SecurityOriginPaintPolicy securityOriginPaintPolicy, RegionContext* regionContext)
  {
@@ -1151,7 +1136,7 @@ index 52f8cd72fa2e3073163713fd16fc2f1677b96695..978c7b8e57befbd6244d1e29dadf416e
  #ifndef NDEBUG
      bool fillWithWarningColor = [&] {
          if (m_frame->document()->printing())
-@@ -5908,6 +5929,13 @@ void LocalFrameView::paintContents(GraphicsContext& context, const IntRect& dirt
+@@ -6206,6 +6227,13 @@ void LocalFrameView::paintContents(GraphicsContext& context, const IntRect& dirt
          return;
      }
  
@@ -1165,7 +1150,7 @@ index 52f8cd72fa2e3073163713fd16fc2f1677b96695..978c7b8e57befbd6244d1e29dadf416e
      if (!layoutContext().inPaintableState())
          return;
  
-@@ -5916,6 +5944,7 @@ void LocalFrameView::paintContents(GraphicsContext& context, const IntRect& dirt
+@@ -6214,6 +6242,7 @@ void LocalFrameView::paintContents(GraphicsContext& context, const IntRect& dirt
          FRAMEVIEW_RELEASE_LOG(Layout, LocalFrameViewNotPaintingLayoutNeeded);
          return;
      }
@@ -1173,7 +1158,7 @@ index 52f8cd72fa2e3073163713fd16fc2f1677b96695..978c7b8e57befbd6244d1e29dadf416e
  
      PaintingState paintingState;
      willPaintContents(context, dirtyRect, paintingState, regionContext);
-@@ -6149,7 +6178,7 @@ void LocalFrameView::checkAndDispatchDidReachVisuallyNonEmptyState()
+@@ -6442,7 +6471,7 @@ void LocalFrameView::checkAndDispatchDidReachVisuallyNonEmptyState()
              return true;
  
          // FIXME: We should also ignore renderers with non-final style.
@@ -1182,7 +1167,7 @@ index 52f8cd72fa2e3073163713fd16fc2f1677b96695..978c7b8e57befbd6244d1e29dadf416e
              return false;
  
          auto finishedParsingMainDocument = m_frame->loader().stateMachine().committedFirstRealDocumentLoad()
-@@ -6725,12 +6754,20 @@ bool LocalFrameView::updateFixedPositionLayoutRect()
+@@ -7007,12 +7036,20 @@ bool LocalFrameView::updateFixedPositionLayoutRect()
      if (!page || !page->chrome().client().fetchCustomFixedPositionLayoutRect(newRect))
          return false;
  
@@ -1208,8 +1193,8 @@ index 52f8cd72fa2e3073163713fd16fc2f1677b96695..978c7b8e57befbd6244d1e29dadf416e
 +    return true;
  }
  
- void LocalFrameView::setCustomSizeForResizeEvent(IntSize customSize)
-@@ -6929,6 +6966,8 @@ static Vector<Ref<Widget>> collectAndProtectWidgets(const HashSet<SingleThreadWe
+ void LocalFrameView::setScrollVelocity(const VelocityData& velocityData)
+@@ -7212,6 +7249,8 @@ static Vector<Ref<Widget>> collectAndProtectWidgets(const HashSet<SingleThreadWe
  void LocalFrameView::updateWidgetPositions()
  {
      m_updateWidgetPositionsTimer.stop();
@@ -1219,10 +1204,10 @@ index 52f8cd72fa2e3073163713fd16fc2f1677b96695..978c7b8e57befbd6244d1e29dadf416e
      // scripts in response to NPP_SetWindow, for example), so we need to keep the Widgets
      // alive during enumeration.
 diff --git a/Source/WebCore/page/LocalFrameView.h b/Source/WebCore/page/LocalFrameView.h
-index c462ad569fccd0426364de7b0a6b497860397bc3..6c458823c06c0326da7f97d4065158cb69c7e1db 100644
+index e27922809f6..b79c4c714a8 100644
 --- a/Source/WebCore/page/LocalFrameView.h
 +++ b/Source/WebCore/page/LocalFrameView.h
-@@ -150,6 +150,10 @@ public:
+@@ -152,6 +152,10 @@ public:
  #if PLATFORM(IOS_FAMILY)
      bool useCustomFixedPositionLayoutRect() const;
      IntRect customFixedPositionLayoutRect() const { return m_customFixedPositionLayoutRect; }
@@ -1233,27 +1218,27 @@ index c462ad569fccd0426364de7b0a6b497860397bc3..6c458823c06c0326da7f97d4065158cb
      WEBCORE_EXPORT void setCustomFixedPositionLayoutRect(const IntRect&);
      bool updateFixedPositionLayoutRect();
  
-@@ -870,7 +874,7 @@ private:
+@@ -873,7 +877,7 @@ private:
  
      void updateScrollGeometryContentSize();
  
 -    void applyRecursivelyWithVisibleRect(NOESCAPE const Function<void(LocalFrameView& frameView, const IntRect& visibleRect)>&);
 +    template<typename ApplyFunction> void applyRecursivelyWithVisibleRect(NOESCAPE const ApplyFunction&);
      void resumeVisibleImageAnimations(const IntRect& visibleRect);
- #if ENABLE(ACCESSIBILITY_ANIMATION_CONTROL)
      void updatePlayStateForAllAnimations(const IntRect& visibleRect);
-@@ -1074,6 +1078,9 @@ private:
+     void updateScriptedAnimationsAndTimersThrottlingState(const IntRect& visibleRect);
+@@ -1081,6 +1085,9 @@ private:
      bool m_useCustomFixedPositionLayoutRect { false };
  
      IntRect m_customFixedPositionLayoutRect;
 +#if defined(WEBKIT_IOS6)
 +    LayoutRect m_fixedPositionRectAtLastLayout;
 +#endif
-     std::optional<IntSize> m_customSizeForResizeEvent;
  #endif
  
+     std::optional<IntSize> m_customSizeForResizeEvent;
 diff --git a/Source/WebCore/page/ios/WebEventRegion.mm b/Source/WebCore/page/ios/WebEventRegion.mm
-index 7f5118061d3301023d315130baea19fd83a59baa..a1c3bee52fe0c37f1b95598b09faac40907893f2 100644
+index 7f5118061d3..a1c3bee52fe 100644
 --- a/Source/WebCore/page/ios/WebEventRegion.mm
 +++ b/Source/WebCore/page/ios/WebEventRegion.mm
 @@ -26,7 +26,7 @@
@@ -1265,14 +1250,14 @@ index 7f5118061d3301023d315130baea19fd83a59baa..a1c3bee52fe0c37f1b95598b09faac40
  
  #import "FloatQuad.h"
  
-@@ -105,4 +105,4 @@ - (CGPoint)p4
+@@ -105,4 +105,4 @@ using namespace WebCore;
  
  @end
  
 -#endif // ENABLE(IOS_TOUCH_EVENTS)
 +#endif
 diff --git a/Source/WebCore/platform/BoxExtents.h b/Source/WebCore/platform/BoxExtents.h
-index fa41b44037df4b3e79fbb391f5af588c39177e2d..3e3e1aa1f99a94d795c0b450174c335342dc5db7 100644
+index fa41b44037d..3e3e1aa1f99 100644
 --- a/Source/WebCore/platform/BoxExtents.h
 +++ b/Source/WebCore/platform/BoxExtents.h
 @@ -25,6 +25,8 @@
@@ -1285,7 +1270,7 @@ index fa41b44037df4b3e79fbb391f5af588c39177e2d..3e3e1aa1f99a94d795c0b450174c3353
  #include <WebCore/RectEdges.h>
  #include <optional>
 diff --git a/Source/WebCore/platform/graphics/FloatRect.h b/Source/WebCore/platform/graphics/FloatRect.h
-index 2a607867e47accaac68d1bafa8d012848212e066..f2afc235c0d31aa8bb845abba3b937acf8bd5196 100644
+index 0f524a1d71f..31dc2b1f880 100644
 --- a/Source/WebCore/platform/graphics/FloatRect.h
 +++ b/Source/WebCore/platform/graphics/FloatRect.h
 @@ -26,6 +26,8 @@
@@ -1298,10 +1283,10 @@ index 2a607867e47accaac68d1bafa8d012848212e066..f2afc235c0d31aa8bb845abba3b937ac
  #include <WebCore/FloatPoint.h>
  #include <utility>
 diff --git a/Source/WebCore/platform/graphics/NativeImage.cpp b/Source/WebCore/platform/graphics/NativeImage.cpp
-index 856cb3d9127b80b2d9389a0eb61bfcc5b0e10596..2959b1f2ddc7906dbc5773d175c498d143460474 100644
+index bb47c45bca2..acadc754e38 100644
 --- a/Source/WebCore/platform/graphics/NativeImage.cpp
 +++ b/Source/WebCore/platform/graphics/NativeImage.cpp
-@@ -63,6 +63,7 @@ NativeImage::NativeImage(PlatformImagePtr&& platformImage, std::optional<GainMap
+@@ -67,6 +67,7 @@ NativeImage::NativeImage(PlatformImagePtr&& platformImage, std::optional<GainMap
      : m_platformImage(WTF::move(platformImage))
      , m_gainMap(WTF::move(gainMap))
  {
@@ -1309,7 +1294,7 @@ index 856cb3d9127b80b2d9389a0eb61bfcc5b0e10596..2959b1f2ddc7906dbc5773d175c498d1
      computeHeadroom();
  }
  #endif
-@@ -94,6 +95,7 @@ void NativeImage::replacePlatformImage(PlatformImagePtr&& platformImage) const
+@@ -98,6 +99,7 @@ void NativeImage::replacePlatformImage(PlatformImagePtr&& platformImage) const
      ASSERT(platformImage);
      Locker locker { m_lock };
      m_platformImage = WTF::move(platformImage);
@@ -1317,7 +1302,7 @@ index 856cb3d9127b80b2d9389a0eb61bfcc5b0e10596..2959b1f2ddc7906dbc5773d175c498d1
      // Intention is that the contents do not change, so properties are not recomputed.
  }
  
-@@ -107,6 +109,10 @@ void NativeImage::computeHeadroom() const
+@@ -111,6 +113,10 @@ void NativeImage::computeHeadroom() const
  {
  }
  
@@ -1329,10 +1314,10 @@ index 856cb3d9127b80b2d9389a0eb61bfcc5b0e10596..2959b1f2ddc7906dbc5773d175c498d1
  {
      IntSize sizeForRotation = orientation.usesWidthAsHeight() ? size().transposedSize() : size();
 diff --git a/Source/WebCore/platform/graphics/NativeImage.h b/Source/WebCore/platform/graphics/NativeImage.h
-index 755de7604ebf078afdc5cc731f44575e56188e86..4db2cec6cf5dff6a29782599231a7866d943b24b 100644
+index 52ccce6d47a..e3428851422 100644
 --- a/Source/WebCore/platform/graphics/NativeImage.h
 +++ b/Source/WebCore/platform/graphics/NativeImage.h
-@@ -124,7 +124,10 @@ protected:
+@@ -154,7 +154,10 @@ protected:
  #endif
  
      void computeHeadroom() const WTF_REQUIRES_LOCK(m_lock);
@@ -1344,7 +1329,7 @@ index 755de7604ebf078afdc5cc731f44575e56188e86..4db2cec6cf5dff6a29782599231a7866
      mutable PlatformImagePtr m_platformImage WTF_GUARDED_BY_LOCK(m_lock);
      mutable std::optional<GainMap> m_gainMap;
 diff --git a/Source/WebCore/platform/graphics/PlatformTimeRanges.h b/Source/WebCore/platform/graphics/PlatformTimeRanges.h
-index 2bb8c4528f9bee1ca3ac056d08f855647bdfc482..8efdde064b35fb078eaffe53dbb2328a2093eb63 100644
+index 483987ecae6..cea514e8d6c 100644
 --- a/Source/WebCore/platform/graphics/PlatformTimeRanges.h
 +++ b/Source/WebCore/platform/graphics/PlatformTimeRanges.h
 @@ -25,6 +25,8 @@
@@ -1357,7 +1342,7 @@ index 2bb8c4528f9bee1ca3ac056d08f855647bdfc482..8efdde064b35fb078eaffe53dbb2328a
  #include <wtf/ArgumentCoder.h>
  #include <wtf/MediaTime.h>
 diff --git a/Source/WebCore/platform/graphics/avfoundation/FormatDescriptionUtilities.cpp b/Source/WebCore/platform/graphics/avfoundation/FormatDescriptionUtilities.cpp
-index 7fc40a588982c9dfc8c4d24bbcad2c96be9105ca..3cb879ab61aaf1ee97d887f2035a7738220b0898 100644
+index 5777e201022..3b3eeb66dc2 100644
 --- a/Source/WebCore/platform/graphics/avfoundation/FormatDescriptionUtilities.cpp
 +++ b/Source/WebCore/platform/graphics/avfoundation/FormatDescriptionUtilities.cpp
 @@ -275,7 +275,7 @@ String codecFromFormatDescription(CMFormatDescriptionRef formatDescription)
@@ -1370,31 +1355,30 @@ index 7fc40a588982c9dfc8c4d24bbcad2c96be9105ca..3cb879ab61aaf1ee97d887f2035a7738
          RetainPtr sampleExtensionsDict = dynamic_cf_cast<CFDictionaryRef>(PAL::CMFormatDescriptionGetExtension(formatDescription, PAL::kCMFormatDescriptionExtension_SampleDescriptionExtensionAtoms));
          if (!sampleExtensionsDict)
 diff --git a/Source/WebCore/platform/graphics/cg/NativeImageCG.cpp b/Source/WebCore/platform/graphics/cg/NativeImageCG.cpp
-index 3aca4cd089cae2cabf72a2bebd3082da9f67009f..742d06edefcfd815c92d905ae34949a45afa14ff 100644
+index 51f85e45106..319ecd911be 100644
 --- a/Source/WebCore/platform/graphics/cg/NativeImageCG.cpp
 +++ b/Source/WebCore/platform/graphics/cg/NativeImageCG.cpp
-@@ -34,6 +34,7 @@
+@@ -35,6 +35,7 @@
  #include "ImageBuffer.h"
  #include "ImageRotationSessionVT.h"
  #include "ImageUtilities.h"
 +#include "Logging.h"
  #include "PixelBuffer.h"
- #include <limits>
- #include <pal/spi/cg/CoreGraphicsSPI.h>
-@@ -41,6 +42,12 @@
- 
- #include "CoreVideoSoftLink.h"
- 
+ #include <Accelerate/Accelerate.h>
+ #include <array>
+@@ -50,6 +51,11 @@
+ #if ENABLE(ADAPTIVE_DARK_MODE)
+ #include <WebKitAdditions/ImageInversionClassifier.h>
+ #endif
 +#if defined(WEBKIT_IOS6)
 +#define WEBKIT_IOS6_HEADROOM(image) ((float)1.0)
 +#else
 +#define WEBKIT_IOS6_HEADROOM CGImageGetContentHeadroom
 +#endif
-+
+ 
  namespace WebCore {
  
- RefPtr<NativeImage> NativeImage::create(PlatformImagePtr&& image, std::optional<GainMap>&& gainMap)
-@@ -72,6 +79,8 @@ RefPtr<NativeImage> NativeImage::createTransient(PlatformImagePtr&& image)
+@@ -82,6 +88,8 @@ RefPtr<NativeImage> NativeImage::createTransient(PlatformImagePtr&& image)
      return create(WTF::move(transientImage));
  }
  
@@ -1403,8 +1387,8 @@ index 3aca4cd089cae2cabf72a2bebd3082da9f67009f..742d06edefcfd815c92d905ae34949a4
  static void releaseImageBlock(void* info, CGImageBlockRef)
  {
      SUPPRESS_RETAINPTR_CTOR_ADOPT RetainPtr pixelBuffer = adoptCF(static_cast<CVPixelBufferRef>(info));
-@@ -182,6 +191,113 @@ RefPtr<NativeImage> NativeImage::create(RetainPtr<CVPixelBufferRef> pixelBuffer,
-     return NativeImage::create(WTF::move(image));
+@@ -229,6 +237,119 @@ RefPtr<NativeImage> NativeImage::createTransient(RetainPtr<CVPixelBufferRef> pix
+     return create(WTF::move(image));
  }
  
 +#else
@@ -1489,7 +1473,7 @@ index 3aca4cd089cae2cabf72a2bebd3082da9f67009f..742d06edefcfd815c92d905ae34949a4
 +
 +}
 +
-+RefPtr<NativeImage> NativeImage::create(RetainPtr<CVPixelBufferRef> pixelBuffer, CGImageAlphaInfo alphaInfo, RetainPtr<CGColorSpaceRef> colorSpace)
++RefPtr<NativeImage> NativeImage::create(RetainPtr<CVPixelBufferRef> pixelBuffer, CGImageAlphaInfo alphaInfo, RetainPtr<CGColorSpaceRef> colorSpace, Headroom)
 +{
 +    if (!pixelBuffer || !colorSpace)
 +        return nullptr;
@@ -1512,12 +1496,18 @@ index 3aca4cd089cae2cabf72a2bebd3082da9f67009f..742d06edefcfd815c92d905ae34949a4
 +    return NativeImage::create(WTF::move(image));
 +}
 +
++// iOS 6 has no content headroom (WEBKIT_IOS6_HEADROOM is 1.0), so the headroom argument is not used here.
++RefPtr<NativeImage> NativeImage::createTransient(RetainPtr<CVPixelBufferRef> pixelBuffer, CGImageAlphaInfo alphaInfo, RetainPtr<CGColorSpaceRef> colorSpace, Headroom)
++{
++    return create(WTF::move(pixelBuffer), alphaInfo, WTF::move(colorSpace), Headroom::None);
++}
++
 +#endif
 +
- static CGImageAlphaInfo alphaInfoForAlphaLast(bool isPremultiplied)
+ NODELETE static CGImageAlphaInfo alphaInfoForAlphaLast(bool isPremultiplied)
  {
      return isPremultiplied ? kCGImageAlphaPremultipliedLast : kCGImageAlphaLast;
-@@ -250,10 +366,15 @@ RefPtr<NativeImage> NativeImage::create(Ref<PixelBuffer>&& pixelBuffer)
+@@ -304,10 +425,15 @@ RefPtr<NativeImage> NativeImage::create(Ref<PixelBuffer>&& pixelBuffer)
      return NativeImage::create(adoptCF(CGImageCreate(imageSize.width(), imageSize.height(), bitsPerComponent, bytesPerPixel * 8, bytesPerPixel * imageSize.width(), colorSpace.get(), bitmapInfo, dataProvider.get(), 0, false, kCGRenderingIntentDefault)));
  }
  
@@ -1535,7 +1525,7 @@ index 3aca4cd089cae2cabf72a2bebd3082da9f67009f..742d06edefcfd815c92d905ae34949a4
  }
  
  bool NativeImage::hasAlpha() const
-@@ -286,7 +407,7 @@ void NativeImage::computeHeadroom() const
+@@ -520,7 +646,7 @@ void NativeImage::computeHeadroom() const
      constexpr auto gainMapImageHeadroom = Headroom(peakLevel / whiteLevel);
  
  #if HAVE(SUPPORT_HDR_DISPLAY)
@@ -1545,7 +1535,7 @@ index 3aca4cd089cae2cabf72a2bebd3082da9f67009f..742d06edefcfd815c92d905ae34949a4
  #else
      m_baseImageHeadroom = Headroom::None;
 diff --git a/Source/WebCore/platform/ios/wak/WAKResponder.h b/Source/WebCore/platform/ios/wak/WAKResponder.h
-index e852470fa05301591694fbbc08dfa033a6d78cd3..1e999459c403ea2def53a11c7c085699a2464616 100644
+index e852470fa05..1e999459c40 100644
 --- a/Source/WebCore/platform/ios/wak/WAKResponder.h
 +++ b/Source/WebCore/platform/ios/wak/WAKResponder.h
 @@ -28,6 +28,8 @@
@@ -1558,7 +1548,7 @@ index e852470fa05301591694fbbc08dfa033a6d78cd3..1e999459c403ea2def53a11c7c085699
  
  #import <WebCore/WKTypes.h>
 diff --git a/Source/WebCore/platform/ios/wak/WAKView.h b/Source/WebCore/platform/ios/wak/WAKView.h
-index 73dd4de2a7fb743646bea61f45d2d79083472fe0..49b527b51619a9b71c3272ee107a316319884335 100644
+index 73dd4de2a7f..49b527b5161 100644
 --- a/Source/WebCore/platform/ios/wak/WAKView.h
 +++ b/Source/WebCore/platform/ios/wak/WAKView.h
 @@ -28,6 +28,8 @@
@@ -1571,18 +1561,22 @@ index 73dd4de2a7fb743646bea61f45d2d79083472fe0..49b527b51619a9b71c3272ee107a3163
  
  #import <CoreGraphics/CoreGraphics.h>
 diff --git a/Source/WebCore/platform/ios/wak/WAKWindow.h b/Source/WebCore/platform/ios/wak/WAKWindow.h
-index eb69e45818166434e51bfca02d04e0f304c1ca47..acfe9d9ace4b20a02ce9e808236fc73c0915d951 100644
+index 4502c6a17f1..b1e4632bc67 100644
 --- a/Source/WebCore/platform/ios/wak/WAKWindow.h
 +++ b/Source/WebCore/platform/ios/wak/WAKWindow.h
-@@ -81,6 +81,7 @@ WEBCORE_EXPORT @interface WAKWindow : WAKResponder
-     WAKView *_contentView;
-     WAKView *_responderView;
-     WAKView *_nextResponder;
-+    WKWindowRef _windowRef;
+@@ -75,6 +75,11 @@ WEBCORE_EXPORT @interface WAKWindow : WAKResponder
  
+     CGRect _frame;
+ 
++    WAKView *_contentView;
++    WAKView *_responderView;
++    WAKView *_nextResponder;
++    WKWindowRef _windowRef;
++
      BOOL _visible;
      BOOL _isInSnapshottingPaint;
-@@ -116,6 +117,7 @@ WEBCORE_EXPORT @interface WAKWindow : WAKResponder
+     BOOL _useOrientationDependentFontAntialiasing;
+@@ -109,6 +114,7 @@ WEBCORE_EXPORT @interface WAKWindow : WAKResponder
  - (NSSelectionDirection)keyViewSelectionDirection;
  - (BOOL)makeFirstResponder:(WAKResponder *)responder;
  - (WAKView *)_newFirstResponderAfterResigning NS_RETURNS_NOT_RETAINED;
@@ -1592,7 +1586,7 @@ index eb69e45818166434e51bfca02d04e0f304c1ca47..acfe9d9ace4b20a02ce9e808236fc73c
  - (void)setContentRect:(CGRect)rect;
 diff --git a/Source/WebCore/platform/mediastream/rev/RevMediaPlayerMediaStream.mm b/Source/WebCore/platform/mediastream/rev/RevMediaPlayerMediaStream.mm
 new file mode 100644
-index 0000000000000000000000000000000000000000..b9722d82769739daf2900f3e64ef7ed7cd447ede
+index 00000000000..b9722d82769
 --- /dev/null
 +++ b/Source/WebCore/platform/mediastream/rev/RevMediaPlayerMediaStream.mm
 @@ -0,0 +1,226 @@
@@ -1823,7 +1817,7 @@ index 0000000000000000000000000000000000000000..b9722d82769739daf2900f3e64ef7ed7
 +
 +#endif
 diff --git a/Source/WebCore/platform/network/CredentialBase.h b/Source/WebCore/platform/network/CredentialBase.h
-index bbed16b6935ca8957ca692b77c86852783c65526..3c7fcd279af5b3571ddc81364209eed0785fcec6 100644
+index 49ef52a494d..0716099fda2 100644
 --- a/Source/WebCore/platform/network/CredentialBase.h
 +++ b/Source/WebCore/platform/network/CredentialBase.h
 @@ -25,6 +25,8 @@
@@ -1836,7 +1830,7 @@ index bbed16b6935ca8957ca692b77c86852783c65526..3c7fcd279af5b3571ddc81364209eed0
  
  namespace WebCore {
 diff --git a/Source/WebCore/platform/sql/SQLiteDatabase.h b/Source/WebCore/platform/sql/SQLiteDatabase.h
-index 880df467c6e5d96e143a6fa9b3193279522b1ffd..467821da11c5e27c165bddbc484453f589392424 100644
+index e3b59219be1..cfea82aaade 100644
 --- a/Source/WebCore/platform/sql/SQLiteDatabase.h
 +++ b/Source/WebCore/platform/sql/SQLiteDatabase.h
 @@ -26,6 +26,8 @@
@@ -1849,7 +1843,7 @@ index 880df467c6e5d96e143a6fa9b3193279522b1ffd..467821da11c5e27c165bddbc484453f5
  #include <sqlite3.h>
  #include <wtf/CheckedRef.h>
 diff --git a/Source/WebCore/plugins/PluginData.h b/Source/WebCore/plugins/PluginData.h
-index 8899baca0261fb60838de0effcf13cfb774c7880..be4a6099a4b29c762db89683541204c36395dcaf 100644
+index 698878eabc4..e0378d59457 100644
 --- a/Source/WebCore/plugins/PluginData.h
 +++ b/Source/WebCore/plugins/PluginData.h
 @@ -20,6 +20,8 @@
@@ -1862,7 +1856,7 @@ index 8899baca0261fb60838de0effcf13cfb774c7880..be4a6099a4b29c762db89683541204c3
  #include <wtf/RefCounted.h>
  #include <wtf/URL.h>
 diff --git a/Source/WebCore/rendering/GridTrackSizingAlgorithm.cpp b/Source/WebCore/rendering/GridTrackSizingAlgorithm.cpp
-index c08712a55b877c6835a885a79e6516ebb0042ba0..89d47f49c6bb0284c383b8d98edd5096793f17c3 100644
+index c83b2849d5a..ef7b20760b0 100644
 --- a/Source/WebCore/rendering/GridTrackSizingAlgorithm.cpp
 +++ b/Source/WebCore/rendering/GridTrackSizingAlgorithm.cpp
 @@ -40,6 +40,7 @@
@@ -1893,7 +1887,7 @@ index c08712a55b877c6835a885a79e6516ebb0042ba0..89d47f49c6bb0284c383b8d98edd5096
  class ScopedGridAreaContentLogicalHeight {
  public:
      ScopedGridAreaContentLogicalHeight(RenderBox& gridItem, RenderBox::GridAreaSize size)
-@@ -1088,8 +1102,13 @@ LayoutUnit GridTrackSizingAlgorithmStrategy::logicalHeightForGridItem(RenderBox&
+@@ -1096,8 +1110,13 @@ LayoutUnit GridTrackSizingAlgorithmStrategy::logicalHeightForGridItem(RenderBox&
      gridItem.layoutIfNeeded();
  
      auto gridItemLogicalHeight = gridItem.logicalHeight() + GridLayoutFunctions::marginLogicalSizeForGridItem(*renderGrid(), gridItemBlockDirection, gridItem) + m_algorithm.baselineOffsetForGridItem(gridItem, direction());
@@ -1907,7 +1901,7 @@ index c08712a55b877c6835a885a79e6516ebb0042ba0..89d47f49c6bb0284c383b8d98edd5096
  
      return gridItemLogicalHeight;
  }
-@@ -1834,9 +1853,7 @@ void GridTrackSizingAlgorithm::aggregateGridItemsForIntrinsicSizing(Vector<GridI
+@@ -1887,9 +1906,7 @@ void GridTrackSizingAlgorithm::aggregateGridItemsForIntrinsicSizing(Vector<GridI
      auto& allTracks = tracks(m_direction);
  
      traverseSubgridTreeForIntrinsicSizing([&](RenderBox& gridItem, GridSpan gridItemSpan) {
@@ -1918,29 +1912,32 @@ index c08712a55b877c6835a885a79e6516ebb0042ba0..89d47f49c6bb0284c383b8d98edd5096
          if (!spansContentSizedTracks)
              return;
  
-@@ -1888,9 +1905,7 @@ void GridTrackSizingAlgorithm::computeDefiniteAndIndefiniteItemsForGridLanes(Std
+@@ -1996,6 +2013,10 @@ void GridTrackSizingAlgorithm::computeDefiniteAndIndefiniteItemsForGridLanes(Std
+         trackSize.minSize = std::max(trackSize.minSize, m_strategy->minContributionForGridItem(gridItem, gridLayoutState));
      };
  
-     auto isTrackContentSized = [&](unsigned trackIndex) {
--        return std::ranges::any_of(m_contentSizedTracksIndex, [trackIndex](auto index) {
--            return index == trackIndex;
--        });
++    auto isTrackContentSized = [&](unsigned trackIndex) {
 +        return gridTrackSizingSortedIndicesContain(m_contentSizedTracksIndex, trackIndex);
-     };
- 
++    };
++
      traverseSubgridTreeForIntrinsicSizing([&](RenderBox& gridItem, GridSpan gridItemSpan) {
-@@ -1925,9 +1940,7 @@ void GridTrackSizingAlgorithm::computeDefiniteAndIndefiniteItemsForGridLanes(Std
+         // Determine if this item has an indefinite position in the grid axis.
+         // Check against the item's immediate parent grid, using the direction mapped
+@@ -2021,8 +2042,11 @@ void GridTrackSizingAlgorithm::computeDefiniteAndIndefiniteItemsForGridLanes(Std
+         // Definite items must overlap at least one content-sized track to contribute.
          // Indefinite items contribute to all content-sized tracks (aggregated by span
          // length), so they skip this check.
-         if (!isIndefinite) {
--            bool spansContentSizedTracks = std::ranges::any_of(m_contentSizedTracksIndex, [startLine = gridItemSpan.startLine(), endLine = gridItemSpan.endLine()](auto trackIndex) {
--                return trackIndex >= startLine && trackIndex < endLine;
--            });
+-        if (!isIndefinite && !includesContentSizedTrack(gridItemSpan))
+-            return;
++        if (!isIndefinite) {
 +            bool spansContentSizedTracks = gridTrackSizingSortedIndicesIntersect(m_contentSizedTracksIndex, gridItemSpan.startLine(), gridItemSpan.endLine());
-             if (!spansContentSizedTracks)
-                 return;
-         }
-@@ -2106,6 +2119,20 @@ void GridTrackSizingAlgorithm::setup(Style::GridTrackSizingDirection direction,
++            if (!spansContentSizedTracks)
++                return;
++        }
+ 
+         auto spanLength = gridItemSpan.integerSpan();
+         if (!isIndefinite)
+@@ -2204,6 +2228,20 @@ void GridTrackSizingAlgorithm::setup(Style::GridTrackSizingDirection direction,
      setAvailableSpace(direction, availableSpace ? std::max(0_lu, *availableSpace) : availableSpace);
  
      m_sizingOperation = sizingOperation;
@@ -1961,7 +1958,7 @@ index c08712a55b877c6835a885a79e6516ebb0042ba0..89d47f49c6bb0284c383b8d98edd5096
      switch (m_sizingOperation) {
      case SizingOperation::IntrinsicSizeComputation:
          m_strategy = makeUnique<IndefiniteSizeStrategy>(*this);
-@@ -2114,6 +2141,7 @@ void GridTrackSizingAlgorithm::setup(Style::GridTrackSizingDirection direction,
+@@ -2212,6 +2250,7 @@ void GridTrackSizingAlgorithm::setup(Style::GridTrackSizingDirection direction,
          m_strategy = makeUnique<DefiniteSizeStrategy>(*this);
          break;
      }
@@ -1969,7 +1966,7 @@ index c08712a55b877c6835a885a79e6516ebb0042ba0..89d47f49c6bb0284c383b8d98edd5096
  
      m_contentSizedTracksIndex.shrink(0);
      m_flexibleSizedTracksIndex.shrink(0);
-@@ -2125,9 +2153,26 @@ void GridTrackSizingAlgorithm::setup(Style::GridTrackSizingDirection direction,
+@@ -2223,9 +2262,26 @@ void GridTrackSizingAlgorithm::setup(Style::GridTrackSizingDirection direction,
      } else
          setFreeSpace(direction, std::nullopt);
  
@@ -1996,7 +1993,7 @@ index c08712a55b877c6835a885a79e6516ebb0042ba0..89d47f49c6bb0284c383b8d98edd5096
  
      m_needsSetup = false;
      m_hasPercentSizedRowsIndefiniteHeight = false;
-@@ -2267,8 +2312,13 @@ void GridTrackSizingAlgorithm::reset()
+@@ -2369,8 +2425,13 @@ void GridTrackSizingAlgorithm::reset()
  {
      ASSERT(wasSetup());
      m_sizingState = SizingState::ColumnSizingFirstIteration;
@@ -2011,11 +2008,11 @@ index c08712a55b877c6835a885a79e6516ebb0042ba0..89d47f49c6bb0284c383b8d98edd5096
      m_flexibleSizedTracksIndex.shrink(0);
      m_autoSizedTracksForStretchIndex.shrink(0);
 diff --git a/Source/WebCore/rendering/GridTrackSizingAlgorithm.h b/Source/WebCore/rendering/GridTrackSizingAlgorithm.h
-index ddc20763333a7148c780de47ccde19b0c2b187d7..9626e2cff5d5b682fbd5c8633b4c19cdc05ade72 100644
+index 1e63f8f4cea..9ab41bf8aee 100644
 --- a/Source/WebCore/rendering/GridTrackSizingAlgorithm.h
 +++ b/Source/WebCore/rendering/GridTrackSizingAlgorithm.h
-@@ -98,6 +98,19 @@ public:
-     const Style::ZoomResolvable<Style::GridTrackSize>& NODELETE cachedTrackSize() const LIFETIME_BOUND;
+@@ -99,6 +99,19 @@ public:
+     NODELETE const Style::ZoomResolvable<Style::GridTrackSize>& cachedTrackSize() const LIFETIME_BOUND;
      void setCachedTrackSize(const Style::ZoomResolvable<Style::GridTrackSize>&);
  
 +#if defined(WEBKIT_IOS6)
@@ -2034,9 +2031,9 @@ index ddc20763333a7148c780de47ccde19b0c2b187d7..9626e2cff5d5b682fbd5c8633b4c19cd
  private:
      bool isGrowthLimitBiggerThanBaseSize() const { return growthLimitIsInfinite() || m_growthLimit >= std::max(m_baseSize, 0_lu); }
  
-@@ -289,6 +302,22 @@ private:
+@@ -293,6 +306,22 @@ private:
  
-     bool isDirectionInStackingAxis() const;
+     NODELETE bool isDirectionInStackingAxis() const;
  
 +#if defined(WEBKIT_IOS6)
 +    static constexpr size_t maximumRetiredTrackCount = 16;
@@ -2057,7 +2054,7 @@ index ddc20763333a7148c780de47ccde19b0c2b187d7..9626e2cff5d5b682fbd5c8633b4c19cd
      // Data.
      bool wasSetup() const { return !!m_strategy; }
      bool m_needsSetup { true };
-@@ -304,6 +333,9 @@ private:
+@@ -308,6 +337,9 @@ private:
      // writing modes.
      Vector<UniqueRef<GridTrack>> m_columns;
      Vector<UniqueRef<GridTrack>> m_rows;
@@ -2067,10 +2064,10 @@ index ddc20763333a7148c780de47ccde19b0c2b187d7..9626e2cff5d5b682fbd5c8633b4c19cd
      Vector<unsigned> m_contentSizedTracksIndex;
      Vector<unsigned> m_flexibleSizedTracksIndex;
      Vector<unsigned> m_autoSizedTracksForStretchIndex;
-@@ -314,7 +346,13 @@ private:
+@@ -318,7 +350,13 @@ private:
      Grid& m_grid;
  
-     const RenderGrid* m_renderGrid;
+     const CheckedPtr<const RenderGrid> m_renderGrid;
 +#if defined(WEBKIT_IOS6)
 +    std::unique_ptr<GridTrackSizingAlgorithmStrategy> m_ios6IndefiniteSizeStrategy;
 +    std::unique_ptr<GridTrackSizingAlgorithmStrategy> m_ios6DefiniteSizeStrategy;
@@ -2082,10 +2079,10 @@ index ddc20763333a7148c780de47ccde19b0c2b187d7..9626e2cff5d5b682fbd5c8633b4c19cd
      // The track sizing algorithm is used for both layout and intrinsic size
      // computation. We're normally just interested in intrinsic inline sizes
 diff --git a/Source/WebCore/style/RuleFeature.cpp b/Source/WebCore/style/RuleFeature.cpp
-index a80076c4f166aa01a1d713e8708d7298b0f44dba..94916a36236c153497980c0b4506889d69cc55da 100644
+index 97bd261290e..3861affef81 100644
 --- a/Source/WebCore/style/RuleFeature.cpp
 +++ b/Source/WebCore/style/RuleFeature.cpp
-@@ -350,8 +350,9 @@ void RuleFeatureSet::recursivelyCollectFeaturesFromSelector(SelectorFeatures& se
+@@ -400,8 +400,9 @@ void RuleFeatureSet::recursivelyCollectFeaturesFromSelector(SelectorFeatures& se
          } else if (selector->match() == CSSSelector::Match::Class || selector->isEquivalentToClassSelector())
              selectorFeatures.classes.append({ selector, matchElement, context.isNegation, scopeSourcesForFeature() });
          else if (selector->isAttributeSelector()) {
@@ -2097,7 +2094,7 @@ index a80076c4f166aa01a1d713e8708d7298b0f44dba..94916a36236c153497980c0b4506889d
              selectorFeatures.attributes.append({ selector, matchElement, context.isNegation, scopeSourcesForFeature() });
          } else if (selector->match() == CSSSelector::Match::PseudoElement) {
              // Don't put anything here as selectors that differ by pseudo-element only are collected only once.
-@@ -464,7 +465,11 @@ static PseudoClassInvalidationKey makePseudoClassInvalidationKey(CSSSelector::Ps
+@@ -514,7 +515,11 @@ static PseudoClassInvalidationKey makePseudoClassInvalidationKey(CSSSelector::Ps
  
  void RuleFeatureSet::collectFeatures(CollectionContext& collectionContext, const RuleData& ruleData, const Vector<Ref<const StyleRuleScope>>& scopeRules)
  {
@@ -2109,7 +2106,7 @@ index a80076c4f166aa01a1d713e8708d7298b0f44dba..94916a36236c153497980c0b4506889d
  
      // Empty rules don't affect style so we never need to invalidate for them.
      if (ruleData.styleRule().properties().isEmpty())
-@@ -535,7 +540,8 @@ void RuleFeatureSet::collectFeatures(CollectionContext& collectionContext, const
+@@ -583,7 +588,8 @@ void RuleFeatureSet::collectFeatures(CollectionContext& collectionContext, const
  
      for (auto& entry : selectorFeatures.attributes) {
          auto& [selector, matchElement, isNegation, scopeSources] = entry;
@@ -2119,13 +2116,13 @@ index a80076c4f166aa01a1d713e8708d7298b0f44dba..94916a36236c153497980c0b4506889d
              return makeUnique<RuleFeatureVector>();
          }).iterator->value;
  
-@@ -548,14 +554,14 @@ void RuleFeatureSet::collectFeatures(CollectionContext& collectionContext, const
+@@ -596,13 +602,14 @@ void RuleFeatureSet::collectFeatures(CollectionContext& collectionContext, const
          });
  
          if (matchElement.relation == MatchElement::Relation::Host)
 -            attributesAffectingHost.add(selector->attribute().localNameLowercase());
 +            attributesAffectingHost.add(lowercaseName);
-         setUsesRelation(matchElement.relation);
++        setUsesRelation(matchElement.relation);
      }
  
      for (auto& entry : selectorFeatures.pseudoClasses) {
@@ -2136,7 +2133,7 @@ index a80076c4f166aa01a1d713e8708d7298b0f44dba..94916a36236c153497980c0b4506889d
          }).iterator->value;
  
          addToVector(featureVector, RuleFeature {
-@@ -624,10 +630,17 @@ void RuleFeatureSet::add(const RuleFeatureSet& other)
+@@ -668,10 +675,17 @@ void RuleFeatureSet::add(const RuleFeatureSet& other)
      attributeLocalNamesInRules.addAll(other.attributeLocalNamesInRules);
  
      auto addMap = [&](auto& map, auto& otherMap) {
@@ -2156,7 +2153,7 @@ index a80076c4f166aa01a1d713e8708d7298b0f44dba..94916a36236c153497980c0b4506889d
          }
      };
  
-@@ -676,18 +689,94 @@ void RuleFeatureSet::clear()
+@@ -717,18 +731,94 @@ void RuleFeatureSet::clear()
      hasStartingStyleRules = false;
  }
  
@@ -2260,12 +2257,12 @@ index a80076c4f166aa01a1d713e8708d7298b0f44dba..94916a36236c153497980c0b4506889d
 +    shrinkAll(hasPseudoClassRules);
  }
  
- } // namespace Style
+ } // namespace WebCore::Style
 diff --git a/Source/WebCore/style/RuleFeature.h b/Source/WebCore/style/RuleFeature.h
-index cc3b8c3ced802c2f06ed4eb7b793d893131657d9..59845f32ebaedd7e63f40b5946c550bca7499f8a 100644
+index 5e18dbf7642..cc26ec9f613 100644
 --- a/Source/WebCore/style/RuleFeature.h
 +++ b/Source/WebCore/style/RuleFeature.h
-@@ -111,7 +111,7 @@ static_assert(sizeof(RuleFeature) <= 32, "RuleFeature is a frequently allocated
+@@ -150,7 +150,7 @@ static_assert(sizeof(RuleFeature) <= 24, "RuleFeature is a frequently allocated
  
  using PseudoClassInvalidationKey = std::tuple<unsigned, uint8_t, AtomString>;
  
@@ -2273,8 +2270,8 @@ index cc3b8c3ced802c2f06ed4eb7b793d893131657d9..59845f32ebaedd7e63f40b5946c550bc
 +using RuleFeatureVector = Vector<RuleFeature, 0, WTF::CrashOnOverflow, 4>;
  
  struct SelectorDeduplicationKey {
-     SelectorDeduplicationKey(const CSSSelector&);
-@@ -123,10 +123,16 @@ struct SelectorDeduplicationKey {
+     NODELETE SelectorDeduplicationKey(const CSSSelector&);
+@@ -162,10 +162,16 @@ struct SelectorDeduplicationKey {
      bool operator==(const SelectorDeduplicationKey&) const;
  };
  
@@ -2290,8 +2287,8 @@ index cc3b8c3ced802c2f06ed4eb7b793d893131657d9..59845f32ebaedd7e63f40b5946c550bc
 +#endif
  
      struct CollectionContext {
-         HashSet<GenericHashKey<SelectorDeduplicationKey>> selectorDeduplicationSet;
-@@ -163,10 +169,10 @@ private:
+         HashSet<SelectorDeduplicationKey> selectorDeduplicationSet;
+@@ -197,10 +203,10 @@ private:
      struct SelectorFeatures {
          using InvalidationFeature = std::tuple<const CSSSelector*, MatchElement, IsNegation, Vector<const CSSSelector*>>;
  
@@ -2306,8 +2303,8 @@ index cc3b8c3ced802c2f06ed4eb7b793d893131657d9..59845f32ebaedd7e63f40b5946c550bc
          Vector<InvalidationFeature> hasPseudoClasses;
      };
      struct RecursiveCollectionContext;
-@@ -175,6 +181,32 @@ private:
-     void NODELETE collectPseudoElementFeatures(const RuleData&);
+@@ -209,6 +215,32 @@ private:
+     NODELETE void collectPseudoElementFeatures(const RuleData&);
  };
  
 +#if defined(WEBKIT_IOS6)
@@ -2340,10 +2337,10 @@ index cc3b8c3ced802c2f06ed4eb7b793d893131657d9..59845f32ebaedd7e63f40b5946c550bc
  
  enum class InvalidationKeyType : uint8_t { Universal = 1, Class, Id, Attribute, Tag };
 diff --git a/Source/WebCore/style/StyleScopeRuleSets.cpp b/Source/WebCore/style/StyleScopeRuleSets.cpp
-index b020e0be5753a6aae8b3061e29621ce430ac8ed6..62777c2d3d19a4fb766cd96096afa59145f20a1d 100644
+index 1f061051e02..6cda856efa1 100644
 --- a/Source/WebCore/style/StyleScopeRuleSets.cpp
 +++ b/Source/WebCore/style/StyleScopeRuleSets.cpp
-@@ -66,17 +66,23 @@ ScopeRuleSets::~ScopeRuleSets()
+@@ -65,11 +65,13 @@ ScopeRuleSets::~ScopeRuleSets()
      RELEASE_ASSERT(!m_isInvalidatingStyleWithRuleSets);
  }
  
@@ -2357,14 +2354,15 @@ index b020e0be5753a6aae8b3061e29621ce430ac8ed6..62777c2d3d19a4fb766cd96096afa591
  
  void ScopeRuleSets::updateUserAgentMediaQueryStyleIfNeeded() const
  {
-     if (!UserAgentStyle::mediaQueryStyleSheet)
+@@ -77,6 +79,10 @@ void ScopeRuleSets::updateUserAgentMediaQueryStyleIfNeeded() const
+     if (!userAgentSheets.mediaQueryStyleSheet)
          return;
  
 +#if defined(WEBKIT_IOS6)
 +    m_userAgentMediaQueryStyleVersionOnUpdate = UserAgentStyle::defaultStyleVersion;
 +#endif
 +
-     auto ruleCount = UserAgentStyle::mediaQueryStyleSheet->ruleCount();
+     auto ruleCount = userAgentSheets.mediaQueryStyleSheet->ruleCount();
      if (m_userAgentMediaQueryStyle && ruleCount == m_userAgentMediaQueryRuleCountOnUpdate)
          return;
 @@ -96,12 +102,19 @@ RuleSet* ScopeRuleSets::dynamicViewTransitionsStyle() const
@@ -2380,14 +2378,14 @@ index b020e0be5753a6aae8b3061e29621ce430ac8ed6..62777c2d3d19a4fb766cd96096afa591
  RuleSet* ScopeRuleSets::userStyle() const
  {
      if (m_usesSharedUserStyle)
-         return m_styleResolver.document().styleScope().resolver().ruleSets().userStyle();
+         return protect(m_styleResolver->document().styleScope())->resolver().ruleSets().userStyle();
      return m_userStyle.get();
  }
 +#endif
  
- RuleSet* ScopeRuleSets::styleForDeclarationOrigin(DeclarationOrigin origin)
+ RuleSet* ScopeRuleSets::quirkStyle() const
  {
-@@ -269,9 +282,21 @@ void ScopeRuleSets::collectFeatures() const
+@@ -296,9 +309,21 @@ void ScopeRuleSets::collectFeatures() const
      RELEASE_ASSERT(isMainThread());
      RELEASE_ASSERT(!m_isInvalidatingStyleWithRuleSets);
  
@@ -2403,13 +2401,13 @@ index b020e0be5753a6aae8b3061e29621ce430ac8ed6..62777c2d3d19a4fb766cd96096afa591
 +    }
 +#else
      m_features.clear();
-     if (UserAgentStyle::defaultStyle)
-         m_features.add(UserAgentStyle::defaultStyle->features());
+     if (auto& userAgentSheets = UserAgentStyle::sheets(); userAgentSheets.defaultStyle)
+         m_features.add(userAgentSheets.defaultStyle->features());
 +#endif
      m_defaultStyleVersionOnFeatureCollection = UserAgentStyle::defaultStyleVersion;
  
      if (RefPtr userAgentMediaQueryStyle = this->userAgentMediaQueryStyle())
-@@ -342,6 +367,15 @@ static OptionSet<HasArgumentProperty> hasArgumentProperties(const CSSSelectorLis
+@@ -441,6 +466,15 @@ static Vector<InvalidationRuleSet> buildInvalidationRuleSets(const RuleFeatureVe
  template<typename KeyType, typename Hash, typename HashTraits>
  static Vector<InvalidationRuleSet>* ensureInvalidationRuleSets(const KeyType& key, HashMap<KeyType, std::unique_ptr<Vector<InvalidationRuleSet>>, Hash, HashTraits>& ruleSetMap, const HashMap<KeyType, std::unique_ptr<RuleFeatureVector>, Hash, HashTraits>& ruleFeatures)
  {
@@ -2426,10 +2424,10 @@ index b020e0be5753a6aae8b3061e29621ce430ac8ed6..62777c2d3d19a4fb766cd96096afa591
          auto* features = ruleFeatures.get(key);
          if (!features)
 diff --git a/Source/WebCore/style/StyleScopeRuleSets.h b/Source/WebCore/style/StyleScopeRuleSets.h
-index 8c5e827bd714f453f1f0404786f8b5ed848b3f04..3449de97468e594b1d51d253b4ab0525b2c81391 100644
+index d5954f2c38a..a96921f2c3a 100644
 --- a/Source/WebCore/style/StyleScopeRuleSets.h
 +++ b/Source/WebCore/style/StyleScopeRuleSets.h
-@@ -87,10 +87,29 @@ public:
+@@ -86,11 +86,30 @@ public:
      ~ScopeRuleSets();
  
      bool isAuthorStyleDefined() const { return m_isAuthorStyleDefined; }
@@ -2444,7 +2442,7 @@ index 8c5e827bd714f453f1f0404786f8b5ed848b3f04..3449de97468e594b1d51d253b4ab0525
 +#else
      RuleSet* userAgentMediaQueryStyle() const;
 +#endif
-     RuleSet* NODELETE dynamicViewTransitionsStyle() const;
+     NODELETE RuleSet* dynamicViewTransitionsStyle() const;
      RuleSet& authorStyle() const { return *m_authorStyle; }
 +#if defined(WEBKIT_IOS6)
 +    RuleSet* userStyle() const
@@ -2455,6 +2453,7 @@ index 8c5e827bd714f453f1f0404786f8b5ed848b3f04..3449de97468e594b1d51d253b4ab0525
 +    }
 +#else
      RuleSet* userStyle() const;
+     RuleSet* quirkStyle() const;
 +#endif
      RuleSet* styleForDeclarationOrigin(DeclarationOrigin);
  
@@ -2469,7 +2468,7 @@ index 8c5e827bd714f453f1f0404786f8b5ed848b3f04..3449de97468e594b1d51d253b4ab0525
  
      RefPtr<RuleSet> m_authorStyle;
      mutable RefPtr<RuleSet> m_userAgentMediaQueryStyle;
-@@ -152,6 +174,12 @@ private:
+@@ -153,6 +175,12 @@ private:
  
      mutable std::optional<SelectorsForStyleAttribute> m_cachedSelectorsForStyleAttribute;
  
@@ -2483,11 +2482,11 @@ index 8c5e827bd714f453f1f0404786f8b5ed848b3f04..3449de97468e594b1d51d253b4ab0525
      mutable unsigned m_userAgentMediaQueryRuleCountOnUpdate { 0 };
  
 diff --git a/Source/WebCore/style/StyleTreeResolver.cpp b/Source/WebCore/style/StyleTreeResolver.cpp
-index 0f4a062ea287c67412a3582831a43a9c04774cbf..ef1faf3be557921eb21f56b44949408a7af73f75 100644
+index 78608244ab3..e59fa564f33 100644
 --- a/Source/WebCore/style/StyleTreeResolver.cpp
 +++ b/Source/WebCore/style/StyleTreeResolver.cpp
-@@ -377,6 +377,18 @@ auto TreeResolver::resolveElement(Element& element, const Style::ComputedStyle*
-     }
+@@ -397,6 +397,18 @@ auto TreeResolver::resolveElement(Element& element, const Style::ComputedStyle*
+         HostElementStyle { element, *update.style });
  
      auto resolveAndAddPseudoElementStyle = [&](const PseudoElementIdentifier& pseudoElementIdentifier) {
 +#if defined(WEBKIT_IOS6)
@@ -2505,7 +2504,7 @@ index 0f4a062ea287c67412a3582831a43a9c04774cbf..ef1faf3be557921eb21f56b44949408a
          const Style::ComputedStyle* existingPseudoStyle = existingStyle ? existingStyle->pseudoElementStyle(pseudoElementIdentifier) : nullptr;
          auto pseudoElementUpdate = resolvePseudoElement(element, pseudoElementIdentifier, update, parent().isInDisplayNoneTree, existingPseudoStyle);
  
-@@ -1522,7 +1534,7 @@ std::unique_ptr<Update> TreeResolver::resolve()
+@@ -1636,7 +1648,7 @@ std::unique_ptr<Update> TreeResolver::resolve()
      if (!documentElement->childNeedsStyleRecalc() && !documentElement->needsStyleRecalc())
          return WTF::move(m_update);
  
@@ -2515,10 +2514,10 @@ index 0f4a062ea287c67412a3582831a43a9c04774cbf..ef1faf3be557921eb21f56b44949408a
      if (!m_update)
          m_update = makeUnique<Update>(m_document);
 diff --git a/Source/WebCore/style/computed/StyleComputedStyleBase.cpp b/Source/WebCore/style/computed/StyleComputedStyleBase.cpp
-index 666c204f809273d5bb7864f2e129293e99b59da3..c7fef205de3e6f27beae21cfcb8d80a4b185e18a 100644
+index 15e333f58fa..c22aa2f0634 100644
 --- a/Source/WebCore/style/computed/StyleComputedStyleBase.cpp
 +++ b/Source/WebCore/style/computed/StyleComputedStyleBase.cpp
-@@ -325,6 +325,20 @@ void ComputedStyleBase::setZoomFromAnimation(Zoom value)
+@@ -322,6 +322,20 @@ void ComputedStyleBase::setZoomFromAnimation(Zoom value)
          m_nonInheritedData.access().rareData.access().zoom = value;
  }
  
@@ -2538,27 +2537,12 @@ index 666c204f809273d5bb7864f2e129293e99b59da3..c7fef205de3e6f27beae21cfcb8d80a4
 +
  void ComputedStyleBase::synchronizeLetterSpacingWithFontCascade()
  {
-     auto& fontCascade = mutableFontCascadeWithoutUpdate();
+     auto newLetterSpacing = evaluate<float>(m_inheritedData->fontData->letterSpacing, fontCascade().size(), usedZoomForLength());
 diff --git a/Source/WebKitLegacy/PlatformCocoa.cmake b/Source/WebKitLegacy/PlatformCocoa.cmake
-index 009896d27693dc8145b086c68475aeea39d3d185..5132d0cd87497a2dfd53618cd80691f3b88c64f3 100644
+index 02163e99b5e..ee92b3220c7 100644
 --- a/Source/WebKitLegacy/PlatformCocoa.cmake
 +++ b/Source/WebKitLegacy/PlatformCocoa.cmake
-@@ -44,13 +44,8 @@ list(APPEND WebKitLegacy_PRIVATE_INCLUDE_DIRECTORIES
- 
- list(APPEND WebKitLegacy_UNIFIED_SOURCE_LIST_FILES
-     SourcesCocoa.txt
-+    SourcesCMakeCocoa.txt
- )
--# FIXME: Test building on iOS and then enable on iOS.
--if (NOT WEBKIT_SDK_IS_IOS_FAMILY)
--    list(APPEND WebKitLegacy_UNIFIED_SOURCE_LIST_FILES
--        SourcesCMakeCocoa.txt
--    )
--endif ()
- WEBKIT_COMPUTE_SOURCES(WebKitLegacy)
- 
- list(APPEND WebKitLegacy_SOURCES
-@@ -134,6 +129,9 @@ list(APPEND WebKitLegacy_SOURCES
+@@ -132,6 +132,9 @@ list(APPEND WebKitLegacy_SOURCES
      ios/Misc/WebNSStringExtrasIOS.m
      ios/Misc/WebUIKitSupport.mm
  
@@ -2568,7 +2552,7 @@ index 009896d27693dc8145b086c68475aeea39d3d185..5132d0cd87497a2dfd53618cd80691f3
      ios/WebCoreSupport/PopupMenuIOS.mm
      ios/WebCoreSupport/SearchPopupMenuIOS.cpp
      ios/WebCoreSupport/WebChromeClientIOS.mm
-@@ -256,8 +254,11 @@ set_target_properties(WebKitLegacy PROPERTIES
+@@ -170,8 +173,11 @@ set_target_properties(WebKitLegacy PROPERTIES
      INSTALL_NAME_DIR "${WebKitLegacy_INSTALL_NAME_DIR}"
  )
  
@@ -2576,14 +2560,14 @@ index 009896d27693dc8145b086c68475aeea39d3d185..5132d0cd87497a2dfd53618cd80691f3
 +    set(WEBKIT_IOS6_EXPORTS "${WEBKITLEGACY_DIR}/WebKitLegacy-iOS.exp")
 +endif ()
  target_link_options(WebKitLegacy PRIVATE
--    -exported_symbols_list ${WEBKITLEGACY_DIR}/WebKitLegacy-iOS.exp
+-    "LINKER:-exported_symbols_list,${WEBKITLEGACY_DIR}/WebKitLegacy-iOS.exp"
 +    -exported_symbols_list ${WEBKIT_IOS6_EXPORTS}
  )
- 
- # FIXME: Generate this list dynamically (from `tapi reexport` against the
+ # WebEventRegion.mm is compiled only with ENABLE(IOS_TOUCH_EVENTS), which
+ # requires the internal SDK.
 diff --git a/Source/WebKitLegacy/PlatformIOS.cmake b/Source/WebKitLegacy/PlatformIOS.cmake
 new file mode 100644
-index 0000000000000000000000000000000000000000..8e5c1e008fc1af812ccc783fbea0be98699bd541
+index 00000000000..8e5c1e008fc
 --- /dev/null
 +++ b/Source/WebKitLegacy/PlatformIOS.cmake
 @@ -0,0 +1,1107 @@
@@ -3695,7 +3679,7 @@ index 0000000000000000000000000000000000000000..8e5c1e008fc1af812ccc783fbea0be98
 +    add_dependencies(WebCore WebKitLegacy_CopyHeaders)
 +endif ()
 diff --git a/Source/WebKitLegacy/SourcesCocoa.txt b/Source/WebKitLegacy/SourcesCocoa.txt
-index 341b8ec1f745929c9998741c2ca84ebce041022f..a479c53aa3bf0ae1a0a7e89a848463e5a9a19a9f 100644
+index 341b8ec1f74..a479c53aa3b 100644
 --- a/Source/WebKitLegacy/SourcesCocoa.txt
 +++ b/Source/WebKitLegacy/SourcesCocoa.txt
 @@ -23,139 +23,8 @@
@@ -3843,42 +3827,8 @@ index 341b8ec1f745929c9998741c2ca84ebce041022f..a479c53aa3bf0ae1a0a7e89a848463e5
  mac/WebView/WebView.mm @nonARC @cost:16
  mac/WebView/WebViewRenderingUpdateScheduler.mm @nonARC
 +mac/DOM/WebDOMOperations.mm @nonARC @cost:11
-diff --git a/Source/WebKitLegacy/WebCoreSupport/LegacySocketProvider.cpp b/Source/WebKitLegacy/WebCoreSupport/LegacySocketProvider.cpp
-index 9467bf0131369aba726693ebce92e1c83cc1363f..7878f22e6b751611fb87d81991f1512c8449bd26 100644
---- a/Source/WebKitLegacy/WebCoreSupport/LegacySocketProvider.cpp
-+++ b/Source/WebKitLegacy/WebCoreSupport/LegacySocketProvider.cpp
-@@ -25,20 +25,8 @@
- 
- #import "LegacySocketProvider.h"
- 
--#import <WebCore/EmptyClients.h>
--
--#ifdef BUILDING_WITH_CMAKE
--// WebSocketChannel.cpp (in Sources.txt, not loaded by CMake) depends on SocketStreamHandle.
--// Stub out -- WK2 NetworkProcess handles WebSockets.
--#import <WebCore/WebTransportSession.h>
--#import <wtf/CompletionHandler.h>
--
--RefPtr<WebCore::ThreadableWebSocketChannel> LegacySocketProvider::createWebSocketChannel(WebCore::Document&, WebCore::WebSocketChannelClient&, WebCore::IsInitiatedByDedicatedWorker)
--{
--    return nullptr;
--}
--#else
- #import "WebSocketChannel.h"
-+#import <WebCore/EmptyClients.h>
- #import <WebCore/WebTransportSession.h>
- #import <wtf/CompletionHandler.h>
- 
-@@ -46,7 +34,6 @@ RefPtr<WebCore::ThreadableWebSocketChannel> LegacySocketProvider::createWebSocke
- {
-     return WebCore::WebSocketChannel::create(document, client, *this);
- }
--#endif
- 
- Ref<WebCore::WebTransportSession> LegacySocketProvider::createWebTransportSession(WebCore::ScriptExecutionContext& context, WebCore::WebTransportSessionClient& client)
- {
 diff --git a/Source/bmalloc/PlatformCocoa.cmake b/Source/bmalloc/PlatformCocoa.cmake
-index 6b5d04308f7e76d469c10a2df7e96856af3f5a47..dd4fb2217cb2473956d4a9ef1bdabed05cef26a5 100644
+index 6b5d04308f7..dd4fb2217cb 100644
 --- a/Source/bmalloc/PlatformCocoa.cmake
 +++ b/Source/bmalloc/PlatformCocoa.cmake
 @@ -9,6 +9,12 @@ list(APPEND bmalloc_SOURCES
@@ -3895,19 +3845,23 @@ index 6b5d04308f7e76d469c10a2df7e96856af3f5a47..dd4fb2217cb2473956d4a9ef1bdabed0
  
  target_compile_options(bmalloc PRIVATE -fno-threadsafe-statics)
 diff --git a/Source/cmake/FindICU.cmake b/Source/cmake/FindICU.cmake
-index 98b671b4bc3f5717006f5e93517720dc509a143e..df1a23cc3f6335193d1cf228c054dd9e28bbe306 100644
+index d123b54d0ff..df1a23cc3f6 100644
 --- a/Source/cmake/FindICU.cmake
 +++ b/Source/cmake/FindICU.cmake
-@@ -4,6 +4,7 @@ if (APPLE)
+@@ -3,9 +3,8 @@ if (APPLE)
+     if (USE_APPLE_INTERNAL_SDK)
          set(ICU_INCLUDE_DIRS ${CMAKE_OSX_SYSROOT}/usr/local/include)
      else ()
-         set(ICU_INCLUDE_DIRS ${CMAKE_BINARY_DIR}/ICU/Headers)
+-        # WTF copies a vendored unicode library into the build
+-        # directory.
+-        set(ICU_INCLUDE_DIRS ${CMAKE_BINARY_DIR}/usr/local/include)
++        set(ICU_INCLUDE_DIRS ${CMAKE_BINARY_DIR}/ICU/Headers)
 +        file(COPY ${CMAKE_SOURCE_DIR}/Source/WTF/icu/unicode DESTINATION ${ICU_INCLUDE_DIRS})
      endif ()
      # Apple just has a single tbd/dylib for ICU.
      find_library(ICU_I18N_LIBRARY icucore)
 diff --git a/Source/cmake/FindWOFF2.cmake b/Source/cmake/FindWOFF2.cmake
-index e96df035bd10c3f83de137c812f9e05569bb852f..caa8ccbbcaa0d3972b588f0a0947bbb32e4c8652 100644
+index e96df035bd1..caa8ccbbcaa 100644
 --- a/Source/cmake/FindWOFF2.cmake
 +++ b/Source/cmake/FindWOFF2.cmake
 @@ -154,6 +154,10 @@ if (WOFF2_DEC_LIBRARY AND NOT TARGET WOFF2::dec)
@@ -3922,10 +3876,10 @@ index e96df035bd10c3f83de137c812f9e05569bb852f..caa8ccbbcaa0d3972b588f0a0947bbb3
  
  mark_as_advanced(
 diff --git a/Source/cmake/OptionsCocoa.cmake b/Source/cmake/OptionsCocoa.cmake
-index aaf48affe12cbebf60334dedfe30e7596ff94e3e..bfedfcb96d7b3e7fb51c8c0ef71869f43e98cd47 100644
+index 066f1d5b3d6..669b07e0509 100644
 --- a/Source/cmake/OptionsCocoa.cmake
 +++ b/Source/cmake/OptionsCocoa.cmake
-@@ -166,7 +166,9 @@ WEBKIT_OPTION_END()
+@@ -220,7 +220,9 @@ WEBKIT_OPTION_END()
  # ---------------------------------------------------------------------------
  # Shared Cocoa configuration.
  # ---------------------------------------------------------------------------
@@ -3936,20 +3890,19 @@ index aaf48affe12cbebf60334dedfe30e7596ff94e3e..bfedfcb96d7b3e7fb51c8c0ef71869f4
  
  if (WEBKIT_SDK_IS_MACOS AND USE_APPLE_INTERNAL_SDK)
      set(WEBKIT_CODE_SIGN_IDENTITY "Safari Engineering")
-@@ -189,7 +191,11 @@ set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
- set(WebKitTestRunner_DERIVED_SOURCES_DIR "${CMAKE_BINARY_DIR}/DerivedSources/WebKitTestRunner")
- set(TestRunnerShared_DERIVED_SOURCES_DIR "${CMAKE_BINARY_DIR}/DerivedSources/TestRunnerShared")
- 
--SET_AND_EXPOSE_TO_BUILD(USE_LIBWEBRTC TRUE)
+@@ -247,6 +249,11 @@ set(TestRunnerShared_DERIVED_SOURCES_DIR "${CMAKE_BINARY_DIR}/DerivedSources/Tes
+ # The code generators don't include wtf/Platform.h; they read its feature
+ # defines from here. See webkit_generate_platform_feature_defines_file().
+ set(WEBKIT_PLATFORM_FEATURE_DEFINES_FILE "${CMAKE_BINARY_DIR}/DerivedSources/platform-feature-defines.txt")
 +if (WTF_CPU_ARM)
 +    SET_AND_EXPOSE_TO_BUILD(USE_LIBWEBRTC FALSE)
 +else ()
 +    SET_AND_EXPOSE_TO_BUILD(USE_LIBWEBRTC TRUE)
 +endif ()
  
- if (NOT ENABLE_WEBGPU)
-     set(_webgpu_fwd "${CMAKE_BINARY_DIR}/WebGPU-stub/WebGPU")
-@@ -207,14 +213,18 @@ else ()
+ if (ENABLE_WEB_RTC)
+     SET_AND_EXPOSE_TO_BUILD(USE_LIBWEBRTC TRUE)
+@@ -255,14 +262,18 @@ else ()
  endif ()
  
  set(ENABLE_WEBKIT_LEGACY ON)
@@ -3970,7 +3923,7 @@ index aaf48affe12cbebf60334dedfe30e7596ff94e3e..bfedfcb96d7b3e7fb51c8c0ef71869f4
  
  # FIXME: CMake is not used for Production at this moment. https://bugs.webkit.org/show_bug.cgi?id=322112
  SET_AND_EXPOSE_TO_BUILD(ENGINEERING_BUILD ON)
-@@ -223,12 +233,15 @@ function(WEBKIT_ADD_SDK_IMPORTED_LIBRARY _target _library)
+@@ -275,12 +286,15 @@ function(WEBKIT_ADD_SDK_IMPORTED_LIBRARY _target _library)
      if (NOT TARGET ${_target})
          add_library(${_target} UNKNOWN IMPORTED)
          set_target_properties(${_target} PROPERTIES IMPORTED_LOCATION "${CMAKE_OSX_SYSROOT}/usr/lib/${_library}")
@@ -3988,7 +3941,7 @@ index aaf48affe12cbebf60334dedfe30e7596ff94e3e..bfedfcb96d7b3e7fb51c8c0ef71869f4
  WEBKIT_ADD_SDK_IMPORTED_LIBRARY(LibXslt::LibExslt libexslt.tbd)
  WEBKIT_ADD_SDK_IMPORTED_LIBRARY(ZLIB::ZLIB libz.tbd)
  if (NOT TARGET SQLite3::SQLite3)
-@@ -242,7 +255,7 @@ find_package(Threads REQUIRED)
+@@ -294,7 +308,7 @@ find_package(Threads REQUIRED)
  
  # Replace the SDK's availability headers with stubs that defuse availability
  # checks.
@@ -3997,7 +3950,7 @@ index aaf48affe12cbebf60334dedfe30e7596ff94e3e..bfedfcb96d7b3e7fb51c8c0ef71869f4
      set(_availability_overlay_dir "${CMAKE_SOURCE_DIR}/WebKitLibraries/AvailabilityOverlay")
      set(_availability_overlay_yaml "${CMAKE_BINARY_DIR}/availability-overlay.yaml")
      file(WRITE "${_availability_overlay_yaml}.tmp"
-@@ -360,11 +373,36 @@ add_link_options(
+@@ -526,8 +540,33 @@ add_link_options(
  
  # Linked globally because PAL has Swift sources that get force-loaded into WebCore,
  # and WebCore does not link JavaScriptCore directly on all platforms.
@@ -4031,16 +3984,21 @@ index aaf48affe12cbebf60334dedfe30e7596ff94e3e..bfedfcb96d7b3e7fb51c8c0ef71869f4
 +    add_link_options(-nostdlib++ -L${WEBKIT_IOS6_LIBCXX_DIR}/lib -lc++ -lc++abi)
 +endif ()
  
+ # Mac Catalyst links Swift's C++ interoperability libraries from the macOS ones.
+ if (WEBKIT_SDK_IS_MACCATALYST)
+@@ -537,7 +576,7 @@ if (WEBKIT_SDK_IS_MACCATALYST)
+ endif ()
+ 
  WEBKIT_XCRUN(_libtool -f libtool)
 -if (CMAKE_GENERATOR STREQUAL "Ninja")
 +if (TRUE)
      set(CMAKE_CXX_ARCHIVE_CREATE "${_libtool} -static -no_warning_for_no_symbols -o <TARGET> <OBJECTS>")
      set(CMAKE_C_ARCHIVE_CREATE "${_libtool} -static -no_warning_for_no_symbols -o <TARGET> <OBJECTS>")
      set(CMAKE_CXX_ARCHIVE_APPEND "${_libtool} -static -no_warning_for_no_symbols -o <TARGET> <TARGET> <OBJECTS>")
-@@ -492,8 +530,13 @@ if (WEBKIT_SDK_IS_IOS_FAMILY)
-     # too, and its stubs export none of the SPI this build links against.
-     if (CMAKE_OSX_SYSROOT)
-         add_link_options("-F${CMAKE_BINARY_DIR}")
+@@ -706,8 +745,13 @@ if (WEBKIT_SDK_IS_IOS_FAMILY)
+         foreach (_dir IN LISTS WEBKIT_SDK_SYSTEM_FRAMEWORK_DIRS)
+             add_link_options("-F${_dir}")
+         endforeach ()
 -        add_link_options("-F${CMAKE_OSX_SYSROOT}/System/Library/Frameworks")
 -        add_link_options("-F${CMAKE_OSX_SYSROOT}/System/Library/PrivateFrameworks")
 +        foreach (_framework_root IN LISTS CMAKE_FIND_ROOT_PATH CMAKE_OSX_SYSROOT)
@@ -4050,10 +4008,10 @@ index aaf48affe12cbebf60334dedfe30e7596ff94e3e..bfedfcb96d7b3e7fb51c8c0ef71869f4
 +                endif ()
 +            endforeach ()
 +        endforeach ()
-     endif ()
- endif ()
- 
-@@ -520,3 +563,14 @@ endif ()
+         if (WEBKIT_SDK_ADDITIONS_DIR)
+             add_link_options("-F${WEBKIT_SDK_ADDITIONS_DIR}/System/Library/PrivateFrameworks")
+         endif ()
+@@ -789,3 +833,14 @@ endif ()
  
  set(MiniBrowser_DERIVED_SOURCES_DIR "${CMAKE_BINARY_DIR}/DerivedSources/MiniBrowser")
  
@@ -4070,7 +4028,7 @@ index aaf48affe12cbebf60334dedfe30e7596ff94e3e..bfedfcb96d7b3e7fb51c8c0ef71869f4
 +endif ()
 diff --git a/Source/cmake/OptionsIOS6.cmake b/Source/cmake/OptionsIOS6.cmake
 new file mode 100644
-index 0000000000000000000000000000000000000000..3b4345d8b2c14fcae52e419f9bf4efbae67ac6c6
+index 00000000000..3b4345d8b2c
 --- /dev/null
 +++ b/Source/cmake/OptionsIOS6.cmake
 @@ -0,0 +1,134 @@
@@ -4209,10 +4167,10 @@ index 0000000000000000000000000000000000000000..3b4345d8b2c14fcae52e419f9bf4efba
 +endif ()
 +
 diff --git a/Source/cmake/WebKitMacros.cmake b/Source/cmake/WebKitMacros.cmake
-index 12613d7b7984e2c6ca62aa7fa68a86f2415a7b09..312af70151396a828cdfa3eaf07d7fda3d1a4f9d 100644
+index 46bb1206b91..f98c695e31e 100644
 --- a/Source/cmake/WebKitMacros.cmake
 +++ b/Source/cmake/WebKitMacros.cmake
-@@ -409,6 +409,17 @@ macro(WEBKIT_DEFINE_SUBTARGET_WITH_PREFIX _target _subtarget)
+@@ -464,6 +464,17 @@ macro(WEBKIT_DEFINE_SUBTARGET_WITH_PREFIX _target _subtarget)
              string(JOIN "|" _groups ${_arg_HEADER_GROUPS})
              list(FILTER ${_subtarget}_SOURCES INCLUDE REGEX "-header-(${_groups})\\.")
          endif ()
@@ -4230,7 +4188,7 @@ index 12613d7b7984e2c6ca62aa7fa68a86f2415a7b09..312af70151396a828cdfa3eaf07d7fda
          if (${_subtarget}_SOURCES)
              list(REMOVE_ITEM ${_target}_SOURCES ${${_subtarget}_SOURCES})
              WEBKIT_DEFINE_SUBTARGET(${_subtarget} ${_target} ${${_subtarget}_SOURCES})
-@@ -827,6 +838,10 @@ macro(WEBKIT_FRAMEWORK _target)
+@@ -1101,6 +1112,10 @@ macro(WEBKIT_FRAMEWORK _target)
  
      if (APPLE AND NOT PORT STREQUAL "GTK" AND ${${_target}_LIBRARY_TYPE} MATCHES SHARED)
          set_target_properties(${_target} PROPERTIES FRAMEWORK TRUE)
@@ -4241,11 +4199,14 @@ index 12613d7b7984e2c6ca62aa7fa68a86f2415a7b09..312af70151396a828cdfa3eaf07d7fda
          target_compile_options(${_target} BEFORE PUBLIC -F${CMAKE_BINARY_DIR})
          install(TARGETS ${_target} FRAMEWORK DESTINATION ${LIB_INSTALL_DIR})
          _WEBKIT_CREATE_FRAMEWORK_BUNDLE_STRUCTURE(${_target})
-@@ -898,6 +913,7 @@ function(WEBKIT_COPY_FILES target_name)
-     cmake_parse_arguments(opt "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
+@@ -1240,6 +1255,7 @@ function(WEBKIT_COPY_FILES target_name)
      set(files ${opt_FILES})
      set(dst_files)
+     set(outputs)
 +    file(MAKE_DIRECTORY ${opt_DESTINATION})
  
      foreach (file IN LISTS files)
          if (IS_ABSOLUTE ${file})
+-- 
+2.54.0 (Apple Git-157)
+

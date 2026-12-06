@@ -1,13 +1,19 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Thu, 29 Oct 2026 21:05:10 +0100
-Subject: [PATCH] Stage the WebCore headers the iOS sources import by name
+Subject: [PATCH 31/43] Stage the WebCore headers the iOS sources import by
+ name
 
 CachedCSSStyleSheet.h and FloatPolygon.h are imported by WebCore sources but were removed from the private list for Cocoa. The flat private copy directory was not on the include path, so quoted includes of its headers, such as PlatformExportMacros.h from the Objective-C bridge and the WAK headers, could not be found. Keep the two headers in the list and put the flat directory on the include path.
 ---
+ Source/WebCore/PlatformCocoa.cmake | 3 +--
+ 1 file changed, 1 insertion(+), 2 deletions(-)
+
+diff --git a/Source/WebCore/PlatformCocoa.cmake b/Source/WebCore/PlatformCocoa.cmake
+index f91c4cbb024..7be0fc9bd46 100644
 --- a/Source/WebCore/PlatformCocoa.cmake
 +++ b/Source/WebCore/PlatformCocoa.cmake
-@@ -400,6 +400,7 @@
+@@ -425,6 +425,7 @@ list(APPEND WebCore_PRIVATE_INCLUDE_DIRECTORIES
      "${WEBCORE_DIR}/rendering/ios"
  
      "${WebCore_PRIVATE_FRAMEWORK_HEADERS_DIR}"
@@ -15,7 +21,7 @@ CachedCSSStyleSheet.h and FloatPolygon.h are imported by WebCore sources but wer
  )
  
  list(APPEND WebCore_SOURCES
-@@ -1081,7 +1082,6 @@
+@@ -1062,7 +1063,6 @@ list(REMOVE_ITEM WebCore_PRIVATE_FRAMEWORK_HEADERS
  
      loader/archive/mhtml/MHTMLArchive.h
  
@@ -23,7 +29,7 @@ CachedCSSStyleSheet.h and FloatPolygon.h are imported by WebCore sources but wer
      loader/cache/CachedFontLoadRequest.h
  
      page/DOMSelection.h
-@@ -1104,7 +1104,6 @@
+@@ -1084,7 +1084,6 @@ list(REMOVE_ITEM WebCore_PRIVATE_FRAMEWORK_HEADERS
      platform/graphics/ColorInterpolation.h
      platform/graphics/ColorNormalization.h
      platform/graphics/Damage.h
@@ -31,3 +37,6 @@ CachedCSSStyleSheet.h and FloatPolygon.h are imported by WebCore sources but wer
      platform/graphics/FontFamilySpecificationNull.h
      platform/graphics/FontRenderOptions.h
      platform/graphics/GraphicsLayerTransform.h
+-- 
+2.54.0 (Apple Git-157)
+

@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Wed, 16 Sep 2026 12:00:00 +0200
-Subject: [PATCH] WebGL through an ANGLE backend on EAGL
+Subject: [PATCH 21/43] WebGL through an ANGLE backend on EAGL
 
 Upstream's only GL backend on Apple platforms is ANGLE's Metal renderer, which
 needs an A7. This adds an ANGLE GLES backend on EAGL, the OpenGL ES 2.0 API this
@@ -17,9 +17,7 @@ let go. WebGL is turned on.
  Source/ThirdParty/ANGLE/PlatformIOS.cmake     |  33 ++
  Source/ThirdParty/ANGLE/src/common/platform.h |   2 +-
  .../ThirdParty/ANGLE/src/libANGLE/Display.cpp |  13 +-
- .../src/libANGLE/renderer/gl/SurfaceGL.cpp    |   6 +
- .../src/libANGLE/renderer/gl/SurfaceGL.h      |   3 +
- .../src/libANGLE/renderer/gl/TextureGL.cpp    |  39 +-
+ .../src/libANGLE/renderer/gl/TextureGL.cpp    |  31 +-
  .../src/libANGLE/renderer/gl/TextureGL.h      |   1 +
  .../libANGLE/renderer/gl/eagl/DeviceEAGL.cpp  |  34 ++
  .../libANGLE/renderer/gl/eagl/DeviceEAGL.h    |  31 ++
@@ -31,15 +29,14 @@ let go. WebGL is turned on.
  .../renderer/gl/eagl/PbufferSurfaceEAGL.h     |  71 ++++
  Source/WTF/wtf/spi/cocoa/IOTypesSPI.h         |   2 +-
  Source/WebCore/PlatformIOS.cmake              | 180 +++++++++
- Source/WebCore/page/Page.cpp                  | 234 ++++++++++--
+ Source/WebCore/page/Page.cpp                  | 212 +++++++++--
  Source/WebCore/page/Page.h                    |   1 +
  .../WebCore/platform/graphics/ImageBuffer.cpp |   2 +-
- .../graphics/angle/GraphicsContextGLANGLE.cpp |  10 +
  .../graphics/ca/cocoa/PlatformCALayerCocoa.mm |  17 +-
  .../graphics/cg/GraphicsContextGLCG.cpp       |   6 +-
  .../graphics/cocoa/GraphicsContextGLCocoa.h   |   1 +
- .../graphics/cocoa/GraphicsContextGLCocoa.mm  |  37 +-
- 27 files changed, 1814 insertions(+), 42 deletions(-)
+ .../graphics/cocoa/GraphicsContextGLCocoa.mm  |  34 +-
+ 24 files changed, 1767 insertions(+), 37 deletions(-)
  create mode 100644 Source/ThirdParty/ANGLE/PlatformIOS.cmake
  create mode 100644 Source/ThirdParty/ANGLE/src/libANGLE/renderer/gl/eagl/DeviceEAGL.cpp
  create mode 100644 Source/ThirdParty/ANGLE/src/libANGLE/renderer/gl/eagl/DeviceEAGL.h
@@ -52,7 +49,7 @@ let go. WebGL is turned on.
  create mode 100644 Source/WebCore/PlatformIOS.cmake
 
 diff --git a/Source/ThirdParty/ANGLE/GL.cmake b/Source/ThirdParty/ANGLE/GL.cmake
-index 4034fab6d78a123b95635adcaacd357ab5973919..93529441d2186d5f98d1c1b4ff52e0d1389cbd50 100644
+index 4034fab6d78..93529441d21 100644
 --- a/Source/ThirdParty/ANGLE/GL.cmake
 +++ b/Source/ThirdParty/ANGLE/GL.cmake
 @@ -99,6 +99,19 @@ if(is_win)
@@ -76,7 +73,7 @@ index 4034fab6d78a123b95635adcaacd357ab5973919..93529441d2186d5f98d1c1b4ff52e0d1
      list(APPEND gl_backend_sources
          "src/libANGLE/renderer/gl/glx/ContextGLX.cpp"
 diff --git a/Source/ThirdParty/ANGLE/PlatformCocoa.cmake b/Source/ThirdParty/ANGLE/PlatformCocoa.cmake
-index fbc06d29661d4e4ae0141b5d548076d3f74c6767..da4fd0050f25ae12e8b6c90f1b33c13f3f19dfe0 100644
+index d84b3858182..f414b345e3d 100644
 --- a/Source/ThirdParty/ANGLE/PlatformCocoa.cmake
 +++ b/Source/ThirdParty/ANGLE/PlatformCocoa.cmake
 @@ -1,7 +1,22 @@
@@ -102,7 +99,7 @@ index fbc06d29661d4e4ae0141b5d548076d3f74c6767..da4fd0050f25ae12e8b6c90f1b33c13f
  if (NOT TARGET ZLIB::ZLIB)
      find_package(ZLIB REQUIRED)
  endif ()
-@@ -57,3 +72,38 @@ else ()
+@@ -68,3 +83,38 @@ else ()
          ${QUARTZCORE_LIBRARY}
      )
  endif ()
@@ -143,7 +140,7 @@ index fbc06d29661d4e4ae0141b5d548076d3f74c6767..da4fd0050f25ae12e8b6c90f1b33c13f
 +endif ()
 diff --git a/Source/ThirdParty/ANGLE/PlatformIOS.cmake b/Source/ThirdParty/ANGLE/PlatformIOS.cmake
 new file mode 100644
-index 0000000000000000000000000000000000000000..9f8cf21061101c6dd645cbf9cb2ed9f9cc8f0d1b
+index 00000000000..9f8cf210611
 --- /dev/null
 +++ b/Source/ThirdParty/ANGLE/PlatformIOS.cmake
 @@ -0,0 +1,33 @@
@@ -181,10 +178,10 @@ index 0000000000000000000000000000000000000000..9f8cf21061101c6dd645cbf9cb2ed9f9
 +    list(APPEND ANGLEGLESv2_LIBRARIES ${OPENGLES_FRAMEWORK})
 +endif ()
 diff --git a/Source/ThirdParty/ANGLE/src/common/platform.h b/Source/ThirdParty/ANGLE/src/common/platform.h
-index 140101d98fb406132b5dff92d605a75f3781b1a4..02034a379b1552cf502a3b7fd6aee4b977a36e8a 100644
+index cae59a1940d..2aadcefd1d5 100644
 --- a/Source/ThirdParty/ANGLE/src/common/platform.h
 +++ b/Source/ThirdParty/ANGLE/src/common/platform.h
-@@ -130,7 +130,7 @@
+@@ -127,7 +127,7 @@
  #        if TARGET_OS_VISION  // Must be checked before iOS
  #            define ANGLE_PLATFORM_VISIONOS 1
  #        elif TARGET_OS_IOS
@@ -194,10 +191,10 @@ index 140101d98fb406132b5dff92d605a75f3781b1a4..02034a379b1552cf502a3b7fd6aee4b9
  #            endif
  #            define ANGLE_PLATFORM_IOS 1
 diff --git a/Source/ThirdParty/ANGLE/src/libANGLE/Display.cpp b/Source/ThirdParty/ANGLE/src/libANGLE/Display.cpp
-index ae46ee10d0941e1f361244e595a7495c325902dc..7e4825de2ddf52a912774de443dfaffd501463ec 100644
+index e0f559ea63e..2667de36bd8 100644
 --- a/Source/ThirdParty/ANGLE/src/libANGLE/Display.cpp
 +++ b/Source/ThirdParty/ANGLE/src/libANGLE/Display.cpp
-@@ -69,6 +69,8 @@
+@@ -73,6 +73,8 @@
  #        include "libANGLE/renderer/gl/wgl/DisplayWGL.h"
  #    elif ANGLE_ENABLE_CGL
  #        include "libANGLE/renderer/gl/cgl/DisplayCGL.h"
@@ -206,7 +203,7 @@ index ae46ee10d0941e1f361244e595a7495c325902dc..7e4825de2ddf52a912774de443dfaffd
  #    elif defined(ANGLE_PLATFORM_LINUX)
  #        include "libANGLE/renderer/gl/egl/DisplayEGL.h"
  #        if defined(ANGLE_USE_X11)
-@@ -438,7 +440,7 @@ EGLAttrib GetDisplayTypeFromEnvironment()
+@@ -506,7 +508,7 @@ EGLAttrib GetDisplayTypeFromEnvironment()
  #elif defined(ANGLE_ENABLE_VULKAN) && defined(ANGLE_PLATFORM_ANDROID)
      return EGL_PLATFORM_ANGLE_TYPE_VULKAN_ANGLE;
  #elif defined(ANGLE_ENABLE_OPENGL)
@@ -215,7 +212,7 @@ index ae46ee10d0941e1f361244e595a7495c325902dc..7e4825de2ddf52a912774de443dfaffd
      return EGL_PLATFORM_ANGLE_TYPE_OPENGLES_ANGLE;
  #    else
      return EGL_PLATFORM_ANGLE_TYPE_OPENGL_ANGLE;
-@@ -551,6 +553,10 @@ rx::DisplayImpl *CreateDisplayFromAttribs(EGLAttrib displayType,
+@@ -619,6 +621,10 @@ rx::DisplayImpl *CreateDisplayFromAttribs(EGLAttrib displayType,
              impl = new rx::DisplayCGL(state);
              break;
  
@@ -226,7 +223,7 @@ index ae46ee10d0941e1f361244e595a7495c325902dc..7e4825de2ddf52a912774de443dfaffd
  #    elif defined(ANGLE_PLATFORM_LINUX)
  #        if defined(ANGLE_USE_GBM) || defined(ANGLE_USE_WAYLAND)
              if (platformType == 0)
-@@ -607,7 +613,10 @@ rx::DisplayImpl *CreateDisplayFromAttribs(EGLAttrib displayType,
+@@ -675,7 +681,10 @@ rx::DisplayImpl *CreateDisplayFromAttribs(EGLAttrib displayType,
  
          case EGL_PLATFORM_ANGLE_TYPE_OPENGLES_ANGLE:
  #if defined(ANGLE_ENABLE_OPENGL)
@@ -238,57 +235,11 @@ index ae46ee10d0941e1f361244e595a7495c325902dc..7e4825de2ddf52a912774de443dfaffd
              impl = new rx::DisplayWGL(state);
  #    elif defined(ANGLE_PLATFORM_LINUX)
  #        if defined(ANGLE_USE_GBM) || defined(ANGLE_USE_WAYLAND)
-diff --git a/Source/ThirdParty/ANGLE/src/libANGLE/renderer/gl/SurfaceGL.cpp b/Source/ThirdParty/ANGLE/src/libANGLE/renderer/gl/SurfaceGL.cpp
-index 94c150f87c7a279cf09e80ac4a20ac9d6b92c031..92e9bd9f87da391dcf0b18c5e28ee4c67d361116 100644
---- a/Source/ThirdParty/ANGLE/src/libANGLE/renderer/gl/SurfaceGL.cpp
-+++ b/Source/ThirdParty/ANGLE/src/libANGLE/renderer/gl/SurfaceGL.cpp
-@@ -72,6 +72,12 @@ bool SurfaceGL::hasEmulatedAlphaChannel() const
-     return false;
- }
- 
-+angle::Result SurfaceGL::getBindTexImageTextureID(const gl::Context *context, GLuint *textureIDOut)
-+{
-+    *textureIDOut = 0;
-+    return angle::Result::Continue;
-+}
-+
- egl::Error SurfaceGL::attachToFramebuffer(const gl::Context *context, gl::Framebuffer *framebuffer)
- {
-     return egl::NoError();
-diff --git a/Source/ThirdParty/ANGLE/src/libANGLE/renderer/gl/SurfaceGL.h b/Source/ThirdParty/ANGLE/src/libANGLE/renderer/gl/SurfaceGL.h
-index 972983d5a1bc4e41a1fa29b758493b1a53d0f00f..2f00544afbe834d6949cc868b8d6498856536351 100644
---- a/Source/ThirdParty/ANGLE/src/libANGLE/renderer/gl/SurfaceGL.h
-+++ b/Source/ThirdParty/ANGLE/src/libANGLE/renderer/gl/SurfaceGL.h
-@@ -29,6 +29,9 @@ class SurfaceGL : public SurfaceImpl
- 
-     virtual bool hasEmulatedAlphaChannel() const;
- 
-+    virtual angle::Result getBindTexImageTextureID(const gl::Context *context,
-+                                                   GLuint *textureIDOut);
-+
-     egl::Error attachToFramebuffer(const gl::Context *context,
-                                    gl::Framebuffer *framebuffer) override;
-     egl::Error detachFromFramebuffer(const gl::Context *context,
 diff --git a/Source/ThirdParty/ANGLE/src/libANGLE/renderer/gl/TextureGL.cpp b/Source/ThirdParty/ANGLE/src/libANGLE/renderer/gl/TextureGL.cpp
-index 62c194014a04cc0b7b2870ba4d1a45e641ecf613..4467742514ff2602c573fa446376cd7c66ccd4fe 100644
+index 2ff834088ef..da8d519d58a 100644
 --- a/Source/ThirdParty/ANGLE/src/libANGLE/renderer/gl/TextureGL.cpp
 +++ b/Source/ThirdParty/ANGLE/src/libANGLE/renderer/gl/TextureGL.cpp
-@@ -214,8 +214,12 @@ void TextureGL::onDestroy(const gl::Context *context)
- {
-     GetImplAs<ContextGL>(context)->flushIfNecessaryBeforeDeleteTextures();
-     StateManagerGL *stateManager = GetStateManagerGL(context);
--    stateManager->deleteTexture(mTextureID);
--    mTextureID = 0;
-+    if (mOwnsTextureID)
-+    {
-+        stateManager->deleteTexture(mTextureID);
-+    }
-+    mOwnsTextureID = true;
-+    mTextureID     = 0;
- }
- 
- angle::Result TextureGL::setImage(const gl::Context *context,
-@@ -2025,11 +2029,32 @@ angle::Result TextureGL::bindTexImage(const gl::Context *context, egl::Surface *
+@@ -3623,11 +3623,32 @@ angle::Result TextureGL::bindTexImage(const gl::Context *context, egl::Surface *
  
      StateManagerGL *stateManager = GetStateManagerGL(context);
  
@@ -323,8 +274,8 @@ index 62c194014a04cc0b7b2870ba4d1a45e641ecf613..4467742514ff2602c573fa446376cd7c
      const gl::Format &surfaceFormat = surface->getBindTexImageFormat();
      setLevelInfo(context, getType(), 0, 1,
                   LevelInfoGL(surfaceFormat.info->format, surfaceFormat.info->internalFormat, false,
-@@ -2541,7 +2566,11 @@ angle::Result TextureGL::recreateTexture(const gl::Context *context)
-     StateManagerGL *stateManager = GetStateManagerGL(context);
+@@ -4242,7 +4263,11 @@ angle::Result TextureGL::recreateTexture(const gl::Context *context)
+     mVirtualMipChain.reset();
  
      stateManager->bindTexture(getType(), mTextureID);
 -    stateManager->deleteTexture(mTextureID);
@@ -337,10 +288,10 @@ index 62c194014a04cc0b7b2870ba4d1a45e641ecf613..4467742514ff2602c573fa446376cd7c
      functions->genTextures(1, &mTextureID);
      stateManager->bindTexture(getType(), mTextureID);
 diff --git a/Source/ThirdParty/ANGLE/src/libANGLE/renderer/gl/TextureGL.h b/Source/ThirdParty/ANGLE/src/libANGLE/renderer/gl/TextureGL.h
-index 788d26c5cb6c2a2cd025468261196b8bf7d520bd..ec9c5315d4dea9b29cf0971ef3e68abed61d28f5 100644
+index d3bc2e59d6d..adf5029feea 100644
 --- a/Source/ThirdParty/ANGLE/src/libANGLE/renderer/gl/TextureGL.h
 +++ b/Source/ThirdParty/ANGLE/src/libANGLE/renderer/gl/TextureGL.h
-@@ -332,6 +332,7 @@ class TextureGL : public TextureImpl
+@@ -476,6 +476,7 @@ class TextureGL : public TextureImpl
      GLenum mAppliedDepthStencilTextureMode;
  
      GLuint mTextureID;
@@ -350,7 +301,7 @@ index 788d26c5cb6c2a2cd025468261196b8bf7d520bd..ec9c5315d4dea9b29cf0971ef3e68abe
  
 diff --git a/Source/ThirdParty/ANGLE/src/libANGLE/renderer/gl/eagl/DeviceEAGL.cpp b/Source/ThirdParty/ANGLE/src/libANGLE/renderer/gl/eagl/DeviceEAGL.cpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..6ccc8160b06153e78fdbcc0c1038af23634bcf2b
+index 00000000000..6ccc8160b06
 --- /dev/null
 +++ b/Source/ThirdParty/ANGLE/src/libANGLE/renderer/gl/eagl/DeviceEAGL.cpp
 @@ -0,0 +1,34 @@
@@ -390,7 +341,7 @@ index 0000000000000000000000000000000000000000..6ccc8160b06153e78fdbcc0c1038af23
 +}
 diff --git a/Source/ThirdParty/ANGLE/src/libANGLE/renderer/gl/eagl/DeviceEAGL.h b/Source/ThirdParty/ANGLE/src/libANGLE/renderer/gl/eagl/DeviceEAGL.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..42093b49cbf6e56deef78f639faf5e5dabd29289
+index 00000000000..42093b49cbf
 --- /dev/null
 +++ b/Source/ThirdParty/ANGLE/src/libANGLE/renderer/gl/eagl/DeviceEAGL.h
 @@ -0,0 +1,31 @@
@@ -427,7 +378,7 @@ index 0000000000000000000000000000000000000000..42093b49cbf6e56deef78f639faf5e5d
 +#endif
 diff --git a/Source/ThirdParty/ANGLE/src/libANGLE/renderer/gl/eagl/DisplayEAGL.h b/Source/ThirdParty/ANGLE/src/libANGLE/renderer/gl/eagl/DisplayEAGL.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..ee19edc436e3675afac627181399225ff8fb011b
+index 00000000000..ee19edc436e
 --- /dev/null
 +++ b/Source/ThirdParty/ANGLE/src/libANGLE/renderer/gl/eagl/DisplayEAGL.h
 @@ -0,0 +1,101 @@
@@ -534,7 +485,7 @@ index 0000000000000000000000000000000000000000..ee19edc436e3675afac627181399225f
 +#endif
 diff --git a/Source/ThirdParty/ANGLE/src/libANGLE/renderer/gl/eagl/DisplayEAGL.mm b/Source/ThirdParty/ANGLE/src/libANGLE/renderer/gl/eagl/DisplayEAGL.mm
 new file mode 100644
-index 0000000000000000000000000000000000000000..34f840145fad5bdb264167e6cdcaaf8bfc2944cd
+index 00000000000..34f840145fa
 --- /dev/null
 +++ b/Source/ThirdParty/ANGLE/src/libANGLE/renderer/gl/eagl/DisplayEAGL.mm
 @@ -0,0 +1,356 @@
@@ -896,7 +847,7 @@ index 0000000000000000000000000000000000000000..34f840145fad5bdb264167e6cdcaaf8b
 +}
 diff --git a/Source/ThirdParty/ANGLE/src/libANGLE/renderer/gl/eagl/IOSurfaceSurfaceEAGL.h b/Source/ThirdParty/ANGLE/src/libANGLE/renderer/gl/eagl/IOSurfaceSurfaceEAGL.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..dd2a0d802f29c4cc1ef928d1e31d261c358f30d4
+index 00000000000..dd2a0d802f2
 --- /dev/null
 +++ b/Source/ThirdParty/ANGLE/src/libANGLE/renderer/gl/eagl/IOSurfaceSurfaceEAGL.h
 @@ -0,0 +1,101 @@
@@ -1003,7 +954,7 @@ index 0000000000000000000000000000000000000000..dd2a0d802f29c4cc1ef928d1e31d261c
 +#endif
 diff --git a/Source/ThirdParty/ANGLE/src/libANGLE/renderer/gl/eagl/IOSurfaceSurfaceEAGL.mm b/Source/ThirdParty/ANGLE/src/libANGLE/renderer/gl/eagl/IOSurfaceSurfaceEAGL.mm
 new file mode 100644
-index 0000000000000000000000000000000000000000..79436939032dc89202327fcc13bc220046cb0fca
+index 00000000000..79436939032
 --- /dev/null
 +++ b/Source/ThirdParty/ANGLE/src/libANGLE/renderer/gl/eagl/IOSurfaceSurfaceEAGL.mm
 @@ -0,0 +1,356 @@
@@ -1365,7 +1316,7 @@ index 0000000000000000000000000000000000000000..79436939032dc89202327fcc13bc2200
 +}
 diff --git a/Source/ThirdParty/ANGLE/src/libANGLE/renderer/gl/eagl/PbufferSurfaceEAGL.cpp b/Source/ThirdParty/ANGLE/src/libANGLE/renderer/gl/eagl/PbufferSurfaceEAGL.cpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..826565ac5a8ab8717fed64cd0ed33aa0438fdadd
+index 00000000000..826565ac5a8
 --- /dev/null
 +++ b/Source/ThirdParty/ANGLE/src/libANGLE/renderer/gl/eagl/PbufferSurfaceEAGL.cpp
 @@ -0,0 +1,156 @@
@@ -1527,7 +1478,7 @@ index 0000000000000000000000000000000000000000..826565ac5a8ab8717fed64cd0ed33aa0
 +}
 diff --git a/Source/ThirdParty/ANGLE/src/libANGLE/renderer/gl/eagl/PbufferSurfaceEAGL.h b/Source/ThirdParty/ANGLE/src/libANGLE/renderer/gl/eagl/PbufferSurfaceEAGL.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..32e95ca33260c2c235f23384c3f1adeb60e7963c
+index 00000000000..32e95ca3326
 --- /dev/null
 +++ b/Source/ThirdParty/ANGLE/src/libANGLE/renderer/gl/eagl/PbufferSurfaceEAGL.h
 @@ -0,0 +1,71 @@
@@ -1603,7 +1554,7 @@ index 0000000000000000000000000000000000000000..32e95ca33260c2c235f23384c3f1adeb
 +
 +#endif
 diff --git a/Source/WTF/wtf/spi/cocoa/IOTypesSPI.h b/Source/WTF/wtf/spi/cocoa/IOTypesSPI.h
-index 32ec17f7da14c995ef2e9e6c4ef58b5951f55bc8..1dd53eb4280cd904280486bb62cea68fe2f5f1f3 100644
+index 32ec17f7da1..1dd53eb4280 100644
 --- a/Source/WTF/wtf/spi/cocoa/IOTypesSPI.h
 +++ b/Source/WTF/wtf/spi/cocoa/IOTypesSPI.h
 @@ -34,7 +34,7 @@ DECLARE_SYSTEM_HEADER
@@ -1617,7 +1568,7 @@ index 32ec17f7da14c995ef2e9e6c4ef58b5951f55bc8..1dd53eb4280cd904280486bb62cea68f
  
 diff --git a/Source/WebCore/PlatformIOS.cmake b/Source/WebCore/PlatformIOS.cmake
 new file mode 100644
-index 0000000000000000000000000000000000000000..074c8728c5a0efe97a56f89ae0cf93cd42ca5352
+index 00000000000..074c8728c5a
 --- /dev/null
 +++ b/Source/WebCore/PlatformIOS.cmake
 @@ -0,0 +1,180 @@
@@ -1802,10 +1753,10 @@ index 0000000000000000000000000000000000000000..074c8728c5a0efe97a56f89ae0cf93cd
 +)
 +
 diff --git a/Source/WebCore/page/Page.cpp b/Source/WebCore/page/Page.cpp
-index a26485a6771a1d63e0d0f5ff3800f30221a77304..92b5175d6eaabc135a35230660de814027ccca6b 100644
+index e8c6f5c3158..bc34e09d703 100644
 --- a/Source/WebCore/page/Page.cpp
 +++ b/Source/WebCore/page/Page.cpp
-@@ -224,6 +224,7 @@
+@@ -238,6 +238,7 @@
  #include "WorkerOrWorkletScriptController.h"
  #include <JavaScriptCore/VM.h>
  #include <ranges>
@@ -1813,7 +1764,7 @@ index a26485a6771a1d63e0d0f5ff3800f30221a77304..92b5175d6eaabc135a35230660de8140
  #include <wtf/Borrow.h>
  #include <wtf/FileSystem.h>
  #include <wtf/StdLibExtras.h>
-@@ -2353,6 +2354,28 @@ void Page::syncLocalFrameInfoToRemote()
+@@ -2517,6 +2518,28 @@ void Page::enumerateLocalFrameGeometry(NOESCAPE const Function<void(LocalFrame&,
      });
  }
  
@@ -1842,7 +1793,7 @@ index a26485a6771a1d63e0d0f5ff3800f30221a77304..92b5175d6eaabc135a35230660de8140
  // https://html.spec.whatwg.org/multipage/webappapis.html#update-the-rendering
  void Page::updateRendering()
  {
-@@ -2380,9 +2403,21 @@ void Page::updateRendering()
+@@ -2544,9 +2567,21 @@ void Page::updateRendering()
  
      layoutIfNeeded();
  
@@ -1866,7 +1817,7 @@ index a26485a6771a1d63e0d0f5ff3800f30221a77304..92b5175d6eaabc135a35230660de8140
      };
  
      runProcessingStep(RenderingUpdateStep::RestoreScrollPositionAndViewState, [] (Document& document) {
-@@ -2395,12 +2430,16 @@ void Page::updateRendering()
+@@ -2559,12 +2594,16 @@ void Page::updateRendering()
          scrollingCoordinator->willStartRenderingUpdate();
  #endif
  
@@ -1885,7 +1836,7 @@ index a26485a6771a1d63e0d0f5ff3800f30221a77304..92b5175d6eaabc135a35230660de8140
  
      runProcessingStep(RenderingUpdateStep::Reveal, [] (Document& document) {
          // FIXME: Bug 278193 - Hidden docs should already be excluded.
-@@ -2465,10 +2504,16 @@ void Page::updateRendering()
+@@ -2629,10 +2668,16 @@ void Page::updateRendering()
          document.updateResizeObservations(*this);
      });
  
@@ -1903,20 +1854,8 @@ index a26485a6771a1d63e0d0f5ff3800f30221a77304..92b5175d6eaabc135a35230660de8140
  
      runProcessingStep(RenderingUpdateStep::FocusFixup, [&] (Document& document) {
          if (RefPtr focusedElement = document.focusedElement()) {
-@@ -2492,7 +2537,10 @@ void Page::updateRendering()
-     });
- 
-     runProcessingStep(RenderingUpdateStep::Images, [] (Document& document) {
--        for (auto& image : protect(document.cachedResourceLoader())->allCachedSVGImages()) {
-+        Ref cachedResourceLoader = protect(document.cachedResourceLoader());
-+        if (!cachedResourceLoader->hasCachedSVGImages())
-+            return;
-+        for (auto& image : cachedResourceLoader->allCachedSVGImages()) {
-             if (RefPtr page = image->internalPage())
-                 page->isolatedUpdateRendering();
-         }
-@@ -2507,10 +2555,17 @@ void Page::updateRendering()
-             Style::AnchorPositionEvaluator::updateScrollAdjustments(*renderView);
+@@ -2669,10 +2714,17 @@ void Page::updateRendering()
+         document.styleScope().updateScrollStateSnapshots();
      });
  
 +#if defined(WEBKIT_IOS6)
@@ -1933,7 +1872,7 @@ index a26485a6771a1d63e0d0f5ff3800f30221a77304..92b5175d6eaabc135a35230660de8140
  
      m_renderingUpdateRemainingSteps.last().remove(RenderingUpdateStep::WheelEventMonitorCallbacks);
  
-@@ -2539,9 +2594,25 @@ void Page::doAfterUpdateRendering()
+@@ -2701,9 +2753,25 @@ void Page::doAfterUpdateRendering()
      // Code here should do once-per-frame work that needs to be done before painting, and requires
      // layout to be up-to-date. It should not run script, trigger layout, or dirty layout.
  
@@ -1961,7 +1900,7 @@ index a26485a6771a1d63e0d0f5ff3800f30221a77304..92b5175d6eaabc135a35230660de8140
      };
  
      runProcessingStep(RenderingUpdateStep::CursorUpdate, [] (Document& document) {
-@@ -2557,11 +2628,11 @@ void Page::doAfterUpdateRendering()
+@@ -2719,11 +2787,11 @@ void Page::doAfterUpdateRendering()
          document.enqueueEventTimingEntriesIfNeeded();
      });
  
@@ -1975,7 +1914,7 @@ index a26485a6771a1d63e0d0f5ff3800f30221a77304..92b5175d6eaabc135a35230660de8140
          document.updateHighlightPositions();
      });
  
-@@ -2572,13 +2643,13 @@ void Page::doAfterUpdateRendering()
+@@ -2734,13 +2802,13 @@ void Page::doAfterUpdateRendering()
  #endif
  
  #if ENABLE(APP_HIGHLIGHTS)
@@ -1991,7 +1930,7 @@ index a26485a6771a1d63e0d0f5ff3800f30221a77304..92b5175d6eaabc135a35230660de8140
          document.updateTextTrackRepresentationImageIfNeeded();
      });
  #endif
-@@ -2599,9 +2670,16 @@ void Page::doAfterUpdateRendering()
+@@ -2761,9 +2829,16 @@ void Page::doAfterUpdateRendering()
      if (RefPtr document = localMainFrame ? localMainFrame->document() : nullptr)
          document->updateTouchEventRegions();
  #endif
@@ -2006,9 +1945,9 @@ index a26485a6771a1d63e0d0f5ff3800f30221a77304..92b5175d6eaabc135a35230660de8140
      });
 +#endif
  
- #if ENABLE(ACCESSIBILITY_ISOLATED_TREE)
-     m_renderingUpdateRemainingSteps.last().remove(RenderingUpdateStep::AccessibilityRegionUpdate);
-@@ -2611,7 +2689,7 @@ void Page::doAfterUpdateRendering()
+ #if ENABLE(ADAPTIVE_DARK_MODE)
+     if (settings().axCustomColorModeEnabled()) {
+@@ -2781,7 +2856,7 @@ void Page::doAfterUpdateRendering()
          if (CheckedPtr axObjectCache = existingAXObjectCache())
              axObjectCache->onAccessibilityPaintStarted();
  
@@ -2017,7 +1956,7 @@ index a26485a6771a1d63e0d0f5ff3800f30221a77304..92b5175d6eaabc135a35230660de8140
              document.updateAccessibilityObjectRegions();
          });
  
-@@ -2630,9 +2708,7 @@ void Page::doAfterUpdateRendering()
+@@ -2800,9 +2875,7 @@ void Page::doAfterUpdateRendering()
  
      m_renderingUpdateRemainingSteps.last().remove(RenderingUpdateStep::PrepareCanvasesForDisplayOrFlush);
  
@@ -2026,30 +1965,23 @@ index a26485a6771a1d63e0d0f5ff3800f30221a77304..92b5175d6eaabc135a35230660de8140
 -    });
 +    prepareCanvasesForDisplayOrFlushIfNeeded();
  
-     if (localMainFrame) {
-         ASSERT(!localMainFrame->view() || !localMainFrame->view()->needsLayout());
-@@ -2650,8 +2726,19 @@ void Page::doAfterUpdateRendering()
+     // Canvas paint events are dispatched after the Paint step, in serviceCanvasPaintEvents().
+     m_renderingUpdateRemainingSteps.last().remove(RenderingUpdateStep::CanvasPaintEvent);
+@@ -2829,6 +2902,13 @@ void Page::doAfterUpdateRendering()
+         chrome().client().syncLocalFrameInfoToRemote();
+ }
  
-     computeSampledPageTopColorIfNecessary();
- 
--    if (mainFrame().tree().containsRemoteFrame())
-+#if defined(WEBKIT_IOS6)
-+    ASSERT(!settings().siteIsolationEnabled());
-+#else
-+    if (settings().siteIsolationEnabled())
-         syncLocalFrameInfoToRemote();
-+#endif
-+}
-+
 +void Page::prepareCanvasesForDisplayOrFlushIfNeeded()
 +{
 +    forEachRenderableDocument([] (Document& document) {
 +        document.prepareCanvasesForDisplayOrFlushIfNeeded();
 +    });
- }
- 
++}
++
  void Page::finalizeRenderingUpdate(OptionSet<FinalizeRenderingUpdateFlags> flags)
-@@ -2747,9 +2834,16 @@ void Page::didCompleteRenderingFrame()
+ {
+     for (auto& rootFrame : m_rootFrames)
+@@ -2930,9 +3010,16 @@ void Page::didCompleteRenderingFrame()
  void Page::didUpdateRendering()
  {
      LOG_WITH_STREAM(EventLoop, stream << "Page " << this << " didUpdateRendering()");
@@ -2066,7 +1998,7 @@ index a26485a6771a1d63e0d0f5ff3800f30221a77304..92b5175d6eaabc135a35230660de8140
  }
  
  void Page::prioritizeVisibleResources()
-@@ -2762,10 +2856,19 @@ void Page::prioritizeVisibleResources()
+@@ -2945,10 +3032,19 @@ void Page::prioritizeVisibleResources()
  
      Vector<CachedResourceHandle<CachedResource>> toPrioritize;
  
@@ -2087,31 +2019,20 @@ index a26485a6771a1d63e0d0f5ff3800f30221a77304..92b5175d6eaabc135a35230660de8140
      auto computeSchedulingMode = [&] {
          // Parsing generates resource loads.
          if (localTopDocument->parsing())
-@@ -2881,6 +2984,23 @@ void Page::timelineControllerMaximumAnimationFrameRateDidChange(AnimationTimelin
-     chrome().client().renderingUpdateFramesPerSecondChanged();
+@@ -3074,6 +3170,12 @@ bool Page::isWebExtensionPage() const
+ {
+     return m_contentSecurityPolicyModeForExtension != ContentSecurityPolicyModeForExtension::None;
  }
- 
 +#if defined(WEBKIT_IOS6)
 +static FramesPerSecond pageIOS6RenderingUpdateFrameRateCap()
 +{
-+    static const FramesPerSecond cap = [] -> FramesPerSecond {
-+        if (const char* override = getenv("WEBKIT_IOS6_RENDERING_UPDATE_FPS")) {
-+            int parsed = atoi(override);
-+            if (parsed > 0 && parsed <= FullSpeedFramesPerSecond)
-+                return static_cast<FramesPerSecond>(parsed);
-+            if (parsed <= 0)
-+                return FullSpeedFramesPerSecond;
-+        }
-+        return 30;
-+    }();
-+    return cap;
++    return 30;
 +}
 +#endif
-+
+ 
  std::optional<FramesPerSecond> Page::preferredRenderingUpdateFramesPerSecond(OptionSet<PreferredRenderingUpdateOption> flags) const
  {
-     // Unless the call site specifies an explicit set of options, this method will account for both
-@@ -2893,6 +3013,14 @@ std::optional<FramesPerSecond> Page::preferredRenderingUpdateFramesPerSecond(Opt
+@@ -3087,6 +3189,14 @@ std::optional<FramesPerSecond> Page::preferredRenderingUpdateFramesPerSecond(Opt
          throttlingReasons = { };
  
      auto frameRate = preferredFramesPerSecond(throttlingReasons, m_displayNominalFramesPerSecond, settings().preferPageRenderingUpdatesNear60FPSEnabled());
@@ -2126,7 +2047,7 @@ index a26485a6771a1d63e0d0f5ff3800f30221a77304..92b5175d6eaabc135a35230660de8140
      if (!flags.contains(PreferredRenderingUpdateOption::IncludeAnimationsFrameRate))
          return frameRate;
  
-@@ -2902,6 +3030,20 @@ std::optional<FramesPerSecond> Page::preferredRenderingUpdateFramesPerSecond(Opt
+@@ -3096,6 +3206,20 @@ std::optional<FramesPerSecond> Page::preferredRenderingUpdateFramesPerSecond(Opt
      if (isThrottled)
          return frameRate;
  
@@ -2147,7 +2068,7 @@ index a26485a6771a1d63e0d0f5ff3800f30221a77304..92b5175d6eaabc135a35230660de8140
      forEachDocument([&] (Document& document) {
          if (CheckedPtr timelinesController = document.timelinesController()) {
              if (auto timelinePreferredFrameRate = timelinesController->maximumAnimationFrameRate()) {
-@@ -2919,11 +3061,18 @@ std::optional<FramesPerSecond> Page::preferredRenderingUpdateFramesPerSecond(Opt
+@@ -3113,11 +3237,18 @@ std::optional<FramesPerSecond> Page::preferredRenderingUpdateFramesPerSecond(Opt
      }
  
      return frameRate;
@@ -2167,7 +2088,7 @@ index a26485a6771a1d63e0d0f5ff3800f30221a77304..92b5175d6eaabc135a35230660de8140
  }
  
  void Page::addGPUCanvasRequestingRenderingUpdatePacing(CanvasRenderingContext& context)
-@@ -4695,6 +4844,14 @@ RenderingUpdateScheduler* Page::existingRenderingUpdateScheduler()
+@@ -4975,6 +5106,14 @@ RenderingUpdateScheduler* Page::existingRenderingUpdateScheduler()
  
  void Page::forEachDocumentFromMainFrame(const Frame& mainFrame, NOESCAPE const Function<void(Document&)>& functor)
  {
@@ -2182,7 +2103,7 @@ index a26485a6771a1d63e0d0f5ff3800f30221a77304..92b5175d6eaabc135a35230660de8140
      Vector<Ref<Document>, 8> documents;
      for (RefPtr frame = mainFrame; frame; frame = frame->tree().traverseNext()) {
          RefPtr localFrame = dynamicDowncast<LocalFrame>(*frame);
-@@ -4750,8 +4907,20 @@ bool Page::findMatchingLocalDocument(NOESCAPE const Function<bool(Document&)>& f
+@@ -5030,8 +5169,20 @@ bool Page::findMatchingLocalDocument(NOESCAPE const Function<bool(Document&)>& f
  
  void Page::forEachRenderableDocument(NOESCAPE const Function<void(Document&)>& functor) const
  {
@@ -2204,7 +2125,7 @@ index a26485a6771a1d63e0d0f5ff3800f30221a77304..92b5175d6eaabc135a35230660de8140
          RefPtr localFrame = dynamicDowncast<LocalFrame>(*frame);
          if (!localFrame)
              continue;
-@@ -4781,8 +4950,15 @@ void Page::forEachMediaElement(NOESCAPE const Function<void(HTMLMediaElement&)>&
+@@ -5061,8 +5212,15 @@ void Page::forEachMediaElement(NOESCAPE const Function<void(HTMLMediaElement&)>&
  
  void Page::forEachLocalFrame(NOESCAPE const Function<void(LocalFrame&)>& functor)
  {
@@ -2222,7 +2143,7 @@ index a26485a6771a1d63e0d0f5ff3800f30221a77304..92b5175d6eaabc135a35230660de8140
          if (RefPtr localFrame = dynamicDowncast<LocalFrame>(*frame))
              frames.append(localFrame.releaseNonNull());
      }
-@@ -4804,9 +4980,21 @@ void Page::forEachRootFrameView(NOESCAPE const Function<void(LocalFrameView&)>&
+@@ -5084,9 +5242,21 @@ void Page::forEachRootFrameView(NOESCAPE const Function<void(LocalFrameView&)>&
  
  void Page::forEachWindowEventLoop(NOESCAPE const Function<void(WindowEventLoop&)>& functor)
  {
@@ -2246,10 +2167,10 @@ index a26485a6771a1d63e0d0f5ff3800f30221a77304..92b5175d6eaabc135a35230660de8140
          if (!localFrame)
              continue;
 diff --git a/Source/WebCore/page/Page.h b/Source/WebCore/page/Page.h
-index a24c825f40389aabe3798d5793de28b947198ceb..073527e39f9dda0cd83bcb1f03497764f4488232 100644
+index f80630f3ace..7aee9c2b568 100644
 --- a/Source/WebCore/page/Page.h
 +++ b/Source/WebCore/page/Page.h
-@@ -846,6 +846,7 @@ public:
+@@ -893,6 +893,7 @@ public:
      WEBCORE_EXPORT void updateRendering();
      // A call to updateRendering() that is not followed by a call to finalizeRenderingUpdate().
      WEBCORE_EXPORT void isolatedUpdateRendering();
@@ -2258,10 +2179,10 @@ index a24c825f40389aabe3798d5793de28b947198ceb..073527e39f9dda0cd83bcb1f03497764
      WEBCORE_EXPORT void finalizeRenderingUpdate(OptionSet<FinalizeRenderingUpdateFlags>);
      WEBCORE_EXPORT void finalizeRenderingUpdateForRootFrame(LocalFrame&, OptionSet<FinalizeRenderingUpdateFlags>);
 diff --git a/Source/WebCore/platform/graphics/ImageBuffer.cpp b/Source/WebCore/platform/graphics/ImageBuffer.cpp
-index ea2bca619dd073dbaa7c73c7db5f4ec334fb7b46..fa3e4d74c00f6f7f0ea9ecc1c8ba8de9e7ce717d 100644
+index c8bd7457cea..a37bd71c153 100644
 --- a/Source/WebCore/platform/graphics/ImageBuffer.cpp
 +++ b/Source/WebCore/platform/graphics/ImageBuffer.cpp
-@@ -88,7 +88,7 @@ RefPtr<ImageBuffer> ImageBuffer::create(const FloatSize& size, RenderingMode ren
+@@ -89,7 +89,7 @@ RefPtr<ImageBuffer> ImageBuffer::create(const FloatSize& size, RenderingMode ren
  
      switch (renderingMode) {
      case RenderingMode::Accelerated:
@@ -2269,30 +2190,9 @@ index ea2bca619dd073dbaa7c73c7db5f4ec334fb7b46..fa3e4d74c00f6f7f0ea9ecc1c8ba8de9
 +#if HAVE(IOSURFACE) && !defined(WEBKIT_IOS6)
          if (ProcessCapabilities::canUseAcceleratedBuffers()) {
              ImageBufferCreationContext creationContext;
-             if (graphicsClient)
-diff --git a/Source/WebCore/platform/graphics/angle/GraphicsContextGLANGLE.cpp b/Source/WebCore/platform/graphics/angle/GraphicsContextGLANGLE.cpp
-index 4e9cc00815c70e3b74fc9ea6a6079b88444862b1..6be2e56ad6b0eeb78430cc202cd45b81c6d96351 100644
---- a/Source/WebCore/platform/graphics/angle/GraphicsContextGLANGLE.cpp
-+++ b/Source/WebCore/platform/graphics/angle/GraphicsContextGLANGLE.cpp
-@@ -851,6 +851,16 @@ void GraphicsContextGLANGLE::prepareTexture()
-         // Blit m_preserveDrawingBufferTexture into m_texture.
-         ScopedGLCapability scopedScissor(GL_SCISSOR_TEST, GL_FALSE);
-         ScopedGLCapability scopedDither(GL_DITHER, GL_FALSE);
-+        if (!m_isForWebGL2 && !isExtensionEnabledImpl("GL_NV_framebuffer_blit"_s) && !isExtensionEnabledImpl("GL_ANGLE_framebuffer_blit"_s)) {
-+            ScopedFramebuffer readFBO;
-+            GL_BindFramebuffer(GL_FRAMEBUFFER, readFBO);
-+            GL_FramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, m_preserveDrawingBufferTexture, 0);
-+            ScopedRestoreTextureBinding restoreBinding(TEXTURE_BINDING_2D, TEXTURE_2D);
-+            GL_BindTexture(GL_TEXTURE_2D, m_texture);
-+            GL_CopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 0, 0, m_currentWidth, m_currentHeight);
-+            GL_BindFramebuffer(GL_FRAMEBUFFER, m_state.boundDrawFBO);
-+            return;
-+        }
-         GL_BindFramebuffer(GL_DRAW_FRAMEBUFFER_ANGLE, m_preserveDrawingBufferFBO);
-         // Read m_preserveDrawingBufferTexture through an own framebuffer instead of m_fbo, because
-         // the read buffer of m_fbo, the emulated default framebuffer, is set by the WebGL 2 context
+             if (graphicsClient) {
 diff --git a/Source/WebCore/platform/graphics/ca/cocoa/PlatformCALayerCocoa.mm b/Source/WebCore/platform/graphics/ca/cocoa/PlatformCALayerCocoa.mm
-index 530798105b7400793e0c5da137ab9b6aa4ce88ef..58a288aa284f3a106d02c96daadc52be7ff8bc3e 100644
+index daa241ec408..0f04a66036f 100644
 --- a/Source/WebCore/platform/graphics/ca/cocoa/PlatformCALayerCocoa.mm
 +++ b/Source/WebCore/platform/graphics/ca/cocoa/PlatformCALayerCocoa.mm
 @@ -34,6 +34,7 @@
@@ -2303,7 +2203,7 @@ index 530798105b7400793e0c5da137ab9b6aa4ce88ef..58a288aa284f3a106d02c96daadc52be
  #import "PathCG.h"
  #import "PlatformCAAnimationCocoa.h"
  #import "PlatformCAFilters.h"
-@@ -845,8 +846,18 @@ - (void)setOwner:(WebCore::PlatformCALayer*)owner
+@@ -850,8 +851,18 @@ void PlatformCALayerCocoa::setContents(CFTypeRef value)
  
  void PlatformCALayerCocoa::setDelegatedContents(const PlatformCALayerInProcessDelegatedContents& contents)
  {
@@ -2314,7 +2214,7 @@ index 530798105b7400793e0c5da137ab9b6aa4ce88ef..58a288aa284f3a106d02c96daadc52be
 +        RefPtr image = const_cast<IOSurface&>(contents.surface).createNativeImage();
 +        setContents(image ? image->platformImage().get() : nullptr);
 +#else
-         setContents(contents.surface.asLayerContents());
+         setContents(protect(contents.surface.asLayerContents()));
 +#endif
 +    }
 +#else
@@ -2323,7 +2223,7 @@ index 530798105b7400793e0c5da137ab9b6aa4ce88ef..58a288aa284f3a106d02c96daadc52be
  }
  
  void PlatformCALayerCocoa::setContentsRect(const FloatRect& value)
-@@ -999,7 +1010,7 @@ - (void)setOwner:(WebCore::PlatformCALayer*)owner
+@@ -1004,7 +1015,7 @@ void PlatformCALayerCocoa::setCornerRadius(float value)
  {
      BEGIN_BLOCK_OBJC_EXCEPTIONS
      [m_layer setCornerRadius:value];
@@ -2332,7 +2232,7 @@ index 530798105b7400793e0c5da137ab9b6aa4ce88ef..58a288aa284f3a106d02c96daadc52be
          [m_layer setCornerCurve:kCACornerCurveCircular];
      END_BLOCK_OBJC_EXCEPTIONS
  }
-@@ -1201,7 +1212,9 @@ - (void)setOwner:(WebCore::PlatformCALayer*)owner
+@@ -1213,7 +1224,9 @@ void PlatformCALayerCocoa::updateContentsFormat()
              ALLOW_DEPRECATED_DECLARATIONS_BEGIN
              [m_layer setWantsExtendedDynamicRangeContent:true];
              ALLOW_DEPRECATED_DECLARATIONS_END
@@ -2343,11 +2243,11 @@ index 530798105b7400793e0c5da137ab9b6aa4ce88ef..58a288aa284f3a106d02c96daadc52be
  #endif
          END_BLOCK_OBJC_EXCEPTIONS
 diff --git a/Source/WebCore/platform/graphics/cg/GraphicsContextGLCG.cpp b/Source/WebCore/platform/graphics/cg/GraphicsContextGLCG.cpp
-index 8ea17fd5e11fa09d3f810125c1d4dac5e6f13b96..f5ad6184c1b3efe42fc3c751adcc0a477c7197f5 100644
+index 0e95c3cdd4c..b583e1008fa 100644
 --- a/Source/WebCore/platform/graphics/cg/GraphicsContextGLCG.cpp
 +++ b/Source/WebCore/platform/graphics/cg/GraphicsContextGLCG.cpp
-@@ -114,7 +114,7 @@ ALWAYS_INLINE void convert16BitFormatToRGBA8(std::span<const SourceType>, std::s
- template<> ALWAYS_INLINE void NODELETE convert16BitFormatToRGBA8<GraphicsContextGL::DataFormat::RGBA16Little, uint16_t, uint8_t>(std::span<const uint16_t> source, std::span<uint8_t> destination, unsigned pixelsPerRow)
+@@ -115,7 +115,7 @@ ALWAYS_INLINE void convert16BitFormatToRGBA8(std::span<const SourceType>, std::s
+ template<> NODELETE ALWAYS_INLINE void convert16BitFormatToRGBA8<GraphicsContextGL::DataFormat::RGBA16Little, uint16_t, uint8_t>(std::span<const uint16_t> source, std::span<uint8_t> destination, unsigned pixelsPerRow)
  {
  #if HAVE(ARM_NEON_INTRINSICS)
 -    SIMD::unpackOneRowOfRGBA16LittleToRGBA8(source.data(), destination.data(), pixelsPerRow);
@@ -2355,8 +2255,8 @@ index 8ea17fd5e11fa09d3f810125c1d4dac5e6f13b96..f5ad6184c1b3efe42fc3c751adcc0a47
  #endif
      for (unsigned i = 0; i < pixelsPerRow; ++i) {
          destination[0] = convertColor16LittleTo8(source[0]);
-@@ -141,7 +141,7 @@ template<> ALWAYS_INLINE void NODELETE convert16BitFormatToRGBA8<GraphicsContext
- template<> ALWAYS_INLINE void NODELETE convert16BitFormatToRGBA8<GraphicsContextGL::DataFormat::RGB16Little, uint16_t, uint8_t>(std::span<const uint16_t> source, std::span<uint8_t> destination, unsigned pixelsPerRow)
+@@ -142,7 +142,7 @@ template<> NODELETE ALWAYS_INLINE void convert16BitFormatToRGBA8<GraphicsContext
+ template<> NODELETE ALWAYS_INLINE void convert16BitFormatToRGBA8<GraphicsContextGL::DataFormat::RGB16Little, uint16_t, uint8_t>(std::span<const uint16_t> source, std::span<uint8_t> destination, unsigned pixelsPerRow)
  {
  #if HAVE(ARM_NEON_INTRINSICS)
 -    SIMD::unpackOneRowOfRGB16LittleToRGBA8(source.data(), destination.data(), pixelsPerRow);
@@ -2364,8 +2264,8 @@ index 8ea17fd5e11fa09d3f810125c1d4dac5e6f13b96..f5ad6184c1b3efe42fc3c751adcc0a47
  #endif
      for (unsigned i = 0; i < pixelsPerRow; ++i) {
          destination[0] = convertColor16LittleTo8(source[0]);
-@@ -168,7 +168,7 @@ template<> ALWAYS_INLINE void NODELETE convert16BitFormatToRGBA8<GraphicsContext
- template<> ALWAYS_INLINE void NODELETE convert16BitFormatToRGBA8<GraphicsContextGL::DataFormat::ARGB16Little, uint16_t, uint8_t>(std::span<const uint16_t> source, std::span<uint8_t> destination, unsigned pixelsPerRow)
+@@ -169,7 +169,7 @@ template<> NODELETE ALWAYS_INLINE void convert16BitFormatToRGBA8<GraphicsContext
+ template<> NODELETE ALWAYS_INLINE void convert16BitFormatToRGBA8<GraphicsContextGL::DataFormat::ARGB16Little, uint16_t, uint8_t>(std::span<const uint16_t> source, std::span<uint8_t> destination, unsigned pixelsPerRow)
  {
  #if HAVE(ARM_NEON_INTRINSICS)
 -    SIMD::unpackOneRowOfARGB16LittleToRGBA8(source.data(), destination.data(), pixelsPerRow);
@@ -2374,10 +2274,10 @@ index 8ea17fd5e11fa09d3f810125c1d4dac5e6f13b96..f5ad6184c1b3efe42fc3c751adcc0a47
      for (unsigned i = 0; i < pixelsPerRow; ++i) {
          destination[0] = convertColor16LittleTo8(source[1]);
 diff --git a/Source/WebCore/platform/graphics/cocoa/GraphicsContextGLCocoa.h b/Source/WebCore/platform/graphics/cocoa/GraphicsContextGLCocoa.h
-index f1c5b89e64925faccff54fba9671131bf3be808d..42873a191897708bf9bb871147380be3b9c8c73f 100644
+index e5bbdbf6996..caef0639665 100644
 --- a/Source/WebCore/platform/graphics/cocoa/GraphicsContextGLCocoa.h
 +++ b/Source/WebCore/platform/graphics/cocoa/GraphicsContextGLCocoa.h
-@@ -146,6 +146,7 @@ protected:
+@@ -148,6 +148,7 @@ protected:
  #endif
      void* createMetalSharedEventEGLSync(id, uint64_t);
      RetainPtr<IOSurfaceRef> copySurfaceBuffer(SurfaceBuffer);
@@ -2386,10 +2286,10 @@ index f1c5b89e64925faccff54fba9671131bf3be808d..42873a191897708bf9bb871147380be3
      ProcessIdentity m_resourceOwner;
      ColorSpace m_drawingBufferColorSpace;
 diff --git a/Source/WebCore/platform/graphics/cocoa/GraphicsContextGLCocoa.mm b/Source/WebCore/platform/graphics/cocoa/GraphicsContextGLCocoa.mm
-index a5bed43b942d3b75617362feaf633dbef82e0d8c..0d3dee52545eb7d8cbee6f6e56d153ec5211ff77 100644
+index 0f37ba1efaa..c76e8dac25f 100644
 --- a/Source/WebCore/platform/graphics/cocoa/GraphicsContextGLCocoa.mm
 +++ b/Source/WebCore/platform/graphics/cocoa/GraphicsContextGLCocoa.mm
-@@ -120,10 +120,17 @@ static EGLDisplay initializeEGLDisplay(const GraphicsContextGLAttributes& attrs)
+@@ -159,10 +159,17 @@ static EGLDisplay initializeEGLDisplay(const GraphicsContextGLAttributes& attrs,
  
      Vector<EGLAttrib> displayAttributes;
      displayAttributes.append(EGL_PLATFORM_ANGLE_TYPE_ANGLE);
@@ -2407,7 +2307,7 @@ index a5bed43b942d3b75617362feaf633dbef82e0d8c..0d3dee52545eb7d8cbee6f6e56d153ec
      if (powerPreference == GraphicsContextGLPowerPreference::HighPerformance) {
          displayAttributes.append(EGL_POWER_PREFERENCE_ANGLE);
          displayAttributes.append(EGL_HIGH_POWER_ANGLE);
-@@ -145,11 +152,13 @@ static EGLDisplay initializeEGLDisplay(const GraphicsContextGLAttributes& attrs)
+@@ -184,11 +191,13 @@ static EGLDisplay initializeEGLDisplay(const GraphicsContextGLAttributes& attrs,
          displayAttributes.append(static_cast<EGLAttrib>(attrs.windowGPUID));
      }
  #endif
@@ -2418,10 +2318,10 @@ index a5bed43b942d3b75617362feaf633dbef82e0d8c..0d3dee52545eb7d8cbee6f6e56d153ec
      displayAttributes.append(EGL_FEATURE_OVERRIDES_ENABLED_ANGLE);
      displayAttributes.append(reinterpret_cast<EGLAttrib>(enabledANGLEMetalFeatures));
 +#endif
+     displayAttributes.append(EGL_PLATFORM_ANGLE_DISPLAY_KEY_ANGLE);
+     displayAttributes.append(displayKey);
      displayAttributes.append(EGL_NONE);
- 
-     EGLDisplay display = EGL_GetPlatformDisplay(EGL_PLATFORM_ANGLE_ANGLE, reinterpret_cast<void*>(EGL_DEFAULT_DISPLAY), displayAttributes.span().data());
-@@ -161,7 +170,7 @@ static EGLDisplay initializeEGLDisplay(const GraphicsContextGLAttributes& attrs)
+@@ -202,7 +211,7 @@ static EGLDisplay initializeEGLDisplay(const GraphicsContextGLAttributes& attrs,
      }
      LOG(WebGL, "ANGLE initialised Major: %d Minor: %d", majorVersion, minorVersion);
  
@@ -2430,32 +2330,26 @@ index a5bed43b942d3b75617362feaf633dbef82e0d8c..0d3dee52545eb7d8cbee6f6e56d153ec
      auto displayExtensions = unsafeSpan(EGL_QueryString(display, EGL_EXTENSIONS));
      ASSERT(WTF::contains(displayExtensions, "EGL_ANGLE_metal_shared_event_sync"_span));
  #endif
-@@ -199,12 +208,15 @@ static EGLDisplay initializeEGLDisplay(const GraphicsContextGLAttributes& attrs)
+@@ -247,8 +256,10 @@ void GraphicsContextGLCocoa::platformDidLoseDisplay()
+ bool GraphicsContextGLCocoa::platformInitializeContext()
  {
      GraphicsContextGLAttributes attributes = contextAttributes();
-     m_isForWebGL2 = attributes.isWebGL2;
 +#if !defined(WEBKIT_IOS6)
      if (!platformSupportsMetal())
          return false;
 +#endif
  
-     m_displayObj = initializeEGLDisplay(attributes);
--    if (!m_displayObj)
-+    if (!m_displayObj) {
-         return false;
-+    }
- 
-     EGLint configAttributes[] = {
-         EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT,
-@@ -271,6 +283,7 @@ static EGLDisplay initializeEGLDisplay(const GraphicsContextGLAttributes& attrs)
+     // Returns the error of the context creation.
+     auto createDisplayAndContext = [&] -> EGLint {
+@@ -287,6 +298,7 @@ bool GraphicsContextGLCocoa::platformInitializeContext()
          LOG(WebGL, "EGLContext Initialization failed.");
          return false;
      }
 +#if !defined(WEBKIT_IOS6)
-     m_finishedMetalSharedEventListener = adoptNS([[MTLSharedEventListener alloc] init]);
+     lazyInitialize(m_finishedMetalSharedEventListener, adoptNS([[MTLSharedEventListener alloc] init]));
      if (!m_finishedMetalSharedEventListener) {
          ASSERT_NOT_REACHED();
-@@ -281,6 +294,7 @@ static EGLDisplay initializeEGLDisplay(const GraphicsContextGLAttributes& attrs)
+@@ -297,6 +309,7 @@ bool GraphicsContextGLCocoa::platformInitializeContext()
          ASSERT_NOT_REACHED();
          return false;
      }
@@ -2463,7 +2357,7 @@ index a5bed43b942d3b75617362feaf633dbef82e0d8c..0d3dee52545eb7d8cbee6f6e56d153ec
      return true;
  }
  
-@@ -293,7 +307,7 @@ static EGLDisplay initializeEGLDisplay(const GraphicsContextGLAttributes& attrs)
+@@ -309,7 +322,7 @@ bool GraphicsContextGLCocoa::platformInitializeExtensions()
  #endif
      // For flip blit.
      if (!m_isForWebGL2 && !enableExtensionsImpl({ "GL_NV_framebuffer_blit"_s }))
@@ -2472,7 +2366,7 @@ index a5bed43b942d3b75617362feaf633dbef82e0d8c..0d3dee52545eb7d8cbee6f6e56d153ec
  #if ENABLE(WEBXR)
      auto attributes = contextAttributes();
      if (attributes.xrCompatible && !enableRequiredWebXRExtensionsImpl())
-@@ -375,8 +389,15 @@ static EGLDisplay initializeEGLDisplay(const GraphicsContextGLAttributes& attrs)
+@@ -392,8 +405,15 @@ bool GraphicsContextGLCocoa::reshapeDrawingBuffer()
      return bindNextDrawingBuffer();
  }
  
@@ -2488,7 +2382,7 @@ index a5bed43b942d3b75617362feaf633dbef82e0d8c..0d3dee52545eb7d8cbee6f6e56d153ec
      auto size = getInternalFramebufferSize();
      auto& source = surfaceBuffer(bufferType);
      if (!source || source.size() != size)
-@@ -909,6 +930,8 @@ static CGImageAlphaInfo alphaInfoForSurfaceBufferContents(const GraphicsContextG
+@@ -1031,6 +1051,8 @@ NODELETE static CGImageAlphaInfo alphaInfoForSurfaceBufferContents(const Graphic
  
  RefPtr<NativeImage> GraphicsContextGLCocoa::copyNativeImage(SurfaceBuffer buffer)
  {
@@ -2497,7 +2391,7 @@ index a5bed43b942d3b75617362feaf633dbef82e0d8c..0d3dee52545eb7d8cbee6f6e56d153ec
      if (!makeContextCurrent())
          return nullptr;
      if (buffer == SurfaceBuffer::DrawingBuffer)
-@@ -930,10 +953,15 @@ static CGImageAlphaInfo alphaInfoForSurfaceBufferContents(const GraphicsContextG
+@@ -1052,10 +1074,15 @@ RefPtr<NativeImage> GraphicsContextGLCocoa::copyNativeImage(SurfaceBuffer buffer
  
  void GraphicsContextGLCocoa::insertFinishedSignalOrInvoke(Function<void()> signal)
  {
@@ -2514,7 +2408,7 @@ index a5bed43b942d3b75617362feaf633dbef82e0d8c..0d3dee52545eb7d8cbee6f6e56d153ec
      __block Function<void()> blockSignal = WTF::move(signal);
      [event notifyListener:m_finishedMetalSharedEventListener.get() atValue:signalValue block:^(id<MTLSharedEvent>, uint64_t) {
          blockSignal();
-@@ -946,6 +974,7 @@ static CGImageAlphaInfo alphaInfoForSurfaceBufferContents(const GraphicsContextG
+@@ -1068,6 +1095,7 @@ void GraphicsContextGLCocoa::insertFinishedSignalOrInvoke(Function<void()> signa
      }
      bool result = EGL_DestroySync(platformDisplay(), eglSync);
      ASSERT_UNUSED(result, result);
@@ -2522,3 +2416,6 @@ index a5bed43b942d3b75617362feaf633dbef82e0d8c..0d3dee52545eb7d8cbee6f6e56d153ec
  }
  
  #if ENABLE(VIDEO)
+-- 
+2.54.0 (Apple Git-157)
+

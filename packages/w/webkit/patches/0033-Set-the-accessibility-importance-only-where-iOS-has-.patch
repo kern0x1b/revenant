@@ -1,16 +1,21 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Fri, 30 Oct 2026 11:24:57 +0100
-Subject: [PATCH] Set the accessibility importance only where iOS has it
+Subject: [PATCH 33/43] Set the accessibility importance only where iOS has it
 
 AXCustomContentImportanceHigh is declared by the SDK only for the iOS 13 deployment target, so the engine's iOS 6 target cannot compile the line. On iOS 6 there is no AXCustomContent class, so the custom content item is nil and setting its importance does nothing: the line is compiled out below iOS 13.
 ---
+ .../accessibility/cocoa/WebAccessibilityObjectWrapperBase.mm    | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/Source/WebCore/accessibility/cocoa/WebAccessibilityObjectWrapperBase.mm b/Source/WebCore/accessibility/cocoa/WebAccessibilityObjectWrapperBase.mm
+index 3deec9a9712..1da68e17800 100644
 --- a/Source/WebCore/accessibility/cocoa/WebAccessibilityObjectWrapperBase.mm
 +++ b/Source/WebCore/accessibility/cocoa/WebAccessibilityObjectWrapperBase.mm
-@@ -446,8 +446,10 @@
+@@ -456,8 +456,10 @@ NSArray *makeNSArray(const WebCore::AXCoreObject::AccessibilityChildrenVector& c
          accessibilityCustomContent = adoptNS([[NSMutableArray alloc] init]);
          Class customContentClass = PAL::getAXCustomContentClassSingleton();
-         AXCustomContent *contentItem = [customContentClass customContentWithLabel:WEB_UI_STRING("description", "description detail").createNSString().get() value:extendedDescription.createNSString().get()];
+         RetainPtr contentItem = checked_objc_cast<AXCustomContent>([customContentClass customContentWithLabel:WEB_UI_STRING("description", "description detail").createNSString().get() value:extendedDescription.createNSString().get()]);
 +#if __IPHONE_OS_VERSION_MIN_REQUIRED >= 130000
          // Set this to high, so that it's always spoken.
          [contentItem setImportance:AXCustomContentImportanceHigh];
@@ -18,3 +23,6 @@ AXCustomContentImportanceHigh is declared by the SDK only for the iOS 13 deploym
          [accessibilityCustomContent addObject:contentItem];
      }
  
+-- 
+2.54.0 (Apple Git-157)
+

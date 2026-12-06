@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Wed, 16 Sep 2026 12:00:00 +0200
-Subject: [PATCH] Load web fonts and shape text on the CoreText of iOS 6
+Subject: [PATCH 15/43] Load web fonts and shape text on the CoreText of iOS 6
 
 No @font-face had ever loaded a font on this port, and every form control was
 painted in a fully transparent colour. This loads web fonts, looking for the
@@ -14,7 +14,7 @@ the non-separable modes; and a missing localized string shows the English text.
  .../TextBreakIteratorInternalICUCocoa.cpp     |  12 +
  Source/WebCore/platform/LocalizedStrings.cpp  |  11 +-
  Source/WebCore/platform/graphics/Font.cpp     |  30 ++-
- Source/WebCore/platform/graphics/Font.h       |   9 +
+ Source/WebCore/platform/graphics/Font.h       |  11 +-
  .../graphics/cocoa/FontCacheCoreText.cpp      |  23 +-
  .../cocoa/SystemFontDatabaseCoreText.cpp      |  32 ++-
  .../graphics/cocoa/UnrealizedCoreTextFont.cpp | 132 ++++++++++
@@ -25,11 +25,11 @@ the non-separable modes; and a missing localized string shows the English text.
  .../filters/software/FEBlendSoftwareApplier.h |   2 +-
  .../WebCore/rendering/ios/RenderThemeIOS.mm   |  63 ++++-
  Source/cmake/OptionsIOS.cmake                 | 237 ++++++++++++++++++
- 14 files changed, 627 insertions(+), 20 deletions(-)
+ 14 files changed, 628 insertions(+), 21 deletions(-)
  create mode 100644 Source/cmake/OptionsIOS.cmake
 
 diff --git a/Source/WTF/wtf/text/cocoa/TextBreakIteratorInternalICUCocoa.cpp b/Source/WTF/wtf/text/cocoa/TextBreakIteratorInternalICUCocoa.cpp
-index 4f5988340729aa2a24dad16dfe997b65c65a326f..1f01d9c035db8c9d4f2d63fc9ed8f941ff3368b8 100644
+index 4f598834072..1f01d9c035d 100644
 --- a/Source/WTF/wtf/text/cocoa/TextBreakIteratorInternalICUCocoa.cpp
 +++ b/Source/WTF/wtf/text/cocoa/TextBreakIteratorInternalICUCocoa.cpp
 @@ -38,11 +38,23 @@ TextBreakIterator::Backing TextBreakIterator::mapModeToBackingIterator(StringVie
@@ -57,10 +57,10 @@ index 4f5988340729aa2a24dad16dfe997b65c65a326f..1f01d9c035db8c9d4f2d63fc9ed8f941
  }
  
 diff --git a/Source/WebCore/platform/LocalizedStrings.cpp b/Source/WebCore/platform/LocalizedStrings.cpp
-index c4c472fdd2eaf510f2523571b98f76a9c09a38e2..6a90891ec04adcc9059b7316911d1b1c6ed1bb17 100644
+index 37337054d15..ecdade5adc4 100644
 --- a/Source/WebCore/platform/LocalizedStrings.cpp
 +++ b/Source/WebCore/platform/LocalizedStrings.cpp
-@@ -101,7 +101,11 @@ RetainPtr<CFStringRef> copyLocalizedString(CFStringRef key)
+@@ -104,7 +104,11 @@ RetainPtr<CFStringRef> copyLocalizedString(CFStringRef key)
  {
      static CFStringRef notFound = CFSTR("localized string not found");
  
@@ -73,7 +73,7 @@ index c4c472fdd2eaf510f2523571b98f76a9c09a38e2..6a90891ec04adcc9059b7316911d1b1c
  
  #if ASSERT_ENABLED
      if (result.get() == notFound) {
-@@ -111,6 +115,11 @@ RetainPtr<CFStringRef> copyLocalizedString(CFStringRef key)
+@@ -114,6 +118,11 @@ RetainPtr<CFStringRef> copyLocalizedString(CFStringRef key)
      }
  #endif
  
@@ -86,10 +86,10 @@ index c4c472fdd2eaf510f2523571b98f76a9c09a38e2..6a90891ec04adcc9059b7316911d1b1c
  }
  #endif
 diff --git a/Source/WebCore/platform/graphics/Font.cpp b/Source/WebCore/platform/graphics/Font.cpp
-index d3af53015b79409956a48e8505c85a1f432d3a68..841e9af4aab0ad4a5b19150762bef1348205575a 100644
+index 3b3cae78f15..da99e3d3121 100644
 --- a/Source/WebCore/platform/graphics/Font.cpp
 +++ b/Source/WebCore/platform/graphics/Font.cpp
-@@ -388,7 +388,7 @@ static RefPtr<GlyphPage> createAndFillGlyphPage(unsigned pageNumber, const Font&
+@@ -383,7 +383,7 @@ static RefPtr<GlyphPage> createAndFillGlyphPage(unsigned pageNumber, const Font&
      unsigned glyphPageSize = GlyphPage::sizeForPageNumber(pageNumber);
  
      unsigned start = GlyphPage::startingCodePointInPageNumber(pageNumber);
@@ -98,7 +98,7 @@ index d3af53015b79409956a48e8505c85a1f432d3a68..841e9af4aab0ad4a5b19150762bef134
      unsigned bufferLength;
      if (U_IS_BMP(start)) {
          bufferLength = glyphPageSize;
-@@ -424,14 +424,32 @@ static RefPtr<GlyphPage> createAndFillGlyphPage(unsigned pageNumber, const Font&
+@@ -419,14 +419,32 @@ static RefPtr<GlyphPage> createAndFillGlyphPage(unsigned pageNumber, const Font&
  
  const GlyphPage* Font::glyphPage(unsigned pageNumber) const
  {
@@ -134,7 +134,7 @@ index d3af53015b79409956a48e8505c85a1f432d3a68..841e9af4aab0ad4a5b19150762bef134
      if (!page)
          return 0;
      return page->glyphForCharacter(character);
-@@ -439,7 +457,7 @@ Glyph Font::glyphForCharacter(char32_t character) const
+@@ -434,7 +452,7 @@ Glyph Font::glyphForCharacter(char32_t character) const
  
  GlyphData Font::glyphDataForCharacter(char32_t character) const
  {
@@ -143,7 +143,7 @@ index d3af53015b79409956a48e8505c85a1f432d3a68..841e9af4aab0ad4a5b19150762bef134
      if (!page)
          return GlyphData();
      return page->glyphDataForCharacter(character);
-@@ -664,7 +682,7 @@ ColorGlyphType Font::colorGlyphType(Glyph glyph) const
+@@ -659,7 +677,7 @@ ColorGlyphType Font::colorGlyphType(Glyph glyph) const
  
      return WTF::switchOn(m_emojiType, [](NoEmojiGlyphs) {
          return ColorGlyphType::Outline;
@@ -153,10 +153,10 @@ index d3af53015b79409956a48e8505c85a1f432d3a68..841e9af4aab0ad4a5b19150762bef134
          return ColorGlyphType::Color;
  #endif
 diff --git a/Source/WebCore/platform/graphics/Font.h b/Source/WebCore/platform/graphics/Font.h
-index b03ca586e30b8139f86574e871df1c1df8a9b340..fd4edcd48612958d61f34bcd2e2a422d4eb9088f 100644
+index cc7fdcfd2af..043734a4e52 100644
 --- a/Source/WebCore/platform/graphics/Font.h
 +++ b/Source/WebCore/platform/graphics/Font.h
-@@ -120,6 +120,10 @@ public:
+@@ -124,6 +124,10 @@ public:
  
      const GlyphPage* glyphPage(unsigned pageNumber) const;
  
@@ -167,7 +167,7 @@ index b03ca586e30b8139f86574e871df1c1df8a9b340..fd4edcd48612958d61f34bcd2e2a422d
      void determinePitch();
      PitchType pitch() const { return m_treatAsFixedPitch ? PitchType::Fixed : PitchType::Variable; }
      bool canTakeFixedPitchFastContentMeasuring() const { return m_canTakeFixedPitchFastContentMeasuring; }
-@@ -135,6 +139,8 @@ public:
+@@ -139,6 +143,8 @@ public:
      WEBCORE_EXPORT static std::optional<Ref<Font>> fromIPCData(IPCFontData&&);
      WEBCORE_EXPORT IPCFontData toSerializableFont() const;
      WEBCORE_EXPORT std::optional<InstalledFont> toSerializableInstalledFont() const;
@@ -176,18 +176,20 @@ index b03ca586e30b8139f86574e871df1c1df8a9b340..fd4edcd48612958d61f34bcd2e2a422d
  #endif
  #if PLATFORM(WIN)
      SCRIPT_CACHE* scriptCache() const LIFETIME_BOUND { return &m_scriptCache; }
-@@ -174,6 +180,9 @@ private:
+@@ -178,7 +184,10 @@ private:
      float platformWidthForGlyph(Glyph) const;
      Path platformPathForGlyph(Glyph) const;
  
+-    mutable HashMap<unsigned, RefPtr<GlyphPage>> m_glyphPages;
 +    static constexpr unsigned directMappedGlyphPageCount = 16;
 +    mutable std::array<const GlyphPage*, directMappedGlyphPageCount> m_directMappedGlyphPages { };
 +    mutable uint16_t m_directMappedGlyphPagesFilled { 0 };
-     mutable HashMap<unsigned, RefPtr<GlyphPage>, IntHash<unsigned>, WTF::UnsignedWithZeroKeyHashTraits<unsigned>> m_glyphPages;
++    mutable HashMap<unsigned, RefPtr<GlyphPage>, IntHash<unsigned>, WTF::UnsignedWithZeroKeyHashTraits<unsigned>> m_glyphPages;
      mutable GlyphMetricsMap<float> m_glyphToWidthMap;
      mutable std::unique_ptr<GlyphMetricsMap<FloatRect>> m_glyphToBoundsMap;
+     // FIXME: Find a more efficient way to represent std::optional<Path>.
 diff --git a/Source/WebCore/platform/graphics/cocoa/FontCacheCoreText.cpp b/Source/WebCore/platform/graphics/cocoa/FontCacheCoreText.cpp
-index 62f2587a040ba25a87067d2e4538403ca94480e1..1dabac14c2a84d099b2713c32919ed75dd9a7c0b 100644
+index 1e756ef43e3..899fb8429bf 100644
 --- a/Source/WebCore/platform/graphics/cocoa/FontCacheCoreText.cpp
 +++ b/Source/WebCore/platform/graphics/cocoa/FontCacheCoreText.cpp
 @@ -42,6 +42,7 @@
@@ -274,7 +276,7 @@ index 62f2587a040ba25a87067d2e4538403ca94480e1..1dabac14c2a84d099b2713c32919ed75
          return true;
  
 diff --git a/Source/WebCore/platform/graphics/cocoa/SystemFontDatabaseCoreText.cpp b/Source/WebCore/platform/graphics/cocoa/SystemFontDatabaseCoreText.cpp
-index a8848ac61bf78f62d64cacc405d7a0f5e4cfe797..927002bbe138cae9c84afc276d4a661924e334b4 100644
+index 29d10399457..b303e896800 100644
 --- a/Source/WebCore/platform/graphics/cocoa/SystemFontDatabaseCoreText.cpp
 +++ b/Source/WebCore/platform/graphics/cocoa/SystemFontDatabaseCoreText.cpp
 @@ -147,12 +147,40 @@ RetainPtr<CTFontRef> SystemFontDatabaseCoreText::createFontByApplyingWeightWidth
@@ -321,18 +323,18 @@ index a8848ac61bf78f62d64cacc405d7a0f5e4cfe797..927002bbe138cae9c84afc276d4a6619
  }
  
 diff --git a/Source/WebCore/platform/graphics/cocoa/UnrealizedCoreTextFont.cpp b/Source/WebCore/platform/graphics/cocoa/UnrealizedCoreTextFont.cpp
-index 80a19d046e2b0957902b9bac057714aa026afb2f..91eeca944e2e86db102685fc490f55af4a05a5b6 100644
+index 413c2cc9c4e..dc2dc543dfc 100644
 --- a/Source/WebCore/platform/graphics/cocoa/UnrealizedCoreTextFont.cpp
 +++ b/Source/WebCore/platform/graphics/cocoa/UnrealizedCoreTextFont.cpp
-@@ -32,6 +32,7 @@
- #include "FontInterrogation.h"
- #include "FontMetricsNormalization.h"
+@@ -34,6 +34,7 @@
+ #include "FontPalette.h"
+ #include "FontPaletteMix.h"
  #include <CoreFoundation/CoreFoundation.h>
 +#include <CoreText/SFNTLayoutTypes.h>
  #include <optional>
  #include <pal/spi/cf/CoreTextSPI.h>
- 
-@@ -177,11 +178,115 @@ static void addAttributesForFontPalettes(CFMutableDictionaryRef attributes, cons
+ #include <wtf/cf/VectorCF.h>
+@@ -214,11 +215,115 @@ void UnrealizedCoreTextFont::addAttributesForFontPalettes(CFMutableDictionaryRef
      );
  }
  
@@ -448,7 +450,7 @@ index 80a19d046e2b0957902b9bac057714aa026afb2f..91eeca944e2e86db102685fc490f55af
      RetainPtr<CFMutableArrayRef> featureArray;
      if (RetainPtr fontFeatureSettings = static_cast<CFArrayRef>(CFDictionaryGetValue(attributes, kCTFontFeatureSettingsAttribute)))
          featureArray = adoptCF(CFArrayCreateMutableCopy(kCFAllocatorDefault, 0, fontFeatureSettings.get()));
-@@ -194,6 +299,7 @@ static void applyFeatures(CFMutableDictionaryRef attributes, const FeaturesMap&
+@@ -231,6 +336,7 @@ static void applyFeatures(CFMutableDictionaryRef attributes, const FeaturesMap&
      }
  
      CFDictionarySetValue(attributes, kCTFontFeatureSettingsAttribute, featureArray.get());
@@ -456,7 +458,7 @@ index 80a19d046e2b0957902b9bac057714aa026afb2f..91eeca944e2e86db102685fc490f55af
  }
  
  void UnrealizedCoreTextFont::applyVariations(CFMutableDictionaryRef attributes, const VariationsMap& variationsToBeApplied)
-@@ -201,6 +307,11 @@ void UnrealizedCoreTextFont::applyVariations(CFMutableDictionaryRef attributes,
+@@ -238,6 +344,11 @@ void UnrealizedCoreTextFont::applyVariations(CFMutableDictionaryRef attributes,
      if (variationsToBeApplied.isEmpty())
          return;
  
@@ -468,15 +470,15 @@ index 80a19d046e2b0957902b9bac057714aa026afb2f..91eeca944e2e86db102685fc490f55af
      RetainPtr<CFMutableDictionaryRef> variationDictionary;
      if (RetainPtr fontVariations = static_cast<CFDictionaryRef>(CFDictionaryGetValue(attributes, kCTFontVariationAttribute)))
          variationDictionary = adoptCF(CFDictionaryCreateMutableCopy(kCFAllocatorDefault, 0, fontVariations.get()));
-@@ -215,6 +326,7 @@ void UnrealizedCoreTextFont::applyVariations(CFMutableDictionaryRef attributes,
+@@ -252,6 +363,7 @@ void UnrealizedCoreTextFont::applyVariations(CFMutableDictionaryRef attributes,
      }
  
      CFDictionarySetValue(attributes, kCTFontVariationAttribute, variationDictionary.get());
 +#endif
  }
  
- void UnrealizedCoreTextFont::modifyFromContext(CFMutableDictionaryRef attributes, const FontDescription& fontDescription, const FontCreationContext& fontCreationContext, ApplyTraitsVariations applyTraitsVariations, float weight, float width, float slope, CGFloat size, const OpticalSizingType& opticalSizingType)
-@@ -327,6 +439,26 @@ RetainPtr<CTFontRef> UnrealizedCoreTextFont::realize() const
+ void UnrealizedCoreTextFont::modifyFromContext(CFMutableDictionaryRef attributes, const FontDescription& fontDescription, const FontCreationContext& fontCreationContext, ApplyTraitsVariations applyTraitsVariations, float weight, float width, float slope, CGFloat size, const OpticalSizingType& opticalSizingType) const
+@@ -364,6 +476,26 @@ RetainPtr<CTFontRef> UnrealizedCoreTextFont::realize() const
      if (!static_cast<bool>(*this))
          return nullptr;
  
@@ -504,7 +506,7 @@ index 80a19d046e2b0957902b9bac057714aa026afb2f..91eeca944e2e86db102685fc490f55af
          if (!font)
              return nullptr;
 diff --git a/Source/WebCore/platform/graphics/coretext/FontCoreText.cpp b/Source/WebCore/platform/graphics/coretext/FontCoreText.cpp
-index 532443ee5dd02640d172c0717dc075a7962d3a91..3f5de4e120fb4edc79082586d2303537c9566613 100644
+index 31c6228ed85..25a3673fabb 100644
 --- a/Source/WebCore/platform/graphics/coretext/FontCoreText.cpp
 +++ b/Source/WebCore/platform/graphics/coretext/FontCoreText.cpp
 @@ -34,6 +34,7 @@
@@ -563,7 +565,7 @@ index 532443ee5dd02640d172c0717dc075a7962d3a91..3f5de4e120fb4edc79082586d2303537
      RetainPtr selector = static_cast<CFNumberRef>(CFDictionaryGetValue(feature, kCTFontFeatureSelectorIdentifierKey));
      success = CFNumberGetValue(selector.get(), kCFNumberIntType, &rawSelector);
      ASSERT_UNUSED(success, success);
-@@ -585,11 +593,40 @@ float Font::platformWidthForGlyph(Glyph glyph) const
+@@ -596,11 +604,40 @@ float Font::platformWidthForGlyph(Glyph glyph) const
      if (platformData().size()) {
          bool horizontal = platformData().orientation() == FontOrientation::Horizontal;
          CTFontOrientation orientation = horizontal || m_isBrokenIdeographFallback ? kCTFontOrientationHorizontal : kCTFontOrientationVertical;
@@ -605,7 +607,7 @@ index 532443ee5dd02640d172c0717dc075a7962d3a91..3f5de4e120fb4edc79082586d2303537
  GlyphBufferAdvance Font::applyTransforms(GlyphBuffer& glyphBuffer, unsigned beginningGlyphIndex, unsigned beginningStringIndex, bool enableKerning, bool requiresShaping, const AtomString& locale, StringView text, TextDirection textDirection) const
  {
      UNUSED_PARAM(requiresShaping);
-@@ -597,6 +634,16 @@ GlyphBufferAdvance Font::applyTransforms(GlyphBuffer& glyphBuffer, unsigned begi
+@@ -608,6 +645,16 @@ GlyphBufferAdvance Font::applyTransforms(GlyphBuffer& glyphBuffer, unsigned begi
      if (!platformData().size())
          return makeGlyphBufferAdvance();
  
@@ -622,7 +624,7 @@ index 532443ee5dd02640d172c0717dc075a7962d3a91..3f5de4e120fb4edc79082586d2303537
      auto handler = ^(CFRange range, CGGlyph** newGlyphsPointer, CGSize** newAdvancesPointer, CGPoint** newOffsetsPointer, CFIndex** newIndicesPointer)
      {
          range.location = std::min(std::max(range.location, static_cast<CFIndex>(0)), static_cast<CFIndex>(glyphBuffer.size()));
-@@ -764,7 +811,7 @@ FloatRect Font::platformBoundsForGlyph(Glyph glyph) const
+@@ -775,7 +822,7 @@ FloatRect Font::platformBoundsForGlyph(Glyph glyph) const
  {
      FloatRect boundingBox;
      CGRect ignoredRect = { };
@@ -631,7 +633,7 @@ index 532443ee5dd02640d172c0717dc075a7962d3a91..3f5de4e120fb4edc79082586d2303537
      boundingBox.setY(-boundingBox.maxY());
      boundingBox.setWidth(boundingBox.width() + m_syntheticBoldOffset);
  
-@@ -774,7 +821,7 @@ FloatRect Font::platformBoundsForGlyph(Glyph glyph) const
+@@ -785,7 +832,7 @@ FloatRect Font::platformBoundsForGlyph(Glyph glyph) const
  Vector<FloatRect, Font::inlineGlyphRunCapacity> Font::platformBoundsForGlyphs(const Vector<Glyph, inlineGlyphRunCapacity>& glyphs) const
  {
      Vector<CGRect, inlineGlyphRunCapacity> rectsForGlyphs(glyphs.size());
@@ -641,7 +643,7 @@ index 532443ee5dd02640d172c0717dc075a7962d3a91..3f5de4e120fb4edc79082586d2303537
      return rectsForGlyphs.map<Vector<FloatRect, inlineGlyphRunCapacity>>([&](const auto& rect) -> auto {
          FloatRect boundingBox(rect);
 diff --git a/Source/WebCore/platform/graphics/coretext/FontCustomPlatformDataCoreText.cpp b/Source/WebCore/platform/graphics/coretext/FontCustomPlatformDataCoreText.cpp
-index f359c9b16612926b8b9187f0be6b94400bd92c4f..d8c002bd07d432e0d9f7dcf1492f7b2d35a02288 100644
+index f359c9b1661..d8c002bd07d 100644
 --- a/Source/WebCore/platform/graphics/coretext/FontCustomPlatformDataCoreText.cpp
 +++ b/Source/WebCore/platform/graphics/coretext/FontCustomPlatformDataCoreText.cpp
 @@ -116,9 +116,29 @@ static RetainPtr<CFDataRef> extractFontCustomPlatformDataMemorySafe(const Shared
@@ -684,7 +686,7 @@ index f359c9b16612926b8b9187f0be6b94400bd92c4f..d8c002bd07d432e0d9f7dcf1492f7b2d
  
  RefPtr<FontCustomPlatformData> FontCustomPlatformData::createMemorySafe(SharedBuffer& buffer, const String& itemInCollection)
 diff --git a/Source/WebCore/platform/graphics/filters/FEBlend.cpp b/Source/WebCore/platform/graphics/filters/FEBlend.cpp
-index 59a01faf2ca40e7a54a6e09db1d38b95cc4adca3..a6715f82dc89550e94914d0cda2dfe96dab2c532 100644
+index 59a01faf2ca..a6715f82dc8 100644
 --- a/Source/WebCore/platform/graphics/filters/FEBlend.cpp
 +++ b/Source/WebCore/platform/graphics/filters/FEBlend.cpp
 @@ -82,6 +82,18 @@ std::unique_ptr<FilterEffectApplier> FEBlend::createAcceleratedApplier() const
@@ -707,7 +709,7 @@ index 59a01faf2ca40e7a54a6e09db1d38b95cc4adca3..a6715f82dc89550e94914d0cda2dfe96
  #else
      return FilterEffectApplier::create<FEBlendSoftwareApplier>(*this);
 diff --git a/Source/WebCore/platform/graphics/filters/software/FEBlendSoftwareApplier.cpp b/Source/WebCore/platform/graphics/filters/software/FEBlendSoftwareApplier.cpp
-index f8450547c223ba6f762c0e888821754901b1ff5d..6c70c95a443b23d9999a2451d7e89a05c5f3d225 100644
+index f8450547c22..6c70c95a443 100644
 --- a/Source/WebCore/platform/graphics/filters/software/FEBlendSoftwareApplier.cpp
 +++ b/Source/WebCore/platform/graphics/filters/software/FEBlendSoftwareApplier.cpp
 @@ -26,7 +26,7 @@
@@ -720,7 +722,7 @@ index f8450547c223ba6f762c0e888821754901b1ff5d..6c70c95a443b23d9999a2451d7e89a05
  #include "FEBlend.h"
  #include "FloatPoint.h"
 diff --git a/Source/WebCore/platform/graphics/filters/software/FEBlendSoftwareApplier.h b/Source/WebCore/platform/graphics/filters/software/FEBlendSoftwareApplier.h
-index 98186d7efcea560b433ed851737daf47f2a77f53..63a33d36e461615d8b5bd497ec77bca9db341345 100644
+index 98186d7efce..63a33d36e46 100644
 --- a/Source/WebCore/platform/graphics/filters/software/FEBlendSoftwareApplier.h
 +++ b/Source/WebCore/platform/graphics/filters/software/FEBlendSoftwareApplier.h
 @@ -23,7 +23,7 @@
@@ -733,10 +735,10 @@ index 98186d7efcea560b433ed851737daf47f2a77f53..63a33d36e461615d8b5bd497ec77bca9
  #include "FilterEffectApplier.h"
  #include <wtf/TZoneMalloc.h>
 diff --git a/Source/WebCore/rendering/ios/RenderThemeIOS.mm b/Source/WebCore/rendering/ios/RenderThemeIOS.mm
-index b7a40a42b4018cd71ee0c55a2531a2f44ae51c2d..761834d08ea371725d5b2f273442a598475d8bc0 100644
+index b974db56c91..0004bd121c3 100644
 --- a/Source/WebCore/rendering/ios/RenderThemeIOS.mm
 +++ b/Source/WebCore/rendering/ios/RenderThemeIOS.mm
-@@ -1027,8 +1027,11 @@ CornerRadii barCornerRadii(
+@@ -1044,8 +1044,11 @@ static std::optional<Color>& cachedInsertionPointColor()
  Color RenderThemeIOS::systemFocusRingColor()
  {
      if (!cachedFocusRingColor().has_value()) {
@@ -749,7 +751,7 @@ index b7a40a42b4018cd71ee0c55a2531a2f44ae51c2d..761834d08ea371725d5b2f273442a598
      }
      return *cachedFocusRingColor();
  }
-@@ -1176,6 +1179,10 @@ CornerRadii barCornerRadii(
+@@ -1193,6 +1196,10 @@ static const Vector<CSSValueSystemColorInformation>& cssValueSystemColorInformat
  
  static inline std::optional<Color> systemColorFromCSSValueSystemColorInformation(CSSValueSystemColorInformation systemColorInformation, bool useDarkAppearance)
  {
@@ -757,10 +759,10 @@ index b7a40a42b4018cd71ee0c55a2531a2f44ae51c2d..761834d08ea371725d5b2f273442a598
 +    if (![PAL::getUIColorClassSingleton() respondsToSelector:systemColorInformation.selector])
 +        return std::nullopt;
 +#endif
-     UIColor *color = wtfObjCMsgSend<UIColor *>(PAL::getUIColorClassSingleton(), systemColorInformation.selector);
+     RetainPtr color = wtfObjCMsgSend<UIColor *>(PAL::getUIColorClassSingleton(), systemColorInformation.selector);
      if (!color)
          return std::nullopt;
-@@ -1203,6 +1210,56 @@ CornerRadii barCornerRadii(
+@@ -1220,6 +1227,56 @@ static std::optional<Color> systemColorFromCSSValueID(CSSValueID cssValueID, boo
      return std::nullopt;
  }
  
@@ -817,7 +819,7 @@ index b7a40a42b4018cd71ee0c55a2531a2f44ae51c2d..761834d08ea371725d5b2f273442a598
  static RenderThemeIOS::CSSValueToSystemColorMap& globalCSSValueToSystemColorMap()
  {
      static NeverDestroyed<RenderThemeIOS::CSSValueToSystemColorMap> colorMap;
-@@ -1272,6 +1329,10 @@ CornerRadii barCornerRadii(
+@@ -1289,6 +1346,10 @@ Color RenderThemeIOS::systemColor(CSSValueID cssValueID, OptionSet<StyleColorOpt
          auto color = systemColorFromCSSValueID(cssValueID, useDarkAppearance, useElevatedUserInterfaceLevel);
          if (color)
              return *color;
@@ -830,7 +832,7 @@ index b7a40a42b4018cd71ee0c55a2531a2f44ae51c2d..761834d08ea371725d5b2f273442a598
  
 diff --git a/Source/cmake/OptionsIOS.cmake b/Source/cmake/OptionsIOS.cmake
 new file mode 100644
-index 0000000000000000000000000000000000000000..396576d453ba8ecd8ba12e4f3dc81a810af5b026
+index 00000000000..396576d453b
 --- /dev/null
 +++ b/Source/cmake/OptionsIOS.cmake
 @@ -0,0 +1,237 @@
@@ -1071,3 +1073,6 @@ index 0000000000000000000000000000000000000000..396576d453ba8ecd8ba12e4f3dc81a81
 +    add_compile_options("$<$<COMPILE_LANGUAGE:Swift>:SHELL:-Xcc -isystem${CMAKE_OSX_SYSROOT}/usr/local/include>")
 +endif ()
 +
+-- 
+2.54.0 (Apple Git-157)
+

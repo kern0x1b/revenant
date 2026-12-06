@@ -1,20 +1,29 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Wed, 16 Sep 2026 12:00:00 +0200
-Subject: [PATCH] JavaScriptCore: put ARMv7 back into the Yarr JIT
+Subject: [PATCH 09/43] JavaScriptCore: put ARMv7 back into the Yarr JIT
 
 Trunk's Yarr with the ARMv7 register set and code paths restored, so regular
 expressions are compiled on this CPU instead of interpreted.
+
+Port notes for 0009 (put ARMv7 back into the Yarr JIT).
+
+YarrJIT.cpp, 2 hunks: the target's needsFrame() branches are kept (prologue, epilogue). The patch's
+CPU(X86_64)/CPU(ARM_THUMB2)/CPU(RISCV64) and CPU(ARM64) JITCage variants are dropped, because the
+target's emitFunctionPrologue/Epilogue are architecture-generic and already cover ARMv7; the
+ARM64E ret tail is the target's own, outside the hunk.
+Not verified: the ARMv7 Yarr JIT path itself; it is not compiled. yarr/hasher.py and
+YarrJITRegisters.h applied cleanly.
 ---
  .../JavaScriptCore/yarr/YarrInterpreter.cpp   |   4 +-
- Source/JavaScriptCore/yarr/YarrJIT.cpp        | 165 +++++++++++++++++-
+ Source/JavaScriptCore/yarr/YarrJIT.cpp        | 158 +++++++++++++++++-
  Source/JavaScriptCore/yarr/YarrJIT.h          |   7 +
  Source/JavaScriptCore/yarr/YarrJITRegisters.h |  25 ++-
  Source/JavaScriptCore/yarr/hasher.py          | 119 ++++---------
- 5 files changed, 227 insertions(+), 93 deletions(-)
+ 5 files changed, 222 insertions(+), 91 deletions(-)
 
 diff --git a/Source/JavaScriptCore/yarr/YarrInterpreter.cpp b/Source/JavaScriptCore/yarr/YarrInterpreter.cpp
-index 9df5e423215a334cb8bec2e13e991996f75c9a5e..3d67fc4e7e080c7441a508995d37360ec78a593e 100644
+index 70a6da26ae9..1028bba31ee 100644
 --- a/Source/JavaScriptCore/yarr/YarrInterpreter.cpp
 +++ b/Source/JavaScriptCore/yarr/YarrInterpreter.cpp
 @@ -479,7 +479,9 @@ public:
@@ -29,10 +38,10 @@ index 9df5e423215a334cb8bec2e13e991996f75c9a5e..3d67fc4e7e080c7441a508995d37360e
              }
  
 diff --git a/Source/JavaScriptCore/yarr/YarrJIT.cpp b/Source/JavaScriptCore/yarr/YarrJIT.cpp
-index 458c960710fcbd3279e6e3daece37fe842e0cc41..722d8b45913c7ce719b25da115acc330081f7f5c 100644
+index 07eb4f05cb9..a0268270009 100644
 --- a/Source/JavaScriptCore/yarr/YarrJIT.cpp
 +++ b/Source/JavaScriptCore/yarr/YarrJIT.cpp
-@@ -39,12 +39,18 @@
+@@ -39,6 +39,11 @@
  #include "YarrDisassembler.h"
  #include "YarrJITRegisters.h"
  #include "YarrMatchingContextHolder.h"
@@ -44,14 +53,15 @@ index 458c960710fcbd3279e6e3daece37fe842e0cc41..722d8b45913c7ce719b25da115acc330
  #include <wtf/ASCIICType.h>
  #include <wtf/BitVector.h>
  #include <wtf/HexNumber.h>
- #include <wtf/ListDump.h>
- #include <wtf/MathExtras.h>
+@@ -47,6 +52,7 @@
+ #include <wtf/RecursableLambda.h>
+ #include <wtf/SegmentedVector.h>
  #include <wtf/TZoneMallocInlines.h>
 +#include <wtf/text/CString.h>
  #include <wtf/text/MakeString.h>
  
  WTF_ALLOW_UNSAFE_BUFFER_USAGE_BEGIN
-@@ -446,6 +452,8 @@ static constexpr MacroAssembler::TrustedImm32 surrogateTagMask = MacroAssembler:
+@@ -448,6 +454,8 @@ static constexpr MacroAssembler::TrustedImm32 surrogateTagMask = MacroAssembler:
  static constexpr MacroAssembler::TrustedImm32 surrogatePairTags = MacroAssembler::TrustedImm32(0xdc00d800);
  static constexpr MacroAssembler::TrustedImm32 surrogateTagShiftedRight11 = MacroAssembler::TrustedImm32(0xd800 >> 11);
  
@@ -60,7 +70,7 @@ index 458c960710fcbd3279e6e3daece37fe842e0cc41..722d8b45913c7ce719b25da115acc330
  static void tryReadUnicodeCharImpl(VM& vm, CCallHelpers& jit, MacroAssembler::RegisterID resultReg)
  {
      MacroAssembler::JumpList slowCases;
-@@ -578,6 +586,7 @@ static void tryReadUnicodeCharSlowImpl(CCallHelpers& jit)
+@@ -580,6 +588,7 @@ static void tryReadUnicodeCharSlowImpl(CCallHelpers& jit)
  
      haveResult.link(&jit);
  }
@@ -68,7 +78,7 @@ index 458c960710fcbd3279e6e3daece37fe842e0cc41..722d8b45913c7ce719b25da115acc330
  
  template<class YarrJITRegs = YarrJITDefaultRegisters>
  class YarrGenerator final : public YarrJITInfo {
-@@ -1006,8 +1015,13 @@ class YarrGenerator final : public YarrJITInfo {
+@@ -1017,8 +1026,13 @@ class YarrGenerator final : public YarrJITInfo {
              // Otherwise, actually perform the bit test.
              m_jit.sub32(character, MacroAssembler::Imm32(static_cast<unsigned>(min)), scratch);
              MacroAssembler::Jump notInVector = m_jit.branch32(MacroAssembler::Above, scratch, MacroAssembler::TrustedImm32(max - min));
@@ -82,7 +92,7 @@ index 458c960710fcbd3279e6e3daece37fe842e0cc41..722d8b45913c7ce719b25da115acc330
              notInVector.link(&m_jit);
          }
          }
-@@ -1441,6 +1455,7 @@ class YarrGenerator final : public YarrJITInfo {
+@@ -1529,6 +1543,7 @@ class YarrGenerator final : public YarrJITInfo {
          return MacroAssembler::BaseIndex(base, indexReg, MacroAssembler::TimesTwo, Checked<int32_t>(characterOffset) * static_cast<int32_t>(sizeof(char16_t)));
      }
  
@@ -90,7 +100,7 @@ index 458c960710fcbd3279e6e3daece37fe842e0cc41..722d8b45913c7ce719b25da115acc330
      void tryReadUnicodeChar(MacroAssembler::BaseIndex address, MacroAssembler::RegisterID resultReg)
      {
          ASSERT(m_charSize == CharSize::Char16);
-@@ -1494,6 +1509,7 @@ class YarrGenerator final : public YarrJITInfo {
+@@ -1582,6 +1597,7 @@ class YarrGenerator final : public YarrJITInfo {
      // in |character| and matches it against |trailsOnlyClass| (a transient class containing
      // only the trail surrogate values from the source class). Skips the full surrogate-pair
      // decode that tryReadUnicodeCharImpl would emit (~16 instructions).
@@ -98,7 +108,7 @@ index 458c960710fcbd3279e6e3daece37fe842e0cc41..722d8b45913c7ce719b25da115acc330
      void readSurrogatePairAndMatchTrailForSharedLead(Checked<unsigned> negativeCharacterOffset,
          MacroAssembler::RegisterID character,
          MacroAssembler::RegisterID scratch,
-@@ -1649,10 +1665,15 @@ class YarrGenerator final : public YarrJITInfo {
+@@ -1737,10 +1753,15 @@ class YarrGenerator final : public YarrJITInfo {
              m_jit.load8(address, resultReg);
          else if (!m_decodeSurrogatePairs)
              m_jit.load16Unaligned(address, resultReg);
@@ -114,7 +124,7 @@ index 458c960710fcbd3279e6e3daece37fe842e0cc41..722d8b45913c7ce719b25da115acc330
      }
  
      void readCharacterForCharacterClassTerm(Checked<unsigned> negativeCharacterOffset, MacroAssembler::RegisterID resultReg, const PatternTerm* term)
-@@ -1722,7 +1743,7 @@ class YarrGenerator final : public YarrJITInfo {
+@@ -1810,7 +1831,7 @@ class YarrGenerator final : public YarrJITInfo {
          m_jit.storePtr(imm, frameAddress().withOffset(frameLocation * sizeof(void*)));
      }
  
@@ -123,7 +133,7 @@ index 458c960710fcbd3279e6e3daece37fe842e0cc41..722d8b45913c7ce719b25da115acc330
      void storeToFrame(MacroAssembler::TrustedImmPtr imm, unsigned frameLocation)
      {
          m_jit.storePtr(imm, frameAddress().withOffset(frameLocation * sizeof(void*)));
-@@ -1841,7 +1862,12 @@ class YarrGenerator final : public YarrJITInfo {
+@@ -1929,7 +1950,12 @@ class YarrGenerator final : public YarrJITInfo {
      }
      void clearSubpattern(unsigned subpattern)
      {
@@ -136,7 +146,7 @@ index 458c960710fcbd3279e6e3daece37fe842e0cc41..722d8b45913c7ce719b25da115acc330
      }
  
      void emitClearCapturesForTerm(PatternTerm* term)
-@@ -2511,6 +2537,7 @@ class YarrGenerator final : public YarrJITInfo {
+@@ -2621,6 +2647,7 @@ class YarrGenerator final : public YarrJITInfo {
          backtrackTermDefault(opIndex);
      }
  
@@ -144,7 +154,7 @@ index 458c960710fcbd3279e6e3daece37fe842e0cc41..722d8b45913c7ce719b25da115acc330
      void matchBackreference(size_t opIndex, MacroAssembler::JumpList& characterMatchFails, MacroAssembler::RegisterID character, MacroAssembler::RegisterID patternIndex, MacroAssembler::RegisterID patternCharacter, MacroAssembler::RegisterID subpatternIdReg)
      {
          YarrOp& op = m_ops[opIndex];
-@@ -2804,6 +2831,7 @@ class YarrGenerator final : public YarrJITInfo {
+@@ -2914,6 +2941,7 @@ class YarrGenerator final : public YarrJITInfo {
          }
          }
      }
@@ -152,7 +162,7 @@ index 458c960710fcbd3279e6e3daece37fe842e0cc41..722d8b45913c7ce719b25da115acc330
      void backtrackBackReference(size_t opIndex)
      {
          YarrOp& op = m_ops[opIndex];
-@@ -3885,7 +3913,11 @@ class YarrGenerator final : public YarrJITInfo {
+@@ -3995,7 +4023,11 @@ class YarrGenerator final : public YarrJITInfo {
  
          case PatternTerm::Type::NumberedBackReference:
          case PatternTerm::Type::NamedBackReference:
@@ -164,7 +174,7 @@ index 458c960710fcbd3279e6e3daece37fe842e0cc41..722d8b45913c7ce719b25da115acc330
              break;
          case PatternTerm::Type::DotStarEnclosure:
              generateDotStarEnclosure(opIndex);
-@@ -5671,6 +5703,10 @@ class YarrGenerator final : public YarrJITInfo {
+@@ -5925,6 +5957,10 @@ class YarrGenerator final : public YarrJITInfo {
                      // Multi-alt FixedCount (needs to remember which alternative each
                      // iteration took) or backtrackable inner content (needs to roll
                      // state back across iterations) — use the ParenContext path.
@@ -175,7 +185,7 @@ index 458c960710fcbd3279e6e3daece37fe842e0cc41..722d8b45913c7ce719b25da115acc330
                      m_containsNestedSubpatterns = true;
                      m_usesT2 = true;
                      parenthesesBeginOpCode = YarrOpCode::ParenthesesSubpatternBegin;
-@@ -5685,6 +5721,10 @@ class YarrGenerator final : public YarrJITInfo {
+@@ -5939,6 +5975,10 @@ class YarrGenerator final : public YarrJITInfo {
                  }
              } else {
                  // Greedy/NonGreedy quantifiers: use generic ParenContext-based nodes.
@@ -186,7 +196,7 @@ index 458c960710fcbd3279e6e3daece37fe842e0cc41..722d8b45913c7ce719b25da115acc330
                  m_containsNestedSubpatterns = true;
                  parenthesesBeginOpCode = YarrOpCode::ParenthesesSubpatternBegin;
                  parenthesesEndOpCode = YarrOpCode::ParenthesesSubpatternEnd;
-@@ -6320,8 +6360,7 @@ class YarrGenerator final : public YarrJITInfo {
+@@ -6749,8 +6789,7 @@ class YarrGenerator final : public YarrJITInfo {
          static_assert(sizeof(BoyerMooreBitmap::Map::WordType) == sizeof(uint32_t));
          static_assert(1 << 5 == 32);
          static_assert(1 << (5 + 2) == BoyerMooreBitmap::Map::size());
@@ -196,7 +206,7 @@ index 458c960710fcbd3279e6e3daece37fe842e0cc41..722d8b45913c7ce719b25da115acc330
          m_jit.and32(MacroAssembler::TrustedImm32(0b11), m_regs.regT2);
          m_jit.load32(MacroAssembler::BaseIndex(m_regs.regT1, m_regs.regT2, MacroAssembler::TimesFour), m_regs.regT2);
          m_jit.urshift32(m_regs.regT0, m_regs.regT2);
-@@ -6885,6 +6924,12 @@ class YarrGenerator final : public YarrJITInfo {
+@@ -7314,6 +7353,12 @@ class YarrGenerator final : public YarrJITInfo {
          } else if (m_pattern.hasDuplicateNamedCaptureGroups())
              registers.add(X86Registers::r14, IgnoreVectors);
  #elif CPU(ARM64)
@@ -209,16 +219,7 @@ index 458c960710fcbd3279e6e3daece37fe842e0cc41..722d8b45913c7ce719b25da115acc330
  #elif CPU(RISCV64)
  #endif
          return registers;
-@@ -6906,7 +6951,7 @@ class YarrGenerator final : public YarrJITInfo {
- 
-     void generateEnter()
-     {
--#if CPU(X86_64) || CPU(RISCV64)
-+#if CPU(X86_64) || CPU(ARM_THUMB2) || CPU(RISCV64)
-         m_jit.emitFunctionPrologue();
- #elif CPU(ARM64)
-         // JITCage code is doing prologue and epilogue in thunk.
-@@ -6922,11 +6967,12 @@ class YarrGenerator final : public YarrJITInfo {
+@@ -7349,11 +7394,12 @@ class YarrGenerator final : public YarrJITInfo {
              size_t stackSizeForCalleeSaves = WTF::roundUpToMultipleOf<stackAlignmentBytes()>(m_calleeSaves.registerCount() * sizeof(UCPURegister));
  #if CPU(X86_64) || CPU(ARM64)
              m_jit.subPtr(GPRInfo::callFrameRegister, CCallHelpers::TrustedImm32(stackSizeForCalleeSaves), MacroAssembler::stackPointerRegister);
@@ -232,16 +233,7 @@ index 458c960710fcbd3279e6e3daece37fe842e0cc41..722d8b45913c7ce719b25da115acc330
          }
      }
  
-@@ -6938,7 +6984,7 @@ class YarrGenerator final : public YarrJITInfo {
-         }
- 
-         m_jit.emitRestoreCalleeSavesFor(&m_calleeSaves);
--#if CPU(X86_64) || CPU(RISCV64)
-+#if CPU(X86_64) || CPU(ARM_THUMB2) || CPU(RISCV64)
-         m_jit.emitFunctionEpilogue();
- #elif CPU(ARM64)
-         // JITCage code is doing prologue and epilogue in thunk.
-@@ -7098,6 +7144,20 @@ public:
+@@ -7510,6 +7556,20 @@ public:
      {
          MacroAssembler::Label startOfMainCode;
  
@@ -262,7 +254,7 @@ index 458c960710fcbd3279e6e3daece37fe842e0cc41..722d8b45913c7ce719b25da115acc330
  #if ENABLE(YARR_JIT_UNICODE_CAN_INCREMENT_INDEX_FOR_NON_BMP)
          // A zero minimum-size alternative (e.g. /aa|\B/u) can match in the middle of a surrogate pair, so it must not be skipped.
          if (m_decodeSurrogatePairs && m_executionMode != ExecutionMode::InlineTest && !m_pattern.multiline() && !m_pattern.m_containsBOL && !m_pattern.m_containsLookbehinds && !m_pattern.m_containsModifiers && m_pattern.m_body->m_minimumSize) {
-@@ -7142,8 +7202,14 @@ public:
+@@ -7555,8 +7615,14 @@ public:
              functionChecks<YarrCodeBlock::YarrJITCode16>();
              functionChecks<YarrCodeBlock::YarrJITCodeMatchOnly8>();
              functionChecks<YarrCodeBlock::YarrJITCodeMatchOnly16>();
@@ -277,7 +269,7 @@ index 458c960710fcbd3279e6e3daece37fe842e0cc41..722d8b45913c7ce719b25da115acc330
              MacroAssembler::Jump stackOk = m_jit.branchPtr(MacroAssembler::BelowOrEqual, MacroAssembler::Address(matchingContext, MatchingContextHolder::offsetOfStackLimit()), m_regs.regT0);
  
              // Exceeded stack limit, punt to the interpreter.
-@@ -7678,6 +7744,7 @@ private:
+@@ -8118,6 +8184,7 @@ private:
      SubjectSampler m_sampler;
  };
  
@@ -285,7 +277,7 @@ index 458c960710fcbd3279e6e3daece37fe842e0cc41..722d8b45913c7ce719b25da115acc330
  static MacroAssemblerCodeRef<JITThunkPtrTag> tryReadUnicodeCharSlowThunkGenerator(VM&)
  {
      CCallHelpers jit(nullptr);
-@@ -7690,7 +7757,9 @@ static MacroAssemblerCodeRef<JITThunkPtrTag> tryReadUnicodeCharSlowThunkGenerato
+@@ -8130,7 +8197,9 @@ static MacroAssemblerCodeRef<JITThunkPtrTag> tryReadUnicodeCharSlowThunkGenerato
  
      return FINALIZE_THUNK(patchBuffer, JITThunkPtrTag, "Yarr tryReadUnicodeChar"_s, "YARR tryReadUnicodeChar thunk");
  }
@@ -295,7 +287,7 @@ index 458c960710fcbd3279e6e3daece37fe842e0cc41..722d8b45913c7ce719b25da115acc330
  static MacroAssemblerCodeRef<JITThunkPtrTag> areCanonicallyEquivalentThunkGenerator(VM&)
  {
      CCallHelpers jit(nullptr);
-@@ -7772,12 +7841,89 @@ static MacroAssemblerCodeRef<JITThunkPtrTag> areCanonicallyEquivalentThunkGenera
+@@ -8212,12 +8281,89 @@ static MacroAssemblerCodeRef<JITThunkPtrTag> areCanonicallyEquivalentThunkGenera
  
      return FINALIZE_THUNK(patchBuffer, JITThunkPtrTag, "Yarr areCanonicallyEquivalent", "YARR areCanonicallyEquivalent call");
  }
@@ -385,7 +377,7 @@ index 458c960710fcbd3279e6e3daece37fe842e0cc41..722d8b45913c7ce719b25da115acc330
  static void dumpCompileFailure(JITFailureReason failure)
  {
      switch (failure) {
-@@ -7808,6 +7954,10 @@ void jitCompile(YarrPattern& pattern, StringView patternString, CharSize charSiz
+@@ -8248,6 +8394,10 @@ void jitCompile(YarrPattern& pattern, StringView patternString, CharSize charSiz
      YarrJITDefaultRegisters jitRegisters;
      YarrGenerator<YarrJITDefaultRegisters>(masm, vm, &codeBlock, jitRegisters, pattern, patternString, charSize, mode, sampleString).compile(codeBlock);
  
@@ -397,7 +389,7 @@ index 458c960710fcbd3279e6e3daece37fe842e0cc41..722d8b45913c7ce719b25da115acc330
          if (Options::dumpCompiledRegExpPatterns()) [[unlikely]] {
              pattern.dumpPatternString(WTF::dataFile(), patternString);
 diff --git a/Source/JavaScriptCore/yarr/YarrJIT.h b/Source/JavaScriptCore/yarr/YarrJIT.h
-index 628471501eca5bd8fbd29e91c4be4ba4a868b78f..96853f3d3616fb18fa77daef7cce34e26d1ecbc6 100644
+index 9e6e0a081b4..2cdf1b1cfd5 100644
 --- a/Source/JavaScriptCore/yarr/YarrJIT.h
 +++ b/Source/JavaScriptCore/yarr/YarrJIT.h
 @@ -56,6 +56,9 @@ class MatchingContextHolder;
@@ -422,10 +414,10 @@ index 628471501eca5bd8fbd29e91c4be4ba4a868b78f..96853f3d3616fb18fa77daef7cce34e2
          return m_latin1Tables.last()->data.data();
      }
 diff --git a/Source/JavaScriptCore/yarr/YarrJITRegisters.h b/Source/JavaScriptCore/yarr/YarrJITRegisters.h
-index 028c3e7c40ad2b9538d7297650a4098df040316c..efe98144b6223e1d0bdda84c067c8e6e1fe1beb8 100644
+index d03508fd9b9..fdd97673823 100644
 --- a/Source/JavaScriptCore/yarr/YarrJITRegisters.h
 +++ b/Source/JavaScriptCore/yarr/YarrJITRegisters.h
-@@ -42,7 +42,30 @@ struct YarrJITDefaultRegisters {
+@@ -40,7 +40,30 @@ struct YarrJITDefaultRegisters {
  public:
      static constexpr YarrRegisters registersAssignments = YarrRegisters::DefaultRegisters;
  
@@ -458,7 +450,7 @@ index 028c3e7c40ad2b9538d7297650a4098df040316c..efe98144b6223e1d0bdda84c067c8e6e
      static constexpr GPRReg input = ARM64Registers::x0;
      static constexpr GPRReg index = ARM64Registers::x1;
 diff --git a/Source/JavaScriptCore/yarr/hasher.py b/Source/JavaScriptCore/yarr/hasher.py
-index 7183091cef83849ca9aea4c6b859c92a7f860f0b..002d4345b55e42c56c7896ba4cac9eeaae7883c9 100644
+index 7183091cef8..002d4345b55 100644
 --- a/Source/JavaScriptCore/yarr/hasher.py
 +++ b/Source/JavaScriptCore/yarr/hasher.py
 @@ -28,11 +28,12 @@
@@ -607,3 +599,6 @@ index 7183091cef83849ca9aea4c6b859c92a7f860f0b..002d4345b55e42c56c7896ba4cac9eea
  
  
  def ceilingToPowerOf2(v):
+-- 
+2.54.0 (Apple Git-157)
+

@@ -1,0 +1,94 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: kern0x1b <kern0x1b@users.noreply.github.com>
+Date: Sun, 6 Dec 2026 09:24:49 +0100
+Subject: [PATCH 38/43] Drop the iOS 6 tuning environment switches from WTF
+
+---
+ Source/WTF/wtf/FastMalloc.cpp                  | 11 -----------
+ Source/WTF/wtf/WordLock.cpp                    | 18 +++---------------
+ .../wtf/cocoa/MemoryPressureHandlerCocoa.mm    | 11 +----------
+ 3 files changed, 4 insertions(+), 36 deletions(-)
+
+diff --git a/Source/WTF/wtf/FastMalloc.cpp b/Source/WTF/wtf/FastMalloc.cpp
+index ea6a66b0bb7..044f213eac6 100644
+--- a/Source/WTF/wtf/FastMalloc.cpp
++++ b/Source/WTF/wtf/FastMalloc.cpp
+@@ -456,15 +456,6 @@ PRESERVE_MOST void fastFree(void* object)
+ 
+ #if defined(WEBKIT_IOS6) && USE(SYSTEM_MALLOC) && !ENABLE(MALLOC_HEAP_BREAKDOWN)
+ 
+-static bool shouldRoundToMallocGoodSize()
+-{
+-    static bool enabled = []() -> bool {
+-        const char* value = getenv("WEBKIT_IOS6_MALLOC_GOOD_SIZE");
+-        return value ? !!atoi(value) : true;
+-    }();
+-    return enabled;
+-}
+-
+ size_t fastMallocSize(const void* p)
+ {
+     return malloc_size(p);
+@@ -472,8 +463,6 @@ size_t fastMallocSize(const void* p)
+ 
+ size_t fastMallocGoodSize(size_t size)
+ {
+-    if (!shouldRoundToMallocGoodSize())
+-        return size;
+     return malloc_good_size(size);
+ }
+ 
+diff --git a/Source/WTF/wtf/WordLock.cpp b/Source/WTF/wtf/WordLock.cpp
+index 2be0d386cf0..21bbba032e5 100644
+--- a/Source/WTF/wtf/WordLock.cpp
++++ b/Source/WTF/wtf/WordLock.cpp
+@@ -64,21 +64,9 @@ struct ThreadData {
+ } // anonymous namespace
+ 
+ #if defined(WEBKIT_IOS6)
+-static unsigned wordLockPolicy(const char* name, unsigned defaultValue, unsigned minimum)
+-{
+-    const char* text = std::getenv(name);
+-    if (!text || !text[0])
+-        return defaultValue;
+-    char* end = nullptr;
+-    unsigned long parsed = std::strtoul(text, &end, 10);
+-    if (end == text || parsed > 4096)
+-        return defaultValue;
+-    return std::max<unsigned>(minimum, static_cast<unsigned>(parsed));
+-}
+-
+-static const unsigned wordLockSpinLimit = wordLockPolicy("WEBKIT_WORDLOCK_SPIN_LIMIT", 16, 0);
+-static const unsigned wordLockNopCount = wordLockPolicy("WEBKIT_WORDLOCK_NOP_COUNT", 8, 0);
+-static const unsigned wordLockYieldInterval = wordLockPolicy("WEBKIT_WORDLOCK_YIELD_INTERVAL", 8, 1);
++static constexpr unsigned wordLockSpinLimit = 16;
++static constexpr unsigned wordLockNopCount = 8;
++static constexpr unsigned wordLockYieldInterval = 8;
+ #endif
+ 
+ NEVER_INLINE void WordLock::lockSlow()
+diff --git a/Source/WTF/wtf/cocoa/MemoryPressureHandlerCocoa.mm b/Source/WTF/wtf/cocoa/MemoryPressureHandlerCocoa.mm
+index 1c68d1fa5be..ced56c3281d 100644
+--- a/Source/WTF/wtf/cocoa/MemoryPressureHandlerCocoa.mm
++++ b/Source/WTF/wtf/cocoa/MemoryPressureHandlerCocoa.mm
+@@ -105,16 +105,7 @@ static int systemMemoryFreeLevel()
+ 
+ static size_t processMemoryBudget()
+ {
+-    static size_t budget = 0;
+-    if (!budget) {
+-        budget = 320 * MB;
+-        if (const char* override = getenv("WEBKIT_IOS6_MEMORY_BUDGET_MB")) {
+-            long value = strtol(override, nullptr, 10);
+-            if (value > 16 && value < 4096)
+-                budget = static_cast<size_t>(value) * MB;
+-        }
+-    }
+-    return budget;
++    return 320 * MB;
+ }
+ 
+ static SystemMemoryPressureStatus gradeMemoryPressure(SystemMemoryPressureStatus previous)
+-- 
+2.54.0 (Apple Git-157)
+

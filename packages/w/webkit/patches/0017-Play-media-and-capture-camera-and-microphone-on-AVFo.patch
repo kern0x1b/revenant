@@ -1,8 +1,8 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Wed, 16 Sep 2026 12:00:00 +0200
-Subject: [PATCH] Play media and capture camera and microphone on AVFoundation
- of iOS 6
+Subject: [PATCH 17/43] Play media and capture camera and microphone on
+ AVFoundation  of iOS 6
 
 A minimal AVFoundation player for video and audio elements, RevMediaPlayerAVF,
 that reports its tracks, ready state, size, buffered and seekable ranges,
@@ -17,28 +17,35 @@ microphone with a MediaStream preview player, the WebKit1 user media client,
 and the preferences that turn these APIs on. Absent soft-linked symbols return
 nil instead of asserting, and the newer audio session, sleep disabler and
 playback target calls are guarded.
+
+Files the patch edits and the target moved are taken at their new paths:
+WebAVPlayerController.mm to platform/cocoa, WebDefaultUIKitDelegate.m to .mm.
+SourcesCocoa.txt list changes are applied line by line onto the target list,
+keeping target additions; the patch removes its AVFoundation and Apple Pay entries.
+WebChromeClient and WebFrame keep the target API (protect(m_webView), webView),
+with the WEBKIT_IOS6 full-screen branches and the offset clamp from the patch.
 ---
  Source/JavaScriptCore/PlatformIOS.cmake       |  161 +
  .../Preferences/UnifiedWebPreferences.yaml    |  130 +-
  Source/WTF/wtf/cocoa/SoftLinking.h            |   26 +-
- Source/WebCore/CMakeLists.txt                 |   15 +-
+ Source/WebCore/CMakeLists.txt                 |   16 +-
  Source/WebCore/Configurations/WebCore.unexp   | 6310 +++++++++++++++++
  .../controls/time-control.css                 |    2 +-
  .../PAL/pal/system/ios/SleepDisablerIOS.mm    |    4 +
  Source/WebCore/SourcesCMakeCocoa.txt          |    3 -
- Source/WebCore/SourcesCocoa.txt               |  359 +-
- Source/WebCore/html/HTMLMediaElement.cpp      |   21 +-
+ Source/WebCore/SourcesCocoa.txt               |  356 +-
+ Source/WebCore/html/HTMLMediaElement.cpp      |    7 +-
  Source/WebCore/html/MediaElementSession.cpp   |    4 +
  .../WebCore/page/cocoa/MemoryReleaseCocoa.mm  |   20 +-
  .../audio/cocoa/MediaSessionManagerCocoa.mm   |   49 +
  .../platform/audio/ios/AudioSessionIOS.mm     |   37 +-
+ .../platform/cocoa/WebAVPlayerController.mm   |   14 +-
  .../WebCore/platform/graphics/MediaPlayer.cpp |   16 +
  .../avfoundation/MediaPlaybackTargetCocoa.mm  |    2 +-
  .../graphics/avfoundation/RevMediaPlayerAVF.h |    9 +
  .../avfoundation/rev/RevMediaPlayerAVF.mm     |  502 ++
  .../graphics/cocoa/SystemFontDatabaseCocoa.mm |    4 +
  .../ios/VideoPresentationInterfaceIOS.mm      |   13 +-
- .../platform/ios/WebAVPlayerController.mm     |   14 +-
  .../platform/ios/wak/WAKCompatibilityIOS6.mm  |  191 +
  .../AudioMediaStreamTrackRenderer.cpp         |    2 +-
  .../mediastream/MediaStreamTrackPrivate.cpp   |    2 +-
@@ -46,17 +53,16 @@ playback target calls are guarded.
  .../rev/RealtimeMediaSourceCenterRev.cpp      |   51 +
  .../mediastream/rev/RevAudioCaptureSource.mm  |  281 +
  .../mediastream/rev/RevCameraCaptureSource.mm |  314 +
- Source/WebKitLegacy/SourcesCMakeCocoa.txt     |   16 +-
- .../WebDefaultUIKitDelegate.m                 |   13 +
+ Source/WebKitLegacy/SourcesCMakeCocoa.txt     |    9 +-
+ .../WebDefaultUIKitDelegate.mm                |   13 +
  Source/WebKitLegacy/mac/DOM/DOMHTML.mm        |    8 +
  .../mac/Misc/WebNSStringExtrasIOS6.mm         |  765 ++
  .../mac/WebCoreSupport/WebChromeClient.mm     |  180 +-
- .../WebProgressTrackerClient.mm               |    2 +-
  .../mac/WebCoreSupport/WebUserMediaClient.h   |   36 +
  .../mac/WebCoreSupport/WebUserMediaClient.mm  |   93 +
- Source/WebKitLegacy/mac/WebView/WebFrame.mm   |   29 +-
+ Source/WebKitLegacy/mac/WebView/WebFrame.mm   |   24 +-
  .../mac/WebView/WebLegacyCompatibilityAPI.mm  | 1459 ++++
- 38 files changed, 10812 insertions(+), 344 deletions(-)
+ 37 files changed, 10802 insertions(+), 324 deletions(-)
  create mode 100644 Source/JavaScriptCore/PlatformIOS.cmake
  create mode 100644 Source/WebCore/platform/graphics/avfoundation/RevMediaPlayerAVF.h
  create mode 100644 Source/WebCore/platform/graphics/avfoundation/rev/RevMediaPlayerAVF.mm
@@ -72,7 +78,7 @@ playback target calls are guarded.
 
 diff --git a/Source/JavaScriptCore/PlatformIOS.cmake b/Source/JavaScriptCore/PlatformIOS.cmake
 new file mode 100644
-index 0000000000000000000000000000000000000000..b6b280e3fa4ce22eaa3aa341ade37ec30fe8856e
+index 00000000000..b6b280e3fa4
 --- /dev/null
 +++ b/Source/JavaScriptCore/PlatformIOS.cmake
 @@ -0,0 +1,161 @@
@@ -238,10 +244,10 @@ index 0000000000000000000000000000000000000000..b6b280e3fa4ce22eaa3aa341ade37ec3
 +configure_file("${JAVASCRIPTCORE_DIR}/JavaScriptCore_Private.modulemap"
 +               "${CMAKE_BINARY_DIR}/JavaScriptCore/Modules/module.private.modulemap" COPYONLY)
 diff --git a/Source/WTF/Scripts/Preferences/UnifiedWebPreferences.yaml b/Source/WTF/Scripts/Preferences/UnifiedWebPreferences.yaml
-index 10dd095259cc9e1da6d68d039b450dceec64e6c1..4a99b57b0f902089378e1333c3aad23c44241fb5 100644
+index 9445a4955a5..505a0060aed 100644
 --- a/Source/WTF/Scripts/Preferences/UnifiedWebPreferences.yaml
 +++ b/Source/WTF/Scripts/Preferences/UnifiedWebPreferences.yaml
-@@ -343,12 +343,7 @@ AllowsInlineMediaPlayback:
+@@ -363,12 +363,7 @@ AllowsInlineMediaPlayback:
    type: bool
    status: embedder
    webKitLegacyPreferenceKey: WebKitMediaPlaybackAllowsInline
@@ -255,7 +261,7 @@ index 10dd095259cc9e1da6d68d039b450dceec64e6c1..4a99b57b0f902089378e1333c3aad23c
  
  AllowsInlineMediaPlaybackAfterFullscreen:
    type: bool
-@@ -512,9 +507,11 @@ AsyncClipboardAPIEnabled:
+@@ -545,9 +540,11 @@ AsyncClipboardAPIEnabled:
    humanReadableDescription: "Enable the async clipboard API"
    defaultValue:
      default: false
@@ -267,7 +273,7 @@ index 10dd095259cc9e1da6d68d039b450dceec64e6c1..4a99b57b0f902089378e1333c3aad23c
  
  AsyncClipboardRichContentEnabled:
    type: bool
-@@ -703,7 +700,9 @@ BeaconAPIEnabled:
+@@ -767,7 +764,9 @@ BeaconAPIEnabled:
    humanReadableDescription: "Beacon API"
    defaultValue:
      default: false
@@ -277,7 +283,7 @@ index 10dd095259cc9e1da6d68d039b450dceec64e6c1..4a99b57b0f902089378e1333c3aad23c
  
  BidiContentAwarePasteEnabled:
    type: bool
-@@ -756,9 +755,8 @@ BroadcastChannelEnabled:
+@@ -820,9 +819,8 @@ BroadcastChannelEnabled:
    category: dom
    humanReadableName: "BroadcastChannel API"
    humanReadableDescription: "BroadcastChannel API"
@@ -289,7 +295,7 @@ index 10dd095259cc9e1da6d68d039b450dceec64e6c1..4a99b57b0f902089378e1333c3aad23c
    sharedPreferenceForWebProcess: true
    richJavaScript: true
  
-@@ -1121,9 +1119,7 @@ CSSScrollbarGutterEnabled:
+@@ -1285,9 +1283,7 @@ CSSScrollbarGutterEnabled:
    category: css
    humanReadableName: "CSS scrollbar-gutter property"
    humanReadableDescription: "Enable scrollbar-gutter CSS property"
@@ -300,7 +306,7 @@ index 10dd095259cc9e1da6d68d039b450dceec64e6c1..4a99b57b0f902089378e1333c3aad23c
  
  CSSScrollbarWidthEnabled:
    type: bool
-@@ -1131,9 +1127,7 @@ CSSScrollbarWidthEnabled:
+@@ -1295,9 +1291,7 @@ CSSScrollbarWidthEnabled:
    category: css
    humanReadableName: "CSS scrollbar-width property"
    humanReadableDescription: "Enable scrollbar-width CSS property"
@@ -311,7 +317,7 @@ index 10dd095259cc9e1da6d68d039b450dceec64e6c1..4a99b57b0f902089378e1333c3aad23c
  
  CSSSelectorJITCompilerEnabled:
    type: bool
-@@ -1269,9 +1263,9 @@ CSSUnprefixedBackdropFilterEnabled:
+@@ -1457,9 +1451,9 @@ CSSUnprefixedBackdropFilterEnabled:
    humanReadableName: "CSS Unprefixed Backdrop Filter"
    humanReadableDescription: "Enable unprefixed backdrop-filter CSS property"
    defaultValue:
@@ -323,7 +329,7 @@ index 10dd095259cc9e1da6d68d039b450dceec64e6c1..4a99b57b0f902089378e1333c3aad23c
  
  CSSUserSelectEnabled:
    type: bool
-@@ -1443,7 +1437,9 @@ ClearSiteDataHTTPHeaderEnabled:
+@@ -1654,7 +1648,9 @@ ClearSiteDataHTTPHeaderEnabled:
    humanReadableDescription: "Enable Clear-Site-Data HTTP Header support"
    defaultValue:
      default: false
@@ -333,7 +339,7 @@ index 10dd095259cc9e1da6d68d039b450dceec64e6c1..4a99b57b0f902089378e1333c3aad23c
  
  CloseWatcherEnabled:
    type: bool
-@@ -1500,7 +1496,9 @@ CompressionStreamEnabled:
+@@ -1713,7 +1709,9 @@ CompressionStreamEnabled:
    humanReadableDescription: "Enable Compression Stream API"
    defaultValue:
      default: false
@@ -343,7 +349,7 @@ index 10dd095259cc9e1da6d68d039b450dceec64e6c1..4a99b57b0f902089378e1333c3aad23c
  
  ConsistentQueryParameterFilteringInternalQuirkEnabled:
    type: bool
-@@ -1927,7 +1925,9 @@ DownloadAttributeEnabled:
+@@ -2190,7 +2188,9 @@ DownloadAttributeEnabled:
    status: embedder
    defaultValue:
      default: false
@@ -353,7 +359,7 @@ index 10dd095259cc9e1da6d68d039b450dceec64e6c1..4a99b57b0f902089378e1333c3aad23c
  
  DynamicSiteInterventionsEnabled:
    type: bool
-@@ -2098,9 +2098,7 @@ EventTimingEnabled:
+@@ -2386,9 +2386,7 @@ EventTimingEnabled:
    category: dom
    humanReadableName: "Event Timing API"
    humanReadableDescription: "Enable the Event Timing API and supporting instrumentation"
@@ -362,9 +368,9 @@ index 10dd095259cc9e1da6d68d039b450dceec64e6c1..4a99b57b0f902089378e1333c3aad23c
 -    WebKitLegacy: false
 +  defaultValue: true
  
- ExperimentalSandboxEnabled:
+ ExemptAllowlistedCookiesFromItp:
    type: bool
-@@ -2406,9 +2404,10 @@ FullScreenEnabled:
+@@ -2719,9 +2717,10 @@ FullScreenEnabled:
    hidden: EXPERIMENTAL_FULLSCREEN_API_HIDDEN
    inspectorOverride: true
    defaultValue:
@@ -377,7 +383,7 @@ index 10dd095259cc9e1da6d68d039b450dceec64e6c1..4a99b57b0f902089378e1333c3aad23c
    sharedPreferenceForWebProcess: true
  
  FullScreenKeyboardLock:
-@@ -2511,11 +2510,7 @@ GetBoundingClientRectZoomedEnabled:
+@@ -2832,11 +2831,7 @@ GetBoundingClientRectZoomedEnabled:
    category: dom
    humanReadableName: "Get(Bounding)ClientRect API zoomed"
    humanReadableDescription: "Get(Bounding)ClientRect API return a zoomed rect"
@@ -390,7 +396,7 @@ index 10dd095259cc9e1da6d68d039b450dceec64e6c1..4a99b57b0f902089378e1333c3aad23c
  
  GetUserMediaRequiresFocus:
    type: bool
-@@ -2931,11 +2926,7 @@ IndexedDBSQLiteMemoryBackingStoreEnabled:
+@@ -3291,11 +3286,7 @@ IndexedDBSQLiteMemoryBackingStoreEnabled:
  InlineMediaPlaybackRequiresPlaysInlineAttribute:
    type: bool
    status: embedder
@@ -403,7 +409,7 @@ index 10dd095259cc9e1da6d68d039b450dceec64e6c1..4a99b57b0f902089378e1333c3aad23c
  
  InputMethodUsesCorrectKeyEventOrder:
    type: bool
-@@ -3118,9 +3109,10 @@ InteractiveFormValidationEnabled:
+@@ -3465,9 +3456,10 @@ InteractiveFormValidationEnabled:
    webKitLegacyBinding: custom
    defaultValue:
      default: false
@@ -415,7 +421,7 @@ index 10dd095259cc9e1da6d68d039b450dceec64e6c1..4a99b57b0f902089378e1333c3aad23c
  InterruptAudioOnPageVisibilityChangeEnabled:
    type: bool
    status: embedder
-@@ -3420,7 +3412,9 @@ LazyIframeLoadingEnabled:
+@@ -3768,7 +3760,9 @@ LazyIframeLoadingEnabled:
    humanReadableDescription: "Enable lazy iframe loading support"
    defaultValue:
      default: false
@@ -425,7 +431,7 @@ index 10dd095259cc9e1da6d68d039b450dceec64e6c1..4a99b57b0f902089378e1333c3aad23c
  
  LazyImageLoadingEnabled:
    type: bool
-@@ -3430,7 +3424,9 @@ LazyImageLoadingEnabled:
+@@ -3778,7 +3772,9 @@ LazyImageLoadingEnabled:
    humanReadableDescription: "Enable lazy image loading support"
    defaultValue:
      default: false
@@ -433,9 +439,9 @@ index 10dd095259cc9e1da6d68d039b450dceec64e6c1..4a99b57b0f902089378e1333c3aad23c
      WebKit: true
 +    WebCore: true
  
- LegacyEncryptedMediaAPIEnabled:
+ LazyMediaLoadingEnabled:
    type: bool
-@@ -3863,9 +3859,10 @@ MediaDevicesEnabled:
+@@ -4230,9 +4226,10 @@ MediaDevicesEnabled:
    humanReadableDescription: "Enable media devices"
    condition: ENABLE(MEDIA_STREAM)
    defaultValue:
@@ -448,7 +454,7 @@ index 10dd095259cc9e1da6d68d039b450dceec64e6c1..4a99b57b0f902089378e1333c3aad23c
    disableInLockdownMode: true
  
  MediaEnabled:
-@@ -4369,9 +4366,8 @@ NotificationsEnabled:
+@@ -4777,9 +4774,8 @@ NotificationsEnabled:
    humanReadableDescription: "Enable the Notifications API"
    condition: ENABLE(NOTIFICATIONS)
    inspectorOverride: true
@@ -460,7 +466,7 @@ index 10dd095259cc9e1da6d68d039b450dceec64e6c1..4a99b57b0f902089378e1333c3aad23c
    disableInLockdownMode: true
    sharedPreferenceForWebProcess: true
    richJavaScript: true
-@@ -4481,10 +4477,7 @@ OverscrollBehaviorEnabled:
+@@ -4889,10 +4885,7 @@ OverscrollBehaviorEnabled:
    category: css
    humanReadableName: "CSS Overscroll Behavior"
    humanReadableDescription: "Enable CSS overscroll-behavior"
@@ -472,7 +478,7 @@ index 10dd095259cc9e1da6d68d039b450dceec64e6c1..4a99b57b0f902089378e1333c3aad23c
  
  PDFJSViewerEnabled:
    type: bool
-@@ -4605,6 +4598,14 @@ PeerConnectionVideoScalingAdaptationDisabled:
+@@ -5033,6 +5026,14 @@ PerEdgeViewportFitEnabled:
    defaultValue: false
  
  # FIXME: Is this implemented for WebKitLegacy? If not, this should be excluded from WebKitLegacy entirely.
@@ -487,7 +493,7 @@ index 10dd095259cc9e1da6d68d039b450dceec64e6c1..4a99b57b0f902089378e1333c3aad23c
  PerElementSpeakerSelectionEnabled:
    type: bool
    status: internal
-@@ -4960,7 +4961,10 @@ RequestIdleCallbackEnabled:
+@@ -5426,7 +5427,10 @@ RequestIdleCallbackEnabled:
    category: dom
    humanReadableName: "requestIdleCallback"
    humanReadableDescription: "Enable requestIdleCallback support"
@@ -499,7 +505,7 @@ index 10dd095259cc9e1da6d68d039b450dceec64e6c1..4a99b57b0f902089378e1333c3aad23c
  
  RequestStorageAccessThrowsExceptionUntilReload:
    type: bool
-@@ -5230,9 +5234,7 @@ ScrollToTextFragmentEnabled:
+@@ -5710,9 +5714,7 @@ ScrollToTextFragmentEnabled:
    category: dom
    humanReadableName: "Scroll To Text Fragment"
    humanReadableDescription: "Enable Scroll To Text Fragment"
@@ -510,7 +516,7 @@ index 10dd095259cc9e1da6d68d039b450dceec64e6c1..4a99b57b0f902089378e1333c3aad23c
  
  ScrollToTextFragmentFeatureDetectionEnabled:
    type: bool
-@@ -5283,9 +5285,7 @@ ScrollendEventEnabled:
+@@ -5763,9 +5765,7 @@ ScrollendEventEnabled:
    category: dom
    humanReadableName: "scrollend event"
    humanReadableDescription: "Enable scrollend event"
@@ -521,7 +527,7 @@ index 10dd095259cc9e1da6d68d039b450dceec64e6c1..4a99b57b0f902089378e1333c3aad23c
  
  ScrollingPerformanceTestingEnabled:
    type: bool
-@@ -5790,7 +5790,9 @@ SpeculationRulesPrefetchEnabled:
+@@ -6282,7 +6282,9 @@ SpeculationRulesPrefetchEnabled:
    category: html
    humanReadableName: "SpeculationRules prefetch"
    humanReadableDescription: "SpeculationRules prefetch"
@@ -532,7 +538,7 @@ index 10dd095259cc9e1da6d68d039b450dceec64e6c1..4a99b57b0f902089378e1333c3aad23c
    disableInLockdownMode: true
    sharedPreferenceForWebProcess: true
    richJavaScript: true
-@@ -5978,9 +5980,7 @@ TargetTextPseudoElementEnabled:
+@@ -6470,9 +6472,7 @@ TargetTextPseudoElementEnabled:
    category: css
    humanReadableName: "::target-text pseudo-element"
    humanReadableDescription: "Enable the ::target-text CSS pseudo-element"
@@ -543,7 +549,7 @@ index 10dd095259cc9e1da6d68d039b450dceec64e6c1..4a99b57b0f902089378e1333c3aad23c
  
  TelephoneNumberParsingEnabled:
    type: bool
-@@ -6022,9 +6022,11 @@ TextAreasAreResizable:
+@@ -6514,9 +6514,11 @@ TextAreasAreResizable:
    webcoreOnChange: setNeedsRecalcStyleInAllFrames
    defaultValue:
      default: false
@@ -555,7 +561,7 @@ index 10dd095259cc9e1da6d68d039b450dceec64e6c1..4a99b57b0f902089378e1333c3aad23c
  
  TextAutosizingEnabled:
    type: bool
-@@ -6508,7 +6510,9 @@ UserActivationAPIEnabled:
+@@ -6982,7 +6984,9 @@ UserActivationAPIEnabled:
    humanReadableDescription: "Enable User Activation API"
    defaultValue:
      default: false
@@ -565,7 +571,7 @@ index 10dd095259cc9e1da6d68d039b450dceec64e6c1..4a99b57b0f902089378e1333c3aad23c
  
  UserGesturePromisePropagationEnabled:
    type: bool
-@@ -6673,12 +6677,7 @@ VisualViewportAPIEnabled:
+@@ -7165,12 +7169,7 @@ VisualViewportAPIEnabled:
    status: mature
    humanReadableName: "Visual Viewport API"
    humanReadableDescription: "Enable Visual Viewport API"
@@ -579,7 +585,7 @@ index 10dd095259cc9e1da6d68d039b450dceec64e6c1..4a99b57b0f902089378e1333c3aad23c
  
  VisualViewportEnabled:
    type: bool
-@@ -7041,9 +7040,8 @@ WebGLEnabled:
+@@ -7566,9 +7565,8 @@ WebGLEnabled:
    status: mature
    humanReadableName: "WebGL"
    humanReadableDescription: "Enable WebGL"
@@ -591,7 +597,7 @@ index 10dd095259cc9e1da6d68d039b450dceec64e6c1..4a99b57b0f902089378e1333c3aad23c
    disableInLockdownMode: true
    sharedPreferenceForWebProcess: true
    richJavaScript: true
-@@ -7095,9 +7093,8 @@ WebLocksAPIEnabled:
+@@ -7649,9 +7647,8 @@ WebLocksAPIEnabled:
    category: dom
    humanReadableName: "Web Locks API"
    humanReadableDescription: "Web Locks API"
@@ -603,7 +609,7 @@ index 10dd095259cc9e1da6d68d039b450dceec64e6c1..4a99b57b0f902089378e1333c3aad23c
    disableInLockdownMode: true
    sharedPreferenceForWebProcess: true
    richJavaScript: true
-@@ -7329,9 +7326,12 @@ WebShareEnabled:
+@@ -7901,9 +7898,12 @@ WebShareEnabled:
    humanReadableDescription: "Enable support for share sheet via Web Share API"
    defaultValue:
      default: false
@@ -617,7 +623,7 @@ index 10dd095259cc9e1da6d68d039b450dceec64e6c1..4a99b57b0f902089378e1333c3aad23c
    richJavaScript: true
    disableInLockdownMode: true
 diff --git a/Source/WTF/wtf/cocoa/SoftLinking.h b/Source/WTF/wtf/cocoa/SoftLinking.h
-index fe3b2d662ed2ac0998e30a630920b60eb266f149..35a17f276d93df37a6cdbd0d83e8c24b04c842ac 100644
+index c742b91694b..3cd060c530e 100644
 --- a/Source/WTF/wtf/cocoa/SoftLinking.h
 +++ b/Source/WTF/wtf/cocoa/SoftLinking.h
 @@ -139,6 +139,12 @@ static void* lib##Library(bool = false) \
@@ -691,7 +697,7 @@ index fe3b2d662ed2ac0998e30a630920b60eb266f149..35a17f276d93df37a6cdbd0d83e8c24b
          }); \
          return frameworkLibrary; \
      } \
-@@ -553,7 +561,7 @@ static void* lib##Library(bool = false) \
+@@ -556,7 +564,7 @@ static void* lib##Library(bool = false) \
          dispatch_once(&once, ^{ \
              _STORE_IN_DLSYM_SECTION static char const auditedName[] = #variableName; \
              void* constant = dlsym(framework##Library(false), auditedName); \
@@ -700,7 +706,7 @@ index fe3b2d662ed2ac0998e30a630920b60eb266f149..35a17f276d93df37a6cdbd0d83e8c24b
              constant##framework##variableName = *static_cast<variableType const *>(constant); \
          }); \
          return constant##framework##variableName; \
-@@ -570,7 +578,7 @@ static void* lib##Library(bool = false) \
+@@ -573,7 +581,7 @@ static void* lib##Library(bool = false) \
          dispatch_once(&once, ^{ \
              _STORE_IN_DLSYM_SECTION static char const auditedName[] = #variableName; \
              void* constant = dlsym(framework##Library(false), auditedName); \
@@ -710,10 +716,10 @@ index fe3b2d662ed2ac0998e30a630920b60eb266f149..35a17f276d93df37a6cdbd0d83e8c24b
          }); \
          return constant##framework##variableName; \
 diff --git a/Source/WebCore/CMakeLists.txt b/Source/WebCore/CMakeLists.txt
-index c0968d94e907ccbf590f09fb4ff340c53325fdec..523b7499a2911a3fa3a1ddf08da8835e5f6cd2db 100644
+index 62349ea7fc7..5daf324cc34 100644
 --- a/Source/WebCore/CMakeLists.txt
 +++ b/Source/WebCore/CMakeLists.txt
-@@ -1364,6 +1364,7 @@ set(WebCore_NON_SVG_IDL_FILES
+@@ -1399,6 +1399,7 @@ set(WebCore_NON_SVG_IDL_FILES
      html/TimeRanges.idl
      html/URLSearchParams.idl
      html/UserActivation.idl
@@ -721,15 +727,15 @@ index c0968d94e907ccbf590f09fb4ff340c53325fdec..523b7499a2911a3fa3a1ddf08da8835e
      html/ValidityState.idl
      html/VideoFrameMetadata.idl
      html/VideoFrameRequestCallback.idl
-@@ -2126,6 +2127,7 @@ set(WebCore_SUPPLEMENTAL_IDL_FILES
-     page/DOMWindow+RequestIdleCallback.idl
+@@ -2184,6 +2185,7 @@ set(WebCore_SUPPLEMENTAL_IDL_FILES
      page/DOMWindow+Selection.idl
+     page/DOMWindow+Viewport.idl
      page/DOMWindow+VisualViewport.idl
 +    page/Navigator+Scheduling.idl
      page/Navigator+LoginStatus.idl
      page/Navigator+UserActivation.idl
      page/NavigatorCookies.idl
-@@ -2275,7 +2277,7 @@ if (USE_ANGLE_EGL)
+@@ -2335,7 +2337,7 @@ if (USE_ANGLE_EGL)
      )
  elseif (USE_LIBEPOXY)
      list(APPEND WebCore_LIBRARIES Epoxy::Epoxy)
@@ -738,9 +744,9 @@ index c0968d94e907ccbf590f09fb4ff340c53325fdec..523b7499a2911a3fa3a1ddf08da8835e
      list(APPEND WebCore_LIBRARIES OpenGL::GLES)
  
      list(APPEND WebCore_SYSTEM_INCLUDE_DIRECTORIES
-@@ -3293,6 +3295,17 @@ endif ()
- 
- WEBKIT_FRAMEWORK(WebCore)
+@@ -3444,6 +3446,18 @@ if (DEFINED WebCore_SWIFT_INTEROP_SOURCES)
+     set_property(TARGET WebCore APPEND PROPERTY LINK_DEPENDS "${_interop_objs};${_interop_rsp}")
+ endif ()
  
 +if (WEBKIT_IOS6_SIZE_OPTIMIZED)
 +    foreach (_sizeTarget WebCore WebCoreDOMAndRendering WebCoreBindings WebCoreSVG WebCoreHTML WebCorePAL)
@@ -752,12 +758,13 @@ index c0968d94e907ccbf590f09fb4ff340c53325fdec..523b7499a2911a3fa3a1ddf08da8835e
 +        endif ()
 +    endforeach ()
 +endif ()
++endif ()
 +
  if (USE_APPLE_INTERNAL_SDK)
      WEBKIT_TARGET_USE_PGO(WebCore PROFILE WebCore)
  endif ()
 diff --git a/Source/WebCore/Configurations/WebCore.unexp b/Source/WebCore/Configurations/WebCore.unexp
-index 45561da27afef593a103f004f66668ed3abad51e..41083ef765cefaa7c5c69821539f647607feb727 100644
+index 45561da27af..41083ef765c 100644
 --- a/Source/WebCore/Configurations/WebCore.unexp
 +++ b/Source/WebCore/Configurations/WebCore.unexp
 @@ -71,3 +71,6313 @@ __ZNK3WTF9MediaTime18isPositiveInfiniteEv
@@ -7075,10 +7082,10 @@ index 45561da27afef593a103f004f66668ed3abad51e..41083ef765cefaa7c5c69821539f6476
 +_utrace_setLevel
 +_utrace_vformat
 diff --git a/Source/WebCore/Modules/modern-media-controls/controls/time-control.css b/Source/WebCore/Modules/modern-media-controls/controls/time-control.css
-index 98326086913fe77b88ad7a7c156721d33fe92030..33f1b4e41119f379a8194cc894913fb425b55a2c 100644
+index f7faa2a5e87..90edc6ef265 100644
 --- a/Source/WebCore/Modules/modern-media-controls/controls/time-control.css
 +++ b/Source/WebCore/Modules/modern-media-controls/controls/time-control.css
-@@ -31,7 +31,7 @@
+@@ -33,7 +33,7 @@
  }
  
  .time-control .scrubber {
@@ -7088,10 +7095,10 @@ index 98326086913fe77b88ad7a7c156721d33fe92030..33f1b4e41119f379a8194cc894913fb4
  
  /* Support displaying the time labels above or below the scrubber, rather than side-by-side: */
 diff --git a/Source/WebCore/PAL/pal/system/ios/SleepDisablerIOS.mm b/Source/WebCore/PAL/pal/system/ios/SleepDisablerIOS.mm
-index 7a673925123eaac03ca06969b560200b0239c143..cbc4daa271d3e6fb81211d282321ad29972fadf9 100644
+index 7a673925123..cbc4daa271d 100644
 --- a/Source/WebCore/PAL/pal/system/ios/SleepDisablerIOS.mm
 +++ b/Source/WebCore/PAL/pal/system/ios/SleepDisablerIOS.mm
-@@ -70,7 +70,11 @@ void updateState()
+@@ -70,7 +70,11 @@ private:
          ensureOnMainRunLoop([this, shouldKeepScreenAwake] {
              if (m_screenWakeLockHandler && m_screenWakeLockHandler(shouldKeepScreenAwake))
                  return;
@@ -7104,7 +7111,7 @@ index 7a673925123eaac03ca06969b560200b0239c143..cbc4daa271d3e6fb81211d282321ad29
      }
      ScreenSleepDisablerCounter m_screenSleepDisablerCount;
 diff --git a/Source/WebCore/SourcesCMakeCocoa.txt b/Source/WebCore/SourcesCMakeCocoa.txt
-index 558b5567cb67457a08993a01969cfef9f3a81e58..9524147f7f726c4801952916e9426733e324316b 100644
+index e69189736b2..7cfb8bf3275 100644
 --- a/Source/WebCore/SourcesCMakeCocoa.txt
 +++ b/Source/WebCore/SourcesCMakeCocoa.txt
 @@ -99,8 +99,6 @@ platform/graphics/angle/ANGLEUtilities.cpp
@@ -7125,10 +7132,10 @@ index 558b5567cb67457a08993a01969cfef9f3a81e58..9524147f7f726c4801952916e9426733
  platform/network/cocoa/WebCoreResourceHandleAsOperationQueueDelegate.mm @nonARC
  
 diff --git a/Source/WebCore/SourcesCocoa.txt b/Source/WebCore/SourcesCocoa.txt
-index 11afbacdd4af85a9a83ecb983ac6543ab5d98025..dae8c40f5d3d39e64789af54082b7138d6c82c65 100644
+index 4c81d13c853..e0590a8af2d 100644
 --- a/Source/WebCore/SourcesCocoa.txt
 +++ b/Source/WebCore/SourcesCocoa.txt
-@@ -21,62 +21,6 @@
+@@ -21,64 +21,8 @@
  // ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF
  // THE POSSIBILITY OF SUCH DAMAGE.
  
@@ -7172,6 +7179,8 @@ index 11afbacdd4af85a9a83ecb983ac6543ab5d98025..dae8c40f5d3d39e64789af54082b7138
 -JSApplePayPaymentTokenContext.cpp
 -JSApplePayRecurringPaymentDateUnit.cpp
 -JSApplePayRecurringPaymentRequest.cpp
+ JSApplePayReferenceRequest.cpp
+ JSApplePayReferenceSession.cpp
 -JSApplePayRequest.cpp
 -JSApplePayRequestBase.cpp
 -JSApplePaySession.cpp
@@ -7191,7 +7200,7 @@ index 11afbacdd4af85a9a83ecb983ac6543ab5d98025..dae8c40f5d3d39e64789af54082b7138
  JSSpeechSynthesisErrorCode.cpp
  JSSpeechSynthesisErrorEvent.cpp
  JSSpeechSynthesisErrorEventInit.cpp
-@@ -86,37 +30,6 @@ Modules/ShapeDetection/Implementation/Cocoa/FaceDetectorImplementation.mm @nonAR
+@@ -88,39 +32,8 @@ Modules/ShapeDetection/Implementation/Cocoa/FaceDetectorImplementation.mm @nonAR
  Modules/ShapeDetection/Implementation/Cocoa/TextDetectorImplementation.mm @nonARC
  Modules/ShapeDetection/Implementation/Cocoa/VisionUtilities.mm @nonARC
  Modules/airplay/WebMediaSessionManager.mm @nonARC
@@ -7204,6 +7213,8 @@ index 11afbacdd4af85a9a83ecb983ac6543ab5d98025..dae8c40f5d3d39e64789af54082b7138
 -Modules/applepay/ApplePayPaymentAuthorizationResult.cpp
 -Modules/applepay/ApplePayPaymentAuthorizedEvent.cpp
 -Modules/applepay/ApplePayPaymentMethodSelectedEvent.cpp
+ Modules/applepay/ApplePayPaymentOrderDetails.cpp
+ Modules/applepay/ApplePayReferenceSession.cpp
 -Modules/applepay/ApplePayRequestBase.cpp
 -Modules/applepay/ApplePaySession.cpp
 -Modules/applepay/ApplePaySessionPaymentRequest.cpp
@@ -7229,7 +7240,7 @@ index 11afbacdd4af85a9a83ecb983ac6543ab5d98025..dae8c40f5d3d39e64789af54082b7138
  Modules/async-clipboard/ios/ClipboardImageReaderIOS.mm @nonARC
  Modules/async-clipboard/mac/ClipboardImageReaderMac.mm @nonARC
  Modules/compression/cocoa/CompressionStreamEncoderCocoa.mm @nonARC
-@@ -126,10 +39,6 @@ Modules/notifications/NotificationOptionsPayloadCocoa.mm @nonARC
+@@ -130,10 +43,6 @@ Modules/notifications/NotificationOptionsPayloadCocoa.mm @nonARC
  Modules/notifications/NotificationPayloadCocoa.mm @nonARC
  Modules/push-api/cocoa/PushCryptoCocoa.cpp
  Modules/plugins/YouTubePluginReplacement.cpp
@@ -7240,13 +7251,12 @@ index 11afbacdd4af85a9a83ecb983ac6543ab5d98025..dae8c40f5d3d39e64789af54082b7138
  Modules/webdatabase/cocoa/DatabaseManagerCocoa.mm @nonARC
  accessibility/cocoa/AXCoreObjectCocoa.mm @nonARC
  accessibility/cocoa/AXObjectCacheCocoa.mm @nonARC
-@@ -152,34 +61,10 @@ bridge/objc/objc_class.mm @nonARC @no-unify-when(bundle<=8) @cost:5
+@@ -156,32 +65,9 @@ bridge/objc/objc_class.mm @nonARC @no-unify-when(bundle<=8) @cost:5
  bridge/objc/objc_instance.mm @nonARC @no-unify-when(bundle<=8) @cost:4
  bridge/objc/objc_runtime.mm @nonARC @no-unify-when(bundle<=8) @cost:5
  bridge/objc/objc_utility.mm @nonARC @no-unify-when(bundle<=8) @cost:5
 -crypto/cocoa/CommonCryptoDERUtilities.cpp
 -crypto/cocoa/CryptoAlgorithmAESCBCCocoa.cpp
--crypto/cocoa/CryptoAlgorithmAESCFBCocoa.cpp
 -crypto/cocoa/CryptoAlgorithmAESCTRCocoa.cpp
 -crypto/cocoa/CryptoAlgorithmAESGCMCocoa.cpp
 -crypto/cocoa/CryptoAlgorithmAESKWCocoa.cpp
@@ -7268,7 +7278,6 @@ index 11afbacdd4af85a9a83ecb983ac6543ab5d98025..dae8c40f5d3d39e64789af54082b7138
 -crypto/cocoa/CryptoUtilitiesCocoa.cpp
 -crypto/cocoa/SerializedCryptoKeyWrapCocoa.mm @nonARC
  crypto/CommonCryptoUtilities.cpp
- dom/DataTransferMac.mm @nonARC
 -dom/ios/MouseEventIOS.cpp
 -dom/ios/PointerEventIOS.cpp
  dom/ios/TouchEvents.cpp
@@ -7276,7 +7285,7 @@ index 11afbacdd4af85a9a83ecb983ac6543ab5d98025..dae8c40f5d3d39e64789af54082b7138
  dom/mac/ImageControlsMac.cpp
  editing/SelectionGeometryGatherer.cpp @header:RenderStyleGetters
  editing/SmartReplaceCF.cpp
-@@ -287,12 +172,10 @@ platform/audio/ios/MediaDeviceRoute.mm @nonARC @no-unify
+@@ -294,12 +180,10 @@ platform/audio/ios/MediaDeviceRoute.mm @nonARC @no-unify
  platform/audio/ios/MediaDeviceRouteController.mm @nonARC
  platform/audio/ios/MediaSessionHelperIOS.mm @nonARC @no-unify
  platform/audio/ios/MediaSessionManagerIOS.mm @nonARC @no-unify
@@ -7289,7 +7298,7 @@ index 11afbacdd4af85a9a83ecb983ac6543ab5d98025..dae8c40f5d3d39e64789af54082b7138
  platform/cf/KeyedDecoderCF.cpp
  platform/cf/KeyedEncoderCF.cpp
  platform/cf/MainThreadSharedTimerCF.cpp
-@@ -314,7 +197,6 @@ platform/cocoa/LowPowerModeNotifier.mm @nonARC
+@@ -321,7 +205,6 @@ platform/cocoa/LowPowerModeNotifier.mm @nonARC
  platform/cocoa/MIMETypeRegistryCocoa.mm @nonARC
  platform/cocoa/MediaUtilities.cpp
  platform/cocoa/MediaRemoteSoftLink.mm @nonARC
@@ -7297,7 +7306,7 @@ index 11afbacdd4af85a9a83ecb983ac6543ab5d98025..dae8c40f5d3d39e64789af54082b7138
  platform/cocoa/NSURLUtilities.mm @nonARC
  platform/cocoa/ParentalControlsContentFilter.mm @nonARC
  platform/cocoa/ParentalControlsURLFilter.mm @nonARC
-@@ -357,50 +239,9 @@ platform/gamepad/mac/LogitechGamepad.cpp
+@@ -370,50 +253,9 @@ platform/gamepad/mac/LogitechGamepad.cpp
  platform/gamepad/mac/MultiGamepadProvider.mm @nonARC
  platform/gamepad/mac/StadiaHIDGamepad.cpp
  platform/graphics/MediaPlaybackTargetPicker.cpp
@@ -7347,26 +7356,17 @@ index 11afbacdd4af85a9a83ecb983ac6543ab5d98025..dae8c40f5d3d39e64789af54082b7138
 -platform/graphics/avfoundation/objc/WebCoreAVFResourceLoader.mm @nonARC
  platform/graphics/ca/FrameProcessIndicators.cpp
  platform/graphics/ca/GraphicsLayerCA.cpp
- platform/graphics/ca/LayerPool.cpp
-@@ -430,7 +271,6 @@ platform/graphics/cg/GradientCG.cpp
- platform/graphics/cg/GradientRendererCG.cpp
- platform/graphics/cg/GraphicsContextCG.cpp
- platform/graphics/cg/GraphicsContextGLCG.cpp
--platform/graphics/cg/IOSurfacePool.cpp
- platform/graphics/cg/ImageBackingStoreCG.cpp
- platform/graphics/cg/ImageBufferCGBackend.cpp
- platform/graphics/cg/ImageBufferCGBitmapBackend.cpp
-@@ -466,9 +306,6 @@ platform/graphics/cocoa/FontPlatformDataCocoa.mm @nonARC
+ platform/graphics/ca/PlatformCAAnimation.cpp
+@@ -477,8 +319,6 @@ platform/graphics/cocoa/FontPlatformDataCocoa.mm @nonARC
  platform/graphics/cocoa/GraphicsContextCocoa.mm @nonARC
  platform/graphics/cocoa/H264UtilitiesCocoa.mm @nonARC
  platform/graphics/cocoa/HEVCUtilitiesCocoa.mm @nonARC
 -platform/graphics/cocoa/IOSurface.mm @nonARC
--platform/graphics/cocoa/IOSurfacePoolCocoa.mm @nonARC
 -platform/graphics/cocoa/ISOBMFFPreParser.cpp
  platform/graphics/cocoa/ISOBMFFTrackInfoParser.cpp
  platform/graphics/cocoa/IconCocoa.mm @nonARC
  platform/graphics/cocoa/IntRectCocoa.mm @nonARC
-@@ -481,8 +318,6 @@ platform/graphics/cocoa/PlatformTimeRangesCocoa.mm @nonARC @no-unify-when(bundle
+@@ -494,8 +334,6 @@ platform/graphics/cocoa/PlatformTimeRangesCocoa.mm @nonARC @no-unify-when(bundle
  platform/graphics/cocoa/ShareableCVPixelBuffer.cpp
  platform/graphics/cocoa/ShareableCVPixelFormat.cpp
  platform/graphics/cocoa/ShareableGainMap.cpp
@@ -7375,7 +7375,7 @@ index 11afbacdd4af85a9a83ecb983ac6543ab5d98025..dae8c40f5d3d39e64789af54082b7138
  platform/graphics/cocoa/SystemFontDatabaseCocoa.mm @nonARC
  platform/graphics/cocoa/SystemFontDatabaseCoreText.cpp
  platform/graphics/cocoa/TextTrackRepresentationCocoa.mm @nonARC
-@@ -492,12 +327,9 @@ platform/graphics/cocoa/VP9UtilitiesCocoa.mm @nonARC @no-unify // Includes libwe
+@@ -505,12 +343,9 @@ platform/graphics/cocoa/VP9UtilitiesCocoa.mm @nonARC @no-unify // Includes libwe
  platform/graphics/cocoa/VideoTargetFactory.mm @nonARC @no-unify-when(bundle<=8)
  platform/graphics/cocoa/WebActionDisablingCALayerDelegate.mm @nonARC
  platform/graphics/cocoa/WebCoreCALayerExtras.mm @nonARC
@@ -7388,9 +7388,9 @@ index 11afbacdd4af85a9a83ecb983ac6543ab5d98025..dae8c40f5d3d39e64789af54082b7138
  platform/graphics/cocoa/controls/ControlFactoryCocoa.mm @nonARC
  platform/graphics/coretext/ComplexTextControllerCoreText.mm @nonARC
  platform/graphics/coretext/DrawGlyphsRecorder.cpp
-@@ -511,25 +343,6 @@ platform/graphics/cv/CVUtilities.mm @nonARC
- platform/graphics/cv/ImageTransferSessionVT.mm @nonARC
- platform/graphics/cv/PixelBufferConformerCV.cpp
+@@ -526,25 +361,6 @@ platform/graphics/cv/PixelBufferConformerCV.cpp
+ platform/graphics/cv/PixelBufferConverterCV.mm @nonARC
+ platform/graphics/cv/PlanarImageConverterCV.mm @nonARC
  platform/graphics/cv/VideoFrameCV.mm @nonARC
 -platform/graphics/coreimage/FEBlendCoreImageApplier.mm @nonARC
 -platform/graphics/coreimage/FEColorMatrixCoreImageApplier.mm @nonARC
@@ -7414,7 +7414,7 @@ index 11afbacdd4af85a9a83ecb983ac6543ab5d98025..dae8c40f5d3d39e64789af54082b7138
  platform/graphics/ios/DisplayRefreshMonitorIOS.mm @nonARC
  platform/graphics/ios/IconIOS.mm @nonARC
  platform/graphics/ios/controls/ControlFactoryIOS.mm @nonARC
-@@ -569,6 +382,7 @@ platform/graphics/re/DynamicContentScalingResourceCache.mm @nonARC
+@@ -583,6 +399,7 @@ platform/graphics/re/DynamicContentScalingResourceCache.mm @nonARC
  platform/image-decoders/avif/AVIFImageDecoder.cpp
  platform/image-decoders/avif/AVIFImageReader.cpp
  platform/image-decoders/jpegxl/JPEGXLImageDecoder.cpp
@@ -7422,7 +7422,7 @@ index 11afbacdd4af85a9a83ecb983ac6543ab5d98025..dae8c40f5d3d39e64789af54082b7138
  platform/image-decoders/ScalableImageDecoder.cpp
  platform/image-decoders/ScalableImageDecoderFrame.cpp
  platform/ios/ColorIOS.mm @nonARC
-@@ -620,6 +434,8 @@ platform/ios/wak/WAKView.mm @nonARC @no-unify
+@@ -631,6 +448,8 @@ platform/ios/wak/WAKView.mm @nonARC @no-unify
  platform/ios/wak/WAKWindow.mm @nonARC
  platform/ios/wak/WKGraphics.mm @nonARC
  platform/ios/wak/WKView.mm @nonARC
@@ -7431,15 +7431,15 @@ index 11afbacdd4af85a9a83ecb983ac6543ab5d98025..dae8c40f5d3d39e64789af54082b7138
  platform/ios/wak/WebCoreThread.mm @nonARC
  platform/ios/wak/WebCoreThreadRun.cpp
  platform/ios/wak/WebCoreThreadSystemInterface.cpp
-@@ -645,7 +461,6 @@ platform/mac/ScrollViewMac.mm @nonARC
+@@ -656,7 +475,6 @@ platform/mac/ScrollViewMac.mm @nonARC
  platform/mac/ScrollbarMac.mm @nonARC @no-unify-when(bundle<=8)
  platform/mac/ScrollbarsControllerMac.mm @nonARC @no-unify-when(bundle<=8) @cost:3
  platform/mac/ScrollbarThemeMac.mm @nonARC @no-unify-when(bundle<=8) @cost:3
 -platform/mac/ScrollingEffectsController.mm @nonARC
  platform/mac/ScrollingMomentumCalculatorMac.mm @nonARC
- platform/mac/SerializedPlatformDataCueMac.mm @nonARC
  platform/mac/SuddenTermination.mm @nonARC
-@@ -663,37 +478,10 @@ platform/mac/WebPlaybackControlsManager.mm @nonARC
+ platform/mac/ThemeMac.mm @nonARC
+@@ -673,37 +491,10 @@ platform/mac/WebPlaybackControlsManager.mm @nonARC
  platform/mac/WidgetMac.mm @nonARC
  platform/mediarecorder/MediaRecorderPrivateAVFImpl.cpp
  platform/mediarecorder/MediaRecorderPrivateEncoder.cpp
@@ -7478,13 +7478,13 @@ index 11afbacdd4af85a9a83ecb983ac6543ab5d98025..dae8c40f5d3d39e64789af54082b7138
 +platform/mediastream/rev/RevMediaPlayerMediaStream.mm @nonARC @no-unify
 +platform/mediastream/rev/RevAudioCaptureSource.mm @nonARC @no-unify
 +platform/graphics/avfoundation/rev/RevMediaPlayerAVF.mm @nonARC @no-unify
+ platform/mediastream/libwebrtc/LibWebRTCVideoDecoderAdapter.cpp
+ platform/mediastream/libwebrtc/LibWebRTCVideoDecoderFactoryCocoa.cpp
  platform/mock/MediaPlaybackTargetMock.cpp
- platform/mock/MediaPlaybackTargetPickerMock.cpp
- platform/mock/MockAudioDestinationCocoa.cpp
-@@ -747,3 +535,134 @@ testing/cocoa/WebViewVisualIdentificationOverlay.mm @nonARC
+@@ -762,3 +553,134 @@ testing/cocoa/WebViewVisualIdentificationOverlay.mm @nonARC
+ Modules/WebGPU/GraphicsContextGLANGLEWebGPU.cpp @no-unify // ANGLE headers redefine GL types/macros that collide with system OpenGL.
  platform/graphics/angle/GraphicsContextGLANGLE.cpp @no-unify // ANGLE headers redefine GL types/macros that collide with system OpenGL.
  platform/graphics/cocoa/GraphicsContextGLCocoa.mm @nonARC @no-unify // ANGLE headers redefine GL types/macros that collide with system OpenGL.
- platform/graphics/cv/GraphicsContextGLCVCocoa.mm @nonARC @no-unify // ANGLE headers redefine GL types/macros that collide with system OpenGL.
 +
 +../WebKitLegacy/mac/DOM/DOM.mm @nonARC @no-unify
 +../WebKitLegacy/mac/DOM/DOMAbstractView.mm @nonARC @no-unify
@@ -7617,39 +7617,10 @@ index 11afbacdd4af85a9a83ecb983ac6543ab5d98025..dae8c40f5d3d39e64789af54082b7138
 +../WebKitLegacy/mac/DOM/ObjCEventListener.mm @nonARC @cost:3 @no-unify
 +../WebKitLegacy/mac/DOM/ObjCNodeFilterCondition.mm @nonARC @no-unify
 diff --git a/Source/WebCore/html/HTMLMediaElement.cpp b/Source/WebCore/html/HTMLMediaElement.cpp
-index 07ff5468e78d1f361dfccba1e5ef726885ade033..a36e60f1d2d53ac297d1e88f9256c3e765ecbe88 100644
+index b196ede809b..4ded163aee4 100644
 --- a/Source/WebCore/html/HTMLMediaElement.cpp
 +++ b/Source/WebCore/html/HTMLMediaElement.cpp
-@@ -145,6 +145,7 @@
- #include "TextTrackRepresentation.h"
- #include "ThreadableBlobRegistry.h"
- #include "TimeRanges.h"
-+#include "TrackOpaqueRoot.h"
- #include "UserContentController.h"
- #include "UserGestureIndicator.h"
- #include "VTTCue.h"
-@@ -659,10 +660,7 @@ HTMLMediaElement::HTMLMediaElement(const QualifiedName& tagName, Document& docum
-     , m_haveVisibleTextTrack(false)
-     , m_processingPreferenceChange(false)
-     , m_volumeLocked(defaultVolumeLocked())
--    , m_opaqueRootProvider(WTF::Observer<WebCoreOpaqueRoot()>::create([weakThis = WeakPtr { *this }] {
--        // This gets called on a GC thread so we cannot ref `this`.
--        return weakThis->opaqueRoot();
--    }))
-+    , m_trackOpaqueRoot(TrackOpaqueRoot::create(WebCoreOpaqueRoot { this }))
- #if USE(AUDIO_SESSION)
-     , m_categoryAtMostRecentPlayback(AudioSessionCategory::None)
-     , m_modeAtMostRecentPlayback(AudioSessionMode::Default)
-@@ -800,6 +798,8 @@ HTMLMediaElement::~HTMLMediaElement()
- 
-     beginIgnoringTrackDisplayUpdateRequests();
- 
-+    m_trackOpaqueRoot->clear();
-+
-     if (m_textTracks) {
-         for (unsigned i = 0; i < m_textTracks->length(); ++i) {
-             RefPtr track = m_textTracks->item(i);
-@@ -1741,7 +1741,12 @@ void HTMLMediaElement::prepareForLoad(IsExplicitLoad isExplicitLoad)
+@@ -1855,7 +1855,12 @@ void HTMLMediaElement::prepareForLoad(IsExplicitLoad isExplicitLoad)
          // 9 - Invoke the media element's resource selection algorithm.
          // Note, unless the restriction on requiring user action has been removed,
          // do not begin downloading data.
@@ -7663,38 +7634,11 @@ index 07ff5468e78d1f361dfccba1e5ef726885ade033..a36e60f1d2d53ac297d1e88f9256c3e7
              selectMediaResource();
      }
  
-@@ -5552,7 +5557,7 @@ AudioTrackList& HTMLMediaElement::ensureAudioTracks()
- {
-     if (!m_audioTracks) {
-         lazyInitialize(m_audioTracks, AudioTrackList::create(protect(ActiveDOMObject::scriptExecutionContext()).get()));
--        m_audioTracks->setOpaqueRootObserver(m_opaqueRootProvider);
-+        m_audioTracks->setOpaqueRoot(m_trackOpaqueRoot);
-     }
- 
-     return *m_audioTracks;
-@@ -5562,7 +5567,7 @@ TextTrackList& HTMLMediaElement::ensureTextTracks()
- {
-     if (!m_textTracks) {
-         lazyInitialize(m_textTracks, TextTrackList::create(protect(ActiveDOMObject::scriptExecutionContext()).get()));
--        m_textTracks->setOpaqueRootObserver(m_opaqueRootProvider);
-+        m_textTracks->setOpaqueRoot(m_trackOpaqueRoot);
-         m_textTracks->setDuration(durationMediaTime());
-     }
- 
-@@ -5573,7 +5578,7 @@ VideoTrackList& HTMLMediaElement::ensureVideoTracks()
- {
-     if (!m_videoTracks) {
-         lazyInitialize(m_videoTracks, VideoTrackList::create(protect(ActiveDOMObject::scriptExecutionContext()).get()));
--        m_videoTracks->setOpaqueRootObserver(m_opaqueRootProvider);
-+        m_videoTracks->setOpaqueRoot(m_trackOpaqueRoot);
-     }
- 
-     return *m_videoTracks;
 diff --git a/Source/WebCore/html/MediaElementSession.cpp b/Source/WebCore/html/MediaElementSession.cpp
-index fe4dd76e998b2b3dbdbc505c10955e11112484d2..49e62d8a0db25fd9b799bfe379378faa2c1e98ae 100644
+index d8e45547b0f..b834a098598 100644
 --- a/Source/WebCore/html/MediaElementSession.cpp
 +++ b/Source/WebCore/html/MediaElementSession.cpp
-@@ -1106,6 +1106,10 @@ bool MediaElementSession::requiresFullscreenForVideoPlayback() const
+@@ -1135,6 +1135,10 @@ bool MediaElementSession::requiresFullscreenForVideoPlayback() const
      if (!element)
          return false;
  
@@ -7706,10 +7650,10 @@ index fe4dd76e998b2b3dbdbc505c10955e11112484d2..49e62d8a0db25fd9b799bfe379378faa
          return false;
  
 diff --git a/Source/WebCore/page/cocoa/MemoryReleaseCocoa.mm b/Source/WebCore/page/cocoa/MemoryReleaseCocoa.mm
-index 17ed58b5f05800e1670a24ca5691fd83fb9a3a32..818f1cd894ceb6753c1f5d8414829cb5990e95e5 100644
+index ed54087cb43..3d473a55381 100644
 --- a/Source/WebCore/page/cocoa/MemoryReleaseCocoa.mm
 +++ b/Source/WebCore/page/cocoa/MemoryReleaseCocoa.mm
-@@ -45,12 +45,17 @@
+@@ -44,12 +44,17 @@
  
  namespace WebCore {
  
@@ -7729,7 +7673,7 @@ index 17ed58b5f05800e1670a24ca5691fd83fb9a3a32..818f1cd894ceb6753c1f5d8414829cb5
  #endif
  
      LocaleCocoa::releaseMemory();
-@@ -63,7 +68,9 @@ void platformReleaseMemory(Critical)
+@@ -59,7 +64,9 @@ void platformReleaseMemory(Critical)
      tileControllerMemoryHandler().trimUnparentedTilesToTarget(0);
  #endif
  
@@ -7739,7 +7683,7 @@ index 17ed58b5f05800e1670a24ca5691fd83fb9a3a32..818f1cd894ceb6753c1f5d8414829cb5
  
  #if CACHE_SUBIMAGES
      CGSubimageCacheWithTimer::clear();
-@@ -72,7 +79,9 @@ void platformReleaseMemory(Critical)
+@@ -68,7 +75,9 @@ void platformReleaseMemory(Critical)
  
  void platformReleaseGraphicsMemory(Critical)
  {
@@ -7749,7 +7693,7 @@ index 17ed58b5f05800e1670a24ca5691fd83fb9a3a32..818f1cd894ceb6753c1f5d8414829cb5
  
  #if CACHE_SUBIMAGES
      CGSubimageCacheWithTimer::clear();
-@@ -92,9 +101,10 @@ void jettisonExpensiveObjectsOnTopLevelNavigation()
+@@ -88,9 +97,10 @@ void jettisonExpensiveObjectsOnTopLevelNavigation()
      if (!shouldJettison)
          return;
  
@@ -7764,10 +7708,10 @@ index 17ed58b5f05800e1670a24ca5691fd83fb9a3a32..818f1cd894ceb6753c1f5d8414829cb5
  #endif
  
 diff --git a/Source/WebCore/platform/audio/cocoa/MediaSessionManagerCocoa.mm b/Source/WebCore/platform/audio/cocoa/MediaSessionManagerCocoa.mm
-index 73c7da2d3b7962c05fecb51d8621338d17dcb375..a4ada4c9a3b5e3c087d9a0b5f886e7f5e74cbcb5 100644
+index 1368bcc479e..a6cf8bc4bbf 100644
 --- a/Source/WebCore/platform/audio/cocoa/MediaSessionManagerCocoa.mm
 +++ b/Source/WebCore/platform/audio/cocoa/MediaSessionManagerCocoa.mm
-@@ -75,6 +75,15 @@
+@@ -74,6 +74,15 @@ do { \
  } while (0)
  #endif
  
@@ -7783,7 +7727,7 @@ index 73c7da2d3b7962c05fecb51d8621338d17dcb375..a4ada4c9a3b5e3c087d9a0b5f886e7f5
  namespace WebCore {
  
  WTF_MAKE_TZONE_ALLOCATED_IMPL(MediaSessionManagerCocoa);
-@@ -423,8 +432,48 @@
+@@ -418,8 +427,48 @@ void MediaSessionManagerCocoa::clearNowPlayingInfo()
  #endif
  }
  
@@ -7833,10 +7777,10 @@ index 73c7da2d3b7962c05fecb51d8621338d17dcb375..a4ada4c9a3b5e3c087d9a0b5f886e7f5
          return;
  
 diff --git a/Source/WebCore/platform/audio/ios/AudioSessionIOS.mm b/Source/WebCore/platform/audio/ios/AudioSessionIOS.mm
-index 9b8897c81070bd9ad302bd1604e93eba727b53f0..25b8a44c144ba23eb5e49e627ab052a70c75e092 100644
+index e5c4cf940f8..2e7895c6f82 100644
 --- a/Source/WebCore/platform/audio/ios/AudioSessionIOS.mm
 +++ b/Source/WebCore/platform/audio/ios/AudioSessionIOS.mm
-@@ -235,7 +235,7 @@ - (void)sessionMediaServicesWereReset:(NSNotification *)notification
+@@ -235,7 +235,7 @@ void AudioSessionIOS::setCategory(CategoryType newCategory, Mode newMode, RouteS
          ALLOW_DEPRECATED_DECLARATIONS_BEGIN
          options |= AVAudioSessionCategoryOptionAllowBluetooth | AVAudioSessionCategoryOptionAllowBluetoothA2DP | AVAudioSessionCategoryOptionAllowAirPlay;
          ALLOW_DEPRECATED_DECLARATIONS_END
@@ -7845,7 +7789,7 @@ index 9b8897c81070bd9ad302bd1604e93eba727b53f0..25b8a44c144ba23eb5e49e627ab052a7
          if (!AVAudioSessionCaptureDeviceManager::singleton().isReceiverPreferredSpeaker())
  #endif
              options |= AVAudioSessionCategoryOptionDefaultToSpeaker;
-@@ -254,11 +254,15 @@ - (void)sessionMediaServicesWereReset:(NSNotification *)notification
+@@ -254,11 +254,15 @@ void AudioSessionIOS::setCategory(CategoryType newCategory, Mode newMode, RouteS
          case Mode::MoviePlayback:
              return AVAudioSessionModeMoviePlayback;
          case Mode::VideoChat:
@@ -7861,7 +7805,7 @@ index 9b8897c81070bd9ad302bd1604e93eba727b53f0..25b8a44c144ba23eb5e49e627ab052a7
          case Mode::Default:
              break;
          }
-@@ -266,7 +270,7 @@ - (void)sessionMediaServicesWereReset:(NSNotification *)notification
+@@ -266,7 +270,7 @@ void AudioSessionIOS::setCategory(CategoryType newCategory, Mode newMode, RouteS
      }();
  
      bool needDeviceUpdate = false;
@@ -7870,7 +7814,7 @@ index 9b8897c81070bd9ad302bd1604e93eba727b53f0..25b8a44c144ba23eb5e49e627ab052a7
      auto preferredMicrophoneID = AVAudioSessionCaptureDeviceManager::singleton().preferredMicrophoneID();
      if ((newCategory == CategoryType::PlayAndRecord || newCategory == CategoryType::RecordAudio) && !preferredMicrophoneID.isEmpty()) {
          if (m_lastSetPreferredMicrophoneID != preferredMicrophoneID)
-@@ -279,8 +283,12 @@ - (void)sessionMediaServicesWereReset:(NSNotification *)notification
+@@ -279,8 +283,12 @@ void AudioSessionIOS::setCategory(CategoryType newCategory, Mode newMode, RouteS
      auto *currentCategory = [session category];
      auto *currentMode = [session mode];
      auto currentOptions = [session categoryOptions];
@@ -7883,7 +7827,7 @@ index 9b8897c81070bd9ad302bd1604e93eba727b53f0..25b8a44c144ba23eb5e49e627ab052a7
  
      if (!needSessionUpdate && !needDeviceUpdate)
          return;
-@@ -288,13 +296,20 @@ - (void)sessionMediaServicesWereReset:(NSNotification *)notification
+@@ -288,13 +296,20 @@ void AudioSessionIOS::setCategory(CategoryType newCategory, Mode newMode, RouteS
      if (needSessionUpdate) {
          ALWAYS_LOG(identifier, newCategory, ", mode = ", newMode);
          NSError *error = nil;
@@ -7905,7 +7849,7 @@ index 9b8897c81070bd9ad302bd1604e93eba727b53f0..25b8a44c144ba23eb5e49e627ab052a7
      if (needDeviceUpdate) {
          AVAudioSessionCaptureDeviceManager::singleton().configurePreferredMicrophone();
          m_lastSetPreferredMicrophoneID = AVAudioSessionCaptureDeviceManager::singleton().preferredMicrophoneID();
-@@ -330,6 +345,9 @@ - (void)sessionMediaServicesWereReset:(NSNotification *)notification
+@@ -330,6 +345,9 @@ AudioSession::CategoryType AudioSessionIOS::category() const
  
  AudioSession::Mode AudioSessionIOS::mode() const
  {
@@ -7915,7 +7859,7 @@ index 9b8897c81070bd9ad302bd1604e93eba727b53f0..25b8a44c144ba23eb5e49e627ab052a7
      AVAudioSession *session = [PAL::getAVAudioSessionClassSingleton() sharedInstance];
      NSString *modeString = [session mode];
      if ([modeString isEqual:AVAudioSessionModeVideoChat] || [modeString isEqual:AVAudioSessionModeVoiceChat])
-@@ -337,10 +355,14 @@ - (void)sessionMediaServicesWereReset:(NSNotification *)notification
+@@ -337,10 +355,14 @@ AudioSession::Mode AudioSessionIOS::mode() const
      if ([modeString isEqual:AVAudioSessionModeMoviePlayback])
          return Mode::MoviePlayback;
      return Mode::Default;
@@ -7930,7 +7874,7 @@ index 9b8897c81070bd9ad302bd1604e93eba727b53f0..25b8a44c144ba23eb5e49e627ab052a7
      static_assert(static_cast<size_t>(RouteSharingPolicy::Default) == static_cast<size_t>(AVAudioSessionRouteSharingPolicyDefault), "RouteSharingPolicy::Default is not AVAudioSessionRouteSharingPolicyDefault as expected");
  #if HAVE(ROUTE_SHARING_POLICY_LONG_FORM_VIDEO)
      static_assert(static_cast<size_t>(RouteSharingPolicy::LongFormAudio) == static_cast<size_t>(AVAudioSessionRouteSharingPolicyLongFormAudio), "RouteSharingPolicy::LongFormAudio is not AVAudioSessionRouteSharingPolicyLongFormAudio as expected");
-@@ -355,11 +377,14 @@ - (void)sessionMediaServicesWereReset:(NSNotification *)notification
+@@ -355,11 +377,14 @@ ALLOW_DEPRECATED_DECLARATIONS_END
      AVAudioSessionRouteSharingPolicy policy = [[PAL::getAVAudioSessionClassSingleton() sharedInstance] routeSharingPolicy];
      ASSERT(static_cast<RouteSharingPolicy>(policy) <= RouteSharingPolicy::LongFormVideo);
      return static_cast<RouteSharingPolicy>(policy);
@@ -7946,7 +7890,7 @@ index 9b8897c81070bd9ad302bd1604e93eba727b53f0..25b8a44c144ba23eb5e49e627ab052a7
      return [[PAL::getAVAudioSessionClassSingleton() sharedInstance] routingContextUID];
  #else
      return emptyString();
-@@ -383,7 +408,11 @@ - (void)sessionMediaServicesWereReset:(NSNotification *)notification
+@@ -383,7 +408,11 @@ size_t AudioSessionIOS::numberOfOutputChannels() const
  
  size_t AudioSessionIOS::maximumNumberOfOutputChannels() const
  {
@@ -7958,8 +7902,54 @@ index 9b8897c81070bd9ad302bd1604e93eba727b53f0..25b8a44c144ba23eb5e49e627ab052a7
  }
  
  size_t AudioSessionIOS::preferredBufferSize() const
+diff --git a/Source/WebCore/platform/cocoa/WebAVPlayerController.mm b/Source/WebCore/platform/cocoa/WebAVPlayerController.mm
+index 7c5fbbfd34c..a9698b3e08a 100644
+--- a/Source/WebCore/platform/cocoa/WebAVPlayerController.mm
++++ b/Source/WebCore/platform/cocoa/WebAVPlayerController.mm
+@@ -222,7 +222,11 @@ namespace WebCore {
+ 
+ RetainPtr<WebAVPlayerController> createWebAVPlayerController()
+ {
++#if defined(WEBKIT_IOS6)
++    return adoptNS([[WebAVPlayerController alloc] init]);
++#else
+     return adoptNS((WebAVPlayerController *)[[webAVPlayerControllerClassSingleton() alloc] init]);
++#endif
+ }
+ 
+ Class webAVPlayerControllerClassSingleton()
+@@ -259,6 +263,7 @@ Class webAVPlayerControllerClassSingleton()
+     RetainPtr<NSString> _externalPlaybackAirPlayDeviceLocalizedName;
+     RetainPtr<AVValueTiming> _minTiming;
+     RetainPtr<AVValueTiming> _maxTiming;
++    BOOL _observersRegistered;
+ }
+ 
+ - (instancetype)init
+@@ -286,15 +291,18 @@ Class webAVPlayerControllerClassSingleton()
+     [self addObserver:self forKeyPath:@"seekableTimeRanges" options:(NSKeyValueObservingOptionOld | NSKeyValueObservingOptionNew | NSKeyValueObservingOptionInitial) context:WebAVPlayerControllerSeekableTimeRangesObserverContext];
+     [self addObserver:self forKeyPath:@"hasLiveStreamingContent" options:NSKeyValueObservingOptionInitial context:WebAVPlayerControllerHasLiveStreamingContentObserverContext];
+     [self addObserver:self forKeyPath:@"playingOnSecondScreen" options:NSKeyValueObservingOptionNew context:WebAVPlayerControllerIsPlayingOnSecondScreenObserverContext];
++    _observersRegistered = YES;
+ 
+     return self;
+ }
+ 
+ - (void)dealloc
+ {
+-    [self removeObserver:self forKeyPath:@"seekableTimeRanges" context:WebAVPlayerControllerSeekableTimeRangesObserverContext];
+-    [self removeObserver:self forKeyPath:@"hasLiveStreamingContent" context:WebAVPlayerControllerHasLiveStreamingContentObserverContext];
+-    [self removeObserver:self forKeyPath:@"playingOnSecondScreen" context:WebAVPlayerControllerIsPlayingOnSecondScreenObserverContext];
++    if (_observersRegistered) {
++        [self removeObserver:self forKeyPath:@"seekableTimeRanges" context:WebAVPlayerControllerSeekableTimeRangesObserverContext];
++        [self removeObserver:self forKeyPath:@"hasLiveStreamingContent" context:WebAVPlayerControllerHasLiveStreamingContentObserverContext];
++        [self removeObserver:self forKeyPath:@"playingOnSecondScreen" context:WebAVPlayerControllerIsPlayingOnSecondScreenObserverContext];
++    }
+ 
+     [super dealloc];
+ }
 diff --git a/Source/WebCore/platform/graphics/MediaPlayer.cpp b/Source/WebCore/platform/graphics/MediaPlayer.cpp
-index 765530726aa584e2f89a4c697c812875103e0e6f..848a45e4118aca8d71ab2d198ae7191870e0f261 100644
+index fee563c2d3b..ff499502b91 100644
 --- a/Source/WebCore/platform/graphics/MediaPlayer.cpp
 +++ b/Source/WebCore/platform/graphics/MediaPlayer.cpp
 @@ -106,6 +106,14 @@
@@ -8002,10 +7992,10 @@ index 765530726aa584e2f89a4c697c812875103e0e6f..848a45e4118aca8d71ab2d198ae71918
      }
  #endif // USE(AVFOUNDATION)
 diff --git a/Source/WebCore/platform/graphics/avfoundation/MediaPlaybackTargetCocoa.mm b/Source/WebCore/platform/graphics/avfoundation/MediaPlaybackTargetCocoa.mm
-index 61faf068b196daabd162b56a513c5a6a42250d25..a5f2518a6554809a6f894fbce4823e8de5445504 100644
+index 61faf068b19..a5f2518a655 100644
 --- a/Source/WebCore/platform/graphics/avfoundation/MediaPlaybackTargetCocoa.mm
 +++ b/Source/WebCore/platform/graphics/avfoundation/MediaPlaybackTargetCocoa.mm
-@@ -93,7 +93,7 @@
+@@ -93,7 +93,7 @@ Ref<MediaPlaybackTargetCocoa> MediaPlaybackTargetCocoa::create(RetainPtr<AVOutpu
  
  Ref<MediaPlaybackTargetCocoa> MediaPlaybackTargetCocoa::create()
  {
@@ -8016,7 +8006,7 @@ index 61faf068b196daabd162b56a513c5a6a42250d25..a5f2518a6554809a6f894fbce4823e8d
  #else
 diff --git a/Source/WebCore/platform/graphics/avfoundation/RevMediaPlayerAVF.h b/Source/WebCore/platform/graphics/avfoundation/RevMediaPlayerAVF.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..7ccb5caf59e3afd3d302d6c48c0486596c83504c
+index 00000000000..7ccb5caf59e
 --- /dev/null
 +++ b/Source/WebCore/platform/graphics/avfoundation/RevMediaPlayerAVF.h
 @@ -0,0 +1,9 @@
@@ -8031,7 +8021,7 @@ index 0000000000000000000000000000000000000000..7ccb5caf59e3afd3d302d6c48c048659
 +}
 diff --git a/Source/WebCore/platform/graphics/avfoundation/rev/RevMediaPlayerAVF.mm b/Source/WebCore/platform/graphics/avfoundation/rev/RevMediaPlayerAVF.mm
 new file mode 100644
-index 0000000000000000000000000000000000000000..d6e42d62ef7f7da0cd7cf0d68c808685a0e9924c
+index 00000000000..d6e42d62ef7
 --- /dev/null
 +++ b/Source/WebCore/platform/graphics/avfoundation/rev/RevMediaPlayerAVF.mm
 @@ -0,0 +1,502 @@
@@ -8538,7 +8528,7 @@ index 0000000000000000000000000000000000000000..d6e42d62ef7f7da0cd7cf0d68c808685
 +}
 +@end
 diff --git a/Source/WebCore/platform/graphics/cocoa/SystemFontDatabaseCocoa.mm b/Source/WebCore/platform/graphics/cocoa/SystemFontDatabaseCocoa.mm
-index 8c555d00be5a748d67169a0cc43fbd96deba65ab..878a4370796f8b77e741ebd223c2c702ba37811c 100644
+index 8c555d00be5..878a4370796 100644
 --- a/Source/WebCore/platform/graphics/cocoa/SystemFontDatabaseCocoa.mm
 +++ b/Source/WebCore/platform/graphics/cocoa/SystemFontDatabaseCocoa.mm
 @@ -41,8 +41,12 @@ static auto cocoaFontClassSingleton()
@@ -8555,10 +8545,10 @@ index 8c555d00be5a748d67169a0cc43fbd96deba65ab..878a4370796f8b77e741ebd223c2c702
  
  RetainPtr<CTFontDescriptorRef> SystemFontDatabaseCoreText::menuFontDescriptor()
 diff --git a/Source/WebCore/platform/ios/VideoPresentationInterfaceIOS.mm b/Source/WebCore/platform/ios/VideoPresentationInterfaceIOS.mm
-index 820720a48f8b4de9f229fb51aa1124516c187365..20118f0587940fb17307a53b9bfcd563057c0226 100644
+index 8469e8684f0..37185f14346 100644
 --- a/Source/WebCore/platform/ios/VideoPresentationInterfaceIOS.mm
 +++ b/Source/WebCore/platform/ios/VideoPresentationInterfaceIOS.mm
-@@ -327,17 +327,28 @@ @interface UIViewController ()
+@@ -325,17 +325,28 @@ void VideoPresentationInterfaceIOS::doSetup()
  
  #if !PLATFORM(WATCHOS)
      if (shouldCreateWindow()) {
@@ -8567,7 +8557,7 @@ index 820720a48f8b4de9f229fb51aa1124516c187365..20118f0587940fb17307a53b9bfcd563
 +#else
          m_window = adoptNS([PAL::allocUIWindowInstance() initWithWindowScene:[[m_parentView window] windowScene]]);
 +#endif
-         [m_window setBackgroundColor:clearUIColor()];
+         [m_window setBackgroundColor:clearColor];
 +#if !defined(WEBKIT_IOS6)
          [m_window setValue:@"WebCore::VideoPresentationInterfaceIOS" forKey:@"_debugName"];
 +#endif
@@ -8588,55 +8578,9 @@ index 820720a48f8b4de9f229fb51aa1124516c187365..20118f0587940fb17307a53b9bfcd563
          }();
          [m_window setWindowLevel:textEffectsWindowLevel - 1];
          [m_window makeKeyAndVisible];
-diff --git a/Source/WebCore/platform/ios/WebAVPlayerController.mm b/Source/WebCore/platform/ios/WebAVPlayerController.mm
-index 57b38a6336034ebe87b6c3c3d56bad9bbbb119e3..d6f200bb79f606b100336a1a0104138720f7aa1b 100644
---- a/Source/WebCore/platform/ios/WebAVPlayerController.mm
-+++ b/Source/WebCore/platform/ios/WebAVPlayerController.mm
-@@ -222,7 +222,11 @@ static Class createWebAVPlayerControllerForwarderClassSingleton()
- 
- RetainPtr<WebAVPlayerController> createWebAVPlayerController()
- {
-+#if defined(WEBKIT_IOS6)
-+    return adoptNS([[WebAVPlayerController alloc] init]);
-+#else
-     return adoptNS((WebAVPlayerController *)[[webAVPlayerControllerClassSingleton() alloc] init]);
-+#endif
- }
- 
- Class webAVPlayerControllerClassSingleton()
-@@ -250,6 +254,7 @@ @implementation WebAVPlayerController {
-     RetainPtr<WebAVMediaSelectionOption> _currentAudioMediaSelectionOption;
-     RetainPtr<WebAVMediaSelectionOption> _currentLegibleMediaSelectionOption;
-     RetainPtr<AVPlayer> _player;
-+    BOOL _observersRegistered;
- }
- 
- - (instancetype)init
-@@ -277,15 +282,18 @@ - (instancetype)init
-     [self addObserver:self forKeyPath:@"seekableTimeRanges" options:(NSKeyValueObservingOptionOld | NSKeyValueObservingOptionNew | NSKeyValueObservingOptionInitial) context:WebAVPlayerControllerSeekableTimeRangesObserverContext];
-     [self addObserver:self forKeyPath:@"hasLiveStreamingContent" options:NSKeyValueObservingOptionInitial context:WebAVPlayerControllerHasLiveStreamingContentObserverContext];
-     [self addObserver:self forKeyPath:@"playingOnSecondScreen" options:NSKeyValueObservingOptionNew context:WebAVPlayerControllerIsPlayingOnSecondScreenObserverContext];
-+    _observersRegistered = YES;
- 
-     return self;
- }
- 
- - (void)dealloc
- {
--    [self removeObserver:self forKeyPath:@"seekableTimeRanges" context:WebAVPlayerControllerSeekableTimeRangesObserverContext];
--    [self removeObserver:self forKeyPath:@"hasLiveStreamingContent" context:WebAVPlayerControllerHasLiveStreamingContentObserverContext];
--    [self removeObserver:self forKeyPath:@"playingOnSecondScreen" context:WebAVPlayerControllerIsPlayingOnSecondScreenObserverContext];
-+    if (_observersRegistered) {
-+        [self removeObserver:self forKeyPath:@"seekableTimeRanges" context:WebAVPlayerControllerSeekableTimeRangesObserverContext];
-+        [self removeObserver:self forKeyPath:@"hasLiveStreamingContent" context:WebAVPlayerControllerHasLiveStreamingContentObserverContext];
-+        [self removeObserver:self forKeyPath:@"playingOnSecondScreen" context:WebAVPlayerControllerIsPlayingOnSecondScreenObserverContext];
-+    }
- 
-     [_playerControllerProxy release];
-     [_loadedTimeRanges release];
 diff --git a/Source/WebCore/platform/ios/wak/WAKCompatibilityIOS6.mm b/Source/WebCore/platform/ios/wak/WAKCompatibilityIOS6.mm
 new file mode 100644
-index 0000000000000000000000000000000000000000..d435d229201ade7afc64722213f39e8576a0e846
+index 00000000000..d435d229201
 --- /dev/null
 +++ b/Source/WebCore/platform/ios/wak/WAKCompatibilityIOS6.mm
 @@ -0,0 +1,191 @@
@@ -8832,7 +8776,7 @@ index 0000000000000000000000000000000000000000..d435d229201ade7afc64722213f39e85
 +
 +#endif
 diff --git a/Source/WebCore/platform/mediastream/AudioMediaStreamTrackRenderer.cpp b/Source/WebCore/platform/mediastream/AudioMediaStreamTrackRenderer.cpp
-index d46ed02fb889c9a4fd0e63fa6415b21ffd5ec169..d5496202006d0eca578d75cea92074364614d5b9 100644
+index d46ed02fb88..d5496202006 100644
 --- a/Source/WebCore/platform/mediastream/AudioMediaStreamTrackRenderer.cpp
 +++ b/Source/WebCore/platform/mediastream/AudioMediaStreamTrackRenderer.cpp
 @@ -49,7 +49,7 @@ WTF_MAKE_TZONE_ALLOCATED_IMPL(AudioMediaStreamTrackRenderer);
@@ -8845,10 +8789,10 @@ index d46ed02fb889c9a4fd0e63fa6415b21ffd5ec169..d5496202006d0eca578d75cea9207436
  #else
      UNUSED_PARAM(init);
 diff --git a/Source/WebCore/platform/mediastream/MediaStreamTrackPrivate.cpp b/Source/WebCore/platform/mediastream/MediaStreamTrackPrivate.cpp
-index 2102da46bc040a2188900b27f727fb07d2ab84b6..af02706d6ae7c56b4af4b0f4386e2845279633ae 100644
+index 871b0b67065..ea6496145fb 100644
 --- a/Source/WebCore/platform/mediastream/MediaStreamTrackPrivate.cpp
 +++ b/Source/WebCore/platform/mediastream/MediaStreamTrackPrivate.cpp
-@@ -544,7 +544,7 @@ RefPtr<WebAudioSourceProvider> MediaStreamTrackPrivate::createAudioSourceProvide
+@@ -545,7 +545,7 @@ RefPtr<WebAudioSourceProvider> MediaStreamTrackPrivate::createAudioSourceProvide
      ASSERT(isMainThread());
      ALWAYS_LOG(LOGIDENTIFIER);
  
@@ -8859,7 +8803,7 @@ index 2102da46bc040a2188900b27f727fb07d2ab84b6..af02706d6ae7c56b4af4b0f4386e2845
      return AudioSourceProviderGStreamer::create(*this);
 diff --git a/Source/WebCore/platform/mediastream/RevMediaPlayerMediaStream.h b/Source/WebCore/platform/mediastream/RevMediaPlayerMediaStream.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..998c6948e9be6b472bc5a504a46e5607574dbb45
+index 00000000000..998c6948e9b
 --- /dev/null
 +++ b/Source/WebCore/platform/mediastream/RevMediaPlayerMediaStream.h
 @@ -0,0 +1,13 @@
@@ -8878,7 +8822,7 @@ index 0000000000000000000000000000000000000000..998c6948e9be6b472bc5a504a46e5607
 +#endif
 diff --git a/Source/WebCore/platform/mediastream/rev/RealtimeMediaSourceCenterRev.cpp b/Source/WebCore/platform/mediastream/rev/RealtimeMediaSourceCenterRev.cpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..f0a5935d2d7df2aa57b6149fb9b750148594b486
+index 00000000000..f0a5935d2d7
 --- /dev/null
 +++ b/Source/WebCore/platform/mediastream/rev/RealtimeMediaSourceCenterRev.cpp
 @@ -0,0 +1,51 @@
@@ -8935,7 +8879,7 @@ index 0000000000000000000000000000000000000000..f0a5935d2d7df2aa57b6149fb9b75014
 +#endif
 diff --git a/Source/WebCore/platform/mediastream/rev/RevAudioCaptureSource.mm b/Source/WebCore/platform/mediastream/rev/RevAudioCaptureSource.mm
 new file mode 100644
-index 0000000000000000000000000000000000000000..ea58322c9103792693f764841142cbccedf7ef74
+index 00000000000..ea58322c910
 --- /dev/null
 +++ b/Source/WebCore/platform/mediastream/rev/RevAudioCaptureSource.mm
 @@ -0,0 +1,281 @@
@@ -9222,7 +9166,7 @@ index 0000000000000000000000000000000000000000..ea58322c9103792693f764841142cbcc
 +#endif
 diff --git a/Source/WebCore/platform/mediastream/rev/RevCameraCaptureSource.mm b/Source/WebCore/platform/mediastream/rev/RevCameraCaptureSource.mm
 new file mode 100644
-index 0000000000000000000000000000000000000000..52f84d4e57f08108df45e71345176db4c36fc16d
+index 00000000000..52f84d4e57f
 --- /dev/null
 +++ b/Source/WebCore/platform/mediastream/rev/RevCameraCaptureSource.mm
 @@ -0,0 +1,314 @@
@@ -9541,55 +9485,30 @@ index 0000000000000000000000000000000000000000..52f84d4e57f08108df45e71345176db4
 +
 +#endif
 diff --git a/Source/WebKitLegacy/SourcesCMakeCocoa.txt b/Source/WebKitLegacy/SourcesCMakeCocoa.txt
-index f90bc17cebf8191d4a671786cc7264d4011ed1f6..5f103ef6b2cf66665605cb9c52560c38871fd585 100644
+index 8a4dbb088f8..d80b0ef7faa 100644
 --- a/Source/WebKitLegacy/SourcesCMakeCocoa.txt
 +++ b/Source/WebKitLegacy/SourcesCMakeCocoa.txt
-@@ -46,6 +46,10 @@ Storage/WebDatabaseProvider.cpp
+@@ -38,6 +38,11 @@ Storage/StorageTracker.cpp
+ Storage/WebDatabaseProvider.cpp
  Storage/WebStorageNamespaceProvider.cpp
  
- WebCoreSupport/LegacySocketProvider.cpp
++WebCoreSupport/LegacySocketProvider.cpp
 +WebCoreSupport/SocketStreamHandle.cpp
 +WebCoreSupport/SocketStreamHandleImpl.cpp
 +WebCoreSupport/SocketStreamHandleImplCFNet.cpp
 +WebCoreSupport/WebSocketChannel.cpp
  WebCoreSupport/LegacyWebPageDebuggable.cpp
  WebCoreSupport/LegacyWebPageInspectorController.cpp
- WebCoreSupport/NetworkStorageSessionMap.cpp
-@@ -69,7 +73,6 @@ mac/Misc/WebCache.mm @nonARC
- mac/Misc/WebCoreStatistics.mm @nonARC
- mac/Misc/WebDownload.mm @nonARC
- mac/Misc/WebElementDictionary.mm @nonARC
--mac/Misc/WebIconDatabase.mm @nonARC
- mac/Misc/WebKitLogInitialization.mm @nonARC
- mac/Misc/WebKitNSStringExtras.mm @nonARC
- mac/Misc/WebKitVersionChecks.mm @nonARC
-@@ -78,10 +81,8 @@ mac/Misc/WebLocalizableStringsInternal.mm @nonARC
- mac/Misc/WebNSDataExtras.mm @nonARC
- mac/Misc/WebNSFileManagerExtras.mm @nonARC
- mac/Misc/WebNSObjectExtras.mm @nonARC
--mac/Misc/WebNSPasteboardExtras.mm @nonARC
- mac/Misc/WebNSURLExtras.mm @nonARC
- mac/Misc/WebNSUserDefaultsExtras.mm @nonARC
--mac/Misc/WebStringTruncator.mm @nonARC
- mac/Misc/WebUserContentURLPattern.mm @nonARC
- 
- mac/Plugins/WebPluginPackage.mm @nonARC
-@@ -93,10 +94,7 @@ mac/Storage/WebDatabaseQuotaManager.mm @nonARC
+ WebCoreSupport/WebCryptoClient.mm @nonARC
+@@ -86,7 +91,6 @@ mac/Storage/WebDatabaseQuotaManager.mm @nonARC
  mac/Storage/WebStorageManager.mm @nonARC
  mac/Storage/WebStorageTrackerClient.mm @nonARC
  
 -mac/WebCoreSupport/CorrectionPanel.mm @nonARC
  mac/WebCoreSupport/LegacyHistoryItemClient.mm @nonARC
--mac/WebCoreSupport/PopupMenuMac.mm @nonARC
--mac/WebCoreSupport/SearchPopupMenuMac.mm @nonARC
  mac/WebCoreSupport/WebAlternativeTextClient.mm @nonARC
  mac/WebCoreSupport/WebChromeClient.mm @nonARC
- mac/WebCoreSupport/WebContextMenuClient.mm @nonARC
-@@ -104,10 +102,10 @@ mac/WebCoreSupport/WebDragClient.mm @nonARC
- mac/WebCoreSupport/WebEditorClient.mm @nonARC
- mac/WebCoreSupport/WebFrameNetworkingContext.mm @nonARC
- mac/WebCoreSupport/WebGeolocationClient.mm @nonARC
--mac/WebCoreSupport/WebInspectorClient.mm @nonARC
+@@ -98,6 +102,7 @@ mac/WebCoreSupport/WebGeolocationClient.mm @nonARC
  mac/WebCoreSupport/WebKitFullScreenListener.mm @nonARC
  mac/WebCoreSupport/WebMediaKeySystemClient.mm @nonARC
  mac/WebCoreSupport/WebNotificationClient.mm @nonARC
@@ -9597,19 +9516,9 @@ index f90bc17cebf8191d4a671786cc7264d4011ed1f6..5f103ef6b2cf66665605cb9c52560c38
  mac/WebCoreSupport/WebOpenPanelResultListener.mm @nonARC
  mac/WebCoreSupport/WebPaymentCoordinatorClient.mm @nonARC
  mac/WebCoreSupport/WebPlatformStrategies.mm @nonARC
-@@ -128,7 +126,6 @@ mac/WebView/WebDelegateImplementationCaching.mm @nonARC
- mac/WebView/WebDeviceOrientation.mm @nonARC
- mac/WebView/WebDeviceOrientationProviderMock.mm @nonARC
- mac/WebView/WebDocumentLoaderMac.mm @nonARC
--mac/WebView/WebDynamicScrollBarsView.mm @nonARC
- mac/WebView/WebGeolocationPosition.mm @nonARC
- mac/WebView/WebHTMLRepresentation.mm @nonARC
- mac/WebView/WebIndicateLayer.mm @nonARC
-@@ -140,11 +137,8 @@ mac/WebView/WebPolicyDelegate.mm @nonARC
- mac/WebView/WebPreferences.mm @nonARC
+@@ -130,9 +135,7 @@ mac/WebView/WebPreferences.mm @nonARC
  mac/WebView/WebPreferencesDefaultValues.mm @nonARC
  mac/WebView/WebResource.mm @nonARC
--mac/WebView/WebTextCompletionController.mm @nonARC
  mac/WebView/WebTextIterator.mm @nonARC
 -mac/WebView/WebVideoFullscreenController.mm @nonARC
  mac/WebView/WebViewData.mm @nonARC
@@ -9617,11 +9526,11 @@ index f90bc17cebf8191d4a671786cc7264d4011ed1f6..5f103ef6b2cf66665605cb9c52560c38
  
  // DerivedSources
  WebViewPreferencesChangedGenerated.mm @nonARC
-diff --git a/Source/WebKitLegacy/ios/DefaultDelegates/WebDefaultUIKitDelegate.m b/Source/WebKitLegacy/ios/DefaultDelegates/WebDefaultUIKitDelegate.m
-index 3e7b81871510c791fc16339cd7f26da0b771a29b..6d606d2720bb2708a61a259866586895065320a2 100644
---- a/Source/WebKitLegacy/ios/DefaultDelegates/WebDefaultUIKitDelegate.m
-+++ b/Source/WebKitLegacy/ios/DefaultDelegates/WebDefaultUIKitDelegate.m
-@@ -82,6 +82,11 @@ - (void)webView:(WebView *)aWebView didReceiveViewportArguments:(NSDictionary *)
+diff --git a/Source/WebKitLegacy/ios/DefaultDelegates/WebDefaultUIKitDelegate.mm b/Source/WebKitLegacy/ios/DefaultDelegates/WebDefaultUIKitDelegate.mm
+index 3fe46668707..ea3800247b4 100644
+--- a/Source/WebKitLegacy/ios/DefaultDelegates/WebDefaultUIKitDelegate.mm
++++ b/Source/WebKitLegacy/ios/DefaultDelegates/WebDefaultUIKitDelegate.mm
+@@ -80,6 +80,11 @@
  
  }
  
@@ -9632,8 +9541,8 @@ index 3e7b81871510c791fc16339cd7f26da0b771a29b..6d606d2720bb2708a61a259866586895
 +
  - (void)webView:(WebView *)aWebView needsScrollNotifications:(NSNumber *)aNumber forFrame:(WebFrame *)aFrame
  {
-     
-@@ -176,6 +181,14 @@ - (void)addInputString:(NSString *)str withFlags:(NSUInteger)flags
+ 
+@@ -174,6 +179,14 @@
  {
  }
  
@@ -9649,7 +9558,7 @@ index 3e7b81871510c791fc16339cd7f26da0b771a29b..6d606d2720bb2708a61a259866586895
  - (void)deleteFromInput
  {
 diff --git a/Source/WebKitLegacy/mac/DOM/DOMHTML.mm b/Source/WebKitLegacy/mac/DOM/DOMHTML.mm
-index 2ce0e200c06d320beaf5d028214e330c0f334038..38b3ae4244533852efef852476a3f35b13baf46a 100644
+index 8a23943f78c..b0754795d5d 100644
 --- a/Source/WebKitLegacy/mac/DOM/DOMHTML.mm
 +++ b/Source/WebKitLegacy/mac/DOM/DOMHTML.mm
 @@ -24,6 +24,7 @@
@@ -9660,7 +9569,7 @@ index 2ce0e200c06d320beaf5d028214e330c0f334038..38b3ae4244533852efef852476a3f35b
  #import "DOMDocumentFragmentInternal.h"
  #import "DOMExtensions.h"
  #import "DOMHTMLCollectionInternal.h"
-@@ -135,6 +136,13 @@ - (void)setScrollXOffset:(int)x scrollYOffset:(int)y adjustForIOSCaret:(BOOL)adj
+@@ -135,6 +136,13 @@
      scrollableArea->scrollToOffset(WebCore::ScrollOffset(x, y), scrollPositionChangeOptions);
  }
  
@@ -9673,10 +9582,10 @@ index 2ce0e200c06d320beaf5d028214e330c0f334038..38b3ae4244533852efef852476a3f35b
 +
  - (void)absolutePosition:(int *)x :(int *)y :(int *)w :(int *)h
  {
-     auto* renderer = core(self)->renderBox();
+     CheckedPtr renderer = protect(core(self))->renderBox();
 diff --git a/Source/WebKitLegacy/mac/Misc/WebNSStringExtrasIOS6.mm b/Source/WebKitLegacy/mac/Misc/WebNSStringExtrasIOS6.mm
 new file mode 100644
-index 0000000000000000000000000000000000000000..8bf04d6dab6e4790525d5794fb294402261671c6
+index 00000000000..8bf04d6dab6
 --- /dev/null
 +++ b/Source/WebKitLegacy/mac/Misc/WebNSStringExtrasIOS6.mm
 @@ -0,0 +1,765 @@
@@ -9908,11 +9817,11 @@ index 0000000000000000000000000000000000000000..8bf04d6dab6e4790525d5794fb294402
 +
 +    static int trace = -1;
 +    if (trace < 0)
-+        trace = access("/tmp/native-text-trace", F_OK) == 0 ? 1 : 0;
++        trace = 0;
 +    if (trace) {
 +        static FILE* log;
 +        if (!log) {
-+            log = fopen("/tmp/native-text.log", "w");
++            log = nullptr;
 +            if (log)
 +                setvbuf(log, nullptr, _IOLBF, 0);
 +        }
@@ -10446,7 +10355,7 @@ index 0000000000000000000000000000000000000000..8bf04d6dab6e4790525d5794fb294402
 +
 +@end
 diff --git a/Source/WebKitLegacy/mac/WebCoreSupport/WebChromeClient.mm b/Source/WebKitLegacy/mac/WebCoreSupport/WebChromeClient.mm
-index 8a4b893f14a7faef8e36959e2a548bad178fa9f3..9dbabc27d1115db85249e81183261fd7e7636937 100644
+index e055c4e4754..a08d9adc127 100644
 --- a/Source/WebKitLegacy/mac/WebCoreSupport/WebChromeClient.mm
 +++ b/Source/WebKitLegacy/mac/WebCoreSupport/WebChromeClient.mm
 @@ -102,7 +102,9 @@
@@ -10459,7 +10368,7 @@ index 8a4b893f14a7faef8e36959e2a548bad178fa9f3..9dbabc27d1115db85249e81183261fd7
  #import <wtf/BlockObjCExceptions.h>
  #import <wtf/RefPtr.h>
  #import <wtf/TZoneMallocInlines.h>
-@@ -129,6 +131,7 @@
+@@ -130,6 +132,7 @@
  #endif
  
  #if PLATFORM(IOS_FAMILY)
@@ -10467,7 +10376,7 @@ index 8a4b893f14a7faef8e36959e2a548bad178fa9f3..9dbabc27d1115db85249e81183261fd7
  #import <WebCore/WAKClipView.h>
  #import <WebCore/WAKWindow.h>
  #import <WebCore/WebCoreThreadMessage.h>
-@@ -560,6 +563,12 @@ - (void)setIsSelected:(BOOL)isSelected;
+@@ -577,6 +580,12 @@ void WebChromeClient::invalidateRootView(const WebCore::IntRect&)
  
  void WebChromeClient::invalidateContentsAndRootView(const WebCore::IntRect& rect)
  {
@@ -10480,7 +10389,7 @@ index 8a4b893f14a7faef8e36959e2a548bad178fa9f3..9dbabc27d1115db85249e81183261fd7
  }
  
  void WebChromeClient::invalidateContentsForSlowScroll(const WebCore::IntRect& rect)
-@@ -608,8 +617,12 @@ - (void)setIsSelected:(BOOL)isSelected;
+@@ -625,8 +634,12 @@ PlatformPageClient WebChromeClient::platformPageClient() const
      return 0;
  }
  
@@ -10494,7 +10403,7 @@ index 8a4b893f14a7faef8e36959e2a548bad178fa9f3..9dbabc27d1115db85249e81183261fd7
  }
  
  void WebChromeClient::scrollContainingScrollViewsToRevealRect(const WebCore::IntRect& r) const
-@@ -934,11 +947,132 @@ - (void)setIsSelected:(BOOL)isSelected;
+@@ -957,11 +970,132 @@ bool WebChromeClient::canEnterVideoFullscreen(WebCore::HTMLVideoElement&, WebCor
  #endif
  }
  
@@ -10629,7 +10538,7 @@ index 8a4b893f14a7faef8e36959e2a548bad178fa9f3..9dbabc27d1115db85249e81183261fd7
      return false;
  #endif
  }
-@@ -957,8 +1091,17 @@ - (void)setIsSelected:(BOOL)isSelected;
+@@ -980,8 +1114,17 @@ void WebChromeClient::enterVideoFullscreenForVideoElement(WebCore::HTMLVideoElem
      BEGIN_BLOCK_OBJC_EXCEPTIONS
      if (m_mockVideoPresentationModeEnabled)
          videoElement.didBecomeFullscreenElement();
@@ -10642,12 +10551,12 @@ index 8a4b893f14a7faef8e36959e2a548bad178fa9f3..9dbabc27d1115db85249e81183261fd7
 +    }
 +#else
      else
-         [m_webView _enterVideoFullscreenForVideoElement:&videoElement mode:mode];
+         [protect(m_webView) _enterVideoFullscreenForVideoElement:&videoElement mode:mode];
 +#endif
      END_BLOCK_OBJC_EXCEPTIONS
  }
  
-@@ -967,8 +1110,13 @@ - (void)setIsSelected:(BOOL)isSelected;
+@@ -990,8 +1133,13 @@ void WebChromeClient::exitVideoFullscreenForVideoElement(WebCore::HTMLVideoEleme
      BEGIN_BLOCK_OBJC_EXCEPTIONS
      if (m_mockVideoPresentationModeEnabled)
          videoElement.didStopBeingFullscreenElement();
@@ -10656,15 +10565,15 @@ index 8a4b893f14a7faef8e36959e2a548bad178fa9f3..9dbabc27d1115db85249e81183261fd7
 +        [presenter dismiss];
 +#else
      else
-         [m_webView _exitVideoFullscreen];
+         [protect(m_webView) _exitVideoFullscreen];
 +#endif
      END_BLOCK_OBJC_EXCEPTIONS
      completionHandler(true);
  }
-@@ -1015,13 +1163,16 @@ - (void)setIsSelected:(BOOL)isSelected;
-         return CallUIDelegateReturningBoolean(false, m_webView, selector, kit(const_cast<WebCore::Element*>(&element)), withKeyboard);
+@@ -1039,13 +1187,16 @@ bool WebChromeClient::supportsFullScreenForElement(const WebCore::Element& eleme
+         return CallUIDelegateReturningBoolean(false, webView, selector, protect(kit(const_cast<WebCore::Element*>(&element))), withKeyboard);
  #if !PLATFORM(IOS_FAMILY)
-     return [m_webView _supportsFullScreenForElement:const_cast<WebCore::Element*>(&element) withKeyboard:withKeyboard];
+     return [webView _supportsFullScreenForElement:const_cast<WebCore::Element*>(&element) withKeyboard:withKeyboard];
 +#elif defined(WEBKIT_IOS6)
 +    UNUSED_PARAM(element);
 +    return !withKeyboard;
@@ -10677,10 +10586,10 @@ index 8a4b893f14a7faef8e36959e2a548bad178fa9f3..9dbabc27d1115db85249e81183261fd7
 -void WebChromeClient::enterFullScreenForElement(WebCore::Element& element, WebCore::HTMLMediaElementEnums::VideoFullscreenMode, CompletionHandler<void(WebCore::ExceptionOr<void>)>&& willEnterFullscreen, CompletionHandler<bool(bool)>&& didEnterFullscreen)
 +void WebChromeClient::enterFullScreenForElement(WebCore::Element& element, WebCore::HTMLMediaElementEnums::VideoFullscreenMode mode, CompletionHandler<void(WebCore::ExceptionOr<void>)>&& willEnterFullscreen, CompletionHandler<bool(bool)>&& didEnterFullscreen)
  {
+     RetainPtr webView = m_webView;
      SEL selector = @selector(webView:enterFullScreenForElement:listener:);
-     if ([[m_webView UIDelegate] respondsToSelector:selector]) {
-@@ -1035,6 +1186,16 @@ - (void)setIsSelected:(BOOL)isSelected;
-         [m_webView _enterFullScreenForElement:&element willEnterFullscreen:WTF::move(willEnterFullscreen) didEnterFullscreen:[didEnterFullscreen = WTF::move(didEnterFullscreen)] (bool result) mutable {
+@@ -1060,6 +1211,16 @@ void WebChromeClient::enterFullScreenForElement(WebCore::Element& element, WebCo
+         [webView _enterFullScreenForElement:&element willEnterFullscreen:WTF::move(willEnterFullscreen) didEnterFullscreen:[didEnterFullscreen = WTF::move(didEnterFullscreen)] (bool result) mutable {
              didEnterFullscreen(result);
          }];
 +#elif defined(WEBKIT_IOS6)
@@ -10696,10 +10605,10 @@ index 8a4b893f14a7faef8e36959e2a548bad178fa9f3..9dbabc27d1115db85249e81183261fd7
  #endif
  }
  
-@@ -1050,6 +1211,17 @@ - (void)setIsSelected:(BOOL)isSelected;
+@@ -1076,6 +1237,17 @@ void WebChromeClient::exitFullScreenForElement(WebCore::Element* element, Comple
  #if !PLATFORM(IOS_FAMILY)
      else
-         [m_webView _exitFullScreenForElement:element completionHandler:WTF::move(completionHandler)];
+         [webView _exitFullScreenForElement:element completionHandler:WTF::move(completionHandler)];
 +#elif defined(WEBKIT_IOS6)
 +    else {
 +        callOnMainThread([element = RefPtr { element }, completionHandler = WTF::move(completionHandler)] () mutable {
@@ -10714,22 +10623,9 @@ index 8a4b893f14a7faef8e36959e2a548bad178fa9f3..9dbabc27d1115db85249e81183261fd7
  #endif
  }
  
-diff --git a/Source/WebKitLegacy/mac/WebCoreSupport/WebProgressTrackerClient.mm b/Source/WebKitLegacy/mac/WebCoreSupport/WebProgressTrackerClient.mm
-index 45f5e4a6e4c1f3f2d123fdf893abc3ceebc65bcc..6811e587b775b307bdfca073e40f58e0c300f7c7 100644
---- a/Source/WebKitLegacy/mac/WebCoreSupport/WebProgressTrackerClient.mm
-+++ b/Source/WebKitLegacy/mac/WebCoreSupport/WebProgressTrackerClient.mm
-@@ -73,7 +73,7 @@
-     CFDictionaryAddValue(userInfo.get(), WebViewProgressEstimatedProgressKey, progress);
-     if (bodyBackgroundColor)
-         CFDictionaryAddValue(userInfo.get(), WebViewProgressBackgroundColorKey, bodyBackgroundColor);
--    
-+
-     WebThreadPostNotification(WebViewProgressEstimateChangedNotification, m_webView, (NSDictionary *)userInfo.get());
- #endif
- }
 diff --git a/Source/WebKitLegacy/mac/WebCoreSupport/WebUserMediaClient.h b/Source/WebKitLegacy/mac/WebCoreSupport/WebUserMediaClient.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..7405cf78f869d953771bae9ef98400cb212bb76a
+index 00000000000..7405cf78f86
 --- /dev/null
 +++ b/Source/WebKitLegacy/mac/WebCoreSupport/WebUserMediaClient.h
 @@ -0,0 +1,36 @@
@@ -10771,7 +10667,7 @@ index 0000000000000000000000000000000000000000..7405cf78f869d953771bae9ef98400cb
 +#endif
 diff --git a/Source/WebKitLegacy/mac/WebCoreSupport/WebUserMediaClient.mm b/Source/WebKitLegacy/mac/WebCoreSupport/WebUserMediaClient.mm
 new file mode 100644
-index 0000000000000000000000000000000000000000..e07ca435a3f948c0d162857c851c1bc6ba0d5566
+index 00000000000..e07ca435a3f
 --- /dev/null
 +++ b/Source/WebKitLegacy/mac/WebCoreSupport/WebUserMediaClient.mm
 @@ -0,0 +1,93 @@
@@ -10869,40 +10765,35 @@ index 0000000000000000000000000000000000000000..e07ca435a3f948c0d162857c851c1bc6
 +
 +#endif
 diff --git a/Source/WebKitLegacy/mac/WebView/WebFrame.mm b/Source/WebKitLegacy/mac/WebView/WebFrame.mm
-index dc2ed48c6e93d25e9d72d46d4742f51b861fa4b8..aefd071a128676b81ecd1c3ca8623a7250b7a0e2 100644
+index 02fb8ca0bf0..2f31e3673ea 100644
 --- a/Source/WebKitLegacy/mac/WebView/WebFrame.mm
 +++ b/Source/WebKitLegacy/mac/WebView/WebFrame.mm
-@@ -1636,9 +1636,13 @@ - (void)selectNSRange:(NSRange)range onElement:(DOMElement *)element
-     auto frame = core(self);
+@@ -1627,8 +1627,9 @@ NODELETE static WebFrameLoadType toWebFrameLoadType(WebCore::FrameLoadType frame
      if (!frame)
          return;
--    auto& coreElement = *core(element);
+     Ref coreElement = *core(element);
 -    unsigned startOffset = range.location;
 -    unsigned endOffset = NSMaxRange(range);
-+    RefPtr<WebCore::Node> node = core(static_cast<DOMNode *>(element));
-+    if (!is<WebCore::Element>(node))
-+        return;
-+    auto& coreElement = downcast<WebCore::Element>(*node);
-+    unsigned childCount = coreElement.countChildNodes();
++    unsigned childCount = coreElement->countChildNodes();
 +    unsigned startOffset = std::min<unsigned>(range.location, childCount);
 +    unsigned endOffset = std::min<unsigned>(NSMaxRange(range), childCount);
-     frame->selection().setSelection(WebCore::VisibleSelection { WebCore::SimpleRange { { coreElement, startOffset }, { coreElement, endOffset } } }, { WebCore::FrameSelection::SetSelectionOption::FireSelectEvent });
+     protect(frame->selection())->setSelection(WebCore::VisibleSelection { WebCore::SimpleRange { { coreElement, startOffset }, { coreElement, endOffset } } }, { WebCore::FrameSelection::SetSelectionOption::FireSelectEvent });
  }
  
-@@ -1713,7 +1717,10 @@ - (void)setDictationPhrases:(NSArray *)dictationPhrases metadata:(id)metadata as
+@@ -1707,7 +1708,10 @@ NODELETE static WebFrameLoadType toWebFrameLoadType(WebCore::FrameLoadType frame
  
  - (NSArray *)interpretationsForCurrentRoot
  {
--    return core(self)->interpretationsForCurrentRoot();
-+    auto* frame = core(self);
+-    return protect(core(self))->interpretationsForCurrentRoot();
++    RefPtr frame = core(self);
 +    if (!frame)
 +        return nil;
 +    return frame->interpretationsForCurrentRoot();
  }
  
  // Collects the ranges and metadata for all of the mars voltas in the root editable element.
-@@ -1849,9 +1856,21 @@ - (CTFontRef)fontForSelection:(BOOL *)hasMultipleFonts
-         if (auto coreFont = _private->coreFrame->editor().fontForSelection(multipleFonts))
+@@ -1843,9 +1847,21 @@ NODELETE static WebFrameLoadType toWebFrameLoadType(WebCore::FrameLoadType frame
+         if (auto coreFont = protect(protect(_private->coreFrame.get())->editor())->fontForSelection(multipleFonts))
              font = coreFont->ctFont();
      }
 -    
@@ -10926,7 +10817,7 @@ index dc2ed48c6e93d25e9d72d46d4742f51b861fa4b8..aefd071a128676b81ecd1c3ca8623a72
  
 diff --git a/Source/WebKitLegacy/mac/WebView/WebLegacyCompatibilityAPI.mm b/Source/WebKitLegacy/mac/WebView/WebLegacyCompatibilityAPI.mm
 new file mode 100644
-index 0000000000000000000000000000000000000000..4962b97d2c0e83ae98bd21306f2a233f914910fc
+index 00000000000..4962b97d2c0
 --- /dev/null
 +++ b/Source/WebKitLegacy/mac/WebView/WebLegacyCompatibilityAPI.mm
 @@ -0,0 +1,1459 @@
@@ -12389,3 +12280,6 @@ index 0000000000000000000000000000000000000000..4962b97d2c0e83ae98bd21306f2a233f
 +}
 +
 +@end
+-- 
+2.54.0 (Apple Git-157)
+

@@ -1,0 +1,55 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: kern0x1b <kern0x1b@users.noreply.github.com>
+Date: Sun, 6 Dec 2026 06:29:22 +0100
+Subject: [PATCH 13/43] make the iOS 6 tile budget a constant
+
+The budget was read from WEBKIT_IOS6_TILE_BUDGET_MB and WEBKIT_IOS6_TILE_FLOOR_MB
+through getenv. Both are replaced by the values that applied without the variables:
+a 24 MB tile cache and an 18 MB floor for the active grid. The A5 measurement of these
+values is in series/measure-list.txt.
+---
+ Source/WebCore/platform/ios/LegacyTileCache.mm | 14 ++------------
+ 1 file changed, 2 insertions(+), 12 deletions(-)
+
+diff --git a/Source/WebCore/platform/ios/LegacyTileCache.mm b/Source/WebCore/platform/ios/LegacyTileCache.mm
+index e876dd5fd0b..d780bf44ae8 100644
+--- a/Source/WebCore/platform/ios/LegacyTileCache.mm
++++ b/Source/WebCore/platform/ios/LegacyTileCache.mm
+@@ -47,16 +47,6 @@
+ #import <wtf/MemoryPressureHandler.h>
+ #import <wtf/RAMSize.h>
+ 
+-#if defined(WEBKIT_IOS6)
+-static unsigned webkitIOS6TileBudgetFromEnvironment(const char* name, unsigned fallbackMegabytes)
+-{
+-    const char* value = getenv(name);
+-    int megabytes = value ? atoi(value) : 0;
+-    if (megabytes <= 0 || megabytes > 256)
+-        megabytes = static_cast<int>(fallbackMegabytes);
+-    return static_cast<unsigned>(megabytes) * 1024 * 1024;
+-}
+-#endif
+ 
+ 
+ // FIXME: This should go into a WAKViewInternals.h header.
+@@ -462,7 +452,7 @@ unsigned LegacyTileCache::tileCapacityForGrid(LegacyTileGrid* grid)
+     static unsigned capacity;
+     if (!capacity) {
+ #if defined(WEBKIT_IOS6)
+-        capacity = webkitIOS6TileBudgetFromEnvironment("WEBKIT_IOS6_TILE_BUDGET_MB", 24);
++        capacity = 24 * 1024 * 1024;
+ #else
+         size_t totalMemory = ramSize() / 1024 / 1024;
+         if (totalMemory >= 1024)
+@@ -487,7 +477,7 @@ unsigned LegacyTileCache::tileCapacityForGrid(LegacyTileGrid* grid)
+         gridCapacity = capacity;
+ 
+ #if defined(WEBKIT_IOS6)
+-    static const unsigned activeGridFloor = webkitIOS6TileBudgetFromEnvironment("WEBKIT_IOS6_TILE_FLOOR_MB", 18);
++    static const unsigned activeGridFloor = 18 * 1024 * 1024;
+     if (gridCapacity < static_cast<int>(activeGridFloor * 4 / 3))
+         gridCapacity = static_cast<int>(activeGridFloor * 4 / 3);
+ #endif
+-- 
+2.54.0 (Apple Git-157)
+

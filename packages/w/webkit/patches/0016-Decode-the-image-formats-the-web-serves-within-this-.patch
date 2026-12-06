@@ -1,8 +1,8 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Wed, 16 Sep 2026 12:00:00 +0200
-Subject: [PATCH] Decode the image formats the web serves, within this device's
- memory
+Subject: [PATCH 16/43] Decode the image formats the web serves, within this
+ device's  memory
 
 This ImageIO cannot decode WebP, so WebKit's own decoder does, and the formats
 that cannot be decoded are no longer advertised to servers. The image size
@@ -11,27 +11,27 @@ yet is not divided by, an image is held before its observer is told about it,
 the bytes an image arrived as are kept in a file rather than in dirty memory,
 and purgeable decoded images stay off after measuring what they cost.
 ---
- Source/WebCore/loader/cache/CachedImage.cpp   |  48 ++++++
+ Source/WebCore/loader/cache/CachedImage.cpp   |  39 +++++
  Source/WebCore/loader/cache/CachedImage.h     |   6 +
  .../loader/cache/CachedResourceRequest.cpp    |   2 +
  .../loader/cocoa/DiskCacheMonitorCocoa.h      |   4 +
- .../loader/cocoa/DiskCacheMonitorCocoa.mm     |  50 ++++++
+ .../loader/cocoa/DiskCacheMonitorCocoa.mm     |  50 +++++++
  .../loader/cocoa/SubresourceLoaderCocoa.mm    |   5 +
- Source/WebCore/page/MemoryRelease.cpp         |  58 +++++++
- .../WebCore/platform/graphics/BitmapImage.cpp |  25 +++
- .../graphics/BitmapImageDescriptor.cpp        |  26 ++-
- .../platform/graphics/BitmapImageSource.cpp   |  75 ++++++++-
+ .../loader/images/bitmap/BitmapImage.cpp      |  24 +++
+ .../images/bitmap/BitmapImageDescriptor.cpp   |  26 +++-
+ .../images/bitmap/BitmapImageSource.cpp       |  67 ++++++++-
+ Source/WebCore/page/MemoryRelease.cpp         |  46 ++++++
  .../graphics/cg/ImageBackingStoreCG.cpp       |   4 +-
- .../platform/graphics/cg/ImageDecoderCG.cpp   | 156 +++++++++++++-----
+ .../platform/graphics/cg/ImageDecoderCG.cpp   | 139 +++++++++++++-----
  .../platform/graphics/filters/FilterImage.h   |   1 +
  .../image-decoders/ScalableImageDecoder.cpp   |  11 ++
- 14 files changed, 413 insertions(+), 58 deletions(-)
+ 14 files changed, 375 insertions(+), 49 deletions(-)
 
 diff --git a/Source/WebCore/loader/cache/CachedImage.cpp b/Source/WebCore/loader/cache/CachedImage.cpp
-index 0185dce3e73e82fb869effe0dce21f43cca9ef7a..41f2673a125195001e1484c3bfdd7da512c8c104 100644
+index d0caae04d17..739d495e195 100644
 --- a/Source/WebCore/loader/cache/CachedImage.cpp
 +++ b/Source/WebCore/loader/cache/CachedImage.cpp
-@@ -49,6 +49,7 @@
+@@ -45,6 +45,7 @@
  #include "SharedBuffer.h"
  #include "StyleComputedStyle+GettersInlines.h"
  #include "SubresourceLoader.h"
@@ -39,7 +39,7 @@ index 0185dce3e73e82fb869effe0dce21f43cca9ef7a..41f2673a125195001e1484c3bfdd7da5
  #include <wtf/NeverDestroyed.h>
  #include <wtf/StdLibExtras.h>
  
-@@ -64,6 +65,10 @@
+@@ -60,6 +61,10 @@
  #include "MultiRepresentationHEICMetrics.h"
  #endif
  
@@ -50,7 +50,7 @@ index 0185dce3e73e82fb869effe0dce21f43cca9ef7a..41f2673a125195001e1484c3bfdd7da5
  namespace WebCore {
  
  CachedImage::CachedImage(CachedResourceRequest&& request, PAL::SessionID sessionID, const CookieJar* cookieJar)
-@@ -510,6 +515,9 @@ inline void CachedImage::clearImage()
+@@ -371,6 +376,9 @@ inline void CachedImage::clearImage()
      m_lastUpdateImageDataTime = { };
      m_updateImageDataCount = 0;
      m_allowsOrientationOverride = true;
@@ -60,7 +60,7 @@ index 0185dce3e73e82fb869effe0dce21f43cca9ef7a..41f2673a125195001e1484c3bfdd7da5
  }
  
  void CachedImage::updateBufferInternal(const FragmentedSharedBuffer& data)
-@@ -531,6 +539,11 @@ void CachedImage::updateBufferInternal(const FragmentedSharedBuffer& data)
+@@ -392,6 +400,11 @@ void CachedImage::updateBufferInternal(const FragmentedSharedBuffer& data)
      // usually happens when the observers are repainted.
      encodedDataStatus = updateImageData(false);
  
@@ -72,28 +72,19 @@ index 0185dce3e73e82fb869effe0dce21f43cca9ef7a..41f2673a125195001e1484c3bfdd7da5
      if (encodedDataStatus > EncodedDataStatus::Error && encodedDataStatus < EncodedDataStatus::SizeAvailable)
          return;
  
-@@ -553,6 +566,20 @@ bool CachedImage::shouldDeferUpdateImageData() const
+@@ -414,6 +427,11 @@ bool CachedImage::shouldDeferUpdateImageData() const
      static constexpr std::array<double, 5> updateImageDataBackoffIntervals { 0, 1, 3, 6, 15 };
      unsigned interval = m_updateImageDataCount;
  
 +#if defined(WEBKIT_IOS6)
-+    if (m_intrinsicSizeIsAvailable) {
-+        static const double progressiveInterval = [] -> double {
-+            if (const char* override = getenv("WEBKIT_IOS6_PROGRESSIVE_IMAGE_INTERVAL"))
-+                return atof(override);
-+            return 0;
-+        }();
-+
-+        if (progressiveInterval <= 0)
-+            return true;
-+        return (MonotonicTime::now() - m_lastUpdateImageDataTime).seconds() < progressiveInterval;
-+    }
++    if (m_intrinsicSizeIsAvailable)
++        return true;
 +#endif
 +
      // The first time through, the chunk time will be 0 and the image will get an update.
      return (MonotonicTime::now() - m_lastUpdateImageDataTime).seconds() < updateImageDataBackoffIntervals[interval];
  }
-@@ -615,10 +642,31 @@ void CachedImage::finishLoading(const FragmentedSharedBuffer* data, const Networ
+@@ -476,10 +494,31 @@ void CachedImage::finishLoading(const FragmentedSharedBuffer* data, const Networ
      setLoading(false);
      setAllowsOrientationOverride(isCORSSameOrigin() || protect(m_image)->sourceURL().protocolIsData());
  
@@ -126,10 +117,10 @@ index 0185dce3e73e82fb869effe0dce21f43cca9ef7a..41f2673a125195001e1484c3bfdd7da5
  {
      if (RefPtr image = m_image) {
 diff --git a/Source/WebCore/loader/cache/CachedImage.h b/Source/WebCore/loader/cache/CachedImage.h
-index 71cf1a94b1573fed39a4ba2a8ecf11b44e719689..4bb0b315a50357e469409ddeeaba94159e4106fe 100644
+index ad08e481cd7..fc8365f3ca6 100644
 --- a/Source/WebCore/loader/cache/CachedImage.h
 +++ b/Source/WebCore/loader/cache/CachedImage.h
-@@ -185,6 +185,9 @@ private:
+@@ -173,6 +173,9 @@ private:
      void updateBufferInternal(const FragmentedSharedBuffer&);
  
      void didReplaceSharedBufferContents() override;
@@ -137,9 +128,9 @@ index 71cf1a94b1573fed39a4ba2a8ecf11b44e719689..4bb0b315a50357e469409ddeeaba9415
 +    void fileBackEncodedDataIfWorthwhile();
 +#endif
  
-     struct ContainerContext {
-         LayoutSize containerSize;
-@@ -219,6 +222,9 @@ private:
+     SingleThreadWeakHashSet<CachedImageClient> m_clientsWaitingForAsyncDecoding;
+ 
+@@ -190,6 +193,9 @@ private:
      bool m_shouldPaintBrokenImage : 1;
      bool m_forceUpdateImageDataEnabledForTesting : 1;
      bool m_allowsOrientationOverride : 1;
@@ -150,7 +141,7 @@ index 71cf1a94b1573fed39a4ba2a8ecf11b44e719689..4bb0b315a50357e469409ddeeaba9415
  
  } // namespace WebCore
 diff --git a/Source/WebCore/loader/cache/CachedResourceRequest.cpp b/Source/WebCore/loader/cache/CachedResourceRequest.cpp
-index b92d5675626b8aec8bfa324e62ff8440b376b85a..68327a0392c46513609630b7730a28c28280ff64 100644
+index 16168df360f..9b1609fbec7 100644
 --- a/Source/WebCore/loader/cache/CachedResourceRequest.cpp
 +++ b/Source/WebCore/loader/cache/CachedResourceRequest.cpp
 @@ -143,7 +143,9 @@ static String acceptHeaderValueForImageResource(bool usingSecureProtocol)
@@ -164,7 +155,7 @@ index b92d5675626b8aec8bfa324e62ff8440b376b85a..68327a0392c46513609630b7730a28c2
          builder.append("image/avif,"_s);
  #endif
 diff --git a/Source/WebCore/loader/cocoa/DiskCacheMonitorCocoa.h b/Source/WebCore/loader/cocoa/DiskCacheMonitorCocoa.h
-index 689009c3ee30cee1d9675e0dcae5386ad0b82a53..b8157ba5935e2d9445c3b5fa0a612f600df43165 100644
+index 689009c3ee3..b8157ba5935 100644
 --- a/Source/WebCore/loader/cocoa/DiskCacheMonitorCocoa.h
 +++ b/Source/WebCore/loader/cocoa/DiskCacheMonitorCocoa.h
 @@ -34,6 +34,10 @@ namespace WebCore {
@@ -179,7 +170,7 @@ index 689009c3ee30cee1d9675e0dcae5386ad0b82a53..b8157ba5935e2d9445c3b5fa0a612f60
  public:
      static void monitorFileBackingStoreCreation(const ResourceRequest&, PAL::SessionID, CFCachedURLResponseRef);
 diff --git a/Source/WebCore/loader/cocoa/DiskCacheMonitorCocoa.mm b/Source/WebCore/loader/cocoa/DiskCacheMonitorCocoa.mm
-index 1a27570edf034e060c4dc1dee644e99630bf6ede..a6c5c91ae30c460567bdb8dd2dbdf132f13447cc 100644
+index 70647c899f3..0475608de1b 100644
 --- a/Source/WebCore/loader/cocoa/DiskCacheMonitorCocoa.mm
 +++ b/Source/WebCore/loader/cocoa/DiskCacheMonitorCocoa.mm
 @@ -26,12 +26,18 @@
@@ -201,7 +192,7 @@ index 1a27570edf034e060c4dc1dee644e99630bf6ede..a6c5c91ae30c460567bdb8dd2dbdf132
  #import <wtf/darwin/DispatchExtras.h>
  
  #if USE(WEB_THREAD)
-@@ -52,6 +58,50 @@
+@@ -52,6 +58,50 @@ RefPtr<SharedBuffer> DiskCacheMonitor::tryGetFileBackedSharedBufferFromCFURLCach
      return SharedBuffer::create(data.get());
  }
  
@@ -253,10 +244,10 @@ index 1a27570edf034e060c4dc1dee644e99630bf6ede..a6c5c91ae30c460567bdb8dd2dbdf132
  {
      if (!cachedResponse)
 diff --git a/Source/WebCore/loader/cocoa/SubresourceLoaderCocoa.mm b/Source/WebCore/loader/cocoa/SubresourceLoaderCocoa.mm
-index 86b4619bdcc506a8ee1f400960aa4ab62d259dee..31528cefa76788c010a7e12cc02158d522d9e83e 100644
+index 86b4619bdcc..31528cefa76 100644
 --- a/Source/WebCore/loader/cocoa/SubresourceLoaderCocoa.mm
 +++ b/Source/WebCore/loader/cocoa/SubresourceLoaderCocoa.mm
-@@ -38,7 +38,12 @@
+@@ -38,7 +38,12 @@ namespace WebCore {
  void SubresourceLoader::willCacheResponseAsync(ResourceHandle* handle, NSCachedURLResponse* response, CompletionHandler<void(NSCachedURLResponse *)>&& completionHandler)
  {
      RefPtr resource = m_resource;
@@ -269,115 +260,11 @@ index 86b4619bdcc506a8ee1f400960aa4ab62d259dee..31528cefa76788c010a7e12cc02158d5
      if (!resource->shouldCacheResponse(response.response))
          return completionHandler(nullptr);
      ResourceLoader::willCacheResponseAsync(handle, response, WTF::move(completionHandler));
-diff --git a/Source/WebCore/page/MemoryRelease.cpp b/Source/WebCore/page/MemoryRelease.cpp
-index c071561dc46c18f2cdb386ae3e2c6834e61e6d87..70ce533ee9da350fe18b8049d1b358ab22f60cbc 100644
---- a/Source/WebCore/page/MemoryRelease.cpp
-+++ b/Source/WebCore/page/MemoryRelease.cpp
-@@ -24,8 +24,15 @@
-  */
- 
- #include "config.h"
-+#include <wtf/MemoryFootprint.h>
- #include "MemoryRelease.h"
- 
-+#if defined(WEBKIT_IOS6)
-+#include <mach/mach.h>
-+#include <mach/task.h>
-+#include <stdlib.h>
-+#endif
-+
- #include "AsyncNodeDeletionQueueInlines.h"
- #include "BackForwardCache.h"
- #include "CSSFontSelector.h"
-@@ -82,6 +89,35 @@
- 
- namespace WebCore {
- 
-+#if defined(WEBKIT_IOS6)
-+static double residentMegabytes()
-+{
-+    struct task_basic_info info;
-+    mach_msg_type_number_t count = TASK_BASIC_INFO_COUNT;
-+    if (task_info(mach_task_self(), TASK_BASIC_INFO, reinterpret_cast<task_info_t>(&info), &count) != KERN_SUCCESS)
-+        return 0;
-+    return info.resident_size / 1048576.0;
-+}
-+
-+static double codeDeletionThresholdMegabytes()
-+{
-+    static const double threshold = [] -> double {
-+        if (const char* override = getenv("WEBKIT_IOS6_CODE_DELETION_THRESHOLD_MB")) {
-+            double value = atof(override);
-+            if (value > 0)
-+                return value;
-+        }
-+        return 275;
-+    }();
-+    return threshold;
-+}
-+
-+bool shouldDeleteAllCodeForMemoryPressure()
-+{
-+    return WTF::memoryFootprint() / 1048576.0 >= codeDeletionThresholdMegabytes();
-+}
-+#endif
-+
- static void releaseNoncriticalMemory(MaintainMemoryCache maintainMemoryCache)
- {
-     RenderTheme::singleton().purgeCaches();
-@@ -113,7 +149,9 @@ static void releaseNoncriticalMemory(MaintainMemoryCache maintainMemoryCache)
-     HTMLNameCache::clear();
-     ImmutableStyleProperties::clearDeduplicationMap();
-     SelectorChecker::clearCompiledHasArgumentSelectors();
-+#if !defined(WEBKIT_IOS6)
-     SVGPathElement::clearCache();
-+#endif
- #if ENABLE(INTERACTION_REGIONS_IN_EVENT_REGION)
-     InteractionRegion::clearCache();
- #endif
-@@ -142,6 +180,15 @@ static void releaseCriticalMemory(Synchronous synchronous, MaintainBackForwardCa
-         page.cookieJar().clearCache();
-     });
- 
-+#if defined(WEBKIT_IOS6)
-+    Page::forEachPage([](auto& page) {
-+        if (RefPtr localMainFrame = page.localMainFrame()) {
-+            if (RefPtr document = localMainFrame->document())
-+                document->styleScope().invalidateMatchedDeclarationsCache();
-+        }
-+    });
-+#endif
-+
-     auto allDocuments = Document::allDocuments();
-     auto protectedDocuments = WTF::map(allDocuments, [](auto& document) -> Ref<Document> {
-         return document.get();
-@@ -160,10 +207,21 @@ static void releaseCriticalMemory(Synchronous synchronous, MaintainBackForwardCa
-             protect(localFrame->editor())->releaseMemory();
-     }
- 
-+#if defined(WEBKIT_IOS6)
-+    if (shouldDeleteAllCodeForMemoryPressure()) {
-+        WTFLogAlways("[codewipe] footprint %.0f MB, resident %.0f MB, threshold %.0f MB",
-+            WTF::memoryFootprint() / 1048576.0, residentMegabytes(), codeDeletionThresholdMegabytes());
-+        if (synchronous == Synchronous::Yes)
-+            GarbageCollectionController::singleton().deleteAllCode(JSC::PreventCollectionAndDeleteAllCode);
-+        else
-+            GarbageCollectionController::singleton().deleteAllCode(JSC::DeleteAllCodeIfNotCollecting);
-+    }
-+#else
-     if (synchronous == Synchronous::Yes)
-         GarbageCollectionController::singleton().deleteAllCode(JSC::PreventCollectionAndDeleteAllCode);
-     else
-         GarbageCollectionController::singleton().deleteAllCode(JSC::DeleteAllCodeIfNotCollecting);
-+#endif
- 
- #if ENABLE(VIDEO)
-     for (auto& mediaElement : HTMLMediaElement::allMediaElements())
-diff --git a/Source/WebCore/platform/graphics/BitmapImage.cpp b/Source/WebCore/platform/graphics/BitmapImage.cpp
-index 4831ebfb17d75f3837488a200e657d129094726d..705ca6ac73b43065ee0e0e821c769d0ab56830ef 100644
---- a/Source/WebCore/platform/graphics/BitmapImage.cpp
-+++ b/Source/WebCore/platform/graphics/BitmapImage.cpp
-@@ -93,6 +93,9 @@ ImageDrawResult BitmapImage::draw(GraphicsContext& context, const FloatRect& des
+diff --git a/Source/WebCore/loader/images/bitmap/BitmapImage.cpp b/Source/WebCore/loader/images/bitmap/BitmapImage.cpp
+index 0a0beca73c4..c9895281365 100644
+--- a/Source/WebCore/loader/images/bitmap/BitmapImage.cpp
++++ b/Source/WebCore/loader/images/bitmap/BitmapImage.cpp
+@@ -123,6 +123,9 @@ ImageDrawResult BitmapImage::drawImage(GraphicsContext& context, const ImageDraw
      auto size = m_source->size(ImageOrientation::Orientation::None);
      auto sourceSize = m_source->sourceSize(ImageOrientation::Orientation::None);
  
@@ -387,11 +274,10 @@ index 4831ebfb17d75f3837488a200e657d129094726d..705ca6ac73b43065ee0e0e821c769d0a
      // adjustedSourceRect is in the coordinates of densityCorrectedSize, so map it to the sourceSize.
      auto adjustedSourceRect = sourceRect;
      if (sourceSize != size)
-@@ -100,6 +103,19 @@ ImageDrawResult BitmapImage::draw(GraphicsContext& context, const FloatRect& des
+@@ -130,6 +133,18 @@ ImageDrawResult BitmapImage::drawImage(GraphicsContext& context, const ImageDraw
  
      auto scaleFactorForDrawing = context.scaleFactorForDrawing(destinationRect, adjustedSourceRect);
      auto sizeForDrawing = expandedIntSize(sourceSize * scaleFactorForDrawing);
-+
 +#if defined(WEBKIT_IOS6)
 +    if (!sourceSize.isEmpty()) {
 +        int quantum = std::max(1, sourceSize.maxDimension() / 8);
@@ -404,10 +290,10 @@ index 4831ebfb17d75f3837488a200e657d129094726d..705ca6ac73b43065ee0e0e821c769d0a
 +    }
 +#endif
 +
-     auto subsamplingLevel =  m_source->subsamplingLevelForScaleFactor(context, scaleFactorForDrawing, options.allowImageSubsampling());
-     auto preferredDecodingDestination = m_source->preferredDecodingDestination(context, options);
+     auto subsamplingLevel =  m_source->subsamplingLevelForScaleFactor(context, scaleFactorForDrawing, descriptor.allowImageSubsampling);
+     auto preferredDecodingDestination = m_source->preferredDecodingDestination(context, descriptor);
  
-@@ -123,8 +139,17 @@ ImageDrawResult BitmapImage::draw(GraphicsContext& context, const FloatRect& des
+@@ -153,8 +168,17 @@ ImageDrawResult BitmapImage::drawImage(GraphicsContext& context, const ImageDraw
      else {
          // adjustedSourceRect is in the coordinates of the unsubsampled image, so map it to the subsampled image.
          auto imageSize = nativeImage->size();
@@ -423,12 +309,12 @@ index 4831ebfb17d75f3837488a200e657d129094726d..705ca6ac73b43065ee0e0e821c769d0a
              adjustedSourceRect.scale(imageSize / sourceSize);
 +#endif
  
-         auto orientation = options.orientation();
+         auto orientation = descriptor.orientation;
          if (orientation == ImageOrientation::Orientation::FromImage)
-diff --git a/Source/WebCore/platform/graphics/BitmapImageDescriptor.cpp b/Source/WebCore/platform/graphics/BitmapImageDescriptor.cpp
-index 22477fc3962d915afb11cded23955b8939311141..992cbe8fdd74990f496a23c7a7a34a005644e11e 100644
---- a/Source/WebCore/platform/graphics/BitmapImageDescriptor.cpp
-+++ b/Source/WebCore/platform/graphics/BitmapImageDescriptor.cpp
+diff --git a/Source/WebCore/loader/images/bitmap/BitmapImageDescriptor.cpp b/Source/WebCore/loader/images/bitmap/BitmapImageDescriptor.cpp
+index e7a58fef6f2..6a3a026c21c 100644
+--- a/Source/WebCore/loader/images/bitmap/BitmapImageDescriptor.cpp
++++ b/Source/WebCore/loader/images/bitmap/BitmapImageDescriptor.cpp
 @@ -108,6 +108,11 @@ EncodedDataStatus BitmapImageDescriptor::encodedDataStatus() const
  
  IntSize BitmapImageDescriptor::size(ImageOrientation orientation) const
@@ -507,19 +393,19 @@ index 22477fc3962d915afb11cded23955b8939311141..992cbe8fdd74990f496a23c7a7a34a00
      return static_cast<SubsamplingLevel>(std::min(result, static_cast<int>(maximumSubsamplingLevel())));
  #else
      UNUSED_PARAM(context);
-diff --git a/Source/WebCore/platform/graphics/BitmapImageSource.cpp b/Source/WebCore/platform/graphics/BitmapImageSource.cpp
-index 32ed62b68c7288920d5001666c5c7db5f2422f4b..b3511555a5ff0f254a262424e040764d4708c9d1 100644
---- a/Source/WebCore/platform/graphics/BitmapImageSource.cpp
-+++ b/Source/WebCore/platform/graphics/BitmapImageSource.cpp
-@@ -34,6 +34,7 @@
- #include "ImageFrameAnimator.h"
+diff --git a/Source/WebCore/loader/images/bitmap/BitmapImageSource.cpp b/Source/WebCore/loader/images/bitmap/BitmapImageSource.cpp
+index e051ee90cda..aeea66c5fee 100644
+--- a/Source/WebCore/loader/images/bitmap/BitmapImageSource.cpp
++++ b/Source/WebCore/loader/images/bitmap/BitmapImageSource.cpp
+@@ -35,6 +35,7 @@
+ #include "ImageFrameWorkQueuePool.h"
  #include "ImageObserver.h"
  #include "Logging.h"
 +#include <stdlib.h>
  
- namespace WebCore {
+ #include <wtf/Borrow.h>
  
-@@ -98,8 +99,12 @@ void BitmapImageSource::encodedDataStatusChanged(EncodedDataStatus status)
+@@ -101,8 +102,12 @@ void BitmapImageSource::encodedDataStatusChanged(EncodedDataStatus status)
      if (status >= EncodedDataStatus::SizeAvailable)
          m_frames.resizeToFit(protect(m_decoder)->frameCount());
  
@@ -533,7 +419,7 @@ index 32ed62b68c7288920d5001666c5c7db5f2422f4b..b3511555a5ff0f254a262424e040764d
  }
  
  EncodedDataStatus BitmapImageSource::dataChanged(FragmentedSharedBuffer* data, bool allDataReceived)
-@@ -154,8 +159,12 @@ void BitmapImageSource::decodedSizeChanged(long long decodedSize)
+@@ -157,8 +162,12 @@ void BitmapImageSource::decodedSizeChanged(long long decodedSize)
      if (!decodedSize)
          return;
  
@@ -547,7 +433,7 @@ index 32ed62b68c7288920d5001666c5c7db5f2422f4b..b3511555a5ff0f254a262424e040764d
  }
  
  void BitmapImageSource::decodedSizeIncreased(unsigned decodedSize)
-@@ -212,8 +221,12 @@ bool BitmapImageSource::canDestroyDecodedData() const
+@@ -215,8 +224,12 @@ bool BitmapImageSource::canDestroyDecodedData() const
      if (!isLargeForDecoding())
          return true;
  
@@ -561,7 +447,7 @@ index 32ed62b68c7288920d5001666c5c7db5f2422f4b..b3511555a5ff0f254a262424e040764d
  
      return true;
  }
-@@ -317,8 +330,12 @@ bool BitmapImageSource::isAnimationAllowed() const
+@@ -320,8 +333,12 @@ bool BitmapImageSource::isAnimationAllowed() const
          return false;
  
      // ImageObserver may disallow animation.
@@ -575,27 +461,19 @@ index 32ed62b68c7288920d5001666c5c7db5f2422f4b..b3511555a5ff0f254a262424e040764d
  
      return true;
  }
-@@ -342,7 +359,19 @@ DecodingDestination BitmapImageSource::preferredDecodingDestination(GraphicsCont
+@@ -345,7 +362,11 @@ DecodingDestination BitmapImageSource::preferredDecodingDestination(GraphicsCont
  bool BitmapImageSource::isLargeForDecoding() const
  {
      auto sizeInBytes = size(ImageOrientation::Orientation::None).unclampedArea() * sizeof(uint32_t);
 +#if defined(WEBKIT_IOS6)
-+    static const size_t asynchronousDecodingThreshold = [] -> size_t {
-+        if (const char* override = getenv("WEBKIT_IOS6_ASYNC_DECODE_MIN_KB")) {
-+            int value = atoi(override);
-+            if (value > 0 && value <= 64 * 1024)
-+                return static_cast<size_t>(value) * KB;
-+        }
-+        return 64 * KB;
-+    }();
-+    return sizeInBytes > (isAnimated() ? 100 * KB : asynchronousDecodingThreshold);
++    return sizeInBytes > (isAnimated() ? 100 * KB : 64 * KB);
 +#else
      return sizeInBytes > (isAnimated() ? 100 * KB : 500 * KB);
 +#endif
  }
  
- bool BitmapImageSource::isDecoderWorkQueueIdle() const
-@@ -427,8 +456,12 @@ void BitmapImageSource::imageFrameAtIndexAvailable(unsigned index, ImageAnimatin
+ bool BitmapImageSource::hasPendingDecodingRequests() const
+@@ -424,8 +445,12 @@ void BitmapImageSource::imageFrameAtIndexAvailable(unsigned index, ImageAnimatin
      if (decodingStatus == DecodingStatus::Invalid)
          return;
  
@@ -609,21 +487,21 @@ index 32ed62b68c7288920d5001666c5c7db5f2422f4b..b3511555a5ff0f254a262424e040764d
  }
  
  void BitmapImageSource::imageFrameDecodeAtIndexHasFinished(unsigned index, ImageAnimatingState animatingState, DecodingStatus decodingStatus)
-@@ -549,8 +582,13 @@ const ImageFrame& BitmapImageSource::frameAtIndexCacheIfNeeded(unsigned index, c
-     auto& frame = m_frames[index];
-     auto subsamplingLevelValue = subsamplingLevel.value_or(frame.subsamplingLevel());
- 
+@@ -547,8 +572,13 @@ const ImageFrame& BitmapImageSource::frameAtIndexCacheIfNeeded(unsigned index, c
+         Borrow frames { m_frames };
+         auto& frame = frames[index];
+         subsamplingLevelValue = subsamplingLevel.value_or(frame.subsamplingLevel());
 +#if defined(WEBKIT_IOS6)
-+    if (frame.isComplete())
-+        return frame;
++        if (frame.isComplete())
++            return m_frames[index];
 +#else
-     if (frame.isComplete() && subsamplingLevelValue == frame.subsamplingLevel())
-         return frame;
+         if (frame.isComplete() && subsamplingLevelValue == frame.subsamplingLevel())
+             return m_frames[index];
 +#endif
+     }
  
      destroyNativeImageAtIndex(index);
- 
-@@ -617,6 +655,26 @@ std::expected<Ref<NativeImage>, DecodingStatus> BitmapImageSource::nativeImageAt
+@@ -625,6 +655,26 @@ std::expected<Ref<NativeImage>, DecodingStatus> BitmapImageSource::nativeImageAt
      if (auto compatibleDecodingDestination = compatibleDecodingDestinationWithOptionsAtIndex(index, subsamplingLevel, options))
          decodingDestination = *compatibleDecodingDestination;
      else {
@@ -650,7 +528,7 @@ index 32ed62b68c7288920d5001666c5c7db5f2422f4b..b3511555a5ff0f254a262424e040764d
          auto decodingOptions = DecodingOptions { DecodingMode::Synchronous, decodingDestination };
  
          auto result = protect(m_decoder)->createNativeImageAtIndex(index, subsamplingLevel, decodingOptions);
-@@ -628,6 +686,7 @@ std::expected<Ref<NativeImage>, DecodingStatus> BitmapImageSource::nativeImageAt
+@@ -636,6 +686,7 @@ std::expected<Ref<NativeImage>, DecodingStatus> BitmapImageSource::nativeImageAt
  
          decodingOptions = { DecodingMode::Synchronous, decodingDestination };
          cacheNativeImageAtIndex(index, subsamplingLevel, decodingOptions, WTF::move(nativeImage));
@@ -658,7 +536,7 @@ index 32ed62b68c7288920d5001666c5c7db5f2422f4b..b3511555a5ff0f254a262424e040764d
      }
  
      if (RefPtr nativeImage = frameAtIndex(index).nativeImage(decodingDestination))
-@@ -733,8 +792,12 @@ void BitmapImageSource::setHasHDRContentForTesting()
+@@ -760,8 +811,12 @@ void BitmapImageSource::setHasHDRContentForTesting()
  
      m_hasHDRContentForTesting = true;
  
@@ -672,8 +550,100 @@ index 32ed62b68c7288920d5001666c5c7db5f2422f4b..b3511555a5ff0f254a262424e040764d
  }
  
  DecodingStatus BitmapImageSource::frameDecodingStatusAtIndex(unsigned index) const
+diff --git a/Source/WebCore/page/MemoryRelease.cpp b/Source/WebCore/page/MemoryRelease.cpp
+index 048542aaa8f..61ad1509b5a 100644
+--- a/Source/WebCore/page/MemoryRelease.cpp
++++ b/Source/WebCore/page/MemoryRelease.cpp
+@@ -24,8 +24,15 @@
+  */
+ 
+ #include "config.h"
++#include <wtf/MemoryFootprint.h>
+ #include "MemoryRelease.h"
+ 
++#if defined(WEBKIT_IOS6)
++#include <mach/mach.h>
++#include <mach/task.h>
++#include <stdlib.h>
++#endif
++
+ #include "AsyncNodeDeletionQueueInlines.h"
+ #include "BackForwardCache.h"
+ #include "CSSFontSelector.h"
+@@ -83,6 +90,23 @@
+ 
+ namespace WebCore {
+ 
++#if defined(WEBKIT_IOS6)
++static double residentMegabytes()
++{
++    struct task_basic_info info;
++    mach_msg_type_number_t count = TASK_BASIC_INFO_COUNT;
++    if (task_info(mach_task_self(), TASK_BASIC_INFO, reinterpret_cast<task_info_t>(&info), &count) != KERN_SUCCESS)
++        return 0;
++    return info.resident_size / 1048576.0;
++}
++
++bool shouldDeleteAllCodeForMemoryPressure()
++{
++    static constexpr double codeDeletionThresholdMegabytes = 275;
++    return WTF::memoryFootprint() / 1048576.0 >= codeDeletionThresholdMegabytes;
++}
++#endif
++
+ static void releaseNoncriticalMemory(MaintainMemoryCache maintainMemoryCache)
+ {
+     RenderTheme::singleton().purgeCaches();
+@@ -117,7 +141,9 @@ static void releaseNoncriticalMemory(MaintainMemoryCache maintainMemoryCache)
+     HTMLNameCache::clear();
+     ImmutableStyleProperties::clearDeduplicationMap();
+     SelectorChecker::clearCompiledHasArgumentSelectors();
++#if !defined(WEBKIT_IOS6)
+     SVGPathElement::clearCache();
++#endif
+ #if ENABLE(INTERACTION_REGIONS_IN_EVENT_REGION)
+     InteractionRegion::clearCache();
+ #endif
+@@ -146,6 +172,15 @@ static void releaseCriticalMemory(Synchronous synchronous, MaintainBackForwardCa
+         page.cookieJar().clearCache();
+     });
+ 
++#if defined(WEBKIT_IOS6)
++    Page::forEachPage([](auto& page) {
++        if (RefPtr localMainFrame = page.localMainFrame()) {
++            if (RefPtr document = localMainFrame->document())
++                document->styleScope().invalidateMatchedDeclarationsCache();
++        }
++    });
++#endif
++
+     {
+         // Iterate the documents in a scope so that we don't leave a pointer to them on the stack
+         // when we call GC later in this function.
+@@ -168,10 +203,21 @@ static void releaseCriticalMemory(Synchronous synchronous, MaintainBackForwardCa
+         }
+     }
+ 
++#if defined(WEBKIT_IOS6)
++    if (shouldDeleteAllCodeForMemoryPressure()) {
++        WTFLogAlways("[codewipe] footprint %.0f MB, resident %.0f MB, threshold %.0f MB",
++            WTF::memoryFootprint() / 1048576.0, residentMegabytes(), codeDeletionThresholdMegabytes());
++        if (synchronous == Synchronous::Yes)
++            GarbageCollectionController::singleton().deleteAllCode(JSC::PreventCollectionAndDeleteAllCode);
++        else
++            GarbageCollectionController::singleton().deleteAllCode(JSC::DeleteAllCodeIfNotCollecting);
++    }
++#else
+     if (synchronous == Synchronous::Yes)
+         GarbageCollectionController::singleton().deleteAllCode(JSC::PreventCollectionAndDeleteAllCode);
+     else
+         GarbageCollectionController::singleton().deleteAllCode(JSC::DeleteAllCodeIfNotCollecting);
++#endif
+ 
+ #if ENABLE(VIDEO)
+     for (auto& mediaElement : HTMLMediaElement::allMediaElements())
 diff --git a/Source/WebCore/platform/graphics/cg/ImageBackingStoreCG.cpp b/Source/WebCore/platform/graphics/cg/ImageBackingStoreCG.cpp
-index ebd4797c60b851678f31866c70084b084a25e57b..bd385ca81af74a9d7481e08ff12283abe904b671 100644
+index ebd4797c60b..bd385ca81af 100644
 --- a/Source/WebCore/platform/graphics/cg/ImageBackingStoreCG.cpp
 +++ b/Source/WebCore/platform/graphics/cg/ImageBackingStoreCG.cpp
 @@ -26,6 +26,8 @@
@@ -695,7 +665,7 @@ index ebd4797c60b851678f31866c70084b084a25e57b..bd385ca81af74a9d7481e08ff12283ab
  
      if (!dataProvider)
 diff --git a/Source/WebCore/platform/graphics/cg/ImageDecoderCG.cpp b/Source/WebCore/platform/graphics/cg/ImageDecoderCG.cpp
-index 15c8b43bb3f5bbbbaf868aef29a5d43a163a0c92..3f242a055af98fecd7750c453abc202bb5e65b2d 100644
+index f27b5fd0926..9e59926fcb1 100644
 --- a/Source/WebCore/platform/graphics/cg/ImageDecoderCG.cpp
 +++ b/Source/WebCore/platform/graphics/cg/ImageDecoderCG.cpp
 @@ -42,6 +42,7 @@
@@ -706,16 +676,17 @@ index 15c8b43bb3f5bbbbaf868aef29a5d43a163a0c92..3f242a055af98fecd7750c453abc202b
  
  #include "CoreVideoSoftLink.h"
  #include "MediaAccessibilitySoftLink.h"
-@@ -153,6 +154,19 @@ static RetainPtr<CFDictionaryRef> imageSourceOptions(SubsamplingLevel subsamplin
+@@ -151,7 +152,20 @@ static RetainPtr<CFDictionaryRef> imageSourceOptions(SubsamplingLevel subsamplin
      if (subsamplingLevel == SubsamplingLevel::Default && decodingDestination == DecodingDestination::Base)
-         return options;
+         return options.get();
  
+-    RetainPtr extendedOptions = adoptCF(CFDictionaryCreateMutableCopy(nullptr, 0, options.get()));
 +    if (decodingDestination == DecodingDestination::Base && subsamplingLevel > SubsamplingLevel::First && subsamplingLevel <= SubsamplingLevel::Last) {
 +        static CFDictionaryRef subsampledOptions[static_cast<int>(SubsamplingLevel::Max)];
 +        static std::once_flag initializeSubsampledOptionsOnce;
 +        std::call_once(initializeSubsampledOptionsOnce, [] {
 +            for (auto level = SubsamplingLevel::First; level <= SubsamplingLevel::Last; ++level) {
-+                auto levelOptions = adoptCF(CFDictionaryCreateMutableCopy(nullptr, 0, options));
++                auto levelOptions = adoptCF(CFDictionaryCreateMutableCopy(nullptr, 0, options.get()));
 +                appendImageSourceOption(levelOptions.get(), level);
 +                subsampledOptions[static_cast<int>(level)] = levelOptions.leakRef();
 +            }
@@ -723,10 +694,11 @@ index 15c8b43bb3f5bbbbaf868aef29a5d43a163a0c92..3f242a055af98fecd7750c453abc202b
 +        return subsampledOptions[static_cast<int>(subsamplingLevel)];
 +    }
 +
-     auto extendedOptions = adoptCF(CFDictionaryCreateMutableCopy(nullptr, 0, options));
++    auto extendedOptions = adoptCF(CFDictionaryCreateMutableCopy(nullptr, 0, options.get()));
      appendImageSourceOption(extendedOptions.get(), subsamplingLevel);
      appendImageSourceOption(extendedOptions.get(), decodingDestination);
-@@ -307,8 +321,18 @@ static std::optional<IntSize> densityCorrectedSizeFromProperties(CFDictionaryRef
+     return extendedOptions;
+@@ -301,8 +315,18 @@ static std::optional<IntSize> densityCorrectedSizeFromProperties(CFDictionaryRef
  ImageDecoderCG::ImageDecoderCG(FragmentedSharedBuffer& data, AlphaOption, GammaAndColorProfileOption)
  {
      RetainPtr<CFStringRef> utiHint;
@@ -745,8 +717,8 @@ index 15c8b43bb3f5bbbbaf868aef29a5d43a163a0c92..3f242a055af98fecd7750c453abc202b
  
      if (utiHint) {
          const void* key = kCGImageSourceTypeIdentifierHint;
-@@ -319,6 +343,34 @@ ImageDecoderCG::ImageDecoderCG(FragmentedSharedBuffer& data, AlphaOption, GammaA
-         m_nativeDecoder = adoptCF(CGImageSourceCreateIncremental(nullptr));
+@@ -313,6 +337,34 @@ ImageDecoderCG::ImageDecoderCG(FragmentedSharedBuffer& data, AlphaOption, GammaA
+         lazyInitialize(m_nativeDecoder, adoptCF(CGImageSourceCreateIncremental(nullptr)));
  }
  
 +RetainPtr<CFDictionaryRef> ImageDecoderCG::propertiesAtIndex(size_t index, SubsamplingLevel subsamplingLevel) const
@@ -780,7 +752,7 @@ index 15c8b43bb3f5bbbbaf868aef29a5d43a163a0c92..3f242a055af98fecd7750c453abc202b
  size_t ImageDecoderCG::bytesDecodedToDetermineProperties() const
  {
      // Measured by tracing malloc/calloc calls on Mac OS 10.6.6, x86_64.
-@@ -380,7 +432,7 @@ EncodedDataStatus ImageDecoderCG::encodedDataStatus() const
+@@ -374,7 +426,7 @@ EncodedDataStatus ImageDecoderCG::encodedDataStatus() const
          if (m_encodedDataStatus == EncodedDataStatus::SizeAvailable)
              break;
  
@@ -789,41 +761,25 @@ index 15c8b43bb3f5bbbbaf868aef29a5d43a163a0c92..3f242a055af98fecd7750c453abc202b
          if (!image0Properties || !CFDictionaryContainsKey(image0Properties.get(), kCGImagePropertyPixelWidth) || !CFDictionaryContainsKey(image0Properties.get(), kCGImagePropertyPixelHeight)) {
              m_encodedDataStatus = EncodedDataStatus::TypeAvailable;
              break;
-@@ -400,23 +452,11 @@ EncodedDataStatus ImageDecoderCG::encodedDataStatus() const
+@@ -394,7 +446,7 @@ EncodedDataStatus ImageDecoderCG::encodedDataStatus() const
  
  bool ImageDecoderCG::hasHDRGainMap() const
  {
 -#if HAVE(SUPPORT_HDR_DISPLAY)
 +#if HAVE(SUPPORT_HDR_DISPLAY) && !defined(WEBKIT_IOS6)
-     auto properties = adoptCF(CGImageSourceCopyProperties(m_nativeDecoder.get(), imageSourceMetadataOptions().get()));
+     RetainPtr properties = adoptCF(CGImageSourceCopyProperties(m_nativeDecoder.get(), imageSourceMetadataOptions().get()));
      if (!properties)
          return false;
- 
--    // Look for FileContentsDictionary like this one:
--    //
--    // "{FileContents}" = {
--    //      ImageCount = 1;
--    //      Images = ( {
--    //              AuxiliaryData = ( {
--    //                      AuxiliaryDataType = kCGImageAuxiliaryDataTypeISOGainMap;
--    //                      Height = 667;
--    //                      Orientation = 1;
--    //                      PixelFormat = 875836518;
--    //                      Width = 1000;
--    //              } );
-     auto fileContentsProperties = dynamic_cf_cast<CFDictionaryRef>(CFDictionaryGetValue(properties.get(), kCGImagePropertyFileContentsDictionary));
-     if (!fileContentsProperties)
-         return false;
-@@ -487,7 +527,7 @@ RepetitionCount ImageDecoderCG::repetitionCount() const
+@@ -481,7 +533,7 @@ RepetitionCount ImageDecoderCG::repetitionCount() const
  
  std::optional<IntPoint> ImageDecoderCG::hotSpot() const
  {
--    auto properties = adoptCF(CGImageSourceCopyPropertiesAtIndex(m_nativeDecoder.get(), 0, imageSourceOptions().get()));
+-    RetainPtr properties = adoptCF(CGImageSourceCopyPropertiesAtIndex(m_nativeDecoder.get(), 0, imageSourceOptions().get()));
 +    auto properties = propertiesAtIndex(0);
      if (!properties)
          return std::nullopt;
      
-@@ -506,48 +546,34 @@ std::optional<IntPoint> ImageDecoderCG::hotSpot() const
+@@ -500,48 +552,34 @@ std::optional<IntPoint> ImageDecoderCG::hotSpot() const
      return IntPoint(x, y);
  }
  
@@ -844,7 +800,7 @@ index 15c8b43bb3f5bbbbaf868aef29a5d43a163a0c92..3f242a055af98fecd7750c453abc202b
 -
  IntSize ImageDecoderCG::frameSizeAtIndex(size_t index, SubsamplingLevel subsamplingLevel) const
  {
--    auto properties = adoptCF(CGImageSourceCopyPropertiesAtIndex(m_nativeDecoder.get(), index, imageSourceOptions(subsamplingLevel).get()));
+-    RetainPtr properties = adoptCF(CGImageSourceCopyPropertiesAtIndex(m_nativeDecoder.get(), index, imageSourceOptions(subsamplingLevel).get()));
 +    auto properties = propertiesAtIndex(index, subsamplingLevel);
      return frameSizeFromProperties(properties.get());
  }
@@ -873,27 +829,28 @@ index 15c8b43bb3f5bbbbaf868aef29a5d43a163a0c92..3f242a055af98fecd7750c453abc202b
  
  ImageOrientation ImageDecoderCG::frameOrientationAtIndex(size_t index) const
  {
--    auto properties = adoptCF(CGImageSourceCopyPropertiesAtIndex(m_nativeDecoder.get(), index, imageSourceOptions().get()));
+-    RetainPtr properties = adoptCF(CGImageSourceCopyPropertiesAtIndex(m_nativeDecoder.get(), index, imageSourceOptions().get()));
 +    auto properties = propertiesAtIndex(index);
      if (!properties)
          return ImageOrientation::Orientation::None;
  
-@@ -556,7 +582,7 @@ ImageOrientation ImageDecoderCG::frameOrientationAtIndex(size_t index) const
+@@ -550,7 +588,7 @@ ImageOrientation ImageDecoderCG::frameOrientationAtIndex(size_t index) const
  
  std::optional<IntSize> ImageDecoderCG::frameDensityCorrectedSizeAtIndex(size_t index) const
  {
--    auto properties = adoptCF(CGImageSourceCopyPropertiesAtIndex(m_nativeDecoder.get(), index, imageSourceOptions().get()));
+-    RetainPtr properties = adoptCF(CGImageSourceCopyPropertiesAtIndex(m_nativeDecoder.get(), index, imageSourceOptions().get()));
 +    auto properties = propertiesAtIndex(index);
      if (!properties)
          return std::nullopt;
  
-@@ -573,10 +599,16 @@ std::optional<IntSize> ImageDecoderCG::frameDensityCorrectedSizeAtIndex(size_t i
+@@ -567,10 +605,16 @@ std::optional<IntSize> ImageDecoderCG::frameDensityCorrectedSizeAtIndex(size_t i
  Seconds ImageDecoderCG::frameDurationAtIndex(size_t index) const
  {
      RetainPtr<CFDictionaryRef> properties = nullptr;
 -    RetainPtr<CFDictionaryRef> frameProperties = adoptCF(CGImageSourceCopyPropertiesAtIndex(m_nativeDecoder.get(), index, imageSourceOptions().get()));
+-    RetainPtr animationProperties = animationPropertiesFromProperties(frameProperties.get());
 +    RetainPtr<CFDictionaryRef> frameProperties = propertiesAtIndex(index);
-     CFDictionaryRef animationProperties = animationPropertiesFromProperties(frameProperties.get());
++    CFDictionaryRef animationProperties = animationPropertiesFromProperties(frameProperties.get());
  
 -    if (frameProperties && !animationProperties) {
 +#if defined(WEBKIT_IOS6)
@@ -906,11 +863,11 @@ index 15c8b43bb3f5bbbbaf868aef29a5d43a163a0c92..3f242a055af98fecd7750c453abc202b
          properties = adoptCF(CGImageSourceCopyProperties(m_nativeDecoder.get(), imageSourceOptions().get()));
          animationProperties = animationPropertiesFromProperties(properties.get(), WebCoreCGImagePropertyAVISDictionary, index);
          if (!animationProperties)
-@@ -610,7 +642,15 @@ bool ImageDecoderCG::frameHasAlphaAtIndex(size_t index) const
+@@ -604,7 +648,15 @@ bool ImageDecoderCG::frameHasAlphaAtIndex(size_t index) const
  
  bool ImageDecoderCG::fetchFrameMetaDataAtIndex(size_t index, SubsamplingLevel subsamplingLevel, const DecodingOptions& options, ImageFrame& frame) const
  {
--    auto properties = adoptCF(CGImageSourceCopyPropertiesAtIndex(m_nativeDecoder.get(), index, imageSourceOptions(subsamplingLevel).get()));
+-    RetainPtr properties = adoptCF(CGImageSourceCopyPropertiesAtIndex(m_nativeDecoder.get(), index, imageSourceOptions(subsamplingLevel).get()));
 +#if defined(WEBKIT_IOS6)
 +    UNUSED_PARAM(options);
 +    auto properties = propertiesAtIndex(index, SubsamplingLevel::Default);
@@ -923,15 +880,17 @@ index 15c8b43bb3f5bbbbaf868aef29a5d43a163a0c92..3f242a055af98fecd7750c453abc202b
      if (!properties)
          return false;
  
-@@ -619,6 +659,7 @@ bool ImageDecoderCG::fetchFrameMetaDataAtIndex(size_t index, SubsamplingLevel su
+@@ -613,7 +665,8 @@ bool ImageDecoderCG::fetchFrameMetaDataAtIndex(size_t index, SubsamplingLevel su
+         ASSERT(frame.hasNativeImage(options.decodingDestination()));
          frame.m_size = frame.nativeImage(options.decodingDestination())->size();
      } else
-         frame.m_size = frameSizeFromProperties(properties.get());
+-        frame.m_size = frame.m_naturalSize;
++        frame.m_size = frameSizeFromProperties(properties.get());
 +#endif
  
      frame.m_density = frameDensityFromProperties(properties.get());
  
-@@ -681,15 +722,29 @@ PlatformImagePtr ImageDecoderCG::createFrameImageAtIndex(size_t index, Subsampli
+@@ -676,15 +729,29 @@ PlatformImagePtr ImageDecoderCG::createFrameImageAtIndex(size_t index, Subsampli
  
      ASSERT(decodingOptions.decodingMode() != DecodingMode::Auto);
  
@@ -964,24 +923,7 @@ index 15c8b43bb3f5bbbbaf868aef29a5d43a163a0c92..3f242a055af98fecd7750c453abc202b
              // See which size is smaller: the image native size or the decodingSize.
              if (sizeForDrawing->unclampedArea() < size.unclampedArea())
                  size = *sizeForDrawing;
-@@ -705,7 +760,16 @@ PlatformImagePtr ImageDecoderCG::createFrameImageAtIndex(size_t index, Subsampli
-     // CGContextDrawImage. We now tell CG to cache the drawn images. See also <rdar://problem/14366755> -
-     // CoreGraphics needs to un-deprecate kCGImageCachingTemporary since it's still not the default.
- ALLOW_DEPRECATED_DECLARATIONS_BEGIN
-+#if defined(WEBKIT_IOS6)
-+    static const bool transient = [] {
-+        if (const char* override = getenv("WEBKIT_IOS6_TRANSIENT_IMAGE_CACHE"))
-+            return override[0] == '1';
-+        return false;
-+    }();
-+    CGImageSetCachingFlags(image.get(), transient ? kCGImageCachingTransient : kCGImageCachingTemporary);
-+#else
-     CGImageSetCachingFlags(image.get(), kCGImageCachingTemporary);
-+#endif
- ALLOW_DEPRECATED_DECLARATIONS_END
- #endif // PLATFORM(IOS_FAMILY)
- 
-@@ -810,9 +874,13 @@ void ImageDecoderCG::setData(const FragmentedSharedBuffer& data, bool allDataRec
+@@ -805,9 +872,13 @@ void ImageDecoderCG::setData(const FragmentedSharedBuffer& data, bool allDataRec
      // We use FragmentedSharedBuffer's ability to wrap itself inside CFData to get around this, ensuring that ImageIO is
      // really looking at the FragmentedSharedBuffer.
      CGImageSourceUpdateData(m_nativeDecoder.get(), contiguousData->createCFData().get(), allDataReceived);
@@ -997,10 +939,10 @@ index 15c8b43bb3f5bbbbaf868aef29a5d43a163a0c92..3f242a055af98fecd7750c453abc202b
  
  bool ImageDecoderCG::canDecodeType(const String& mimeType)
 diff --git a/Source/WebCore/platform/graphics/filters/FilterImage.h b/Source/WebCore/platform/graphics/filters/FilterImage.h
-index d8819dd9a5561595b60aed8481676601ed951a54..7cfb765986ba96432c3f09be48f663146cad462d 100644
+index cbf6acfd0a8..3273b560648 100644
 --- a/Source/WebCore/platform/graphics/filters/FilterImage.h
 +++ b/Source/WebCore/platform/graphics/filters/FilterImage.h
-@@ -108,6 +108,7 @@ private:
+@@ -111,6 +111,7 @@ private:
      ColorSpace m_colorSpace;
  
      RefPtr<ImageBuffer> m_imageBuffer;
@@ -1009,7 +951,7 @@ index d8819dd9a5561595b60aed8481676601ed951a54..7cfb765986ba96432c3f09be48f66314
      RefPtr<PixelBuffer> m_premultipliedPixelBuffer;
  
 diff --git a/Source/WebCore/platform/image-decoders/ScalableImageDecoder.cpp b/Source/WebCore/platform/image-decoders/ScalableImageDecoder.cpp
-index 3f46090c1c8905a7ab80a942c252395153170f6a..eec1ed67f25894c82ff001b5f6710d045eabd920 100644
+index 3f46090c1c8..eec1ed67f25 100644
 --- a/Source/WebCore/platform/image-decoders/ScalableImageDecoder.cpp
 +++ b/Source/WebCore/platform/image-decoders/ScalableImageDecoder.cpp
 @@ -35,6 +35,9 @@
@@ -1044,3 +986,6 @@ index 3f46090c1c8905a7ab80a942c252395153170f6a..eec1ed67f25894c82ff001b5f6710d04
  #if USE(AVIF)
      if (matchesAVIFSignature(contentsSpan, data))
          return AVIFImageDecoder::create(alphaOption, gammaAndColorProfileOption);
+-- 
+2.54.0 (Apple Git-157)
+

@@ -1,0 +1,216 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: kern0x1b <kern0x1b@users.noreply.github.com>
+Date: Sun, 6 Dec 2026 06:28:34 +0100
+Subject: [PATCH 12/43] remove machine-path debug switches from the port
+
+Diagnostics that only worked on one machine are removed: the access() switches on
+native-* switch paths and the log lines they gated, with their bookkeeping variables.
+Behaviour with the switch absent is kept:
+
+- LegacyTileCache.mm, LegacyTileGrid.mm: engine and tile-budget logs removed.
+- LegacyTileLayer.mm: always-wait switch off; the non-waiting path stays.
+- wak/WebCoreThreadRun.cpp: yield between jobs stays on, as with no file present.
+
+The WEBKIT_IOS6 macro is unchanged.
+---
+ .../WebCore/platform/ios/LegacyTileCache.mm   | 17 -------
+ Source/WebCore/platform/ios/LegacyTileGrid.mm | 45 -------------------
+ .../WebCore/platform/ios/LegacyTileLayer.mm   | 27 +++++------
+ .../platform/ios/wak/WebCoreThreadRun.cpp     |  6 +--
+ 4 files changed, 11 insertions(+), 84 deletions(-)
+
+diff --git a/Source/WebCore/platform/ios/LegacyTileCache.mm b/Source/WebCore/platform/ios/LegacyTileCache.mm
+index f55b5d8b473..e876dd5fd0b 100644
+--- a/Source/WebCore/platform/ios/LegacyTileCache.mm
++++ b/Source/WebCore/platform/ios/LegacyTileCache.mm
+@@ -48,15 +48,6 @@
+ #import <wtf/RAMSize.h>
+ 
+ #if defined(WEBKIT_IOS6)
+-#include <unistd.h>
+-static bool tileCacheChatterEnabled()
+-{
+-    static int enabled = -1;
+-    if (enabled < 0)
+-        enabled = 0;
+-    return enabled == 1;
+-}
+-
+ static unsigned webkitIOS6TileBudgetFromEnvironment(const char* name, unsigned fallbackMegabytes)
+ {
+     const char* value = getenv(name);
+@@ -501,13 +492,6 @@ unsigned LegacyTileCache::tileCapacityForGrid(LegacyTileGrid* grid)
+         gridCapacity = static_cast<int>(activeGridFloor * 4 / 3);
+ #endif
+ 
+-    static int lastReportedLevel = -1;
+-    if (memoryLevel != lastReportedLevel) {
+-        lastReportedLevel = memoryLevel;
+-        if (tileCacheChatterEnabled()) WTFLogAlways("[tilebudget] systemMemoryLevel %d -> grid capacity %.1f MB (active grid gets %.1f MB)",
+-            memoryLevel, gridCapacity / (1024.0 * 1024.0), (gridCapacity * 3 / 4) / (1024.0 * 1024.0));
+-    }
+-
+     if (memoryLevel > 0 && memoryLevel < 25) {
+         static CFAbsoluteTime lastRelease;
+         static CFAbsoluteTime lastCriticalRelease;
+@@ -518,7 +502,6 @@ unsigned LegacyTileCache::tileCapacityForGrid(LegacyTileGrid* grid)
+             if (desperate)
+                 lastCriticalRelease = now;
+             lastRelease = now;
+-            if (tileCacheChatterEnabled()) WTFLogAlways("[tilebudget] level %d: releasing engine memory%s", memoryLevel, desperate ? " (critical)" : "");
+             WebThreadRun(^{
+                 MemoryCache::singleton().pruneLiveResourcesToSize(4 * 1024 * 1024, false);
+                 WebCore::releaseMemory(desperate ? WTF::Critical::Yes : WTF::Critical::No, WTF::Synchronous::No);
+diff --git a/Source/WebCore/platform/ios/LegacyTileGrid.mm b/Source/WebCore/platform/ios/LegacyTileGrid.mm
+index 4c3585ffa67..0951811d345 100644
+--- a/Source/WebCore/platform/ios/LegacyTileGrid.mm
++++ b/Source/WebCore/platform/ios/LegacyTileGrid.mm
+@@ -41,17 +41,6 @@
+ #import <wtf/MemoryPressureHandler.h>
+ #import <wtf/TZoneMallocInlines.h>
+ 
+-#if defined(WEBKIT_IOS6)
+-#include <unistd.h>
+-static bool engineChatterEnabled()
+-{
+-    static int enabled = -1;
+-    if (enabled < 0)
+-        enabled = 0;
+-    return enabled == 1;
+-}
+-#endif
+-
+ 
+ namespace WebCore {
+ 
+@@ -248,8 +237,6 @@ void LegacyTileGrid::centerTileGridOrigin(const IntRect& visibleRect, const IntR
+ 
+     // If we have tiles already, only center if we would get benefits from both directions (as we need to throw out existing tiles).
+     if (tileCount() && (currentHorizontalTiles == minimumHorizontalTiles || currentVerticalTiles == minimumVerticalTiles)) {
+-        if (engineChatterEnabled()) WTFLogAlways("[center] already minimal: h %u/%u v %u/%u at y=%d",
+-            currentHorizontalTiles, minimumHorizontalTiles, currentVerticalTiles, minimumVerticalTiles, visibleRect.y());
+         return;
+     }
+ 
+@@ -267,13 +254,8 @@ void LegacyTileGrid::centerTileGridOrigin(const IntRect& visibleRect, const IntR
+     }
+ 
+     if (newOrigin == m_origin) {
+-        if (engineChatterEnabled()) WTFLogAlways("[center] visible y=%d h=%d origin unchanged at %d,%d tiles=%u",
+-            visibleRect.y(), visibleRect.height(), m_origin.x(), m_origin.y(), (unsigned)tileCount());
+         return;
+     }
+-    if (engineChatterEnabled()) WTFLogAlways("[center] visible y=%d h=%d origin %d,%d -> %d,%d (dropping %u tiles)",
+-        visibleRect.y(), visibleRect.height(), m_origin.x(), m_origin.y(),
+-        newOrigin.x(), newOrigin.y(), (unsigned)tileCount());
+     m_tiles.clear();
+     m_origin = newOrigin;
+ }
+@@ -441,13 +423,7 @@ bool LegacyTileGrid::shouldUseMinimalTileCoverage() const
+     bool underPressure = MemoryPressureHandler::singleton().isUnderMemoryPressure();
+ #endif
+ 
+-    static int lastReported = -1;
+     int state = (minimalMode ? 1 : 0) | (noSpeculative ? 2 : 0) | (underPressure ? 4 : 0);
+-    if (state != lastReported) {
+-        lastReported = state;
+-        if (engineChatterEnabled()) WTFLogAlways("[tilecoverage] minimal=%d (tilingMode=%d speculativeOff=%d pressure=%d unused=%d)",
+-            state ? 1 : 0, (int)m_tileCache->tilingMode(), noSpeculative, underPressure, 0);
+-    }
+ 
+     return minimalMode || noSpeculative || underPressure;
+ }
+@@ -555,18 +531,6 @@ double LegacyTileGrid::tileDistance2(const IntRect& visibleRect, const IntRect&
+ 
+ void LegacyTileGrid::createTiles(LegacyTileCache::SynchronousTileCreationMode creationMode)
+ {
+-    if (engineChatterEnabled()) {
+-        static MonotonicTime lastReport;
+-        MonotonicTime now = MonotonicTime::now();
+-        if (now - lastReport > 1_s) {
+-            lastReport = now;
+-            IntRect reportedVisible = visibleRect();
+-            WTFLogAlways("[tiles] creating for visible %d,%d %dx%d, %u tiles, mode %d, minimal %d",
+-                reportedVisible.x(), reportedVisible.y(), reportedVisible.width(), reportedVisible.height(),
+-                (unsigned)m_tiles.size(), (int)creationMode, shouldUseMinimalTileCoverage());
+-        }
+-    }
+-
+     IntRect visibleRect = this->visibleRect();
+     if (visibleRect.isEmpty())
+         return;
+@@ -649,15 +613,6 @@ void LegacyTileGrid::createTiles(LegacyTileCache::SynchronousTileCreationMode cr
+     bool didCreateTiles = !!tilesToCreateCount;
+     bool createMoreTiles = pendingTileCount > tilesToCreateCount;
+ 
+-    static unsigned reportTick = 0;
+-    if (engineChatterEnabled() && !(reportTick++ % 8)) {
+-        WTFLogAlways("[tiles] %u tiles of %dx%d (%.1f MB each) = %.1f MB, coverRect %dx%d, doc %dx%d",
+-            (unsigned)m_tiles.size(), m_tileSize.width(), m_tileSize.height(),
+-            tileByteSize() / (1024.0 * 1024.0),
+-            (double)m_tiles.size() * tileByteSize() / (1024.0 * 1024.0),
+-            coverRect.width(), coverRect.height(),
+-            tileCache().tileControllerShouldUseLowScaleTiles() ? 0 : bounds.width(), bounds.height());
+-    }
+ 
+     protect(tileCache())->finishedCreatingTiles(didCreateTiles, createMoreTiles);
+ }
+diff --git a/Source/WebCore/platform/ios/LegacyTileLayer.mm b/Source/WebCore/platform/ios/LegacyTileLayer.mm
+index 140a235adb6..e2dd0d2be0b 100644
+--- a/Source/WebCore/platform/ios/LegacyTileLayer.mm
++++ b/Source/WebCore/platform/ios/LegacyTileLayer.mm
+@@ -92,24 +92,17 @@ using WebCore::LegacyTileCache;
+ {
+     if (pthread_main_np()) {
+ #if defined(WEBKIT_IOS6)
+-        static int alwaysWait = -1;
+-        if (alwaysWait < 0)
+-            alwaysWait = 0;
+-        if (alwaysWait)
+-            WebThreadLock();
+-        else {
+-            if (!WebCore::LegacyTileCache::mainThreadShouldWaitForEngine())
+-                return;
+-            if (!WebThreadTryLockForFrame()) {
+-                if (WebCore::LegacyTileCache::mainThreadMustWaitForEngine()) {
+-                    WebCore::LegacyTileGrid* grid = _tileGrid;
+-                    WebThreadRun(^{
+-                        if (grid)
+-                            grid->tileCache().prepareToDraw();
+-                    });
+-                }
+-                return;
++        if (!WebCore::LegacyTileCache::mainThreadShouldWaitForEngine())
++            return;
++        if (!WebThreadTryLockForFrame()) {
++            if (WebCore::LegacyTileCache::mainThreadMustWaitForEngine()) {
++                WebCore::LegacyTileGrid* grid = _tileGrid;
++                WebThreadRun(^{
++                    if (grid)
++                        grid->tileCache().prepareToDraw();
++                });
+             }
++            return;
+         }
+ #else
+         WebThreadLock();
+diff --git a/Source/WebCore/platform/ios/wak/WebCoreThreadRun.cpp b/Source/WebCore/platform/ios/wak/WebCoreThreadRun.cpp
+index 8ded9010a57..b080969a1c8 100644
+--- a/Source/WebCore/platform/ios/wak/WebCoreThreadRun.cpp
++++ b/Source/WebCore/platform/ios/wak/WebCoreThreadRun.cpp
+@@ -144,11 +144,7 @@ static void HandleRunSource(void *info)
+     for (const auto& block : queueCopy) {
+         block();
+ #if defined(WEBKIT_IOS6)
+-        static int yieldBetweenJobs = -1;
+-        if (yieldBetweenJobs < 0)
+-            yieldBetweenJobs = 1;
+-        if (yieldBetweenJobs)
+-            WebThreadYieldIfAsked();
++        WebThreadYieldIfAsked();
+ #endif
+     }
+ }
+-- 
+2.54.0 (Apple Git-157)
+

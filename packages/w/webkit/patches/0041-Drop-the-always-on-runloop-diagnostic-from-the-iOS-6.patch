@@ -1,0 +1,28 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: kern0x1b <kern0x1b@users.noreply.github.com>
+Date: Sun, 6 Dec 2026 14:29:25 +0100
+Subject: [PATCH 41/43] Drop the always-on [runloop] diagnostic from the iOS 6
+ run loop
+
+---
+ Source/WTF/wtf/cf/RunLoopCF.cpp | 4 ----
+ 1 file changed, 4 deletions(-)
+
+diff --git a/Source/WTF/wtf/cf/RunLoopCF.cpp b/Source/WTF/wtf/cf/RunLoopCF.cpp
+index 563005d1359..d645de05bcb 100644
+--- a/Source/WTF/wtf/cf/RunLoopCF.cpp
++++ b/Source/WTF/wtf/cf/RunLoopCF.cpp
+@@ -203,10 +203,6 @@ void RunLoop::TimerBase::stop()
+ 
+ #if defined(WEBKIT_IOS6)
+     if (!m_runLoop->isCurrent()) {
+-        static std::once_flag reported;
+-        std::call_once(reported, [] {
+-            WTFLogAlways("[runloop] a timer was stopped from another thread; invalidating it there");
+-        });
+         CFRunLoopTimerInvalidate(m_timer.get());
+         m_timer = nullptr;
+         return;
+-- 
+2.54.0 (Apple Git-157)
+

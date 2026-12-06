@@ -1,0 +1,130 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: kern0x1b <kern0x1b@users.noreply.github.com>
+Date: Sun, 6 Dec 2026 09:24:54 +0100
+Subject: [PATCH 40/43] Drop the iOS 6 diagnostics and the temp-file trace from
+ WebKitLegacy
+
+---
+ .../WebKitLegacy/ios/Misc/WebUIKitSupport.mm  | 10 +-------
+ .../mac/Misc/WebNSStringExtrasIOS6.mm         | 23 -----------------
+ Source/WebKitLegacy/mac/WebView/WebView.mm    | 25 -------------------
+ .../WebKitLegacy/mac/WebView/WebViewPrivate.h |  1 -
+ 4 files changed, 1 insertion(+), 58 deletions(-)
+
+diff --git a/Source/WebKitLegacy/ios/Misc/WebUIKitSupport.mm b/Source/WebKitLegacy/ios/Misc/WebUIKitSupport.mm
+index fe285db054f..d2444e491cf 100644
+--- a/Source/WebKitLegacy/ios/Misc/WebUIKitSupport.mm
++++ b/Source/WebKitLegacy/ios/Misc/WebUIKitSupport.mm
+@@ -70,26 +70,18 @@ void WebKitInitialize(void)
+ 
+     ASSERT(pthread_main_np());
+     webkitInitialized = true;
+-#define WEBKIT_IOS6_STEP(name) do { fprintf(stderr, "[WebKitInitialize] " name "\n"); fflush(stderr); } while (0)
+-    WEBKIT_IOS6_STEP("InitWebCoreThreadSystemInterface");
+     InitWebCoreThreadSystemInterface();
+-    WEBKIT_IOS6_STEP("enableWebThread");
+     [WebView enableWebThread];
+ 
+     // Initialize our platform strategies.
+-    WEBKIT_IOS6_STEP("platform strategies");
+     WebPlatformStrategies::initializeIfNecessary();
+ 
+     // We'd rather eat this cost at startup than slow down situations that need to be responsive.
+     // See <rdar://problem/6776301>.
+-    WEBKIT_IOS6_STEP("localized strings");
+     LoadWebLocalizedStrings();
+-    
++
+     // This needs to be called before any requests are made in the process, <rdar://problem/9691871>
+-    WEBKIT_IOS6_STEP("HTTP connection settings");
+     WebCore::initializeHTTPConnectionSettingsOnStartup();
+-    WEBKIT_IOS6_STEP("done");
+-#undef WEBKIT_IOS6_STEP
+ }
+ 
+ float WebKitGetMinimumZoomFontSize(void)
+diff --git a/Source/WebKitLegacy/mac/Misc/WebNSStringExtrasIOS6.mm b/Source/WebKitLegacy/mac/Misc/WebNSStringExtrasIOS6.mm
+index 8bf04d6dab6..fb33d6d9a82 100644
+--- a/Source/WebKitLegacy/mac/Misc/WebNSStringExtrasIOS6.mm
++++ b/Source/WebKitLegacy/mac/Misc/WebNSStringExtrasIOS6.mm
+@@ -224,29 +224,6 @@ static CGSize drawLine(CTLineRef line, CGPoint point, GSFontRef font, BOOL measu
+     CGSize size = lineSize(line, font);
+     CGContextRef context = WKGetCurrentGraphicsContext();
+ 
+-    static int trace = -1;
+-    if (trace < 0)
+-        trace = 0;
+-    if (trace) {
+-        static FILE* log;
+-        if (!log) {
+-            log = nullptr;
+-            if (log)
+-                setvbuf(log, nullptr, _IOLBF, 0);
+-        }
+-        if (log) {
+-            CGAffineTransform ctm = context ? CGContextGetCTM(context) : CGAffineTransformIdentity;
+-            CGRect clip = context ? CGContextGetClipBoundingBox(context) : CGRectZero;
+-            CGFloat traceAscent = 0, traceDescent = 0;
+-            if (line)
+-                CTLineGetTypographicBounds(line, &traceAscent, &traceDescent, nullptr);
+-            fprintf(log, "drawLine: measureOnly %d at %.1f,%.1f size %.1fx%.1f ascent %.1f descent %.1f ctm [%.2f %.2f %.2f %.2f %.1f %.1f] clip %.0f,%.0f %.0fx%.0f\n",
+-                (int)measureOnly, point.x, point.y, size.width, size.height, traceAscent, traceDescent,
+-                ctm.a, ctm.b, ctm.c, ctm.d, ctm.tx, ctm.ty,
+-                clip.origin.x, clip.origin.y, clip.size.width, clip.size.height);
+-        }
+-    }
+-
+     if (measureOnly || !context || !line)
+         return size;
+ 
+diff --git a/Source/WebKitLegacy/mac/WebView/WebView.mm b/Source/WebKitLegacy/mac/WebView/WebView.mm
+index 8af795d608e..d415d0d1d63 100644
+--- a/Source/WebKitLegacy/mac/WebView/WebView.mm
++++ b/Source/WebKitLegacy/mac/WebView/WebView.mm
+@@ -1995,31 +1995,6 @@ static void WebKitInitializeGamepadProviderIfNecessary()
+     });
+ }
+ 
+-+ (void)_reportMemoryBreakdown
+-{
+-    WebThreadRun(^{
+-        auto statistics = WebCore::MemoryCache::singleton().getStatistics();
+-        double encodedMB = (statistics.images.size + statistics.cssStyleSheets.size + statistics.scripts.size
+-            + statistics.xslStyleSheets.size + statistics.fonts.size) / (1024.0 * 1024.0);
+-        double decodedMB = (statistics.images.decodedSize + statistics.cssStyleSheets.decodedSize
+-            + statistics.scripts.decodedSize + statistics.xslStyleSheets.decodedSize
+-            + statistics.fonts.decodedSize) / (1024.0 * 1024.0);
+-        int imageCount = statistics.images.count;
+-
+-        double jsHeapMB = 0;
+-        double jsCapacityMB = 0;
+-        if (auto* vm = WebCore::commonVMOrNull()) {
+-            jsHeapMB = vm->heap.size() / (1024.0 * 1024.0);
+-            jsCapacityMB = vm->heap.capacity() / (1024.0 * 1024.0);
+-        }
+-
+-        unsigned documentCount = WebCore::Document::allDocuments().size();
+-
+-        WTFLogAlways("[breakdown] javascript heap %.1f MB (capacity %.1f), resources encoded %.1f MB, images decoded %.1f MB in %d images, documents %u",
+-            jsHeapMB, jsCapacityMB, encodedMB, decodedMB, imageCount, documentCount);
+-    });
+-}
+-
+ + (void)_capDecodedImageMemory:(unsigned)bytes
+ {
+     WebThreadRun(^{
+diff --git a/Source/WebKitLegacy/mac/WebView/WebViewPrivate.h b/Source/WebKitLegacy/mac/WebView/WebViewPrivate.h
+index eeb44dd4835..eea2fd34340 100644
+--- a/Source/WebKitLegacy/mac/WebView/WebViewPrivate.h
++++ b/Source/WebKitLegacy/mac/WebView/WebViewPrivate.h
+@@ -449,7 +449,6 @@ Could be worth adding to the API.
+ - (void)_setLayoutViewportRect:(CGRect)rect;
+ + (void)_relieveMemoryPressure;
+ + (void)_capDecodedImageMemory:(unsigned)bytes;
+-+ (void)_reportMemoryBreakdown;
+ 
+ - (void)_replaceCurrentHistoryItem:(WebHistoryItem *)item;
+ 
+-- 
+2.54.0 (Apple Git-157)
+

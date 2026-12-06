@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
-Date: Wed, 29 Oct 2026 13:00:00 +0100
-Subject: [PATCH] Take the XPC declarations the SDK already has
+Date: Thu, 29 Oct 2026 13:00:00 +0100
+Subject: [PATCH 28/43] Take the XPC declarations the SDK already has
 
 The iOS 26.2 SDK declares XPC in <xpc/xpc.h>, and <os/trace.h> includes it whenever the
 SDK has it. USE(OS_LOG) is on for every Cocoa port and makes WTF/Assertions.h include
@@ -19,10 +19,10 @@ still must not import any xpc_* symbol; the import check on the stage proves it.
  1 file changed, 3 insertions(+), 1 deletion(-)
 
 diff --git a/Source/WTF/wtf/spi/darwin/XPCSPI.h b/Source/WTF/wtf/spi/darwin/XPCSPI.h
-index 4bb236e..4070bcc 100644
+index 4bb236e3236..4070bccd7bf 100644
 --- a/Source/WTF/wtf/spi/darwin/XPCSPI.h
 +++ b/Source/WTF/wtf/spi/darwin/XPCSPI.h
-@@ -33,7 +33,9 @@
+@@ -33,7 +33,9 @@ DECLARE_SYSTEM_HEADER
  #include <os/object.h>
  #include <wtf/Platform.h>
  
@@ -33,3 +33,6 @@ index 4bb236e..4070bcc 100644
  #include <xpc/xpc.h>
  #else
  
+-- 
+2.54.0 (Apple Git-157)
+

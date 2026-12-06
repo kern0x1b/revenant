@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Wed, 16 Sep 2026 12:00:00 +0200
-Subject: [PATCH] Serve Mobile Safari as its embedder on iOS 6
+Subject: [PATCH 23/43] Serve Mobile Safari as its embedder on iOS 6
 
 The pasteboard is written the way this release does it, with the async
 clipboard left off; a page's share goes to the system share sheet; an embedder
@@ -15,13 +15,13 @@ build; and the Notifications API is on.
  Source/WebKitLegacy/WebKitLegacy-iOS.exp      |  88 +++++-----
  .../ios/WebCoreSupport/WebChromeClientIOS.mm  | 156 ++++++++++++++++--
  .../WebKitLegacy/mac/WebView/WebViewPrivate.h |  29 ++++
- 6 files changed, 322 insertions(+), 64 deletions(-)
+ 6 files changed, 321 insertions(+), 65 deletions(-)
 
 diff --git a/Source/WebCore/editing/cocoa/NodeHTMLConverter.mm b/Source/WebCore/editing/cocoa/NodeHTMLConverter.mm
-index e9678b1b544345404beb3fb52c63a98fdc011eb4..09dde95aaea4c9be8a43784d05bcd68fa8aeceb0 100644
+index cb27269885b..423ceaf27e3 100644
 --- a/Source/WebCore/editing/cocoa/NodeHTMLConverter.mm
 +++ b/Source/WebCore/editing/cocoa/NodeHTMLConverter.mm
-@@ -869,7 +869,18 @@ static Color normalizedColor(Color color, bool ignoreDefaultColor, Element& elem
+@@ -894,7 +894,18 @@ static PlatformFont *_font(Element& element)
      Ref primaryFont = renderer->style().fontCascade().primaryFont();
      if (primaryFont->attributes().origin == FontOrigin::Remote)
          return [PlatformFontClass systemFontOfSize:defaultFontSize];
@@ -41,10 +41,10 @@ index e9678b1b544345404beb3fb52c63a98fdc011eb4..09dde95aaea4c9be8a43784d05bcd68f
  
  NSDictionary *HTMLConverter::computedAttributesForElement(Element& element)
 diff --git a/Source/WebCore/page/Quirks.cpp b/Source/WebCore/page/Quirks.cpp
-index ac7538a4ad5c0c27d4c5fa0db44db4b6971f581b..32870b9801c268a1eb7177ab3bf0b1aa68ab0df8 100644
+index e529eecb524..7badcb049cc 100644
 --- a/Source/WebCore/page/Quirks.cpp
 +++ b/Source/WebCore/page/Quirks.cpp
-@@ -1851,8 +1851,26 @@ static constexpr auto frozenVersion = "18_6"_s;
+@@ -1049,8 +1049,26 @@ static constexpr auto frozenVersion = "18_6"_s;
  static constexpr auto frozenVersion = "18_7"_s;
  #endif
  
@@ -73,10 +73,10 @@ index ac7538a4ad5c0c27d4c5fa0db44db4b6971f581b..32870b9801c268a1eb7177ab3bf0b1aa
      if (overriddenUAString.length())
          return overriddenUAString;
 diff --git a/Source/WebCore/platform/ios/PlatformPasteboardIOS.mm b/Source/WebCore/platform/ios/PlatformPasteboardIOS.mm
-index 4a22b7f75b894f57434ac0f4cb258f337677c03c..9154b82daed8844925f895b0f177d0a6da8f8c87 100644
+index 432ef733833..fd9bf7b7e52 100644
 --- a/Source/WebCore/platform/ios/PlatformPasteboardIOS.mm
 +++ b/Source/WebCore/platform/ios/PlatformPasteboardIOS.mm
-@@ -53,7 +53,11 @@
+@@ -52,7 +52,11 @@
  
  #import <pal/ios/UIKitSoftLink.h>
  
@@ -88,7 +88,7 @@ index 4a22b7f75b894f57434ac0f4cb258f337677c03c..9154b82daed8844925f895b0f177d0a6
  #define PASTEBOARD_SUPPORTS_PRESENTATION_STYLE_AND_TEAM_DATA (PASTEBOARD_SUPPORTS_ITEM_PROVIDERS && !PLATFORM(MACCATALYST))
  
  @interface UIPasteboard () <AbstractPasteboard>
-@@ -140,8 +144,6 @@ static bool shouldTreatAtLeastOneTypeAsFile(NSArray<NSString *> *platformTypes)
+@@ -139,8 +143,6 @@ static bool shouldTreatAtLeastOneTypeAsFile(NSArray<NSString *> *platformTypes)
      return false;
  }
  
@@ -96,8 +96,8 @@ index 4a22b7f75b894f57434ac0f4cb258f337677c03c..9154b82daed8844925f895b0f177d0a6
 -
  static bool platformTypeConformsToWebArchivePBoardType(NSString *platformType, UTType *platformUTType)
  {
-     if ([platformType isEqualToString:WebArchivePboardType])
-@@ -205,6 +207,8 @@ static bool platformTypeConformsToWebArchivePBoardType(NSString *platformType, U
+     RetainPtr webArchivePboardType = WebArchivePboardType;
+@@ -205,6 +207,8 @@ static Vector<String> webSafeTypes(NSArray<NSString *> *platformTypes, PlatformP
      return copyToVector(domPasteboardTypes);
  }
  
@@ -106,19 +106,19 @@ index 4a22b7f75b894f57434ac0f4cb258f337677c03c..9154b82daed8844925f895b0f177d0a6
  #if PASTEBOARD_SUPPORTS_PRESENTATION_STYLE_AND_TEAM_DATA
  
  static PasteboardItemPresentationStyle pasteboardItemPresentationStyle(UIPreferredPresentationStyle style)
-@@ -333,7 +337,11 @@ static bool pasteboardMayContainFilePaths(id<AbstractPasteboard> pasteboard)
+@@ -333,7 +337,11 @@ String PlatformPasteboard::stringForType(const String& type) const
  Color PlatformPasteboard::color()
  {
-     NSData *data = [m_pasteboard dataForPasteboardType:UIColorPboardType];
+     RetainPtr data = [m_pasteboard dataForPasteboardType:protect(UIColorPboardType)];
 +#if defined(WEBKIT_IOS6)
-+    UIColor *uiColor = dynamic_objc_cast<UIColor>([NSKeyedUnarchiver unarchiveObjectWithData:data]);
++    UIColor *uiColor = dynamic_objc_cast<UIColor>([NSKeyedUnarchiver unarchiveObjectWithData:data.get()]);
 +#else
      UIColor *uiColor = [NSKeyedUnarchiver unarchivedObjectOfClass:PAL::getUIColorClassSingleton() fromData:data error:nil];
 +#endif
-     return roundAndClampToSRGBALossy(uiColor.CGColor);
+     return roundAndClampToSRGBALossy(protect(uiColor.CGColor));
  }
  
-@@ -704,30 +712,84 @@ static void addRepresentationsForPlainText(WebItemProviderRegistrationInfoList *
+@@ -704,30 +712,84 @@ bool PlatformPasteboard::allowReadingURLAtIndex(const URL&, int) const
      return false;
  }
  
@@ -212,7 +212,7 @@ index 4a22b7f75b894f57434ac0f4cb258f337677c03c..9154b82daed8844925f895b0f177d0a6
  
  #endif
 diff --git a/Source/WebKitLegacy/WebKitLegacy-iOS.exp b/Source/WebKitLegacy/WebKitLegacy-iOS.exp
-index 566b8e58b9d1ddf98fad5970f07a1bef7b8dde54..543788a0c15b8b495611e8f8ed6beeac150af48c 100644
+index af3e583e8a7..cd5b2e1e96b 100644
 --- a/Source/WebKitLegacy/WebKitLegacy-iOS.exp
 +++ b/Source/WebKitLegacy/WebKitLegacy-iOS.exp
 @@ -1,7 +1,3 @@
@@ -319,7 +319,7 @@ index 566b8e58b9d1ddf98fad5970f07a1bef7b8dde54..543788a0c15b8b495611e8f8ed6beeac
  _OBJC_CLASS_$_WebDefaultPolicyDelegate
  _OBJC_CLASS_$_WebDeviceOrientation
  _OBJC_CLASS_$_WebDeviceOrientationProviderMock
-@@ -148,10 +146,10 @@ _OBJC_CLASS_$_WebGeolocation
+@@ -147,10 +145,10 @@ _OBJC_CLASS_$_WebGeolocation
  _OBJC_CLASS_$_WebGeolocationCoreLocationProvider
  _OBJC_CLASS_$_WebGeolocationPosition
  _OBJC_CLASS_$_WebGeolocationProviderIOS
@@ -332,7 +332,7 @@ index 566b8e58b9d1ddf98fad5970f07a1bef7b8dde54..543788a0c15b8b495611e8f8ed6beeac
  _OBJC_CLASS_$_WebInspector
  _OBJC_CLASS_$_WebItemProviderPasteboard
  _OBJC_CLASS_$_WebItemProviderRegistrationInfoList
-@@ -161,6 +159,7 @@ _OBJC_CLASS_$_WebNavigationData
+@@ -160,6 +158,7 @@ _OBJC_CLASS_$_WebNavigationData
  _OBJC_CLASS_$_WebNotification
  _OBJC_CLASS_$_WebPDFView
  _OBJC_CLASS_$_WebPDFViewPlaceholder
@@ -340,15 +340,15 @@ index 566b8e58b9d1ddf98fad5970f07a1bef7b8dde54..543788a0c15b8b495611e8f8ed6beeac
  _OBJC_CLASS_$_WebPluginDatabase
  _OBJC_CLASS_$_WebPolicyDecisionListener
  _OBJC_CLASS_$_WebPreferences
-@@ -177,7 +176,6 @@ _OBJC_CLASS_$_WebUndefined
+@@ -176,7 +175,6 @@ _OBJC_CLASS_$_WebUndefined
  _OBJC_CLASS_$_WebUserContentURLPattern
  _OBJC_CLASS_$_WebView
  _OBJC_CLASS_$_WebVisiblePosition
 -_OBJC_CLASS_$_WKQuadObject
  _OBJC_IVAR_$_WAKWindow._availableScreenSize
- _OBJC_IVAR_$_WAKWindow._contentView
  _OBJC_IVAR_$_WAKWindow._entireWindowVisibleForTesting
-@@ -202,9 +200,6 @@ _OBJC_METACLASS_$_DOMAbstractView
+ _OBJC_IVAR_$_WAKWindow._frame
+@@ -190,9 +188,6 @@ _OBJC_METACLASS_$_DOMAbstractView
  _OBJC_METACLASS_$_DOMAttr
  _OBJC_METACLASS_$_DOMBlob
  _OBJC_METACLASS_$_DOMCDATASection
@@ -358,7 +358,7 @@ index 566b8e58b9d1ddf98fad5970f07a1bef7b8dde54..543788a0c15b8b495611e8f8ed6beeac
  _OBJC_METACLASS_$_DOMCSSCharsetRule
  _OBJC_METACLASS_$_DOMCSSFontFaceRule
  _OBJC_METACLASS_$_DOMCSSImportRule
-@@ -219,6 +214,9 @@ _OBJC_METACLASS_$_DOMCSSStyleSheet
+@@ -207,6 +202,9 @@ _OBJC_METACLASS_$_DOMCSSStyleSheet
  _OBJC_METACLASS_$_DOMCSSUnknownRule
  _OBJC_METACLASS_$_DOMCSSValue
  _OBJC_METACLASS_$_DOMCSSValueList
@@ -368,7 +368,7 @@ index 566b8e58b9d1ddf98fad5970f07a1bef7b8dde54..543788a0c15b8b495611e8f8ed6beeac
  _OBJC_METACLASS_$_DOMDocument
  _OBJC_METACLASS_$_DOMDocumentFragment
  _OBJC_METACLASS_$_DOMDocumentType
-@@ -231,16 +229,16 @@ _OBJC_METACLASS_$_DOMFileList
+@@ -219,16 +217,16 @@ _OBJC_METACLASS_$_DOMFileList
  _OBJC_METACLASS_$_DOMHTMLAnchorElement
  _OBJC_METACLASS_$_DOMHTMLAppletElement
  _OBJC_METACLASS_$_DOMHTMLAreaElement
@@ -387,7 +387,7 @@ index 566b8e58b9d1ddf98fad5970f07a1bef7b8dde54..543788a0c15b8b495611e8f8ed6beeac
  _OBJC_METACLASS_$_DOMHTMLDocument
  _OBJC_METACLASS_$_DOMHTMLElement
  _OBJC_METACLASS_$_DOMHTMLEmbedElement
-@@ -249,16 +247,16 @@ _OBJC_METACLASS_$_DOMHTMLFontElement
+@@ -237,16 +235,16 @@ _OBJC_METACLASS_$_DOMHTMLFontElement
  _OBJC_METACLASS_$_DOMHTMLFormElement
  _OBJC_METACLASS_$_DOMHTMLFrameElement
  _OBJC_METACLASS_$_DOMHTMLFrameSetElement
@@ -406,7 +406,7 @@ index 566b8e58b9d1ddf98fad5970f07a1bef7b8dde54..543788a0c15b8b495611e8f8ed6beeac
  _OBJC_METACLASS_$_DOMHTMLLinkElement
  _OBJC_METACLASS_$_DOMHTMLMapElement
  _OBJC_METACLASS_$_DOMHTMLMarqueeElement
-@@ -266,8 +264,8 @@ _OBJC_METACLASS_$_DOMHTMLMediaElement
+@@ -254,8 +252,8 @@ _OBJC_METACLASS_$_DOMHTMLMediaElement
  _OBJC_METACLASS_$_DOMHTMLMenuElement
  _OBJC_METACLASS_$_DOMHTMLMetaElement
  _OBJC_METACLASS_$_DOMHTMLModElement
@@ -416,7 +416,7 @@ index 566b8e58b9d1ddf98fad5970f07a1bef7b8dde54..543788a0c15b8b495611e8f8ed6beeac
  _OBJC_METACLASS_$_DOMHTMLOptGroupElement
  _OBJC_METACLASS_$_DOMHTMLOptionElement
  _OBJC_METACLASS_$_DOMHTMLOptionsCollection
-@@ -302,9 +300,9 @@ _OBJC_METACLASS_$_DOMObject
+@@ -290,9 +288,9 @@ _OBJC_METACLASS_$_DOMObject
  _OBJC_METACLASS_$_DOMOverflowEvent
  _OBJC_METACLASS_$_DOMProcessingInstruction
  _OBJC_METACLASS_$_DOMProgressEvent
@@ -427,7 +427,7 @@ index 566b8e58b9d1ddf98fad5970f07a1bef7b8dde54..543788a0c15b8b495611e8f8ed6beeac
  _OBJC_METACLASS_$_DOMStyleSheet
  _OBJC_METACLASS_$_DOMStyleSheetList
  _OBJC_METACLASS_$_DOMText
-@@ -318,13 +316,14 @@ _OBJC_METACLASS_$_DOMXPathResult
+@@ -306,13 +304,14 @@ _OBJC_METACLASS_$_DOMXPathResult
  _OBJC_METACLASS_$_WAKResponder
  _OBJC_METACLASS_$_WAKView
  _OBJC_METACLASS_$_WAKWindow
@@ -443,7 +443,7 @@ index 566b8e58b9d1ddf98fad5970f07a1bef7b8dde54..543788a0c15b8b495611e8f8ed6beeac
  _OBJC_METACLASS_$_WebDefaultPolicyDelegate
  _OBJC_METACLASS_$_WebDeviceOrientation
  _OBJC_METACLASS_$_WebDeviceOrientationProviderMock
-@@ -340,10 +339,10 @@ _OBJC_METACLASS_$_WebGeolocation
+@@ -327,10 +326,10 @@ _OBJC_METACLASS_$_WebGeolocation
  _OBJC_METACLASS_$_WebGeolocationCoreLocationProvider
  _OBJC_METACLASS_$_WebGeolocationPosition
  _OBJC_METACLASS_$_WebGeolocationProviderIOS
@@ -456,7 +456,7 @@ index 566b8e58b9d1ddf98fad5970f07a1bef7b8dde54..543788a0c15b8b495611e8f8ed6beeac
  _OBJC_METACLASS_$_WebInspector
  _OBJC_METACLASS_$_WebItemProviderPasteboard
  _OBJC_METACLASS_$_WebItemProviderRegistrationInfoList
-@@ -369,11 +368,13 @@ _OBJC_METACLASS_$_WebUndefined
+@@ -356,11 +355,13 @@ _OBJC_METACLASS_$_WebUndefined
  _OBJC_METACLASS_$_WebUserContentURLPattern
  _OBJC_METACLASS_$_WebView
  _OBJC_METACLASS_$_WebVisiblePosition
@@ -471,7 +471,7 @@ index 566b8e58b9d1ddf98fad5970f07a1bef7b8dde54..543788a0c15b8b495611e8f8ed6beeac
  _WebActionButtonKey
  _WebActionElementKey
  _WebActionFormKey
-@@ -381,9 +382,9 @@ _WebActionModifierFlagsKey
+@@ -368,9 +369,9 @@ _WebActionModifierFlagsKey
  _WebActionNavigationTypeKey
  _WebActionOriginalURLKey
  _WebArchivePboardType
@@ -482,7 +482,7 @@ index 566b8e58b9d1ddf98fad5970f07a1bef7b8dde54..543788a0c15b8b495611e8f8ed6beeac
  _WebConsoleMessageDebugMessageLevel
  _WebConsoleMessageErrorMessageLevel
  _WebConsoleMessageInfoMessageLevel
-@@ -453,6 +454,7 @@ _WebKitResourceLoadStatisticsDirectoryDefaultsKey
+@@ -440,6 +441,7 @@ _WebKitResourceLoadStatisticsDirectoryDefaultsKey
  _WebKitSetBackgroundAndForegroundNotificationNames
  _WebKitSetEndBackgroundTaskBlock
  _WebKitSetInvalidWebBackgroundTaskIdentifier
@@ -490,7 +490,7 @@ index 566b8e58b9d1ddf98fad5970f07a1bef7b8dde54..543788a0c15b8b495611e8f8ed6beeac
  _WebKitSetStartBackgroundTaskBlock
  _WebLocalizedString
  _WebOpenPanelConfigurationAllowMultipleFilesKey
-@@ -476,12 +478,12 @@ _WebQuickLookUTIKey
+@@ -463,12 +465,12 @@ _WebQuickLookUTIKey
  _WebScriptErrorDescriptionKey
  _WebScriptErrorDomain
  _WebScriptErrorLineNumberKey
@@ -504,7 +504,7 @@ index 566b8e58b9d1ddf98fad5970f07a1bef7b8dde54..543788a0c15b8b495611e8f8ed6beeac
  _WebThreadEnable
  _WebThreadIsCurrent
  _WebThreadIsEnabled
-@@ -494,12 +496,11 @@ _WebThreadLockFromAnyThreadNoLog
+@@ -481,12 +483,11 @@ _WebThreadLockFromAnyThreadNoLog
  _WebThreadLockPopModal
  _WebThreadLockPushModal
  _WebThreadMakeNSInvocation
@@ -518,7 +518,7 @@ index 566b8e58b9d1ddf98fad5970f07a1bef7b8dde54..543788a0c15b8b495611e8f8ed6beeac
  _WebThreadUnlock
  _WebThreadUnlockFromAnyThread
  _WebThreadUnlockGuardForMail
-@@ -508,6 +509,11 @@ _WebViewDidChangeNotification
+@@ -495,6 +496,11 @@ _WebViewDidChangeNotification
  _WebViewDidChangeSelectionNotification
  _WebViewDidChangeTypingStyleNotification
  _WebViewDidEndEditingNotification
@@ -530,7 +530,7 @@ index 566b8e58b9d1ddf98fad5970f07a1bef7b8dde54..543788a0c15b8b495611e8f8ed6beeac
  _WebViewportFitAutoValue
  _WebViewportFitContainValue
  _WebViewportFitCoverValue
-@@ -519,11 +525,9 @@ _WebViewportMinimumScaleKey
+@@ -506,11 +512,9 @@ _WebViewportMinimumScaleKey
  _WebViewportShrinkToFitKey
  _WebViewportUserScalableKey
  _WebViewportWidthKey
@@ -549,7 +549,7 @@ index 566b8e58b9d1ddf98fad5970f07a1bef7b8dde54..543788a0c15b8b495611e8f8ed6beeac
 +_webThreadDelegateMessageScopeCount
 +_webThreadShouldYield
 diff --git a/Source/WebKitLegacy/ios/WebCoreSupport/WebChromeClientIOS.mm b/Source/WebKitLegacy/ios/WebCoreSupport/WebChromeClientIOS.mm
-index 607e26e30eada2b2753cca4ecbb4307e5896a6a9..9cd251d73a47a5841ee8a37566ca1942a44339ba 100644
+index 0d499989b5a..b98c7ff22bf 100644
 --- a/Source/WebKitLegacy/ios/WebCoreSupport/WebChromeClientIOS.mm
 +++ b/Source/WebKitLegacy/ios/WebCoreSupport/WebChromeClientIOS.mm
 @@ -24,6 +24,13 @@
@@ -574,7 +574,7 @@ index 607e26e30eada2b2753cca4ecbb4307e5896a6a9..9cd251d73a47a5841ee8a37566ca1942
  #import <WebCore/NodeDocument.h>
  #import <WebCore/PlatformScreen.h>
  #import <WebCore/RenderBox.h>
-@@ -98,6 +106,36 @@ static WebMediaCaptureType webMediaCaptureType(MediaCaptureType type)
+@@ -100,6 +108,36 @@ static WebMediaCaptureType webMediaCaptureType(MediaCaptureType type)
  
  WTF_MAKE_TZONE_ALLOCATED_IMPL(WebChromeClientIOS);
  
@@ -610,24 +610,25 @@ index 607e26e30eada2b2753cca4ecbb4307e5896a6a9..9cd251d73a47a5841ee8a37566ca1942
 +
  void WebChromeClientIOS::setWindowRect(const WebCore::FloatRect& r)
  {
-     [[webView() _UIDelegateForwarder] webView:webView() setFrame:r];
-@@ -161,14 +199,67 @@ static WebMediaCaptureType webMediaCaptureType(MediaCaptureType type)
-         [[webView() _UIKitDelegateForwarder] webView:webView() runOpenPanelForFileButtonWithResultListener:listener.get() configuration:configuration];
+     RetainPtr webView = this->webView();
+@@ -172,14 +210,67 @@ void WebChromeClientIOS::runOpenPanel(LocalFrame&, FileChooser& chooser)
+     }
  }
  
 -void WebChromeClientIOS::showShareSheet(ShareDataWithParsedURL&&, CompletionHandler<void(bool)>&&)
 +#if defined(WEBKIT_IOS6)
 +static UIViewController *viewControllerToPresentFrom()
-+{
+ {
 +    UIViewController *presenter = [[[UIApplication sharedApplication] keyWindow] rootViewController];
 +    while (presenter.presentedViewController)
 +        presenter = presenter.presentedViewController;
 +    return presenter;
-+}
+ }
 +#endif
-+
+ 
+-#if ENABLE(IOS_TOUCH_EVENTS)
 +void WebChromeClientIOS::showShareSheet(ShareDataWithParsedURL&& data, CompletionHandler<void(bool)>&& completionHandler)
- {
++{
 +#if defined(WEBKIT_IOS6)
 +    auto items = adoptNS([[NSMutableArray alloc] init]);
 +    if (!data.shareData.text.isEmpty())
@@ -667,9 +668,8 @@ index 607e26e30eada2b2753cca4ecbb4307e5896a6a9..9cd251d73a47a5841ee8a37566ca1942
 +    UNUSED_PARAM(data);
 +    completionHandler(false);
 +#endif
- }
- 
--#if ENABLE(IOS_TOUCH_EVENTS)
++}
++
 +#if ENABLE(IOS_TOUCH_EVENTS) || ENABLE(TOUCH_EVENTS)
  
  void WebChromeClientIOS::didPreventDefaultForEvent()
@@ -678,10 +678,10 @@ index 607e26e30eada2b2753cca4ecbb4307e5896a6a9..9cd251d73a47a5841ee8a37566ca1942
 +    if (!uiKitDelegateImplements(webView(), @selector(webViewDidPreventDefaultForEvent:)))
 +        return;
 +#endif
-     [[webView() _UIKitDelegateForwarder] webViewDidPreventDefaultForEvent:webView()];
+     RetainPtr webView = this->webView();
+     [[webView _UIKitDelegateForwarder] webViewDidPreventDefaultForEvent:webView];
  }
- 
-@@ -198,6 +289,13 @@ static WebMediaCaptureType webMediaCaptureType(MediaCaptureType type)
+@@ -212,6 +303,13 @@ static inline NSString *nameForViewportFitValue(ViewportFit value)
      return WebViewportFitAutoValue;
  }
  
@@ -695,7 +695,7 @@ index 607e26e30eada2b2753cca4ecbb4307e5896a6a9..9cd251d73a47a5841ee8a37566ca1942
  static inline NSDictionary *dictionaryForViewportArguments(const WebCore::ViewportArguments& arguments)
  {
      return @{ WebViewportInitialScaleKey: @(arguments.zoom),
-@@ -206,8 +304,8 @@ static WebMediaCaptureType webMediaCaptureType(MediaCaptureType type)
+@@ -220,8 +318,8 @@ static inline NSDictionary *dictionaryForViewportArguments(const WebCore::Viewpo
                WebViewportUserScalableKey: @(arguments.userZoom),
                WebViewportShrinkToFitKey: @(0),
                WebViewportFitKey: nameForViewportFitValue(arguments.viewportFit),
@@ -706,7 +706,7 @@ index 607e26e30eada2b2753cca4ecbb4307e5896a6a9..9cd251d73a47a5841ee8a37566ca1942
  }
  
  FloatSize WebChromeClientIOS::screenSize() const
-@@ -217,9 +315,7 @@ static WebMediaCaptureType webMediaCaptureType(MediaCaptureType type)
+@@ -231,9 +329,7 @@ FloatSize WebChromeClientIOS::screenSize() const
  
  FloatSize WebChromeClientIOS::availableScreenSize() const
  {
@@ -717,23 +717,21 @@ index 607e26e30eada2b2753cca4ecbb4307e5896a6a9..9cd251d73a47a5841ee8a37566ca1942
  }
  
  FloatSize WebChromeClientIOS::overrideScreenSize() const
-@@ -234,7 +330,14 @@ static WebMediaCaptureType webMediaCaptureType(MediaCaptureType type)
+@@ -248,6 +344,13 @@ FloatSize WebChromeClientIOS::overrideAvailableScreenSize() const
  
  void WebChromeClientIOS::dispatchViewportPropertiesDidChange(const WebCore::ViewportArguments& arguments) const
  {
--    [[webView() _UIKitDelegateForwarder] webView:webView() didReceiveViewportArguments:dictionaryForViewportArguments(arguments)];
-+    NSDictionary *dictionary = dictionaryForViewportArguments(arguments);
 +#if defined(WEBKIT_IOS6)
++    NSDictionary *dictionary = dictionaryForViewportArguments(arguments);
 +    if (uiKitDelegateImplements(webView(), @selector(webView:didReceiveViewportArguments:forFrame:))) {
 +        [[webView() _UIKitDelegateForwarder] webView:webView() didReceiveViewportArguments:dictionary forFrame:[webView() mainFrame]];
 +        return;
 +    }
 +#endif
-+    [[webView() _UIKitDelegateForwarder] webView:webView() didReceiveViewportArguments:dictionary];
+     RetainPtr webView = this->webView();
+     [[webView _UIKitDelegateForwarder] webView:webView didReceiveViewportArguments:protect(dictionaryForViewportArguments(arguments))];
  }
- 
- void WebChromeClientIOS::dispatchDisabledAdaptationsDidChange(const OptionSet<WebCore::DisabledAdaptations>&) const
-@@ -258,11 +361,19 @@ static WebMediaCaptureType webMediaCaptureType(MediaCaptureType type)
+@@ -274,12 +377,20 @@ void WebChromeClientIOS::didLayout(LayoutType changeType)
  
  void WebChromeClientIOS::didStartOverflowScroll()
  {
@@ -741,7 +739,8 @@ index 607e26e30eada2b2753cca4ecbb4307e5896a6a9..9cd251d73a47a5841ee8a37566ca1942
 +    if (!uiKitDelegateImplements(webView(), @selector(webViewDidStartOverflowScroll:)))
 +        return;
 +#endif
-     [[[webView() _UIKitDelegateForwarder] asyncForwarder] webViewDidStartOverflowScroll:webView()];
+     RetainPtr webView = this->webView();
+     [[[webView _UIKitDelegateForwarder] asyncForwarder] webViewDidStartOverflowScroll:webView];
  }
  
  void WebChromeClientIOS::didEndOverflowScroll()
@@ -750,18 +749,20 @@ index 607e26e30eada2b2753cca4ecbb4307e5896a6a9..9cd251d73a47a5841ee8a37566ca1942
 +    if (!uiKitDelegateImplements(webView(), @selector(webViewDidEndOverflowScroll:)))
 +        return;
 +#endif
-     [[[webView() _UIKitDelegateForwarder] asyncForwarder] webViewDidEndOverflowScroll:webView()];
+     RetainPtr webView = this->webView();
+     [[[webView _UIKitDelegateForwarder] asyncForwarder] webViewDidEndOverflowScroll:webView];
  }
- 
-@@ -279,10 +390,18 @@ static WebMediaCaptureType webMediaCaptureType(MediaCaptureType type)
+@@ -297,12 +408,19 @@ void WebChromeClientIOS::restoreFormNotifications()
          m_formNotificationSuppressions = 0;
  }
  
 -void WebChromeClientIOS::elementDidFocus(WebCore::Element& element, const WebCore::FocusOptions&)
 +void WebChromeClientIOS::elementDidFocus(WebCore::Element& element, const WebCore::FocusOptions& options)
  {
--    if (m_formNotificationSuppressions <= 0)
--        [[webView() _UIKitDelegateForwarder] webView:webView() elementDidFocusNode:kit(&element)];
+-    if (m_formNotificationSuppressions <= 0) {
+-        RetainPtr webView = this->webView();
+-        [[webView _UIKitDelegateForwarder] webView:webView elementDidFocusNode:protect(kit(&element))];
+-    }
 +    if (m_formNotificationSuppressions > 0)
 +        return;
 +
@@ -771,23 +772,25 @@ index 607e26e30eada2b2753cca4ecbb4307e5896a6a9..9cd251d73a47a5841ee8a37566ca1942
 +    if (!canBeTypedInto)
 +        return;
 +
-+    [[webView() _UIKitDelegateForwarder] webView:webView() elementDidFocusNode:kit(&element)];
++    RetainPtr webView = this->webView();
++    [[webView _UIKitDelegateForwarder] webView:webView elementDidFocusNode:protect(kit(&element))];
  }
  
  void WebChromeClientIOS::elementDidBlur(WebCore::Element& element)
-@@ -311,7 +430,11 @@ static WebMediaCaptureType webMediaCaptureType(MediaCaptureType type)
+@@ -334,8 +452,12 @@ void WebChromeClientIOS::attachRootGraphicsLayer(LocalFrame&, GraphicsLayer* gra
  
  void WebChromeClientIOS::didFlushCompositingLayers()
  {
 +#if defined(WEBKIT_IOS6)
 +    callUIKitDelegateAsync(webView(), @selector(webViewDidCommitCompositingLayerChanges:));
 +#else
-     [[[webView() _UIKitDelegateForwarder] asyncForwarder] webViewDidCommitCompositingLayerChanges:webView()];
+     RetainPtr webView = this->webView();
+     [[[webView _UIKitDelegateForwarder] asyncForwarder] webViewDidCommitCompositingLayerChanges:webView];
 +#endif
  }
  
  bool WebChromeClientIOS::fetchCustomFixedPositionLayoutRect(IntRect& rect)
-@@ -332,6 +455,11 @@ static WebMediaCaptureType webMediaCaptureType(MediaCaptureType type)
+@@ -356,6 +478,11 @@ void WebChromeClientIOS::updateViewportConstrainedLayers(HashMap<PlatformLayer*,
  
  void WebChromeClientIOS::addOrUpdateScrollingLayer(Node* node, PlatformLayer* scrollingLayer, PlatformLayer* contentsLayer, const IntSize& scrollSize, bool allowHorizontalScrollbar, bool allowVerticalScrollbar)
  {
@@ -796,10 +799,10 @@ index 607e26e30eada2b2753cca4ecbb4307e5896a6a9..9cd251d73a47a5841ee8a37566ca1942
 +        return;
 +#endif
 +
-     DOMNode *domNode = kit(node);
+     RetainPtr domNode = kit(node);
  
-     [[[webView() _UIKitDelegateForwarder] asyncForwarder] webView:webView() didCreateOrUpdateScrollingLayer:scrollingLayer withContentsLayer:contentsLayer scrollSize:[NSValue valueWithSize:scrollSize] forNode:domNode
-@@ -340,6 +468,11 @@ static WebMediaCaptureType webMediaCaptureType(MediaCaptureType type)
+     RetainPtr webView = this->webView();
+@@ -365,6 +492,11 @@ void WebChromeClientIOS::addOrUpdateScrollingLayer(Node* node, PlatformLayer* sc
  
  void WebChromeClientIOS::removeScrollingLayer(Node* node, PlatformLayer* scrollingLayer, PlatformLayer* contentsLayer)
  {
@@ -808,11 +811,11 @@ index 607e26e30eada2b2753cca4ecbb4307e5896a6a9..9cd251d73a47a5841ee8a37566ca1942
 +        return;
 +#endif
 +
-     DOMNode *domNode = kit(node);
-     [[[webView() _UIKitDelegateForwarder] asyncForwarder] webView:webView() willRemoveScrollingLayer:scrollingLayer withContentsLayer:contentsLayer forNode:domNode];
- }
+     RetainPtr domNode = kit(node);
+     RetainPtr webView = this->webView();
+     [[[webView _UIKitDelegateForwarder] asyncForwarder] webView:webView willRemoveScrollingLayer:scrollingLayer withContentsLayer:contentsLayer forNode:domNode];
 diff --git a/Source/WebKitLegacy/mac/WebView/WebViewPrivate.h b/Source/WebKitLegacy/mac/WebView/WebViewPrivate.h
-index 339cbcda1a95ca6ee4607012d3aef6a5a27fd9ed..48088f8f8eed6ea80f759cb622b4f4f8fbbc9e12 100644
+index 6aba0ef51eb..eeb44dd4835 100644
 --- a/Source/WebKitLegacy/mac/WebView/WebViewPrivate.h
 +++ b/Source/WebKitLegacy/mac/WebView/WebViewPrivate.h
 @@ -167,6 +167,17 @@ typedef enum {
@@ -877,3 +880,6 @@ index 339cbcda1a95ca6ee4607012d3aef6a5a27fd9ed..48088f8f8eed6ea80f759cb622b4f4f8
  #if !TARGET_OS_IPHONE
  - (BOOL)windowOcclusionDetectionEnabled;
  - (void)setWindowOcclusionDetectionEnabled:(BOOL)flag;
+-- 
+2.54.0 (Apple Git-157)
+

@@ -1,8 +1,8 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Wed, 16 Sep 2026 12:00:00 +0200
-Subject: [PATCH] bmalloc: carry the allocator variant a 512 MB armv7 device
- needs
+Subject: [PATCH 02/43] bmalloc: carry the allocator variant a 512 MB armv7
+ device needs
 
 The iOS 6 flavour of bmalloc in bmalloc/ios6, with the build entries that name
 it. Its heap reservation pool took the browser process from about 3700 VM
@@ -11,7 +11,7 @@ PAS_BMALLOC is not forced on a 32-bit build, since libpas has no 32-bit
 configuration.
 ---
  Source/bmalloc/CMakeLists.txt                 | 208 +++++----
- Source/bmalloc/bmalloc/BPlatform.h            |  16 +-
+ Source/bmalloc/bmalloc/BPlatform.h            |  15 +-
  Source/bmalloc/bmalloc/ClassicBmalloc.h       |  36 ++
  Source/bmalloc/bmalloc/SystemHeap.cpp         |   5 +
  Source/bmalloc/bmalloc/bmalloc.cpp            |  14 +
@@ -64,7 +64,7 @@ configuration.
  Source/bmalloc/bmalloc/ios6/Vector.h          | 234 ++++++++++
  Source/bmalloc/bmalloc/ios6/Zone.cpp          | 121 +++++
  Source/bmalloc/bmalloc/ios6/Zone.h            |  61 +++
- 54 files changed, 5300 insertions(+), 87 deletions(-)
+ 54 files changed, 5299 insertions(+), 87 deletions(-)
  create mode 100644 Source/bmalloc/bmalloc/ClassicBmalloc.h
  create mode 100644 Source/bmalloc/bmalloc/ios6/Algorithm.h
  create mode 100644 Source/bmalloc/bmalloc/ios6/Allocator.cpp
@@ -116,7 +116,7 @@ configuration.
  create mode 100644 Source/bmalloc/bmalloc/ios6/Zone.h
 
 diff --git a/Source/bmalloc/CMakeLists.txt b/Source/bmalloc/CMakeLists.txt
-index 153a97d1bc100554bcb754cff8f9e9dbe890b562..2500095dd2745b72525309752f853669ce309fd4 100644
+index d0698cbf5f9..f30674b20ba 100644
 --- a/Source/bmalloc/CMakeLists.txt
 +++ b/Source/bmalloc/CMakeLists.txt
 @@ -4,31 +4,8 @@ if (USE_MIMALLOC)
@@ -153,7 +153,7 @@ index 153a97d1bc100554bcb754cff8f9e9dbe890b562..2500095dd2745b72525309752f853669
      libpas/src/libpas/bmalloc_heap.c
      libpas/src/libpas/bmalloc_heap_config.c
      libpas/src/libpas/bmalloc_heap_flex.c
-@@ -42,9 +19,11 @@ set(bmalloc_SOURCES
+@@ -44,9 +21,11 @@ set(bmalloc_SOURCES
      libpas/src/libpas/tagged_bmalloc_heap.c
      libpas/src/libpas/tagged_bmalloc_heap_config.c
      libpas/src/libpas/tagged_bmalloc_heap_utils.c
@@ -167,7 +167,7 @@ index 153a97d1bc100554bcb754cff8f9e9dbe890b562..2500095dd2745b72525309752f853669
      libpas/src/libpas/bmalloc_heap.c
      libpas/src/libpas/bmalloc_heap_config.c
      libpas/src/libpas/bmalloc_heap_flex.c
-@@ -58,10 +37,11 @@ set_source_files_properties(
+@@ -62,10 +41,11 @@ set_source_files_properties(
      libpas/src/libpas/tagged_bmalloc_heap.c
      libpas/src/libpas/tagged_bmalloc_heap_config.c
      libpas/src/libpas/tagged_bmalloc_heap_utils.c
@@ -182,7 +182,7 @@ index 153a97d1bc100554bcb754cff8f9e9dbe890b562..2500095dd2745b72525309752f853669
      libpas/src/libpas/bmalloc_type.c
      libpas/src/libpas/hotbit_heap.c
      libpas/src/libpas/hotbit_heap_config.c
-@@ -207,42 +187,11 @@ set(bmalloc_C_SOURCES
+@@ -209,42 +189,11 @@ set(bmalloc_C_SOURCES
      libpas/src/libpas/pas_virtual_range.c
      libpas/src/libpas/thingy_heap.c
      libpas/src/libpas/thingy_heap_config.c
@@ -246,8 +246,8 @@ index 153a97d1bc100554bcb754cff8f9e9dbe890b562..2500095dd2745b72525309752f853669
 +    set(BMALLOC_LIBPAS_SOURCES_4
      libpas/src/libpas/hotbit_heap_inlines.h
      libpas/src/libpas/iso_heap_inlines.h
-     libpas/src/libpas/pas_all_heap_configs.h
-@@ -627,6 +574,97 @@ set(bmalloc_PRIVATE_HEADERS
+     libpas/src/libpas/marked_block_heap_config.h
+@@ -626,6 +573,97 @@ set(bmalloc_PRIVATE_HEADERS
      libpas/src/libpas/pas_try_shrink.h
      libpas/src/libpas/thingy_heap.h
      libpas/src/libpas/thingy_heap_prefix.h
@@ -345,7 +345,7 @@ index 153a97d1bc100554bcb754cff8f9e9dbe890b562..2500095dd2745b72525309752f853669
  )
  
  if (USE_MIMALLOC)
-@@ -641,6 +679,23 @@ if (APPLE)
+@@ -640,6 +678,23 @@ if (APPLE)
      )
  endif ()
  
@@ -369,7 +369,7 @@ index 153a97d1bc100554bcb754cff8f9e9dbe890b562..2500095dd2745b72525309752f853669
  set(bmalloc_LIBRARIES
      ${CMAKE_DL_LIBS}
  )
-@@ -669,8 +724,7 @@ if (CMAKE_C_COMPILER_ID STREQUAL "GNU")
+@@ -668,8 +723,7 @@ if (CMAKE_C_COMPILER_ID STREQUAL "GNU")
      set(_all_c_flags "${CMAKE_C_FLAGS} ${CMAKE_C_FLAGS_${_BUILD_TYPE_UPPER}}")
      if (_all_c_flags MATCHES "-O1")
          set_source_files_properties(
@@ -379,7 +379,7 @@ index 153a97d1bc100554bcb754cff8f9e9dbe890b562..2500095dd2745b72525309752f853669
              PROPERTIES COMPILE_OPTIONS "-O2"
          )
      endif ()
-@@ -690,7 +744,9 @@ if (bmalloc_PRIVATE_FRAMEWORK_HEADERS_DIR)
+@@ -693,7 +747,9 @@ if (bmalloc_PRIVATE_FRAMEWORK_HEADERS_DIR)
  endif ()
  
  add_definitions(-D_GNU_SOURCE)
@@ -390,7 +390,7 @@ index 153a97d1bc100554bcb754cff8f9e9dbe890b562..2500095dd2745b72525309752f853669
  
  if (USE_MIMALLOC)
      add_definitions(-DUSE_MIMALLOC=1)
-@@ -700,6 +756,10 @@ if (USE_SYSTEM_MALLOC)
+@@ -703,6 +759,10 @@ if (USE_SYSTEM_MALLOC)
      add_definitions(-DUSE_SYSTEM_MALLOC=1)
  endif ()
  
@@ -402,7 +402,7 @@ index 153a97d1bc100554bcb754cff8f9e9dbe890b562..2500095dd2745b72525309752f853669
      add_compile_options(/wd4206)
      if (WTF_CPU_X86_64)
 diff --git a/Source/bmalloc/bmalloc/BPlatform.h b/Source/bmalloc/bmalloc/BPlatform.h
-index b56122784841c9d7c4b55e79ec073e37e0f2db96..cccf6bc7ce225a4b1f101a8f0189f68b09784833 100644
+index 09ef39be67d..c80c9a72d30 100644
 --- a/Source/bmalloc/bmalloc/BPlatform.h
 +++ b/Source/bmalloc/bmalloc/BPlatform.h
 @@ -388,7 +388,7 @@
@@ -414,10 +414,10 @@ index b56122784841c9d7c4b55e79ec073e37e0f2db96..cccf6bc7ce225a4b1f101a8f0189f68b
  #define BUSE_SYSTEM_MALLOC 1
  #else
  #define BUSE_SYSTEM_MALLOC 0
-@@ -416,8 +416,16 @@
+@@ -425,9 +425,16 @@
+ #if BUSE(LIBPAS) && !BENABLE(LIBPAS)
+ #error "Using libpas for bmalloc requires building libpas"
  #endif
- #endif
- 
 +#if !defined(BUSE_CLASSIC_BMALLOC)
 +#if defined(WEBKIT_IOS6_BMALLOC) && !BUSE(LIBPAS) && !BUSE(MIMALLOC) && !BUSE(SYSTEM_MALLOC)
 +#define BUSE_CLASSIC_BMALLOC 1
@@ -425,14 +425,14 @@ index b56122784841c9d7c4b55e79ec073e37e0f2db96..cccf6bc7ce225a4b1f101a8f0189f68b
 +#define BUSE_CLASSIC_BMALLOC 0
 +#endif
 +#endif
-+
+ 
  #if BUSE(LIBPAS)
 -#if BUSE(MIMALLOC) || BUSE(SYSTEM_MALLOC)
 +#if BUSE(MIMALLOC) || BUSE(SYSTEM_MALLOC) || BUSE(CLASSIC_BMALLOC)
  #error "libpas, mimalloc, and system malloc are exclusive"
  #endif
  #elif BUSE(MIMALLOC)
-@@ -431,6 +439,10 @@
+@@ -441,6 +448,10 @@
  #if BOS(WINDOWS)
  #error "System malloc configuration is not supported in Windows since aligned memory cannot be freed via ::free. Use mimalloc instead"
  #endif
@@ -445,7 +445,7 @@ index b56122784841c9d7c4b55e79ec073e37e0f2db96..cccf6bc7ce225a4b1f101a8f0189f68b
  #endif
 diff --git a/Source/bmalloc/bmalloc/ClassicBmalloc.h b/Source/bmalloc/bmalloc/ClassicBmalloc.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..2f8c2423c6f38e51d1ea6b87105c401a97be4b6d
+index 00000000000..2f8c2423c6f
 --- /dev/null
 +++ b/Source/bmalloc/bmalloc/ClassicBmalloc.h
 @@ -0,0 +1,36 @@
@@ -486,7 +486,7 @@ index 0000000000000000000000000000000000000000..2f8c2423c6f38e51d1ea6b87105c401a
 +}
 +}
 diff --git a/Source/bmalloc/bmalloc/SystemHeap.cpp b/Source/bmalloc/bmalloc/SystemHeap.cpp
-index 6e43575c73a1214a9d660c22c586010004ca14cc..305e6b4a71a25c795fc550a782324ad1e59efdbe 100644
+index ab435318763..6f461601f56 100644
 --- a/Source/bmalloc/bmalloc/SystemHeap.cpp
 +++ b/Source/bmalloc/bmalloc/SystemHeap.cpp
 @@ -99,6 +99,11 @@ void SystemHeap::scavenge()
@@ -502,10 +502,10 @@ index 6e43575c73a1214a9d660c22c586010004ca14cc..305e6b4a71a25c795fc550a782324ad1
  
  void SystemHeap::dump()
 diff --git a/Source/bmalloc/bmalloc/bmalloc.cpp b/Source/bmalloc/bmalloc/bmalloc.cpp
-index 6b5f3b6ed44234c207033f5077e72ebe3ae49047..686583ceadbdc199a61d67ee07e4e9fac10ef8df 100644
+index 2d10f69910d..f729c2e1126 100644
 --- a/Source/bmalloc/bmalloc/bmalloc.cpp
 +++ b/Source/bmalloc/bmalloc/bmalloc.cpp
-@@ -105,6 +105,10 @@ void freeLargeVirtual(void* object, size_t size, HeapKind kind)
+@@ -165,6 +165,10 @@ void freeLargeVirtual(void* object, size_t size, HeapKind kind)
      BUNUSED(size);
      BUNUSED(kind);
      mi_free(object);
@@ -516,25 +516,25 @@ index 6b5f3b6ed44234c207033f5077e72ebe3ae49047..686583ceadbdc199a61d67ee07e4e9fa
  #else
      BUNUSED(size);
      BUNUSED(kind);
-@@ -119,6 +123,8 @@ void scavengeThisThread()
-                                   pas_lock_is_not_held);
- #elif BUSE(MIMALLOC)
+@@ -180,6 +184,8 @@ void scavengeThisThread()
+ #endif
+ #if BUSE(MIMALLOC)
      mi_theap_collect(mi_theap_get_default(), /* force */ true);
 +#elif BUSE(CLASSIC_BMALLOC)
 +    classic::scavengeThisThread();
  #endif
  }
  
-@@ -129,6 +135,8 @@ void scavenge()
+@@ -191,6 +197,8 @@ void scavenge()
      scavengeThisThread();
- #elif BUSE(MIMALLOC)
+ #if BUSE(MIMALLOC)
      mi_collect(/* force */ true);
 +#elif BUSE(CLASSIC_BMALLOC)
 +    classic::scavenge();
  #endif
      if (SystemHeap* systemHeap = SystemHeap::tryGetIfShouldSupplantBmalloc()) {
          systemHeap->scavenge();
-@@ -138,7 +146,11 @@ void scavenge()
+@@ -200,7 +208,11 @@ void scavenge()
  
  bool isEnabled(HeapKind)
  {
@@ -545,8 +545,8 @@ index 6b5f3b6ed44234c207033f5077e72ebe3ae49047..686583ceadbdc199a61d67ee07e4e9fa
 +#endif
  }
  
- bool isMTEEnabled(HeapKind kind)
-@@ -157,6 +169,8 @@ void setScavengerThreadQOSClass(qos_class_t overrideClass)
+ #if BOS(DARWIN)
+@@ -208,6 +220,8 @@ void setScavengerThreadQOSClass(qos_class_t overrideClass)
  {
  #if BENABLE(LIBPAS)
      pas_scavenger_set_requested_qos_class(overrideClass);
@@ -556,10 +556,10 @@ index 6b5f3b6ed44234c207033f5077e72ebe3ae49047..686583ceadbdc199a61d67ee07e4e9fa
      BUNUSED(overrideClass);
  #endif
 diff --git a/Source/bmalloc/bmalloc/bmalloc.h b/Source/bmalloc/bmalloc/bmalloc.h
-index b125f5dbe4a78211e2fdf907decf2e7413a68bdf..111e74102202dfdd027bc2feac229cc8994071ae 100644
+index 0e5d76d60f9..0d8ce15b2c3 100644
 --- a/Source/bmalloc/bmalloc/bmalloc.h
 +++ b/Source/bmalloc/bmalloc/bmalloc.h
-@@ -46,6 +46,45 @@ BALLOW_UNSAFE_BUFFER_USAGE_BEGIN
+@@ -48,6 +48,45 @@ BALLOW_UNSAFE_BUFFER_USAGE_BEGIN
  #include "mimalloc.h"
  #endif
  
@@ -605,7 +605,7 @@ index b125f5dbe4a78211e2fdf907decf2e7413a68bdf..111e74102202dfdd027bc2feac229cc8
  namespace bmalloc {
  namespace api {
  
-@@ -73,7 +112,7 @@ BINLINE void* tryMalloc(size_t size, CompactAllocationMode mode, HeapKind kind =
+@@ -125,7 +164,7 @@ BINLINE void* tryMalloc(size_t size, CompactAllocationMode mode, HeapKind kind =
  #else
      BUNUSED(mode);
      BUNUSED(kind);
@@ -614,7 +614,7 @@ index b125f5dbe4a78211e2fdf907decf2e7413a68bdf..111e74102202dfdd027bc2feac229cc8
  #endif
  }
  
-@@ -93,7 +132,7 @@ BINLINE void* malloc(size_t size, CompactAllocationMode mode, HeapKind kind = He
+@@ -151,7 +190,7 @@ BINLINE void* malloc(size_t size, CompactAllocationMode mode, HeapKind kind = He
  #else
      BUNUSED(mode);
      BUNUSED(kind);
@@ -623,7 +623,7 @@ index b125f5dbe4a78211e2fdf907decf2e7413a68bdf..111e74102202dfdd027bc2feac229cc8
      RELEASE_BASSERT(memory);
      return memory;
  #endif
-@@ -112,7 +151,7 @@ BINLINE void* tryZeroedMalloc(size_t size, CompactAllocationMode mode, HeapKind
+@@ -176,7 +215,7 @@ BINLINE void* tryZeroedMalloc(size_t size, CompactAllocationMode mode, HeapKind
  #else
      BUNUSED(mode);
      BUNUSED(kind);
@@ -632,7 +632,7 @@ index b125f5dbe4a78211e2fdf907decf2e7413a68bdf..111e74102202dfdd027bc2feac229cc8
  #endif
  }
  
-@@ -132,7 +171,7 @@ BINLINE void* zeroedMalloc(size_t size, CompactAllocationMode mode, HeapKind kin
+@@ -202,7 +241,7 @@ BINLINE void* zeroedMalloc(size_t size, CompactAllocationMode mode, HeapKind kin
  #else
      BUNUSED(mode);
      BUNUSED(kind);
@@ -641,7 +641,7 @@ index b125f5dbe4a78211e2fdf907decf2e7413a68bdf..111e74102202dfdd027bc2feac229cc8
      RELEASE_BASSERT(memory);
      return memory;
  #endif
-@@ -155,7 +194,7 @@ BINLINE void* tryMemalign(size_t alignment, size_t size, CompactAllocationMode m
+@@ -238,7 +277,7 @@ BINLINE void* tryMemalign(size_t alignment, size_t size, CompactAllocationMode m
  #else
      BUNUSED(mode);
      BUNUSED(kind);
@@ -650,7 +650,7 @@ index b125f5dbe4a78211e2fdf907decf2e7413a68bdf..111e74102202dfdd027bc2feac229cc8
  #endif
  }
  
-@@ -176,7 +215,7 @@ BINLINE void* memalign(size_t alignment, size_t size, CompactAllocationMode mode
+@@ -267,7 +306,7 @@ BINLINE void* memalign(size_t alignment, size_t size, CompactAllocationMode mode
  #else
      BUNUSED(mode);
      BUNUSED(kind);
@@ -659,7 +659,7 @@ index b125f5dbe4a78211e2fdf907decf2e7413a68bdf..111e74102202dfdd027bc2feac229cc8
      RELEASE_BASSERT(memory);
      return memory;
  #endif
-@@ -197,7 +236,7 @@ BINLINE void* tryZeroedMemalign(size_t alignment, size_t size, CompactAllocation
+@@ -296,7 +335,7 @@ BINLINE void* tryZeroedMemalign(size_t alignment, size_t size, CompactAllocation
  #else
      BUNUSED(mode);
      BUNUSED(kind);
@@ -668,7 +668,7 @@ index b125f5dbe4a78211e2fdf907decf2e7413a68bdf..111e74102202dfdd027bc2feac229cc8
      if (memory) [[likely]]
          memset(memory, 0, size);
      return memory;
-@@ -221,7 +260,7 @@ BINLINE void* zeroedMemalign(size_t alignment, size_t size, CompactAllocationMod
+@@ -328,7 +367,7 @@ BINLINE void* zeroedMemalign(size_t alignment, size_t size, CompactAllocationMod
  #else
      BUNUSED(mode);
      BUNUSED(kind);
@@ -677,7 +677,7 @@ index b125f5dbe4a78211e2fdf907decf2e7413a68bdf..111e74102202dfdd027bc2feac229cc8
      RELEASE_BASSERT(memory);
      memset(memory, 0, size);
      return memory;
-@@ -245,7 +284,7 @@ BINLINE void* tryRealloc(void* object, size_t newSize, CompactAllocationMode mod
+@@ -360,7 +399,7 @@ BINLINE void* tryRealloc(void* object, size_t newSize, CompactAllocationMode mod
  #else
      BUNUSED(mode);
      BUNUSED(kind);
@@ -686,7 +686,7 @@ index b125f5dbe4a78211e2fdf907decf2e7413a68bdf..111e74102202dfdd027bc2feac229cc8
  #endif
  }
  
-@@ -266,7 +305,7 @@ BINLINE void* realloc(void* object, size_t newSize, CompactAllocationMode mode,
+@@ -387,7 +426,7 @@ BINLINE void* realloc(void* object, size_t newSize, CompactAllocationMode mode,
  #else
      BUNUSED(mode);
      BUNUSED(kind);
@@ -695,7 +695,7 @@ index b125f5dbe4a78211e2fdf907decf2e7413a68bdf..111e74102202dfdd027bc2feac229cc8
      RELEASE_BASSERT(memory);
      return memory;
  #endif
-@@ -288,7 +327,7 @@ BINLINE void free(void* object, HeapKind kind = HeapKind::Primary)
+@@ -412,7 +451,7 @@ BINLINE void free(void* object, HeapKind kind = HeapKind::Primary)
      mi_free(object);
  #else
      BUNUSED(kind);
@@ -706,7 +706,7 @@ index b125f5dbe4a78211e2fdf907decf2e7413a68bdf..111e74102202dfdd027bc2feac229cc8
  
 diff --git a/Source/bmalloc/bmalloc/ios6/Algorithm.h b/Source/bmalloc/bmalloc/ios6/Algorithm.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..a7e866b452edad4c2eb3f2beddc570c765b1e3de
+index 00000000000..a7e866b452e
 --- /dev/null
 +++ b/Source/bmalloc/bmalloc/ios6/Algorithm.h
 @@ -0,0 +1,124 @@
@@ -836,7 +836,7 @@ index 0000000000000000000000000000000000000000..a7e866b452edad4c2eb3f2beddc570c7
 +#endif
 diff --git a/Source/bmalloc/bmalloc/ios6/Allocator.cpp b/Source/bmalloc/bmalloc/ios6/Allocator.cpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..dccd6bbbc7630fbb0fe920fdf9efa1b1a0e6567c
+index 00000000000..dccd6bbbc76
 --- /dev/null
 +++ b/Source/bmalloc/bmalloc/ios6/Allocator.cpp
 @@ -0,0 +1,216 @@
@@ -1058,7 +1058,7 @@ index 0000000000000000000000000000000000000000..dccd6bbbc7630fbb0fe920fdf9efa1b1
 +}
 diff --git a/Source/bmalloc/bmalloc/ios6/Allocator.h b/Source/bmalloc/bmalloc/ios6/Allocator.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..a94fa009a655e02cf70ad7f144671346ebc17fb2
+index 00000000000..a94fa009a65
 --- /dev/null
 +++ b/Source/bmalloc/bmalloc/ios6/Allocator.h
 @@ -0,0 +1,92 @@
@@ -1156,7 +1156,7 @@ index 0000000000000000000000000000000000000000..a94fa009a655e02cf70ad7f144671346
 +#endif
 diff --git a/Source/bmalloc/bmalloc/ios6/AsyncTask.h b/Source/bmalloc/bmalloc/ios6/AsyncTask.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..469d141cf05222c561e9ce914c068db3e4a5b02b
+index 00000000000..469d141cf05
 --- /dev/null
 +++ b/Source/bmalloc/bmalloc/ios6/AsyncTask.h
 @@ -0,0 +1,129 @@
@@ -1291,7 +1291,7 @@ index 0000000000000000000000000000000000000000..469d141cf05222c561e9ce914c068db3
 +#endif
 diff --git a/Source/bmalloc/bmalloc/ios6/BAssert.h b/Source/bmalloc/bmalloc/ios6/BAssert.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..1d6a9e1c526cb42173ae204284d7f5b81c9788c9
+index 00000000000..1d6a9e1c526
 --- /dev/null
 +++ b/Source/bmalloc/bmalloc/ios6/BAssert.h
 @@ -0,0 +1,102 @@
@@ -1399,7 +1399,7 @@ index 0000000000000000000000000000000000000000..1d6a9e1c526cb42173ae204284d7f5b8
 +#endif
 diff --git a/Source/bmalloc/bmalloc/ios6/BPlatform.h b/Source/bmalloc/bmalloc/ios6/BPlatform.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..005664054831e457dc6f5464cb8f027ed7d60a4c
+index 00000000000..00566405483
 --- /dev/null
 +++ b/Source/bmalloc/bmalloc/ios6/BPlatform.h
 @@ -0,0 +1,178 @@
@@ -1583,7 +1583,7 @@ index 0000000000000000000000000000000000000000..005664054831e457dc6f5464cb8f027e
 +#endif
 diff --git a/Source/bmalloc/bmalloc/ios6/BSoftLinking.h b/Source/bmalloc/bmalloc/ios6/BSoftLinking.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..5c52f5ca4685ac56955d6fb3347751579dc6eaf7
+index 00000000000..5c52f5ca468
 --- /dev/null
 +++ b/Source/bmalloc/bmalloc/ios6/BSoftLinking.h
 @@ -0,0 +1,66 @@
@@ -1655,7 +1655,7 @@ index 0000000000000000000000000000000000000000..5c52f5ca4685ac56955d6fb334775157
 +#endif
 diff --git a/Source/bmalloc/bmalloc/ios6/BumpAllocator.h b/Source/bmalloc/bmalloc/ios6/BumpAllocator.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..4c245fa4a94659aaa60490461bfc0733d0b16ae9
+index 00000000000..4c245fa4a94
 --- /dev/null
 +++ b/Source/bmalloc/bmalloc/ios6/BumpAllocator.h
 @@ -0,0 +1,96 @@
@@ -1757,7 +1757,7 @@ index 0000000000000000000000000000000000000000..4c245fa4a94659aaa60490461bfc0733
 +#endif
 diff --git a/Source/bmalloc/bmalloc/ios6/BumpRange.h b/Source/bmalloc/bmalloc/ios6/BumpRange.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..5a7096bc0abaa909896671bb6384f77b8220b159
+index 00000000000..5a7096bc0ab
 --- /dev/null
 +++ b/Source/bmalloc/bmalloc/ios6/BumpRange.h
 @@ -0,0 +1,44 @@
@@ -1807,7 +1807,7 @@ index 0000000000000000000000000000000000000000..5a7096bc0abaa909896671bb6384f77b
 +#endif
 diff --git a/Source/bmalloc/bmalloc/ios6/Cache.cpp b/Source/bmalloc/bmalloc/ios6/Cache.cpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..07f33dd8564b1b94823e2083a205be73e1bcca0c
+index 00000000000..07f33dd8564
 --- /dev/null
 +++ b/Source/bmalloc/bmalloc/ios6/Cache.cpp
 @@ -0,0 +1,84 @@
@@ -1897,7 +1897,7 @@ index 0000000000000000000000000000000000000000..07f33dd8564b1b94823e2083a205be73
 +}
 diff --git a/Source/bmalloc/bmalloc/ios6/Cache.h b/Source/bmalloc/bmalloc/ios6/Cache.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..b3369447f6ba667ee035f0c4c9379f393980d92b
+index 00000000000..b3369447f6b
 --- /dev/null
 +++ b/Source/bmalloc/bmalloc/ios6/Cache.h
 @@ -0,0 +1,115 @@
@@ -2018,7 +2018,7 @@ index 0000000000000000000000000000000000000000..b3369447f6ba667ee035f0c4c9379f39
 +#endif
 diff --git a/Source/bmalloc/bmalloc/ios6/Chunk.h b/Source/bmalloc/bmalloc/ios6/Chunk.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..650bbfb3d5aa8f803f8f6d541d4a40530e9111aa
+index 00000000000..650bbfb3d5a
 --- /dev/null
 +++ b/Source/bmalloc/bmalloc/ios6/Chunk.h
 @@ -0,0 +1,153 @@
@@ -2177,7 +2177,7 @@ index 0000000000000000000000000000000000000000..650bbfb3d5aa8f803f8f6d541d4a4053
 +#endif
 diff --git a/Source/bmalloc/bmalloc/ios6/ClassicBmalloc.cpp b/Source/bmalloc/bmalloc/ios6/ClassicBmalloc.cpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..bc6e1b6a7bd9ff64ff751635322dba533951708d
+index 00000000000..bc6e1b6a7bd
 --- /dev/null
 +++ b/Source/bmalloc/bmalloc/ios6/ClassicBmalloc.cpp
 @@ -0,0 +1,162 @@
@@ -2345,7 +2345,7 @@ index 0000000000000000000000000000000000000000..bc6e1b6a7bd9ff64ff751635322dba53
 +}
 diff --git a/Source/bmalloc/bmalloc/ios6/Deallocator.cpp b/Source/bmalloc/bmalloc/ios6/Deallocator.cpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..c3b896e5a0b88bb3c4c20b71f947dcd4fbcac03e
+index 00000000000..c3b896e5a0b
 --- /dev/null
 +++ b/Source/bmalloc/bmalloc/ios6/Deallocator.cpp
 @@ -0,0 +1,99 @@
@@ -2450,7 +2450,7 @@ index 0000000000000000000000000000000000000000..c3b896e5a0b88bb3c4c20b71f947dcd4
 +}
 diff --git a/Source/bmalloc/bmalloc/ios6/Deallocator.h b/Source/bmalloc/bmalloc/ios6/Deallocator.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..5c03d575599c82735cba8fc3448f273755c0afe8
+index 00000000000..5c03d575599
 --- /dev/null
 +++ b/Source/bmalloc/bmalloc/ios6/Deallocator.h
 @@ -0,0 +1,77 @@
@@ -2533,7 +2533,7 @@ index 0000000000000000000000000000000000000000..5c03d575599c82735cba8fc3448f2737
 +#endif
 diff --git a/Source/bmalloc/bmalloc/ios6/Environment.cpp b/Source/bmalloc/bmalloc/ios6/Environment.cpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..d482d6d4d25ea0889dff03a548d2001ca4a8b759
+index 00000000000..d482d6d4d25
 --- /dev/null
 +++ b/Source/bmalloc/bmalloc/ios6/Environment.cpp
 @@ -0,0 +1,126 @@
@@ -2665,7 +2665,7 @@ index 0000000000000000000000000000000000000000..d482d6d4d25ea0889dff03a548d2001c
 +}
 diff --git a/Source/bmalloc/bmalloc/ios6/Environment.h b/Source/bmalloc/bmalloc/ios6/Environment.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..c89178a9790aa0694ad5b3223703541fd30e59fd
+index 00000000000..c89178a9790
 --- /dev/null
 +++ b/Source/bmalloc/bmalloc/ios6/Environment.h
 @@ -0,0 +1,45 @@
@@ -2716,7 +2716,7 @@ index 0000000000000000000000000000000000000000..c89178a9790aa0694ad5b3223703541f
 +#endif
 diff --git a/Source/bmalloc/bmalloc/ios6/FixedVector.h b/Source/bmalloc/bmalloc/ios6/FixedVector.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..9e3d1471451b020918fd584d0e100a68a60ce4cb
+index 00000000000..9e3d1471451
 --- /dev/null
 +++ b/Source/bmalloc/bmalloc/ios6/FixedVector.h
 @@ -0,0 +1,117 @@
@@ -2839,7 +2839,7 @@ index 0000000000000000000000000000000000000000..9e3d1471451b020918fd584d0e100a68
 +#endif
 diff --git a/Source/bmalloc/bmalloc/ios6/Heap.cpp b/Source/bmalloc/bmalloc/ios6/Heap.cpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..be0b31bc3c226365da33460c129cdb0890e91606
+index 00000000000..be0b31bc3c2
 --- /dev/null
 +++ b/Source/bmalloc/bmalloc/ios6/Heap.cpp
 @@ -0,0 +1,412 @@
@@ -3257,7 +3257,7 @@ index 0000000000000000000000000000000000000000..be0b31bc3c226365da33460c129cdb08
 +}
 diff --git a/Source/bmalloc/bmalloc/ios6/Heap.h b/Source/bmalloc/bmalloc/ios6/Heap.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..de4e9c3be757452fc2c51952fb14a1521c8684f9
+index 00000000000..de4e9c3be75
 --- /dev/null
 +++ b/Source/bmalloc/bmalloc/ios6/Heap.h
 @@ -0,0 +1,150 @@
@@ -3413,7 +3413,7 @@ index 0000000000000000000000000000000000000000..de4e9c3be757452fc2c51952fb14a152
 +#endif
 diff --git a/Source/bmalloc/bmalloc/ios6/Inline.h b/Source/bmalloc/bmalloc/ios6/Inline.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..78fa26a04dccee724cf363adb20cdc67e28a22b2
+index 00000000000..78fa26a04dc
 --- /dev/null
 +++ b/Source/bmalloc/bmalloc/ios6/Inline.h
 @@ -0,0 +1,33 @@
@@ -3452,7 +3452,7 @@ index 0000000000000000000000000000000000000000..78fa26a04dccee724cf363adb20cdc67
 +#endif
 diff --git a/Source/bmalloc/bmalloc/ios6/LargeMap.cpp b/Source/bmalloc/bmalloc/ios6/LargeMap.cpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..6902c7460917b111723fa1b730b055decd7f889c
+index 00000000000..6902c746091
 --- /dev/null
 +++ b/Source/bmalloc/bmalloc/ios6/LargeMap.cpp
 @@ -0,0 +1,79 @@
@@ -3537,7 +3537,7 @@ index 0000000000000000000000000000000000000000..6902c7460917b111723fa1b730b055de
 +}
 diff --git a/Source/bmalloc/bmalloc/ios6/LargeMap.h b/Source/bmalloc/bmalloc/ios6/LargeMap.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..9e3ddac1566e7539c767f82d5988b05477712f16
+index 00000000000..9e3ddac1566
 --- /dev/null
 +++ b/Source/bmalloc/bmalloc/ios6/LargeMap.h
 @@ -0,0 +1,47 @@
@@ -3590,7 +3590,7 @@ index 0000000000000000000000000000000000000000..9e3ddac1566e7539c767f82d5988b054
 +#endif
 diff --git a/Source/bmalloc/bmalloc/ios6/LargeRange.h b/Source/bmalloc/bmalloc/ios6/LargeRange.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..bb0ad64c516024c06449bd7ed2d7a62c232da31c
+index 00000000000..bb0ad64c516
 --- /dev/null
 +++ b/Source/bmalloc/bmalloc/ios6/LargeRange.h
 @@ -0,0 +1,110 @@
@@ -3706,7 +3706,7 @@ index 0000000000000000000000000000000000000000..bb0ad64c516024c06449bd7ed2d7a62c
 +#endif
 diff --git a/Source/bmalloc/bmalloc/ios6/LineMetadata.h b/Source/bmalloc/bmalloc/ios6/LineMetadata.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..052efce02d82ff939bdcc3ecedccc9bb73b8c341
+index 00000000000..052efce02d8
 --- /dev/null
 +++ b/Source/bmalloc/bmalloc/ios6/LineMetadata.h
 @@ -0,0 +1,46 @@
@@ -3758,7 +3758,7 @@ index 0000000000000000000000000000000000000000..052efce02d82ff939bdcc3ecedccc9bb
 +#endif
 diff --git a/Source/bmalloc/bmalloc/ios6/List.h b/Source/bmalloc/bmalloc/ios6/List.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..a1be1e400a84ef66f76b5acb3be4eb2d4770baa2
+index 00000000000..a1be1e400a8
 --- /dev/null
 +++ b/Source/bmalloc/bmalloc/ios6/List.h
 @@ -0,0 +1,102 @@
@@ -3866,7 +3866,7 @@ index 0000000000000000000000000000000000000000..a1be1e400a84ef66f76b5acb3be4eb2d
 +#endif
 diff --git a/Source/bmalloc/bmalloc/ios6/Logging.cpp b/Source/bmalloc/bmalloc/ios6/Logging.cpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..112b03a0b2d4d83c4b76813f02cfc031e40e593a
+index 00000000000..112b03a0b2d
 --- /dev/null
 +++ b/Source/bmalloc/bmalloc/ios6/Logging.cpp
 @@ -0,0 +1,65 @@
@@ -3937,7 +3937,7 @@ index 0000000000000000000000000000000000000000..112b03a0b2d4d83c4b76813f02cfc031
 +}
 diff --git a/Source/bmalloc/bmalloc/ios6/Logging.h b/Source/bmalloc/bmalloc/ios6/Logging.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..29846bef6f7fc5e29979f29c26b9bc9732aa19c7
+index 00000000000..29846bef6f7
 --- /dev/null
 +++ b/Source/bmalloc/bmalloc/ios6/Logging.h
 @@ -0,0 +1,38 @@
@@ -3981,7 +3981,7 @@ index 0000000000000000000000000000000000000000..29846bef6f7fc5e29979f29c26b9bc97
 +}
 diff --git a/Source/bmalloc/bmalloc/ios6/Map.h b/Source/bmalloc/bmalloc/ios6/Map.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..de18545825f5a4e0485ac5bf59423661968a6192
+index 00000000000..de18545825f
 --- /dev/null
 +++ b/Source/bmalloc/bmalloc/ios6/Map.h
 @@ -0,0 +1,132 @@
@@ -4119,7 +4119,7 @@ index 0000000000000000000000000000000000000000..de18545825f5a4e0485ac5bf59423661
 +#endif
 diff --git a/Source/bmalloc/bmalloc/ios6/Mutex.h b/Source/bmalloc/bmalloc/ios6/Mutex.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..e8a7c14518757589d070ce8c8446140306f17742
+index 00000000000..e8a7c145187
 --- /dev/null
 +++ b/Source/bmalloc/bmalloc/ios6/Mutex.h
 @@ -0,0 +1,45 @@
@@ -4170,7 +4170,7 @@ index 0000000000000000000000000000000000000000..e8a7c14518757589d070ce8c84461403
 +#endif
 diff --git a/Source/bmalloc/bmalloc/ios6/Object.h b/Source/bmalloc/bmalloc/ios6/Object.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..774156180624f258b5cb34fd841f401a123e4c87
+index 00000000000..77415618062
 --- /dev/null
 +++ b/Source/bmalloc/bmalloc/ios6/Object.h
 @@ -0,0 +1,81 @@
@@ -4257,7 +4257,7 @@ index 0000000000000000000000000000000000000000..774156180624f258b5cb34fd841f401a
 +#endif
 diff --git a/Source/bmalloc/bmalloc/ios6/ObjectType.cpp b/Source/bmalloc/bmalloc/ios6/ObjectType.cpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..7731779f6fd6c9c9a0e01dd32d84391c63308e74
+index 00000000000..7731779f6fd
 --- /dev/null
 +++ b/Source/bmalloc/bmalloc/ios6/ObjectType.cpp
 @@ -0,0 +1,49 @@
@@ -4312,7 +4312,7 @@ index 0000000000000000000000000000000000000000..7731779f6fd6c9c9a0e01dd32d84391c
 +}
 diff --git a/Source/bmalloc/bmalloc/ios6/ObjectType.h b/Source/bmalloc/bmalloc/ios6/ObjectType.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..becad8a2322812ed479ca94950d48e7e1e02d0d7
+index 00000000000..becad8a2322
 --- /dev/null
 +++ b/Source/bmalloc/bmalloc/ios6/ObjectType.h
 @@ -0,0 +1,45 @@
@@ -4363,7 +4363,7 @@ index 0000000000000000000000000000000000000000..becad8a2322812ed479ca94950d48e7e
 +#endif
 diff --git a/Source/bmalloc/bmalloc/ios6/PerProcess.h b/Source/bmalloc/bmalloc/ios6/PerProcess.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..26d79fc38da1b9ce3ec2293b624028d645a8e0e6
+index 00000000000..26d79fc38da
 --- /dev/null
 +++ b/Source/bmalloc/bmalloc/ios6/PerProcess.h
 @@ -0,0 +1,91 @@
@@ -4460,7 +4460,7 @@ index 0000000000000000000000000000000000000000..26d79fc38da1b9ce3ec2293b624028d6
 +#endif
 diff --git a/Source/bmalloc/bmalloc/ios6/PerThread.h b/Source/bmalloc/bmalloc/ios6/PerThread.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..0d8f5d77bcc9f4febee37c60dc732ac8e2b0245d
+index 00000000000..0d8f5d77bcc
 --- /dev/null
 +++ b/Source/bmalloc/bmalloc/ios6/PerThread.h
 @@ -0,0 +1,143 @@
@@ -4609,7 +4609,7 @@ index 0000000000000000000000000000000000000000..0d8f5d77bcc9f4febee37c60dc732ac8
 +#endif
 diff --git a/Source/bmalloc/bmalloc/ios6/Range.h b/Source/bmalloc/bmalloc/ios6/Range.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..0f6b6151b6aa1dd110b0cee804a1661daca945cc
+index 00000000000..0f6b6151b6a
 --- /dev/null
 +++ b/Source/bmalloc/bmalloc/ios6/Range.h
 @@ -0,0 +1,73 @@
@@ -4688,7 +4688,7 @@ index 0000000000000000000000000000000000000000..0f6b6151b6aa1dd110b0cee804a1661d
 +#endif
 diff --git a/Source/bmalloc/bmalloc/ios6/Sizes.h b/Source/bmalloc/bmalloc/ios6/Sizes.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..f26a8ea75f7fd3c8a872f80c02337956f22e81d2
+index 00000000000..f26a8ea75f7
 --- /dev/null
 +++ b/Source/bmalloc/bmalloc/ios6/Sizes.h
 @@ -0,0 +1,127 @@
@@ -4821,7 +4821,7 @@ index 0000000000000000000000000000000000000000..f26a8ea75f7fd3c8a872f80c02337956
 +#endif
 diff --git a/Source/bmalloc/bmalloc/ios6/SmallLine.h b/Source/bmalloc/bmalloc/ios6/SmallLine.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..42e05e7107d17f634e08526f64ebc314d7d7868d
+index 00000000000..42e05e7107d
 --- /dev/null
 +++ b/Source/bmalloc/bmalloc/ios6/SmallLine.h
 @@ -0,0 +1,69 @@
@@ -4896,7 +4896,7 @@ index 0000000000000000000000000000000000000000..42e05e7107d17f634e08526f64ebc314
 +#endif
 diff --git a/Source/bmalloc/bmalloc/ios6/SmallPage.h b/Source/bmalloc/bmalloc/ios6/SmallPage.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..ec45dca4078c4cfc383fab6a2a19fb513ec24215
+index 00000000000..ec45dca4078
 --- /dev/null
 +++ b/Source/bmalloc/bmalloc/ios6/SmallPage.h
 @@ -0,0 +1,87 @@
@@ -4989,7 +4989,7 @@ index 0000000000000000000000000000000000000000..ec45dca4078c4cfc383fab6a2a19fb51
 +#endif
 diff --git a/Source/bmalloc/bmalloc/ios6/StaticMutex.cpp b/Source/bmalloc/bmalloc/ios6/StaticMutex.cpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..b27f3431e3de232f4f7158acac323da3c1377f14
+index 00000000000..b27f3431e3d
 --- /dev/null
 +++ b/Source/bmalloc/bmalloc/ios6/StaticMutex.cpp
 @@ -0,0 +1,49 @@
@@ -5044,7 +5044,7 @@ index 0000000000000000000000000000000000000000..b27f3431e3de232f4f7158acac323da3
 +}
 diff --git a/Source/bmalloc/bmalloc/ios6/StaticMutex.h b/Source/bmalloc/bmalloc/ios6/StaticMutex.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..e726ab60594a96d238f93b94d75857edc05eac15
+index 00000000000..e726ab60594
 --- /dev/null
 +++ b/Source/bmalloc/bmalloc/ios6/StaticMutex.h
 @@ -0,0 +1,97 @@
@@ -5147,7 +5147,7 @@ index 0000000000000000000000000000000000000000..e726ab60594a96d238f93b94d75857ed
 +#endif
 diff --git a/Source/bmalloc/bmalloc/ios6/Syscall.h b/Source/bmalloc/bmalloc/ios6/Syscall.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..03b2511edb33e3b848343f1daa68d3abdfa14952
+index 00000000000..03b2511edb3
 --- /dev/null
 +++ b/Source/bmalloc/bmalloc/ios6/Syscall.h
 @@ -0,0 +1,35 @@
@@ -5188,7 +5188,7 @@ index 0000000000000000000000000000000000000000..03b2511edb33e3b848343f1daa68d3ab
 +#endif
 diff --git a/Source/bmalloc/bmalloc/ios6/VMAllocate.h b/Source/bmalloc/bmalloc/ios6/VMAllocate.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..a9b3dda4c1624baa48b380e912c0e20a3c7b54e8
+index 00000000000..a9b3dda4c16
 --- /dev/null
 +++ b/Source/bmalloc/bmalloc/ios6/VMAllocate.h
 @@ -0,0 +1,225 @@
@@ -5419,7 +5419,7 @@ index 0000000000000000000000000000000000000000..a9b3dda4c1624baa48b380e912c0e20a
 +#endif
 diff --git a/Source/bmalloc/bmalloc/ios6/VMHeap.cpp b/Source/bmalloc/bmalloc/ios6/VMHeap.cpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..ede9d3b4e4e8a4c0580fa0cac066580f3c7365ec
+index 00000000000..ede9d3b4e4e
 --- /dev/null
 +++ b/Source/bmalloc/bmalloc/ios6/VMHeap.cpp
 @@ -0,0 +1,94 @@
@@ -5519,7 +5519,7 @@ index 0000000000000000000000000000000000000000..ede9d3b4e4e8a4c0580fa0cac066580f
 +}
 diff --git a/Source/bmalloc/bmalloc/ios6/VMHeap.h b/Source/bmalloc/bmalloc/ios6/VMHeap.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..cf373daf166041defe3c3c4db1a93bc47989e766
+index 00000000000..cf373daf166
 --- /dev/null
 +++ b/Source/bmalloc/bmalloc/ios6/VMHeap.h
 @@ -0,0 +1,82 @@
@@ -5607,7 +5607,7 @@ index 0000000000000000000000000000000000000000..cf373daf166041defe3c3c4db1a93bc4
 +#endif
 diff --git a/Source/bmalloc/bmalloc/ios6/Vector.h b/Source/bmalloc/bmalloc/ios6/Vector.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..43a3d12573f1e7eedfee1447852635ff69e7d862
+index 00000000000..43a3d12573f
 --- /dev/null
 +++ b/Source/bmalloc/bmalloc/ios6/Vector.h
 @@ -0,0 +1,234 @@
@@ -5847,7 +5847,7 @@ index 0000000000000000000000000000000000000000..43a3d12573f1e7eedfee1447852635ff
 +#endif
 diff --git a/Source/bmalloc/bmalloc/ios6/Zone.cpp b/Source/bmalloc/bmalloc/ios6/Zone.cpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..fc3e051a4065013fe82f4f5cccdec8d4739fb86a
+index 00000000000..fc3e051a406
 --- /dev/null
 +++ b/Source/bmalloc/bmalloc/ios6/Zone.cpp
 @@ -0,0 +1,121 @@
@@ -5974,7 +5974,7 @@ index 0000000000000000000000000000000000000000..fc3e051a4065013fe82f4f5cccdec8d4
 +}
 diff --git a/Source/bmalloc/bmalloc/ios6/Zone.h b/Source/bmalloc/bmalloc/ios6/Zone.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..587da35919507a0c1b6bfcd85cf88c11d79bae1f
+index 00000000000..587da359195
 --- /dev/null
 +++ b/Source/bmalloc/bmalloc/ios6/Zone.h
 @@ -0,0 +1,61 @@
@@ -6039,3 +6039,6 @@ index 0000000000000000000000000000000000000000..587da35919507a0c1b6bfcd85cf88c11
 +}
 +
 +#endif
+-- 
+2.54.0 (Apple Git-157)
+

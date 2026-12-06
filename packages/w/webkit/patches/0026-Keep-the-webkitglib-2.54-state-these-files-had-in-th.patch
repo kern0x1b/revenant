@@ -1,7 +1,8 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Wed, 16 Sep 2026 12:00:00 +0200
-Subject: [PATCH] Keep the webkitglib/2.54 state these files had in the port
+Subject: [PATCH 26/43] Keep the webkitglib/2.54 state these files had in the
+ port
 
 The port grew on the webkitglib/2.54 branch before it followed main, and in
 these files the merges kept the release branch's text: its NEWS entries and
@@ -16,38 +17,33 @@ patch to drop on a rebase.
  ...ttern-image-buffer-cross-backend-race.html | 109 ++++++++++++++++++
  ...ebm-reversed-timestamps-crash-expected.txt |  11 ++
  ...source-webm-reversed-timestamps-crash.html |  95 +++++++++++++++
- Source/JavaScriptCore/b3/B3ReduceStrength.cpp |  56 +--------
- Source/JavaScriptCore/b3/testb3_1.cpp         |  21 ++--
- .../WebCore/WebCore.xcodeproj/project.pbxproj |   4 +
- .../bindings/js/JSHTMLMediaElementCustom.cpp  |  42 +++++++
- Source/WebCore/html/HTMLMediaElement.idl      |   1 +
- Source/WebCore/html/track/TrackOpaqueRoot.h   |  51 ++++++++
+ Source/JavaScriptCore/b3/B3ReduceStrength.cpp |  36 +-----
+ Source/JavaScriptCore/b3/testb3_1.cpp         |  30 ++---
+ .../bindings/js/JSHTMLMediaElementCustom.cpp  |   6 +-
  .../WebKit/UIProcess/WebBackForwardList.cpp   |   1 +
  Source/WebKit/gtk/NEWS                        |  25 ++++
  Source/WebKit/wpe/NEWS                        |  40 +++++++
  Source/cmake/OptionsWPE.cmake                 |   2 +-
  Source/cmake/WebKitFeatures.cmake             |   2 +-
  .../Tests/WebKit/WKWebView/WebsitePolicies.mm |  27 +----
- 18 files changed, 459 insertions(+), 89 deletions(-)
+ 15 files changed, 359 insertions(+), 86 deletions(-)
  create mode 100644 LayoutTests/ipc/remote-source-buffer-remove-coded-frames-invalid-media-time-expected.txt
  create mode 100644 LayoutTests/ipc/remote-source-buffer-remove-coded-frames-invalid-media-time.html
  create mode 100644 LayoutTests/ipc/set-fill-pattern-image-buffer-cross-backend-race-expected.txt
  create mode 100644 LayoutTests/ipc/set-fill-pattern-image-buffer-cross-backend-race.html
  create mode 100644 LayoutTests/media/media-source/media-source-webm-reversed-timestamps-crash-expected.txt
  create mode 100644 LayoutTests/media/media-source/media-source-webm-reversed-timestamps-crash.html
- create mode 100644 Source/WebCore/bindings/js/JSHTMLMediaElementCustom.cpp
- create mode 100644 Source/WebCore/html/track/TrackOpaqueRoot.h
 
 diff --git a/LayoutTests/ipc/remote-source-buffer-remove-coded-frames-invalid-media-time-expected.txt b/LayoutTests/ipc/remote-source-buffer-remove-coded-frames-invalid-media-time-expected.txt
 new file mode 100644
-index 0000000000000000000000000000000000000000..cb6a4d50d440802e2c8b52bcc101999e809d5f1b
+index 00000000000..cb6a4d50d44
 --- /dev/null
 +++ b/LayoutTests/ipc/remote-source-buffer-remove-coded-frames-invalid-media-time-expected.txt
 @@ -0,0 +1 @@
 +This test passes if it does not crash the GPU process.
 diff --git a/LayoutTests/ipc/remote-source-buffer-remove-coded-frames-invalid-media-time.html b/LayoutTests/ipc/remote-source-buffer-remove-coded-frames-invalid-media-time.html
 new file mode 100644
-index 0000000000000000000000000000000000000000..d0faa6f5063c718d1fdb0babe9a5c9ddfd5a49e5
+index 00000000000..d0faa6f5063
 --- /dev/null
 +++ b/LayoutTests/ipc/remote-source-buffer-remove-coded-frames-invalid-media-time.html
 @@ -0,0 +1,59 @@
@@ -112,14 +108,14 @@ index 0000000000000000000000000000000000000000..d0faa6f5063c718d1fdb0babe9a5c9dd
 +</body></html>
 diff --git a/LayoutTests/ipc/set-fill-pattern-image-buffer-cross-backend-race-expected.txt b/LayoutTests/ipc/set-fill-pattern-image-buffer-cross-backend-race-expected.txt
 new file mode 100644
-index 0000000000000000000000000000000000000000..29a530c7158a990b49cea2cf1fec0bbc24bd56fe
+index 00000000000..29a530c7158
 --- /dev/null
 +++ b/LayoutTests/ipc/set-fill-pattern-image-buffer-cross-backend-race-expected.txt
 @@ -0,0 +1 @@
 +This test passes if the GPU process does not crash.
 diff --git a/LayoutTests/ipc/set-fill-pattern-image-buffer-cross-backend-race.html b/LayoutTests/ipc/set-fill-pattern-image-buffer-cross-backend-race.html
 new file mode 100644
-index 0000000000000000000000000000000000000000..06205dcab3d5efa2505b11da6b491ee8100abd4f
+index 00000000000..06205dcab3d
 --- /dev/null
 +++ b/LayoutTests/ipc/set-fill-pattern-image-buffer-cross-backend-race.html
 @@ -0,0 +1,109 @@
@@ -234,7 +230,7 @@ index 0000000000000000000000000000000000000000..06205dcab3d5efa2505b11da6b491ee8
 +</script>
 diff --git a/LayoutTests/media/media-source/media-source-webm-reversed-timestamps-crash-expected.txt b/LayoutTests/media/media-source/media-source-webm-reversed-timestamps-crash-expected.txt
 new file mode 100644
-index 0000000000000000000000000000000000000000..b0b6a009ab5ba4f4c97900d73d1273a52cb6decc
+index 00000000000..b0b6a009ab5
 --- /dev/null
 +++ b/LayoutTests/media/media-source/media-source-webm-reversed-timestamps-crash-expected.txt
 @@ -0,0 +1,11 @@
@@ -251,7 +247,7 @@ index 0000000000000000000000000000000000000000..b0b6a009ab5ba4f4c97900d73d1273a5
 +
 diff --git a/LayoutTests/media/media-source/media-source-webm-reversed-timestamps-crash.html b/LayoutTests/media/media-source/media-source-webm-reversed-timestamps-crash.html
 new file mode 100644
-index 0000000000000000000000000000000000000000..17ccb7a01bbffec2deff167a341335d7762e1566
+index 00000000000..17ccb7a01bb
 --- /dev/null
 +++ b/LayoutTests/media/media-source/media-source-webm-reversed-timestamps-crash.html
 @@ -0,0 +1,95 @@
@@ -351,10 +347,10 @@ index 0000000000000000000000000000000000000000..17ccb7a01bbffec2deff167a341335d7
 +</body>
 +</html>
 diff --git a/Source/JavaScriptCore/b3/B3ReduceStrength.cpp b/Source/JavaScriptCore/b3/B3ReduceStrength.cpp
-index 452b0bc23d6089ca94022f6845d0f5cea67312a0..66c9422a4a734ede29c634c4b109c0766eb2ae58 100644
+index 0e00c1232e5..988375f1e93 100644
 --- a/Source/JavaScriptCore/b3/B3ReduceStrength.cpp
 +++ b/Source/JavaScriptCore/b3/B3ReduceStrength.cpp
-@@ -119,16 +119,6 @@ namespace B3ReduceStrengthInternal {
+@@ -147,16 +147,6 @@ namespace B3ReduceStrengthInternal {
  static constexpr bool verbose = false;
  }
  
@@ -371,48 +367,7 @@ index 452b0bc23d6089ca94022f6845d0f5cea67312a0..66c9422a4a734ede29c634c4b109c076
  struct CanonicalShuffleInfo {
      B3::Opcode opcode;
      SIMDLane lane;
-@@ -2701,6 +2691,7 @@ private:
-             break;
-         }
- 
-+#if !CPU(NEEDS_ALIGNED_ACCESS) && CPU(ADDRESS64)
-         case MemoryCopy: {
-             if (m_value->child(2)->hasInt()) {
-                 auto* memoryCopy = m_value->as<BulkMemoryValue>();
-@@ -2839,6 +2830,7 @@ private:
-             }
-             break;
-         }
-+#endif
- 
-         case CCall: {
-             // Turn this: Call(fmod, constant1, constant2)
-@@ -3292,23 +3284,7 @@ private:
-                         && (value->child(1)->isConstant() || value->child(2)->isConstant());
-                 });
-             
--            if (!select)
--                break;
--
--            // All values between Select and Check must be cloneable.
--            bool canClone = true;
--            for (unsigned i = m_index; ; --i) {
--                Value* value = m_block->at(i);
--                if (value->kind().isCloningForbidden()) {
--                    canClone = false;
--                    break;
--                }
--                if (value == select)
--                    break;
--                RELEASE_ASSERT(i); // Select should be found
--            }
--
--            if (canClone) {
-+            if (select) {
-                 specializeSelect(select);
-                 m_didSpecializeSelect = true;
-                 break;
-@@ -3947,20 +3923,6 @@ private:
+@@ -3980,20 +3970,6 @@ private:
          }
  
          case VectorZipLower: {
@@ -433,7 +388,7 @@ index 452b0bc23d6089ca94022f6845d0f5cea67312a0..66c9422a4a734ede29c634c4b109c076
              // Turn this: VectorZipLower(i64x2, i64x2)
              // Into this: VectorDupElement(i64x2, 0)
              if (tryReduceSameInputShuffleToDup(0))
-@@ -3969,14 +3931,6 @@ private:
+@@ -4002,14 +3978,6 @@ private:
          }
  
          case VectorZipHigher: {
@@ -448,7 +403,7 @@ index 452b0bc23d6089ca94022f6845d0f5cea67312a0..66c9422a4a734ede29c634c4b109c076
              // Turn this: VectorZipHigher(i64x2, i64x2)
              // Into this: VectorDupElement(i64x2, 1)
              if (tryReduceSameInputShuffleToDup(1))
-@@ -4185,7 +4139,7 @@ private:
+@@ -4182,7 +4150,7 @@ private:
                  auto rtt = structNew->rtt();
                  int32_t toHeapType = cast->targetHeapType();
                  RefPtr targetRTT = cast->targetRTT();
@@ -457,7 +412,7 @@ index 452b0bc23d6089ca94022f6845d0f5cea67312a0..66c9422a4a734ede29c634c4b109c076
                      if (rtt->isSubRTT(*targetRTT)) {
                          // shouldNegate can only be set on WasmRefTest.
                          ASSERT(!cast->shouldNegate());
-@@ -4257,7 +4211,7 @@ private:
+@@ -4254,7 +4222,7 @@ private:
                  auto rtt = structNew->rtt();
                  int32_t toHeapType = cast->targetHeapType();
                  RefPtr targetRTT = cast->targetRTT();
@@ -467,12 +422,12 @@ index 452b0bc23d6089ca94022f6845d0f5cea67312a0..66c9422a4a734ede29c634c4b109c076
                      replaceWithNewValue(m_proc.addIntConstant(m_value, cast->shouldNegate() ? !isSubtype : isSubtype));
                      break;
 diff --git a/Source/JavaScriptCore/b3/testb3_1.cpp b/Source/JavaScriptCore/b3/testb3_1.cpp
-index 811be2f5e6c38829f1cbba1785c416228b335488..58dca34818ba7e589ffb713451dcb61fe3d2dc1e 100644
+index 6a134f326d6..fcb9160ed5b 100644
 --- a/Source/JavaScriptCore/b3/testb3_1.cpp
 +++ b/Source/JavaScriptCore/b3/testb3_1.cpp
-@@ -637,10 +637,12 @@ void run(const TestConfig* config)
-     RUN(testInt52RoundTripBinary());
-     RUN(testTruncSShrAddUnalignedConstant());
+@@ -654,10 +654,12 @@ void run(const TestConfig* config)
+     RUN(testTruncSShrShlSExt32(63));
+     RUN(testTruncSShrShlSExt32(64));
  
 +#if !CPU(ARM)
      RUN_UNARY(testCheckAddRemoveCheckWithSExt8, int8Operands());
@@ -483,7 +438,7 @@ index 811be2f5e6c38829f1cbba1785c416228b335488..58dca34818ba7e589ffb713451dcb61f
  
      RUN(testStoreZeroReg());
      RUN(testStore32(44));
-@@ -776,8 +778,10 @@ void run(const TestConfig* config)
+@@ -814,8 +816,10 @@ void run(const TestConfig* config)
      RUN(testPatchpointAnyImm(ValueRep::WarmAny));
      RUN(testPatchpointAnyImm(ValueRep::ColdAny));
      RUN(testPatchpointAnyImm(ValueRep::LateColdAny));
@@ -496,7 +451,7 @@ index 811be2f5e6c38829f1cbba1785c416228b335488..58dca34818ba7e589ffb713451dcb61f
      RUN(testPatchpointWithRegisterResult());
      RUN(testPatchpointWithStackArgumentResult());
      RUN(testPatchpointWithAnyResult());
-@@ -789,6 +793,7 @@ void run(const TestConfig* config)
+@@ -828,6 +832,7 @@ void run(const TestConfig* config)
      RUN(testCheckTrickyMegaCombo());
      RUN(testCheckTwoMegaCombos());
      RUN(testCheckTwoNonRedundantMegaCombos());
@@ -504,7 +459,7 @@ index 811be2f5e6c38829f1cbba1785c416228b335488..58dca34818ba7e589ffb713451dcb61f
      RUN(testCheckAddImm());
      RUN(testCheckAddImmCommute());
      RUN(testCheckAddImmSomeRegister());
-@@ -818,6 +823,7 @@ void run(const TestConfig* config)
+@@ -857,6 +862,7 @@ void run(const TestConfig* config)
      RUN(testCheckMulFoldFail(2147483647, 100));
      RUN(testCheckMulArgumentAliasing64());
      RUN(testCheckMulArgumentAliasing32());
@@ -512,15 +467,23 @@ index 811be2f5e6c38829f1cbba1785c416228b335488..58dca34818ba7e589ffb713451dcb61f
  
      RUN_BINARY([](int32_t a, int32_t b) { testCompare(Equal, a, b); }, int64Operands(), int64Operands());
      RUN_BINARY([](int32_t a, int32_t b) { testCompare(NotEqual, a, b); }, int64Operands(), int64Operands());
-@@ -917,7 +923,6 @@ void run(const TestConfig* config)
+@@ -956,15 +962,6 @@ void run(const TestConfig* config)
  
      RUN(testSwitchTargettingSameBlock());
      RUN(testSwitchTargettingSameBlockFoldPathConstant());
+-    RUN(testBranchOnPhiOfTakenComparesFoldPathConstant());
+-    for (bool is64Bit : { false, true }) {
+-        RUN(testSwitchOnConstant(3, is64Bit));
+-        RUN(testSwitchOnConstant(13, is64Bit));
+-        RUN(testSwitchOnConstant(-1, is64Bit));
+-        RUN(testSwitchOnConstant(0, is64Bit));
+-    }
+-    RUN(testSwitchOnConstant(1ll << 40, true));
 -    RUN(testSwitchSparseI64RangeOverflow());
  
      RUN(testTrunc(0));
      RUN(testTrunc(1));
-@@ -1154,8 +1159,6 @@ void run(const TestConfig* config)
+@@ -1205,8 +1202,6 @@ void run(const TestConfig* config)
      RUN(testLICMControlDependent());
      RUN(testLICMControlDependentNotBackwardsDominant());
      RUN(testLICMControlDependentSideExits());
@@ -529,7 +492,7 @@ index 811be2f5e6c38829f1cbba1785c416228b335488..58dca34818ba7e589ffb713451dcb61f
      RUN(testLICMReadsPinnedWritesPinned());
      RUN(testLICMReadsWritesDifferentHeaps());
      RUN(testLICMReadsWritesOverlappingHeaps());
-@@ -1163,7 +1166,9 @@ void run(const TestConfig* config)
+@@ -1214,7 +1209,9 @@ void run(const TestConfig* config)
  
      addAtomicTests(config, tasks);
      RUN(testDepend32());
@@ -540,17 +503,18 @@ index 811be2f5e6c38829f1cbba1785c416228b335488..58dca34818ba7e589ffb713451dcb61f
  
      RUN(testWasmBoundsCheck(0));
      RUN(testWasmBoundsCheck(100));
-@@ -1171,9 +1176,6 @@ void run(const TestConfig* config)
+@@ -1222,10 +1219,6 @@ void run(const TestConfig* config)
      RUN(testWasmBoundsCheck(std::numeric_limits<unsigned>::max() - 5));
  
      RUN(testWasmAddress());
+-    RUN(testWasmAddressWithConstantIndex());
 -    RUN(testWasmAddressZeroExtendScaledIndex());
 -    RUN(testWasmAddressZeroExtend32BitShiftWraps());
 -    RUN(testWasmAddressScaledIndexWithLockedShlChild());
      RUN(testWasmAddressWithOffset());
      
      RUN(testFastTLSLoad());
-@@ -1491,7 +1493,6 @@ void run(const TestConfig* config)
+@@ -1576,7 +1569,6 @@ void run(const TestConfig* config)
          RUN(testVectorXor3());
          RUN(testVectorShlImmediate());
          RUN(testVectorShrImmediate());
@@ -558,157 +522,32 @@ index 811be2f5e6c38829f1cbba1785c416228b335488..58dca34818ba7e589ffb713451dcb61f
          RUN(testVectorUnzipEven());
          RUN(testVectorUnzipOdd());
          RUN(testVectorZipLower());
-diff --git a/Source/WebCore/WebCore.xcodeproj/project.pbxproj b/Source/WebCore/WebCore.xcodeproj/project.pbxproj
-index 2e96ea66208afe8d92c766322071b94ca7f19be5..638aa2c67359673b29c4124deffd883a9765467d 100644
---- a/Source/WebCore/WebCore.xcodeproj/project.pbxproj
-+++ b/Source/WebCore/WebCore.xcodeproj/project.pbxproj
-@@ -17153,6 +17153,8 @@
- 		9B56C9A81C89312800C456DF /* CustomElementReactionQueue.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = CustomElementReactionQueue.h; sourceTree = "<group>"; };
- 		9B56C9A91C89329A00C456DF /* CustomElementReactionQueue.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = CustomElementReactionQueue.cpp; sourceTree = "<group>"; };
- 		9B6116491F6A593300E923B8 /* WebContentReader.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = WebContentReader.cpp; sourceTree = "<group>"; };
-+		9B672EC52FDC971500D9F683 /* JSHTMLMediaElementCustom.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = JSHTMLMediaElementCustom.cpp; sourceTree = "<group>"; };
-+		9B672EC62FDC98BF00D9F683 /* TrackOpaqueRoot.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = TrackOpaqueRoot.h; sourceTree = "<group>"; };
- 		9B69D3B11B98FF0A00E3512B /* HTMLSlotElement.idl */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = HTMLSlotElement.idl; sourceTree = "<group>"; };
- 		9B69D3B21B98FFE900E3512B /* HTMLSlotElement.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = HTMLSlotElement.cpp; sourceTree = "<group>"; };
- 		9B69D3B31B98FFE900E3512B /* HTMLSlotElement.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = HTMLSlotElement.h; sourceTree = "<group>"; };
-@@ -32713,6 +32715,7 @@
- 				4131F3B11F9552810059995A /* JSFetchEventCustom.cpp */,
- 				84BBE5482597E7F100AA8F28 /* JSHTMLAllCollectionCustom.cpp */,
- 				6E576BC324EB509C0094D4AA /* JSHTMLCanvasElementCustom.cpp */,
-+				9B672EC52FDC971500D9F683 /* JSHTMLMediaElementCustom.cpp */,
- 				D6F7960C166FFECE0076DD18 /* JSHTMLTemplateElementCustom.cpp */,
- 				511EF2CE17F0FDF100E4FA16 /* JSIDBObjectStoreCustom.cpp */,
- 				51E269321DD3BC43006B6A58 /* JSIDBTransactionCustom.cpp */,
-@@ -36329,6 +36332,7 @@
- 				070334D21459FFAC008D8D45 /* TrackEvent.idl */,
- 				BE88E0BF1715CE2600658D98 /* TrackListBase.cpp */,
- 				BE88E0C01715CE2600658D98 /* TrackListBase.h */,
-+				9B672EC62FDC98BF00D9F683 /* TrackOpaqueRoot.h */,
- 				BE88E0D21715D2A200658D98 /* VideoTrack.cpp */,
- 				BE88E0D31715D2A200658D98 /* VideoTrack.h */,
- 				BE88E0D41715D2A200658D98 /* VideoTrack.idl */,
 diff --git a/Source/WebCore/bindings/js/JSHTMLMediaElementCustom.cpp b/Source/WebCore/bindings/js/JSHTMLMediaElementCustom.cpp
-new file mode 100644
-index 0000000000000000000000000000000000000000..9b9fc34f2511b4497b58260d01d36d60f6f7da94
---- /dev/null
+index d746f422e1a..9b9fc34f251 100644
+--- a/Source/WebCore/bindings/js/JSHTMLMediaElementCustom.cpp
 +++ b/Source/WebCore/bindings/js/JSHTMLMediaElementCustom.cpp
-@@ -0,0 +1,42 @@
-+/*
-+ * Copyright (C) 2026 Apple Inc. All rights reserved.
-+ *
-+ * Redistribution and use in source and binary forms, with or without
-+ * modification, are permitted provided that the following conditions
-+ * are met:
-+ * 1. Redistributions of source code must retain the above copyright
-+ *    notice, this list of conditions and the following disclaimer.
-+ * 2. Redistributions in binary form must reproduce the above copyright
-+ *    notice, this list of conditions and the following disclaimer in the
-+ *    documentation and/or other materials provided with the distribution.
-+ *
-+ * THIS SOFTWARE IS PROVIDED BY APPLE INC. AND ITS CONTRIBUTORS ``AS IS''
-+ * AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
-+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
-+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL APPLE INC. OR ITS CONTRIBUTORS
-+ * BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
-+ * CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
-+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
-+ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
-+ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
-+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF
-+ * THE POSSIBILITY OF SUCH DAMAGE.
-+ */
-+
-+#include "config.h"
-+#include "JSHTMLMediaElement.h"
-+
-+#include "TrackOpaqueRoot.h"
-+#include "WebCoreOpaqueRootInlines.h"
-+
-+namespace WebCore {
-+
-+template<typename Visitor>
-+void JSHTMLMediaElement::visitAdditionalChildrenInGCThread(Visitor& visitor)
-+{
-+    addWebCoreOpaqueRoot(visitor, wrapped().trackOpaqueRoot().opaqueRoot());
-+}
-+
-+DEFINE_VISIT_ADDITIONAL_CHILDREN_IN_GC_THREAD(JSHTMLMediaElement);
-+
-+}
-diff --git a/Source/WebCore/html/HTMLMediaElement.idl b/Source/WebCore/html/HTMLMediaElement.idl
-index 35fefdacfa8e5ce92579c4ab5f46241c7afe3236..dbd0045814debbd49d751b4903407037d07c8f6a 100644
---- a/Source/WebCore/html/HTMLMediaElement.idl
-+++ b/Source/WebCore/html/HTMLMediaElement.idl
-@@ -43,6 +43,7 @@ typedef (
-     ActiveDOMObject,
-     Conditional=VIDEO,
-     ExportMacro=WEBCORE_EXPORT,
-+    JSCustomMarkFunction,
-     JSGenerateToNativeObject,
-     Exposed=Window
- ] interface HTMLMediaElement : HTMLElement {
-diff --git a/Source/WebCore/html/track/TrackOpaqueRoot.h b/Source/WebCore/html/track/TrackOpaqueRoot.h
-new file mode 100644
-index 0000000000000000000000000000000000000000..458d53c585aa40ee3438fed0f25c2dfee7a16739
---- /dev/null
-+++ b/Source/WebCore/html/track/TrackOpaqueRoot.h
-@@ -0,0 +1,51 @@
-+/*
-+ * Copyright (C) 2026 Apple Inc. All rights reserved.
-+ *
-+ * Redistribution and use in source and binary forms, with or without
-+ * modification, are permitted provided that the following conditions
-+ * are met:
-+ * 1. Redistributions of source code must retain the above copyright
-+ *    notice, this list of conditions and the following disclaimer.
-+ * 2. Redistributions in binary form must reproduce the above copyright
-+ *    notice, this list of conditions and the following disclaimer in the
-+ *    documentation and/or other materials provided with the distribution.
-+ *
-+ * THIS SOFTWARE IS PROVIDED BY APPLE INC. ``AS IS'' AND ANY
-+ * EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
-+ * IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
-+ * PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL APPLE INC. OR
-+ * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
-+ * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
-+ * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
-+ * PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY
-+ * OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
-+ * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
-+ * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-+ */
-+
-+#pragma once
-+
-+#include "WebCoreOpaqueRoot.h"
-+#include <wtf/ThreadSafeRefCounted.h>
-+
-+namespace WebCore {
-+
-+class TrackOpaqueRoot : public ThreadSafeRefCounted<TrackOpaqueRoot> {
-+public:
-+    static Ref<TrackOpaqueRoot> create(const WebCoreOpaqueRoot& root)
-+    {
-+        return adoptRef(*new TrackOpaqueRoot(root));
-+    }
-+
-+    WebCoreOpaqueRoot opaqueRoot() const { return m_opaqueRoot; }
-+    void clear() { m_opaqueRoot = nullptr; }
-+
-+private:
-+    TrackOpaqueRoot(const WebCoreOpaqueRoot& root)
-+        : m_opaqueRoot(root)
-+    { }
-+
-+    WebCoreOpaqueRoot m_opaqueRoot;
-+};
-+
+@@ -26,8 +26,6 @@
+ #include "config.h"
+ #include "JSHTMLMediaElement.h"
+ 
+-#if ENABLE(VIDEO)
+-
+ #include "TrackOpaqueRoot.h"
+ #include "WebCoreOpaqueRootInlines.h"
+ 
+@@ -41,6 +39,4 @@ void JSHTMLMediaElement::visitAdditionalChildrenInGCThread(Visitor& visitor)
+ 
+ DEFINE_VISIT_ADDITIONAL_CHILDREN_IN_GC_THREAD(JSHTMLMediaElement);
+ 
+-} // namespace WebCore
+-
+-#endif // ENABLE(VIDEO)
 +}
 diff --git a/Source/WebKit/UIProcess/WebBackForwardList.cpp b/Source/WebKit/UIProcess/WebBackForwardList.cpp
-index dbc01b14e56d455d6dba570784d97d9f3002464c..77d3f441a698f81d58093791d2444a0356e5b792 100644
+index 9d6a1cd54f7..e7b771dc143 100644
 --- a/Source/WebKit/UIProcess/WebBackForwardList.cpp
 +++ b/Source/WebKit/UIProcess/WebBackForwardList.cpp
-@@ -42,6 +42,7 @@
+@@ -44,6 +44,7 @@
  #include <WebCore/DiagnosticLoggingKeys.h>
  #include <WebCore/Page.h>
  #include <wtf/Borrow.h>
@@ -717,7 +556,7 @@ index dbc01b14e56d455d6dba570784d97d9f3002464c..77d3f441a698f81d58093791d2444a03
  #include <wtf/HexNumber.h>
  #include <wtf/SetForScope.h>
 diff --git a/Source/WebKit/gtk/NEWS b/Source/WebKit/gtk/NEWS
-index 5b6e6d6f990c7b49989568bf4e299e01ec24f66f..beb69ef96710eb3d560e46d3fd4e349514258c03 100644
+index 0df3e0c2ae4..6baefca9533 100644
 --- a/Source/WebKit/gtk/NEWS
 +++ b/Source/WebKit/gtk/NEWS
 @@ -1,3 +1,28 @@
@@ -747,10 +586,10 @@ index 5b6e6d6f990c7b49989568bf4e299e01ec24f66f..beb69ef96710eb3d560e46d3fd4e3495
 +  - Translation updates: Brazilian Portuguese, Slovenian.
 +
  ================
- WebKitGTK 2.53.4
+ WebKitGTK 2.55.1
  ================
 diff --git a/Source/WebKit/wpe/NEWS b/Source/WebKit/wpe/NEWS
-index a7b1bcf15fd2a8cfe9923878f4646c4ddacbd5bf..45840fd118a4bd2ddd8a10aca97e8a6c464ffc9f 100644
+index bdd2654ad17..05b9ff2b7f0 100644
 --- a/Source/WebKit/wpe/NEWS
 +++ b/Source/WebKit/wpe/NEWS
 @@ -1,3 +1,43 @@
@@ -795,15 +634,15 @@ index a7b1bcf15fd2a8cfe9923878f4646c4ddacbd5bf..45840fd118a4bd2ddd8a10aca97e8a6c
 +  - Fix several crashes and rendering issues.
 +
  =================
- WPE WebKit 2.53.3
+ WPE WebKit 2.55.1
  =================
 diff --git a/Source/cmake/OptionsWPE.cmake b/Source/cmake/OptionsWPE.cmake
-index ae48e98aaa26631d9539971302be46c1a40ab60d..2353bdce2aee32d8eb5a4dfecf4ef0eff700e344 100644
+index 5f2f817317f..afd71d6b1be 100644
 --- a/Source/cmake/OptionsWPE.cmake
 +++ b/Source/cmake/OptionsWPE.cmake
-@@ -92,7 +92,7 @@ WEBKIT_OPTION_DEFAULT_PORT_VALUE(ENABLE_THUNDER PRIVATE ${ENABLE_DEVELOPER_MODE}
- WEBKIT_OPTION_DEFAULT_PORT_VALUE(ENABLE_TOUCH_EVENTS PRIVATE ON)
+@@ -94,7 +94,7 @@ WEBKIT_OPTION_DEFAULT_PORT_VALUE(ENABLE_TOUCH_EVENTS PRIVATE ON)
  WEBKIT_OPTION_DEFAULT_PORT_VALUE(ENABLE_VARIATION_FONTS PRIVATE ON)
+ WEBKIT_OPTION_DEFAULT_PORT_VALUE(ENABLE_WEB_AUTHN PRIVATE ON)
  WEBKIT_OPTION_DEFAULT_PORT_VALUE(ENABLE_WEB_CODECS PRIVATE ON)
 -WEBKIT_OPTION_DEFAULT_PORT_VALUE(ENABLE_WEB_RTC PRIVATE ${ENABLE_EXPERIMENTAL_FEATURES})
 +WEBKIT_OPTION_DEFAULT_PORT_VALUE(ENABLE_WEB_RTC PRIVATE OFF)
@@ -811,10 +650,10 @@ index ae48e98aaa26631d9539971302be46c1a40ab60d..2353bdce2aee32d8eb5a4dfecf4ef0ef
  WEBKIT_OPTION_DEFAULT_PORT_VALUE(ENABLE_WK_WEB_EXTENSIONS PRIVATE ${ENABLE_EXPERIMENTAL_FEATURES})
  WEBKIT_OPTION_DEFAULT_PORT_VALUE(ENABLE_WEBXR PRIVATE ${ENABLE_EXPERIMENTAL_FEATURES})
 diff --git a/Source/cmake/WebKitFeatures.cmake b/Source/cmake/WebKitFeatures.cmake
-index 8a44255f4d5639aad319f1493a2d2093c90e6e06..fadc4e0277b66290a0fc22d4b89798a0487d91ff 100644
+index d09a9a4bae4..ec5af393628 100644
 --- a/Source/cmake/WebKitFeatures.cmake
 +++ b/Source/cmake/WebKitFeatures.cmake
-@@ -165,7 +165,7 @@ macro(WEBKIT_OPTION_BEGIN)
+@@ -171,7 +171,7 @@ macro(WEBKIT_OPTION_BEGIN)
          elseif (COMPILER_IS_CLANG)
              _WEBKIT_DETECT_SWIFT_CXX_INTEROP_SUPPORT(_swift_interop_ok)
              if (_swift_interop_ok)
@@ -824,11 +663,11 @@ index 8a44255f4d5639aad319f1493a2d2093c90e6e06..fadc4e0277b66290a0fc22d4b89798a0
                  set(_swift_features_default OFF)
              endif ()
 diff --git a/Tools/TestWebKitAPI/Tests/WebKit/WKWebView/WebsitePolicies.mm b/Tools/TestWebKitAPI/Tests/WebKit/WKWebView/WebsitePolicies.mm
-index 6b9d3cebfed7434761cb3e30f32056caf2b92a99..d16c0890a68e9c4bbffb88eb9bb87f262694196c 100644
+index 1da2ec98872..b2f1edcb141 100644
 --- a/Tools/TestWebKitAPI/Tests/WebKit/WKWebView/WebsitePolicies.mm
 +++ b/Tools/TestWebKitAPI/Tests/WebKit/WKWebView/WebsitePolicies.mm
-@@ -1977,32 +1977,7 @@ - (void)webView:(WKWebView *)webView runJavaScriptAlertPanelWithMessage:(NSStrin
-         { "/subframe.html"_s, { "<script>window.parent.postMessage(window.location.href, '*');</script>"_s } },
+@@ -2043,32 +2043,7 @@ TEST(WebpagePreferences, HttpPageContentBlockers)
+         { "/subframe.html"_s, { "<script src='test:///script_subframe.js'></script>"_s } },
      }, TestWebKitAPI::HTTPServer::Protocol::Http);
  
 -    RetainPtr handler = adoptNS([TestURLSchemeHandler new]);
@@ -861,3 +700,6 @@ index 6b9d3cebfed7434761cb3e30f32056caf2b92a99..d16c0890a68e9c4bbffb88eb9bb87f26
  
      doneCompiling = false;
      NSString* contentBlocker = @"[{\"action\":{\"type\":\"block\"},\"trigger\":{\"url-filter\":\".*\",\"resource-type\":[\"script\"]}}]";
+-- 
+2.54.0 (Apple Git-157)
+

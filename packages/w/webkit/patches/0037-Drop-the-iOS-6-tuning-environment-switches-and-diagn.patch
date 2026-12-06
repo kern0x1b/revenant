@@ -1,0 +1,854 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: kern0x1b <kern0x1b@users.noreply.github.com>
+Date: Sun, 6 Dec 2026 09:24:44 +0100
+Subject: [PATCH 37/43] Drop the iOS 6 tuning environment switches and
+ diagnostics from JavaScriptCore
+
+---
+ Source/JavaScriptCore/dfg/DFGCommon.cpp       |  33 +-
+ Source/JavaScriptCore/dfg/DFGPlan.cpp         |   3 -
+ Source/JavaScriptCore/heap/Heap.cpp           |  24 +-
+ .../heap/IncrementalSweeper.cpp               |  23 +-
+ .../jit/ExecutableAllocator.cpp               |   4 -
+ Source/JavaScriptCore/jit/JIT.cpp             | 296 ------------------
+ Source/JavaScriptCore/jit/JIT.h               |   4 -
+ Source/JavaScriptCore/jit/JITOpcodes.cpp      |   4 -
+ Source/JavaScriptCore/jit/JITPlan.cpp         |  19 --
+ Source/JavaScriptCore/jit/JITPlan.h           |  12 -
+ Source/JavaScriptCore/jit/JITWorklist.cpp     |   9 -
+ Source/JavaScriptCore/runtime/JSObject.cpp    |  10 +-
+ Source/JavaScriptCore/runtime/Structure.cpp   |  38 ---
+ Source/JavaScriptCore/runtime/Structure.h     |   6 +-
+ Source/JavaScriptCore/yarr/YarrJIT.cpp        |  85 -----
+ 15 files changed, 9 insertions(+), 561 deletions(-)
+
+diff --git a/Source/JavaScriptCore/dfg/DFGCommon.cpp b/Source/JavaScriptCore/dfg/DFGCommon.cpp
+index fb1f17d39d2..896bee9a79e 100644
+--- a/Source/JavaScriptCore/dfg/DFGCommon.cpp
++++ b/Source/JavaScriptCore/dfg/DFGCommon.cpp
+@@ -63,40 +63,9 @@ FunctionAllowlist& ensureGlobalFTLAllowlist()
+ #endif
+ 
+ #if defined(WEBKIT_IOS6)
+-static unsigned envUnsigned(const char* name, unsigned defaultValue)
+-{
+-    const char* value = getenv(name);
+-    if (!value || !value[0])
+-        return defaultValue;
+-    char* end = nullptr;
+-    unsigned long parsed = strtoul(value, &end, 10);
+-    if (end == value)
+-        return defaultValue;
+-    return static_cast<unsigned>(parsed);
+-}
+-
+-static bool envBool(const char* name, bool defaultValue)
+-{
+-    const char* value = getenv(name);
+-    if (!value || !value[0])
+-        return defaultValue;
+-    if (!strcmp(value, "0") || !strcmp(value, "false") || !strcmp(value, "off"))
+-        return false;
+-    return true;
+-}
+-
+ const PipelineTuning& pipelineTuning()
+ {
+-    static PipelineTuning tuning;
+-    static std::once_flag onceFlag;
+-    std::call_once(onceFlag, [] {
+-        tuning.preciseLocalCSEBlockLimit = envUnsigned("WEBKIT_IOS6_DFG_CSE_PRECISE_BLOCK_LIMIT", 800);
+-        tuning.typeCheckHoisting = envBool("WEBKIT_IOS6_DFG_TYPE_CHECK_HOISTING", true);
+-        tuning.staticExecutionCountEstimation = envBool("WEBKIT_IOS6_DFG_STATIC_EXECUTION_COUNTS", true);
+-        tuning.localCSE = envBool("WEBKIT_IOS6_DFG_LOCAL_CSE", true);
+-        tuning.strengthReduction = envBool("WEBKIT_IOS6_DFG_STRENGTH_REDUCTION", true);
+-        tuning.varargsForwarding = envBool("WEBKIT_IOS6_DFG_VARARGS_FORWARDING", true);
+-    });
++    static const PipelineTuning tuning = { 800, true, true, true, true, true };
+     return tuning;
+ }
+ #endif
+diff --git a/Source/JavaScriptCore/dfg/DFGPlan.cpp b/Source/JavaScriptCore/dfg/DFGPlan.cpp
+index f0bbbfc6168..5bdf0082382 100644
+--- a/Source/JavaScriptCore/dfg/DFGPlan.cpp
++++ b/Source/JavaScriptCore/dfg/DFGPlan.cpp
+@@ -142,9 +142,6 @@ Plan::Plan(CodeBlock* passedCodeBlock, CodeBlock* profiledDFGCodeBlock,
+         , m_identifiers(m_codeBlock)
+         , m_transitions(m_codeBlock)
+ {
+-#if defined(WEBKIT_IOS6)
+-    m_wasLoopTriggerAtEnqueue = static_cast<bool>(osrEntryBytecodeIndex);
+-#endif
+     RELEASE_ASSERT(m_codeBlock->alternative()->jitCode());
+     m_inlineCallFrames->disableThreadingChecks();
+ }
+diff --git a/Source/JavaScriptCore/heap/Heap.cpp b/Source/JavaScriptCore/heap/Heap.cpp
+index b3ff18889f3..8d065d886f9 100644
+--- a/Source/JavaScriptCore/heap/Heap.cpp
++++ b/Source/JavaScriptCore/heap/Heap.cpp
+@@ -144,40 +144,24 @@ static constexpr bool verboseStop = false;
+ namespace {
+ 
+ #if defined(WEBKIT_IOS6)
+-static double NODELETE envDouble(const char* name, double defaultValue)
+-{
+-    const char* text = getenv(name);
+-    if (!text || !text[0])
+-        return defaultValue;
+-    char* end = nullptr;
+-    double value = strtod(text, &end);
+-    if (end == text || !std::isfinite(value) || value <= 0)
+-        return defaultValue;
+-    return value;
+-}
+-
+ static size_t NODELETE criticalMemoryFootprintBytes()
+ {
+-    static const size_t bytes = static_cast<size_t>(envDouble("JSC_IOS6_GC_CRITICAL_MB", 148) * MB);
+-    return bytes;
++    return static_cast<size_t>(148 * MB);
+ }
+ 
+ static size_t NODELETE hardMemoryFootprintBytes()
+ {
+-    static const size_t bytes = static_cast<size_t>(envDouble("JSC_IOS6_GC_HARD_MB", 180) * MB);
+-    return bytes;
++    return static_cast<size_t>(180 * MB);
+ }
+ 
+ static size_t NODELETE maxEdenSizeWhenCriticalBytes()
+ {
+-    static const size_t bytes = static_cast<size_t>(envDouble("WEBKIT_IOS6_GC_CRITICAL_EDEN_MB", 8.0) * MB);
+-    return bytes;
++    return static_cast<size_t>(8.0 * MB);
+ }
+ 
+ static size_t NODELETE maxEdenSizeWhenHardCriticalBytes()
+ {
+-    static const size_t bytes = static_cast<size_t>(envDouble("WEBKIT_IOS6_GC_HARD_EDEN_MB", 1.0) * MB);
+-    return bytes;
++    return static_cast<size_t>(1.0 * MB);
+ }
+ 
+ #endif
+diff --git a/Source/JavaScriptCore/heap/IncrementalSweeper.cpp b/Source/JavaScriptCore/heap/IncrementalSweeper.cpp
+index 476f40503ca..144fb9711a7 100644
+--- a/Source/JavaScriptCore/heap/IncrementalSweeper.cpp
++++ b/Source/JavaScriptCore/heap/IncrementalSweeper.cpp
+@@ -30,38 +30,19 @@
+ #include "DeferGCInlines.h"
+ #include "HeapInlines.h"
+ #include "MarkedBlockInlines.h"
+-#if defined(WEBKIT_IOS6)
+-#include <algorithm>
+-#include <cmath>
+-#include <cstdlib>
+-#endif
+ #include <wtf/SystemTracing.h>
+ 
+ namespace JSC {
+ 
+ #if defined(WEBKIT_IOS6)
+-static double sweeperEnvDouble(const char* name, double defaultValue)
+-{
+-    const char* text = getenv(name);
+-    if (!text || !text[0])
+-        return defaultValue;
+-    char* end = nullptr;
+-    double value = strtod(text, &end);
+-    if (end == text || !std::isfinite(value) || value <= 0)
+-        return defaultValue;
+-    return value;
+-}
+-
+ static Seconds sweepTimeSlice()
+ {
+-    static const Seconds slice = Seconds::fromMilliseconds(sweeperEnvDouble("JSC_IOS6_SWEEP_SLICE_MS", 2.0));
+-    return slice;
++    return Seconds::fromMilliseconds(2.0);
+ }
+ 
+ static double sweepTimeMultiplier()
+ {
+-    static const double multiplier = 1.0 / std::min(1.0, sweeperEnvDouble("JSC_IOS6_SWEEP_DUTY", 0.10));
+-    return multiplier;
++    return 1.0 / 0.10;
+ }
+ #else
+ static constexpr Seconds sweepTimeSlice = 10_ms;
+diff --git a/Source/JavaScriptCore/jit/ExecutableAllocator.cpp b/Source/JavaScriptCore/jit/ExecutableAllocator.cpp
+index d28689974c1..5be86a3e658 100644
+--- a/Source/JavaScriptCore/jit/ExecutableAllocator.cpp
++++ b/Source/JavaScriptCore/jit/ExecutableAllocator.cpp
+@@ -395,10 +395,6 @@ static ALWAYS_INLINE JITReservation initializeJITPageReservation()
+ 
+     void* addressHint = reinterpret_cast<void*>(Options::jitMemoryReservationAddress());
+     reservation.pageReservation = tryCreatePageReservation(reservation.size, addressHint);
+-#if defined(WEBKIT_IOS6)
+-    WTFLogAlways("[jit] reservation of %lu bytes %s (useJIT %d)", (unsigned long)reservation.size,
+-        reservation.pageReservation ? "succeeded" : "FAILED", (int)Options::useJIT());
+-#endif
+     if (addressHint)
+         RELEASE_ASSERT(reservation.pageReservation.base() == addressHint && "Failed to accomodate JSC_jitMemoryReservationAddress");
+ 
+diff --git a/Source/JavaScriptCore/jit/JIT.cpp b/Source/JavaScriptCore/jit/JIT.cpp
+index a57b8b6f17b..b1be818e6ac 100644
+--- a/Source/JavaScriptCore/jit/JIT.cpp
++++ b/Source/JavaScriptCore/jit/JIT.cpp
+@@ -57,11 +57,6 @@
+ #include <wtf/SequesteredMalloc.h>
+ #include <wtf/SimpleStats.h>
+ #include <wtf/text/MakeString.h>
+-#if defined(WEBKIT_IOS6)
+-#include <algorithm>
+-#include <cstdlib>
+-#include <mutex>
+-#endif
+ 
+ WTF_ALLOW_UNSAFE_BUFFER_USAGE_BEGIN
+ 
+@@ -70,287 +65,6 @@ namespace JITInternal {
+ static constexpr const bool verbose = false;
+ }
+ 
+-#if defined(WEBKIT_IOS6)
+-namespace CostCeilingInstrumentation {
+-
+-struct Refusal {
+-    CString description;
+-    unsigned bytecodeCost;
+-    uint32_t callCount { 0 };
+-};
+-
+-static std::mutex& lock()
+-{
+-    static std::mutex s_lock;
+-    return s_lock;
+-}
+-
+-static Vector<Refusal*>& entries()
+-{
+-    static Vector<Refusal*> s_entries;
+-    return s_entries;
+-}
+-
+-static unsigned& otherReasonRefusalCount()
+-{
+-    static unsigned s_count = 0;
+-    return s_count;
+-}
+-
+-static const char* logPath()
+-{
+-    static const char* path = getenv("WEBKIT_IOS6_OPT_CEILING_LOG");
+-    return (path && path[0]) ? path : nullptr;
+-}
+-
+-bool enabled()
+-{
+-    return logPath();
+-}
+-
+-bool queueOrderingEnabled()
+-{
+-    static bool value = [] {
+-        const char* env = getenv("WEBKIT_IOS6_DFG_QUEUE_HOTTEST_FIRST");
+-        return env && env[0];
+-    }();
+-    return value;
+-}
+-
+-unsigned queueDiscardThresholdMS()
+-{
+-    static unsigned value = [] {
+-        const char* env = getenv("WEBKIT_IOS6_DFG_QUEUE_DISCARD_MS");
+-        if (!env || !env[0])
+-            return 750u;
+-        long parsed = strtol(env, nullptr, 10);
+-        return parsed > 0 ? static_cast<unsigned>(parsed) : 750u;
+-    }();
+-    return value;
+-}
+-
+-unsigned queueStarveThresholdMS()
+-{
+-    static unsigned value = [] {
+-        const char* env = getenv("WEBKIT_IOS6_DFG_QUEUE_STARVE_MS");
+-        if (!env || !env[0])
+-            return 500u;
+-        long parsed = strtol(env, nullptr, 10);
+-        return parsed > 0 ? static_cast<unsigned>(parsed) : 500u;
+-    }();
+-    return value;
+-}
+-
+-static unsigned& queueReorderedCount()
+-{
+-    static unsigned s_count = 0;
+-    return s_count;
+-}
+-
+-static unsigned& queueStarvationPromotionCount()
+-{
+-    static unsigned s_count = 0;
+-    return s_count;
+-}
+-
+-static unsigned& queueDiscardedCount()
+-{
+-    static unsigned s_count = 0;
+-    return s_count;
+-}
+-
+-void recordQueueReordered()
+-{
+-    std::lock_guard<std::mutex> locker(lock());
+-    ++queueReorderedCount();
+-}
+-
+-void recordQueueStarvationPromotion()
+-{
+-    std::lock_guard<std::mutex> locker(lock());
+-    ++queueStarvationPromotionCount();
+-}
+-
+-void recordQueueDiscarded()
+-{
+-    std::lock_guard<std::mutex> locker(lock());
+-    ++queueDiscardedCount();
+-}
+-
+-static FILE* logFile()
+-{
+-    static FILE* file = [] () -> FILE* {
+-        const char* path = logPath();
+-        if (!path)
+-            return nullptr;
+-        FILE* opened = fopen(path, "a");
+-        if (opened)
+-            setvbuf(opened, nullptr, _IOLBF, 0);
+-        return opened;
+-    }();
+-    return file;
+-}
+-
+-static const char* describe(const CString& string)
+-{
+-    return string.isNull() ? "?" : string.data();
+-}
+-
+-static constexpr unsigned maxTrackedEntries = 2000;
+-
+-uint32_t* recordCostRefusal(CodeBlock* codeBlock, unsigned bytecodeCost)
+-{
+-    if (!enabled())
+-        return nullptr;
+-
+-    std::lock_guard<std::mutex> locker(lock());
+-    if (entries().size() >= maxTrackedEntries)
+-        return nullptr;
+-
+-    auto* entry = new Refusal;
+-    entry->bytecodeCost = bytecodeCost;
+-    ScriptExecutable* executable = codeBlock->ownerExecutable();
+-    entry->description = makeString(
+-        codeBlock->inferredNameWithHash(), " ("_s,
+-        executable->sourceURLStripped(), ":"_s, executable->firstLine(), ")"_s).utf8();
+-    entries().append(entry);
+-
+-    if (FILE* log = logFile()) {
+-        fprintf(log, "%.3f REFUSAL cost=%u name=\"%s\"\n",
+-            MonotonicTime::now().secondsSinceEpoch().value(), bytecodeCost, describe(entry->description));
+-    }
+-
+-    return &entry->callCount;
+-}
+-
+-void recordOtherRefusal()
+-{
+-    if (!enabled())
+-        return;
+-    std::lock_guard<std::mutex> locker(lock());
+-    ++otherReasonRefusalCount();
+-}
+-
+-static SimpleStats& dfgQueueAgeStatsMS()
+-{
+-    static SimpleStats stats;
+-    return stats;
+-}
+-
+-static double& dfgQueueAgeMaxMS()
+-{
+-    static double maxMS = 0;
+-    return maxMS;
+-}
+-
+-static unsigned* dfgQueueAgeBuckets()
+-{
+-    static unsigned buckets[5] = { 0, 0, 0, 0, 0 };
+-    return buckets;
+-}
+-
+-static unsigned dfgQueueAgeBucketFor(double ms)
+-{
+-    if (ms < 16)
+-        return 0;
+-    if (ms < 100)
+-        return 1;
+-    if (ms < 500)
+-        return 2;
+-    if (ms < 2000)
+-        return 3;
+-    return 4;
+-}
+-
+-void recordDFGQueueAge(Seconds age)
+-{
+-    if (!enabled())
+-        return;
+-    double ms = age.milliseconds();
+-    std::lock_guard<std::mutex> locker(lock());
+-    dfgQueueAgeStatsMS().add(ms);
+-    dfgQueueAgeMaxMS() = std::max(dfgQueueAgeMaxMS(), ms);
+-    dfgQueueAgeBuckets()[dfgQueueAgeBucketFor(ms)]++;
+-}
+-
+-void dumpSnapshot()
+-{
+-    if (!enabled())
+-        return;
+-    FILE* log = logFile();
+-    if (!log)
+-        return;
+-
+-    std::lock_guard<std::mutex> locker(lock());
+-    if (entries().isEmpty() && !otherReasonRefusalCount() && !dfgQueueAgeStatsMS()
+-        && !queueReorderedCount() && !queueStarvationPromotionCount() && !queueDiscardedCount())
+-        return;
+-
+-    Vector<Refusal*> sorted = entries();
+-    std::sort(sorted.begin(), sorted.end(), [](Refusal* a, Refusal* b) {
+-        return a->callCount > b->callCount;
+-    });
+-
+-    unsigned ceiling = Options::maximumOptimizationCandidateBytecodeCost();
+-    unsigned buckets[5] = { 0, 0, 0, 0, 0 };
+-    uint64_t totalCalls = 0;
+-    unsigned calledAtLeastOnce = 0;
+-    unsigned calledAtLeast100 = 0;
+-    unsigned calledAtLeast1000 = 0;
+-    for (auto* entry : entries()) {
+-        totalCalls += entry->callCount;
+-        if (entry->callCount)
+-            ++calledAtLeastOnce;
+-        if (entry->callCount >= 100)
+-            ++calledAtLeast100;
+-        if (entry->callCount >= 1000)
+-            ++calledAtLeast1000;
+-        unsigned ratio = ceiling ? (entry->bytecodeCost / ceiling) : 0;
+-        unsigned bucket = ratio < 2 ? 0 : ratio < 4 ? 1 : ratio < 8 ? 2 : ratio < 16 ? 3 : 4;
+-        buckets[bucket]++;
+-    }
+-
+-    double now = MonotonicTime::now().secondsSinceEpoch().value();
+-    fprintf(log, "%.3f SUMMARY ceiling=%u refusedForCost=%zu refusedOther=%u"
+-        " calledAtLeastOnce=%u calledAtLeast100=%u calledAtLeast1000=%u totalCalls=%llu"
+-        " histogram_of_ceiling_multiples[1-2x,2-4x,4-8x,8-16x,16x+]=%u,%u,%u,%u,%u\n",
+-        now, ceiling, entries().size(), otherReasonRefusalCount(),
+-        calledAtLeastOnce, calledAtLeast100, calledAtLeast1000,
+-        static_cast<unsigned long long>(totalCalls),
+-        buckets[0], buckets[1], buckets[2], buckets[3], buckets[4]);
+-
+-    if (dfgQueueAgeStatsMS()) {
+-        unsigned* qb = dfgQueueAgeBuckets();
+-        fprintf(log, "%.3f QUEUE dfgDispatches=%.0f histogram_of_dispatchAgeMS[0-16,16-100,100-500,500-2000,2000+]=%u,%u,%u,%u,%u"
+-            " (context only, not a counter: mean=%.2fms max=%.2fms)\n",
+-            now, dfgQueueAgeStatsMS().count(), qb[0], qb[1], qb[2], qb[3], qb[4],
+-            dfgQueueAgeStatsMS().mean(), dfgQueueAgeMaxMS());
+-    }
+-
+-    if (queueReorderedCount() || queueStarvationPromotionCount() || queueDiscardedCount()) {
+-        fprintf(log, "%.3f ORDER queueReordered=%u queueStarvationPromotions=%u queueDiscarded=%u"
+-            " starveThresholdMS=%u discardThresholdMS=%u\n",
+-            now, queueReorderedCount(), queueStarvationPromotionCount(), queueDiscardedCount(),
+-            queueStarveThresholdMS(), queueDiscardThresholdMS());
+-    }
+-
+-    unsigned rank = 0;
+-    for (auto* entry : sorted) {
+-        if (rank++ >= 10)
+-            break;
+-        fprintf(log, "%.3f TOP callCount=%u cost=%u name=\"%s\"\n",
+-            now, entry->callCount, entry->bytecodeCost, describe(entry->description));
+-    }
+-}
+-
+-static void registerAtExitDumpOnce()
+-{
+-    static std::once_flag once;
+-    std::call_once(once, [] { std::atexit([] { dumpSnapshot(); }); });
+-}
+-
+-}
+-#endif
+ 
+ Seconds totalBaselineCompileTime;
+ Seconds totalDFGCompileTime;
+@@ -1118,16 +832,6 @@ RefPtr<BaselineJITCode> JIT::compileAndLinkWithoutFinalizing(JITCompilationEffor
+     case DFG::CannotCompile:
+         m_canBeOptimized = false;
+         m_shouldEmitProfiling = false;
+-#if defined(WEBKIT_IOS6)
+-        if (CostCeilingInstrumentation::enabled()) {
+-            unsigned cost = m_profiledCodeBlock->bytecodeCost();
+-            if (cost > Options::maximumOptimizationCandidateBytecodeCost()) {
+-                m_costCeilingCounterSlot = CostCeilingInstrumentation::recordCostRefusal(m_profiledCodeBlock, cost);
+-                CostCeilingInstrumentation::registerAtExitDumpOnce();
+-            } else
+-                CostCeilingInstrumentation::recordOtherRefusal();
+-        }
+-#endif
+         break;
+     case DFG::CanCompile:
+     case DFG::CanCompileAndInline:
+diff --git a/Source/JavaScriptCore/jit/JIT.h b/Source/JavaScriptCore/jit/JIT.h
+index c0849ca13de..8c3d2912c68 100644
+--- a/Source/JavaScriptCore/jit/JIT.h
++++ b/Source/JavaScriptCore/jit/JIT.h
+@@ -1000,10 +1000,6 @@ namespace JSC {
+         bool m_canBeOptimized;
+         bool m_shouldEmitProfiling;
+ 
+-#if defined(WEBKIT_IOS6)
+-        uint32_t* m_costCeilingCounterSlot { nullptr };
+-#endif
+-
+         CodeBlock* const m_profiledCodeBlock { nullptr };
+         UnlinkedCodeBlock* const m_unlinkedCodeBlock { nullptr };
+ 
+diff --git a/Source/JavaScriptCore/jit/JITOpcodes.cpp b/Source/JavaScriptCore/jit/JITOpcodes.cpp
+index abf6f175493..58159ca1448 100644
+--- a/Source/JavaScriptCore/jit/JITOpcodes.cpp
++++ b/Source/JavaScriptCore/jit/JITOpcodes.cpp
+@@ -1489,10 +1489,6 @@ void JIT::emit_op_enter(const JSInstruction*)
+             addSlowCase(branchAdd32(PositiveOrZero, TrustedImm32(Options::executionCounterIncrementForEntry()), argumentGPR2));
+             store32(argumentGPR2, Address(GPRInfo::jitDataRegister, BaselineJITData::offsetOfJITExecuteCounter()));
+         }
+-#if defined(WEBKIT_IOS6)
+-        else if (m_costCeilingCounterSlot)
+-            add32(TrustedImm32(1), AbsoluteAddress(m_costCeilingCounterSlot));
+-#endif
+     }
+ #endif
+ }
+diff --git a/Source/JavaScriptCore/jit/JITPlan.cpp b/Source/JavaScriptCore/jit/JITPlan.cpp
+index 6b8f48b748e..58d8a6b3770 100644
+--- a/Source/JavaScriptCore/jit/JITPlan.cpp
++++ b/Source/JavaScriptCore/jit/JITPlan.cpp
+@@ -49,14 +49,6 @@ extern Seconds totalFTLCompileTime;
+ extern Seconds totalFTLDFGCompileTime;
+ extern Seconds totalFTLB3CompileTime;
+ 
+-#if defined(WEBKIT_IOS6)
+-namespace CostCeilingInstrumentation {
+-bool enabled();
+-void recordDFGQueueAge(Seconds);
+-bool queueOrderingEnabled();
+-}
+-#endif
+-
+ JITPlan::JITPlan(JITCompilationMode mode, CodeBlock* codeBlock)
+     : m_mode(mode)
+     , m_vm(&codeBlock->vm())
+@@ -64,12 +56,6 @@ JITPlan::JITPlan(JITCompilationMode mode, CodeBlock* codeBlock)
+     , m_signpostMessage(signpostMessage())
+ {
+     m_vm->changeNumberOfActiveJITPlans(1);
+-#if defined(WEBKIT_IOS6)
+-    if (CostCeilingInstrumentation::enabled())
+-        m_timeCreatedForQueueInstrumentation = MonotonicTime::now();
+-    if (CostCeilingInstrumentation::queueOrderingEnabled())
+-        m_timeCreatedForQueueOrdering = MonotonicTime::now();
+-#endif
+ }
+ 
+ JITPlan::~JITPlan()
+@@ -276,11 +262,6 @@ void JITPlan::compileInThread(JITWorkerSlot* workerSlot)
+ {
+     SetForScope workerSlotScope(m_workerSlot, workerSlot);
+ 
+-#if defined(WEBKIT_IOS6)
+-    if (isDFG() && m_timeCreatedForQueueInstrumentation)
+-        CostCeilingInstrumentation::recordDFGQueueAge(MonotonicTime::now() - m_timeCreatedForQueueInstrumentation);
+-#endif
+-
+     MonotonicTime before;
+     UTF8CString codeBlockName;
+ 
+diff --git a/Source/JavaScriptCore/jit/JITPlan.h b/Source/JavaScriptCore/jit/JITPlan.h
+index cad696a797c..c556c178e8b 100644
+--- a/Source/JavaScriptCore/jit/JITPlan.h
++++ b/Source/JavaScriptCore/jit/JITPlan.h
+@@ -35,9 +35,6 @@
+ #include "ReleaseHeapAccessScope.h"
+ #include <wtf/MonotonicTime.h>
+ #include <wtf/ThreadSafeRefCounted.h>
+-#if defined(WEBKIT_IOS6)
+-#include <atomic>
+-#endif
+ 
+ namespace JSC {
+ 
+@@ -139,15 +136,6 @@ protected:
+     JITPlanStage m_stage { JITPlanStage::Preparing };
+     JITCompilationMode m_mode;
+     MonotonicTime m_timeBeforeFTL;
+-#if defined(WEBKIT_IOS6)
+-    MonotonicTime m_timeCreatedForQueueInstrumentation;
+-
+-    MonotonicTime m_timeCreatedForQueueOrdering;
+-
+-    bool m_wasLoopTriggerAtEnqueue { false };
+-
+-    std::atomic<unsigned> m_reheatCountForQueueOrdering { 0 };
+-#endif
+     VM* m_vm;
+     CodeBlock* m_codeBlock;
+     CheckedPtr<JITWorkerSlot> m_workerSlot;
+diff --git a/Source/JavaScriptCore/jit/JITWorklist.cpp b/Source/JavaScriptCore/jit/JITWorklist.cpp
+index 1a8a5574efb..ed8cb0ea8cf 100644
+--- a/Source/JavaScriptCore/jit/JITWorklist.cpp
++++ b/Source/JavaScriptCore/jit/JITWorklist.cpp
+@@ -605,17 +605,8 @@ JITWorklist::State JITWorklist::removeAllReadyPlansForVM(VM& vm, Vector<Ref<JITP
+         if (isCompiled)
+             return Compiled;
+ 
+-#if defined(WEBKIT_IOS6)
+-        auto iter = m_plans.find(requestedKey);
+-        if (iter != m_plans.end()) {
+-            if (CostCeilingInstrumentation::queueOrderingEnabled())
+-                iter->value->bumpReheatForQueueOrdering();
+-            return Compiling;
+-        }
+-#else
+         if (m_plans.contains(requestedKey))
+             return Compiling;
+-#endif
+     }
+     return NotKnown;
+ }
+diff --git a/Source/JavaScriptCore/runtime/JSObject.cpp b/Source/JavaScriptCore/runtime/JSObject.cpp
+index 5bc2c179f62..e80cff1b477 100644
+--- a/Source/JavaScriptCore/runtime/JSObject.cpp
++++ b/Source/JavaScriptCore/runtime/JSObject.cpp
+@@ -66,15 +66,7 @@ static unsigned lastArraySize = 0;
+ #if defined(WEBKIT_IOS6)
+ static unsigned speculativeIndexedNameReserve()
+ {
+-    static const unsigned reserve = [] -> unsigned {
+-        if (const char* override = getenv("WEBKIT_IOS6_INDEXED_NAME_RESERVE")) {
+-            int value = atoi(override);
+-            if (value > 0)
+-                return static_cast<unsigned>(value);
+-        }
+-        return 1024;
+-    }();
+-    return reserve;
++    return 1024;
+ }
+ #endif
+ 
+diff --git a/Source/JavaScriptCore/runtime/Structure.cpp b/Source/JavaScriptCore/runtime/Structure.cpp
+index 8fa1043e49f..46c29143508 100644
+--- a/Source/JavaScriptCore/runtime/Structure.cpp
++++ b/Source/JavaScriptCore/runtime/Structure.cpp
+@@ -282,41 +282,6 @@ Structure::Structure(VM& vm, JSGlobalObject* globalObject, JSValue prototype, co
+ 
+ const ClassInfo Structure::s_info = { "Structure"_s, nullptr, nullptr, nullptr, CREATE_METHOD_TABLE(Structure) };
+ 
+-#if defined(WEBKIT_IOS6)
+-int Structure::maxTransitionLengthForNonEvalPutById()
+-{
+-    static const int limit = [] -> int {
+-        if (const char* override = getenv("WEBKIT_IOS6_MAX_PUT_BY_ID_TRANSITIONS")) {
+-            int value = atoi(override);
+-            if (value > 0)
+-                return value;
+-        }
+-        return s_maxTransitionLengthForNonEvalPutById;
+-    }();
+-    return limit;
+-}
+-
+-void Structure::logCacheableDictionaryTransitionForAdd(PropertyName propertyName, PutPropertySlot::Context context)
+-{
+-    static const char* path = [] () -> const char* {
+-        const char* value = getenv("WEBKIT_IOS6_DICTIONARY_TRANSITION_LOG");
+-        return (value && value[0]) ? value : nullptr;
+-    }();
+-    if (!path)
+-        return;
+-    static std::atomic<uint64_t> count { 0 };
+-    uint64_t total = count.fetch_add(1, std::memory_order_relaxed) + 1;
+-    if (FILE* file = fopen(path, "a")) {
+-        auto* uid = propertyName.uid();
+-        fprintf(file, "dictionary-transition #%llu context=%s property=%s\n",
+-            static_cast<unsigned long long>(total),
+-            context == PutPropertySlot::PutById ? "PutById" : "other",
+-            uid ? uid->utf8().legacyCStringPointer() : "<null>");
+-        fclose(file);
+-    }
+-}
+-#endif
+-
+ Structure::Structure(VM& vm, CreatingEarlyCellTag)
+     : JSCell(CreatingEarlyCell)
+     , m_inlineCapacity(0)
+@@ -613,9 +578,6 @@ Structure* Structure::addNewPropertyTransition(VM& vm, Structure* structure, Pro
+     
+     if (structure->shouldDoCacheableDictionaryTransitionForAdd(context)) {
+         ASSERT(!isCopyOnWrite(structure->indexingMode()));
+-#if defined(WEBKIT_IOS6)
+-        logCacheableDictionaryTransitionForAdd(propertyName, context);
+-#endif
+         Structure* transition = toCacheableDictionaryTransition(vm, structure, deferred);
+         ASSERT(structure != transition);
+         offset = transition->add(vm, propertyName, attributes);
+diff --git a/Source/JavaScriptCore/runtime/Structure.h b/Source/JavaScriptCore/runtime/Structure.h
+index cea45fce6c2..d6e778d5e3c 100644
+--- a/Source/JavaScriptCore/runtime/Structure.h
++++ b/Source/JavaScriptCore/runtime/Structure.h
+@@ -207,10 +207,6 @@ public:
+     static constexpr int s_maxTransitionLengthForNonEvalPutById = 512;
+     static constexpr int s_maxTransitionLengthForRemove = 4096; // Picked from benchmarking measurement.
+ 
+-#if defined(WEBKIT_IOS6)
+-    JS_EXPORT_PRIVATE static int maxTransitionLengthForNonEvalPutById();
+-    static void logCacheableDictionaryTransitionForAdd(PropertyName, PutPropertySlot::Context);
+-#endif
+ 
+     using SeenProperties = TinyBloomFilter<CompactPtr<UniquedStringImpl>::StorageType>;
+ 
+@@ -259,7 +255,7 @@ public:
+ #if defined(WEBKIT_IOS6)
+         int maxTransitionLength = s_maxTransitionLength;
+         if (context == PutPropertySlot::PutById)
+-            maxTransitionLength = maxTransitionLengthForNonEvalPutById();
++            maxTransitionLength = s_maxTransitionLengthForNonEvalPutById;
+ #else
+         int maxTransitionLength;
+         if (context == PutPropertySlot::PutById || (grewPastTransitionLimitThroughPutById() && canAddKeyedPropertyPastTransitionLimit()))
+diff --git a/Source/JavaScriptCore/yarr/YarrJIT.cpp b/Source/JavaScriptCore/yarr/YarrJIT.cpp
+index a0268270009..7e790849478 100644
+--- a/Source/JavaScriptCore/yarr/YarrJIT.cpp
++++ b/Source/JavaScriptCore/yarr/YarrJIT.cpp
+@@ -39,11 +39,6 @@
+ #include "YarrDisassembler.h"
+ #include "YarrJITRegisters.h"
+ #include "YarrMatchingContextHolder.h"
+-#if defined(WEBKIT_IOS6)
+-#include <atomic>
+-#include <cstdio>
+-#include <cstdlib>
+-#endif
+ #include <wtf/ASCIICType.h>
+ #include <wtf/BitVector.h>
+ #include <wtf/HexNumber.h>
+@@ -8288,82 +8283,6 @@ JSC_DEFINE_NOEXCEPT_JIT_OPERATION(operationAreCanonicallyEquivalent, bool, (unsi
+     return areCanonicallyEquivalent(static_cast<char32_t>(a), static_cast<char32_t>(b), canonicalMode);
+ }
+ 
+-#if defined(WEBKIT_IOS6)
+-namespace YarrJITInstrumentation {
+-
+-static const char* failureReasonName(JITFailureReason failure)
+-{
+-    switch (failure) {
+-    case JITFailureReason::DecodeSurrogatePair:
+-        return "DecodeSurrogatePair";
+-    case JITFailureReason::BackReference:
+-        return "BackReference";
+-    case JITFailureReason::Lookbehind:
+-        return "Lookbehind";
+-    case JITFailureReason::ParenthesizedSubpattern:
+-        return "ParenthesizedSubpattern";
+-    case JITFailureReason::ParenthesisNestedTooDeep:
+-        return "ParenthesisNestedTooDeep";
+-    case JITFailureReason::ExecutableMemoryAllocationFailure:
+-        return "ExecutableMemoryAllocationFailure";
+-    case JITFailureReason::OffsetTooLarge:
+-        return "OffsetTooLarge";
+-    case JITFailureReason::GeneratedCodeSizeTooLarge:
+-        return "GeneratedCodeSizeTooLarge";
+-    }
+-    return "Unknown";
+-}
+-
+-static FILE* NODELETE eventLog()
+-{
+-    static FILE* file = [] () -> FILE* {
+-        const char* path = getenv("WEBKIT_IOS6_YARR_JIT_LOG");
+-        if (!path || !path[0])
+-            return nullptr;
+-        FILE* opened = fopen(path, "w");
+-        if (opened)
+-            setvbuf(opened, nullptr, _IOLBF, 0);
+-        return opened;
+-    }();
+-    return file;
+-}
+-
+-static void recordAttempt(YarrPattern& pattern, StringView patternString, std::optional<JITFailureReason> failureReason)
+-{
+-    static std::atomic<uint64_t> attempts { 0 };
+-    static std::atomic<uint64_t> successes { 0 };
+-
+-    uint64_t attemptCount = attempts.fetch_add(1, std::memory_order_relaxed) + 1;
+-    uint64_t successCount = successes.load(std::memory_order_relaxed);
+-    if (!failureReason)
+-        successCount = successes.fetch_add(1, std::memory_order_relaxed) + 1;
+-
+-    FILE* log = eventLog();
+-    if (!log)
+-        return;
+-
+-    CString preview = patternString.utf8();
+-    int previewLength = static_cast<int>(std::min<size_t>(preview.length(), 120));
+-
+-    fprintf(log, "%.3f attempt=%llu success=%llu ok=%d reason=%s flags=%s%s%s%s%s%s%s pattern=\"%.*s\"\n",
+-        MonotonicTime::now().secondsSinceEpoch().value(),
+-        static_cast<unsigned long long>(attemptCount),
+-        static_cast<unsigned long long>(successCount),
+-        failureReason ? 0 : 1,
+-        failureReason ? failureReasonName(*failureReason) : "-",
+-        pattern.global() ? "g" : "",
+-        pattern.ignoreCase() ? "i" : "",
+-        pattern.multiline() ? "m" : "",
+-        pattern.dotAll() ? "s" : "",
+-        pattern.sticky() ? "y" : "",
+-        pattern.unicode() ? "u" : "",
+-        pattern.unicodeSets() ? "v" : "",
+-        previewLength, preview.data());
+-}
+-
+-}
+-#endif
+-
+ static void dumpCompileFailure(JITFailureReason failure)
+ {
+     switch (failure) {
+@@ -8394,10 +8313,6 @@ void jitCompile(YarrPattern& pattern, StringView patternString, CharSize charSiz
+     YarrJITDefaultRegisters jitRegisters;
+     YarrGenerator<YarrJITDefaultRegisters>(masm, vm, &codeBlock, jitRegisters, pattern, patternString, charSize, mode, sampleString).compile(codeBlock);
+ 
+-#if defined(WEBKIT_IOS6)
+-    YarrJITInstrumentation::recordAttempt(pattern, patternString, codeBlock.failureReason());
+-#endif
+-
+     if (auto failureReason = codeBlock.failureReason()) {
+         if (Options::dumpCompiledRegExpPatterns()) [[unlikely]] {
+             pattern.dumpPatternString(WTF::dataFile(), patternString);
+-- 
+2.54.0 (Apple Git-157)
+

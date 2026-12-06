@@ -1,14 +1,19 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Fri, 30 Oct 2026 13:30:00 +0100
-Subject: [PATCH] Cast the CoreLocation authorization status the SDK types as AVFoundation's
+Subject: [PATCH 35/43] Cast the CoreLocation authorization status the SDK
+ types as AVFoundation's
 
 The iOS 26.2 SDK types the authorizationStatus class method of CLLocationManager, called through the soft-linked class, as AVAuthorizationStatus, so assigning it to a CLAuthorizationStatus and passing it to isAuthorizationGranted fail to compile. The value is the CLAuthorizationStatus CoreLocation returns, so each call site casts it to that type.
-
 ---
+ .../ios/Misc/WebGeolocationCoreLocationProvider.mm          | 6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/Source/WebKitLegacy/ios/Misc/WebGeolocationCoreLocationProvider.mm b/Source/WebKitLegacy/ios/Misc/WebGeolocationCoreLocationProvider.mm
+index 7f9db780465..4327bd68438 100644
 --- a/Source/WebKitLegacy/ios/Misc/WebGeolocationCoreLocationProvider.mm
 +++ b/Source/WebKitLegacy/ios/Misc/WebGeolocationCoreLocationProvider.mm
-@@ -66,7 +66,7 @@
+@@ -66,7 +66,7 @@ using namespace WebCore;
      ASSERT(!_locationManager);
  
      _locationManager = adoptNS([allocCLLocationManagerInstance() init]);
@@ -17,7 +22,7 @@ The iOS 26.2 SDK types the authorizationStatus class method of CLLocationManager
  
      [ _locationManager setDelegate:self];
  }
-@@ -94,7 +94,7 @@
+@@ -94,7 +94,7 @@ using namespace WebCore;
          return;
      }
  
@@ -26,12 +31,15 @@ The iOS 26.2 SDK types the authorizationStatus class method of CLLocationManager
      case kCLAuthorizationStatusNotDetermined: {
          if (!_isWaitingForAuthorization) {
              _isWaitingForAuthorization = YES;
-@@ -122,7 +122,7 @@
+@@ -122,7 +122,7 @@ static bool isAuthorizationGranted(CLAuthorizationStatus authorizationStatus)
  - (void)start
  {
      if (![getCLLocationManagerClassSingleton() locationServicesEnabled]
 -        || !isAuthorizationGranted([getCLLocationManagerClassSingleton() authorizationStatus])) {
 +        || !isAuthorizationGranted((CLAuthorizationStatus)[getCLLocationManagerClassSingleton() authorizationStatus])) {
          [_locationManager stopUpdatingLocation];
-         [_positionListener resetGeolocation];
+         [protect(_positionListener) resetGeolocation];
          return;
+-- 
+2.54.0 (Apple Git-157)
+

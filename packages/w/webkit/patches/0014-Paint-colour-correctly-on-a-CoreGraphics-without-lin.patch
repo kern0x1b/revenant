@@ -1,8 +1,8 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Wed, 16 Sep 2026 12:00:00 +0200
-Subject: [PATCH] Paint colour correctly on a CoreGraphics without linear
- colour spaces
+Subject: [PATCH 14/43] Paint colour correctly on a CoreGraphics without linear
+  colour spaces
 
 The CoreGraphics of iOS 6 matches colour spaces by primaries and ignores
 transfer functions, so it cannot hold a linear one. linearRGB becomes a
@@ -21,20 +21,20 @@ the modern spelling of backdrop-filter reaches the style adjuster.
  .../graphics/PixelBufferConversion.cpp        |  92 ++++++
  .../platform/graphics/cg/ColorSpaceCG.cpp     |  12 +
  .../graphics/cg/GradientRendererCG.cpp        |   5 +
- .../graphics/cg/GraphicsContextCG.cpp         | 122 +++++++-
+ .../graphics/cg/GraphicsContextCG.cpp         | 111 +++++++-
  .../cg/ImageBufferCGBitmapBackend.cpp         |  57 ++++
  .../graphics/cg/ImageBufferCGBitmapBackend.h  |   5 +
  .../platform/graphics/cg/ImageUtilitiesCG.cpp |   3 +-
  .../platform/graphics/filters/FilterImage.cpp |  24 +-
  .../WebCore/rendering/RenderLayerFilters.cpp  |   2 +-
  .../legacy/LegacyRenderSVGResourceFilter.cpp  |   2 +-
- Source/WebCore/style/StyleAdjuster.cpp        |  72 ++++-
- 16 files changed, 761 insertions(+), 33 deletions(-)
+ Source/WebCore/style/StyleAdjuster.cpp        |  19 +-
+ 16 files changed, 696 insertions(+), 34 deletions(-)
  create mode 100644 Source/WebCore/platform/graphics/DestinationColorSpace.cpp
  create mode 100644 Source/WebCore/platform/graphics/DestinationColorSpace.h
 
 diff --git a/Source/WebCore/platform/graphics/ColorSpace.cpp b/Source/WebCore/platform/graphics/ColorSpace.cpp
-index c71bee1d2e60e85607ab2669823bdbd3d670d7af..42b84b8d37a857572e7f5da452b48fb049bdd4b7 100644
+index 81792a7202e..93f1bcbb506 100644
 --- a/Source/WebCore/platform/graphics/ColorSpace.cpp
 +++ b/Source/WebCore/platform/graphics/ColorSpace.cpp
 @@ -70,7 +70,10 @@ const ColorSpace& ColorSpace::SRGB()
@@ -60,7 +60,7 @@ index c71bee1d2e60e85607ab2669823bdbd3d670d7af..42b84b8d37a857572e7f5da452b48fb0
  #if USE(CG)
      // Do not protect the platformColorSpace here as it is not strictly required for safety and
      // this code is performance sensitive.
-@@ -190,7 +197,7 @@ std::optional<ColorSpace> ColorSpace::asExtended() const
+@@ -187,7 +194,7 @@ std::optional<ColorSpace> ColorSpace::asExtended() const
  {
      if (usesExtendedRange())
          return *this;
@@ -69,7 +69,7 @@ index c71bee1d2e60e85607ab2669823bdbd3d670d7af..42b84b8d37a857572e7f5da452b48fb0
      // Avoid refing color space here as this is performance-sensitive.
      SUPPRESS_UNRETAINED_ARG if (RetainPtr colorSpace = adoptCF(CGColorSpaceCreateExtended(platformColorSpace())))
          return ColorSpace(WTF::move(colorSpace));
-@@ -232,7 +239,7 @@ bool ColorSpace::usesExtendedRange() const
+@@ -229,7 +236,7 @@ bool ColorSpace::usesExtendedRange() const
  
  bool ColorSpace::usesITUR_2100TF() const
  {
@@ -79,7 +79,7 @@ index c71bee1d2e60e85607ab2669823bdbd3d670d7af..42b84b8d37a857572e7f5da452b48fb0
      SUPPRESS_UNRETAINED_ARG return CGColorSpaceUsesITUR_2100TF(platformColorSpace());
  #else
 diff --git a/Source/WebCore/platform/graphics/ColorSpace.h b/Source/WebCore/platform/graphics/ColorSpace.h
-index 6633e65f785af147d8e867a4ab8eae7ca8414797..0b575ee7fddd8fa49d1e50a835f830a582a130a2 100644
+index 41be7f9dca1..2bb40129797 100644
 --- a/Source/WebCore/platform/graphics/ColorSpace.h
 +++ b/Source/WebCore/platform/graphics/ColorSpace.h
 @@ -61,6 +61,16 @@ public:
@@ -111,7 +111,7 @@ index 6633e65f785af147d8e867a4ab8eae7ca8414797..0b575ee7fddd8fa49d1e50a835f830a5
  WEBCORE_EXPORT bool operator==(const ColorSpace&, const ColorSpace&);
 diff --git a/Source/WebCore/platform/graphics/DestinationColorSpace.cpp b/Source/WebCore/platform/graphics/DestinationColorSpace.cpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..8af6ae015f664a1979b796a534ec0f2f2a6fdfb0
+index 00000000000..8af6ae015f6
 --- /dev/null
 +++ b/Source/WebCore/platform/graphics/DestinationColorSpace.cpp
 @@ -0,0 +1,267 @@
@@ -384,7 +384,7 @@ index 0000000000000000000000000000000000000000..8af6ae015f664a1979b796a534ec0f2f
 +}
 diff --git a/Source/WebCore/platform/graphics/DestinationColorSpace.h b/Source/WebCore/platform/graphics/DestinationColorSpace.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..e678993cf0721f650a655beb312ec981e2cc4afa
+index 00000000000..e678993cf07
 --- /dev/null
 +++ b/Source/WebCore/platform/graphics/DestinationColorSpace.h
 @@ -0,0 +1,100 @@
@@ -489,10 +489,10 @@ index 0000000000000000000000000000000000000000..e678993cf0721f650a655beb312ec981
 +WEBCORE_EXPORT TextStream& operator<<(TextStream&, const DestinationColorSpace&);
 +}
 diff --git a/Source/WebCore/platform/graphics/ImageBufferContextSwitcher.cpp b/Source/WebCore/platform/graphics/ImageBufferContextSwitcher.cpp
-index c61c213f3d4cdf89d373df07c0b446a5fe004898..1f53667a1b0a20d2ee9b91e11001f862f663e6c4 100644
+index f9b15f4f587..1ea286a47da 100644
 --- a/Source/WebCore/platform/graphics/ImageBufferContextSwitcher.cpp
 +++ b/Source/WebCore/platform/graphics/ImageBufferContextSwitcher.cpp
-@@ -89,10 +89,7 @@ void ImageBufferContextSwitcher::endDrawSourceImage(GraphicsContext& destination
+@@ -112,10 +112,7 @@ void ImageBufferContextSwitcher::endDrawSourceImage(GraphicsContext& destination
      }
  
      FilterResults results;
@@ -505,7 +505,7 @@ index c61c213f3d4cdf89d373df07c0b446a5fe004898..1f53667a1b0a20d2ee9b91e11001f862
          m_sourceImage->transformToColorSpace(colorSpace);
  #else
 diff --git a/Source/WebCore/platform/graphics/PixelBufferConversion.cpp b/Source/WebCore/platform/graphics/PixelBufferConversion.cpp
-index 9e401612087752ccd93aa14de36707b375f1ff7d..6a83fbbd7251c4522584870b292b92083183169d 100644
+index 2b73ea312a4..a51e24b0c66 100644
 --- a/Source/WebCore/platform/graphics/PixelBufferConversion.cpp
 +++ b/Source/WebCore/platform/graphics/PixelBufferConversion.cpp
 @@ -25,6 +25,7 @@
@@ -516,7 +516,7 @@ index 9e401612087752ccd93aa14de36707b375f1ff7d..6a83fbbd7251c4522584870b292b9208
  
  #include "AlphaPremultiplication.h"
  #include "ColorSpace.h"
-@@ -255,8 +256,13 @@ static bool convertImagePixelsAcceleratedMatchingSize(const ConstPixelBufferConv
+@@ -275,8 +276,13 @@ static bool convertImagePixelsAcceleratedMatchingSize(const ConstPixelBufferConv
          constexpr std::array<uint8_t, 4> identityMap { 0, 1, 2, 3 };
          constexpr std::array<uint8_t, 4> swappedMap { 2, 1, 0, 3 };
          constexpr uint8_t lastChannelMask = 0x1; // 0x8 is the first of the four channels, 0x1 the last.
@@ -530,7 +530,7 @@ index 9e401612087752ccd93aa14de36707b375f1ff7d..6a83fbbd7251c4522584870b292b9208
          return true;
      }
  
-@@ -579,8 +585,94 @@ static bool canCopyPixels(const PixelBufferFormat& sourceFormat, const PixelBuff
+@@ -611,8 +617,94 @@ static bool canCopyPixels(const PixelBufferFormat& sourceFormat, const PixelBuff
          && (sourceAlphaFormat == destinationAlphaFormat || (sourceAlphaFormat == AlphaFormat::Premultiplied && destinationAlphaFormat == AlphaFormat::Opaque));
  }
  
@@ -626,7 +626,7 @@ index 9e401612087752ccd93aa14de36707b375f1ff7d..6a83fbbd7251c4522584870b292b9208
      ASSERT(isSupportedConversionFormat(source.format.pixelFormat));
      ASSERT(isSupportedConversionFormat(destination.format.pixelFormat));
 diff --git a/Source/WebCore/platform/graphics/cg/ColorSpaceCG.cpp b/Source/WebCore/platform/graphics/cg/ColorSpaceCG.cpp
-index 127d1349574189a1bdd8016bdd253a647d8ecefe..704a97cc7ed6f2f40142ad78884b1c666b8ae08f 100644
+index 3abb44ac2ab..fa7dccd1bd6 100644
 --- a/Source/WebCore/platform/graphics/cg/ColorSpaceCG.cpp
 +++ b/Source/WebCore/platform/graphics/cg/ColorSpaceCG.cpp
 @@ -40,7 +40,11 @@ template<const CFStringRef& colorSpaceNameGlobalConstant> static CGColorSpaceRef
@@ -653,7 +653,7 @@ index 127d1349574189a1bdd8016bdd253a647d8ecefe..704a97cc7ed6f2f40142ad78884b1c66
          ASSERT(colorSpace.get());
      });
      return colorSpace.get().get();
-@@ -119,7 +127,11 @@ CGColorSpaceRef linearDisplayP3ColorSpaceSingleton()
+@@ -124,7 +132,11 @@ CGColorSpaceRef linearDisplayP3ColorSpaceSingleton()
  
  CGColorSpaceRef linearSRGBColorSpaceSingleton()
  {
@@ -666,7 +666,7 @@ index 127d1349574189a1bdd8016bdd253a647d8ecefe..704a97cc7ed6f2f40142ad78884b1c66
  
  CGColorSpaceRef ROMMRGBColorSpaceSingleton()
 diff --git a/Source/WebCore/platform/graphics/cg/GradientRendererCG.cpp b/Source/WebCore/platform/graphics/cg/GradientRendererCG.cpp
-index d7a978838ec16ac2375c784a7e265c2926636b97..a0dcf1b197c0019f0e955f3a0c7095c88c8800fc 100644
+index ebfa9ece2d6..864f359b385 100644
 --- a/Source/WebCore/platform/graphics/cg/GradientRendererCG.cpp
 +++ b/Source/WebCore/platform/graphics/cg/GradientRendererCG.cpp
 @@ -109,6 +109,11 @@ static bool anyComponentIsNone(const GradientColorStops& stops)
@@ -682,7 +682,7 @@ index d7a978838ec16ac2375c784a7e265c2926636b97..a0dcf1b197c0019f0e955f3a0c7095c8
      bool needsSampling = WTF::switchOn(colorInterpolationMethod.colorSpace,
          [&] (const ColorInterpolationMethod::SRGB&) {
 diff --git a/Source/WebCore/platform/graphics/cg/GraphicsContextCG.cpp b/Source/WebCore/platform/graphics/cg/GraphicsContextCG.cpp
-index 3890d3b79b1603fa50e6f4a2803e75cda8b612ed..e1d32b173eef0ee7ea6c17b1b6d141312171b5c8 100644
+index 6d89a22ecb4..e27c3345842 100644
 --- a/Source/WebCore/platform/graphics/cg/GraphicsContextCG.cpp
 +++ b/Source/WebCore/platform/graphics/cg/GraphicsContextCG.cpp
 @@ -45,6 +45,8 @@
@@ -694,7 +694,7 @@ index 3890d3b79b1603fa50e6f4a2803e75cda8b612ed..e1d32b173eef0ee7ea6c17b1b6d14131
  #include <wtf/MathExtras.h>
  #include <wtf/RetainPtr.h>
  #include <wtf/TZoneMallocInlines.h>
-@@ -58,11 +60,43 @@ namespace WebCore {
+@@ -73,8 +75,29 @@ namespace WebCore {
  
  WTF_MAKE_TZONE_ALLOCATED_IMPL(GraphicsContextCG);
  
@@ -724,6 +724,10 @@ index 3890d3b79b1603fa50e6f4a2803e75cda8b612ed..e1d32b173eef0ee7ea6c17b1b6d14131
      CGContextSetFillColorWithColor(context, cachedCGColorInDestinationStandardRange(color, colorSpace).get());
  }
  
+@@ -105,6 +128,17 @@ static bool canFillPieWedgeAsStrokeArc(const GraphicsContext& context)
+ }
+ #endif
+ 
 +static void NODELETE setCGStrokeColor(CGContextRef context, const Color& color, const ColorSpace& colorSpace)
 +{
 +#if defined(WEBKIT_IOS6)
@@ -738,18 +742,7 @@ index 3890d3b79b1603fa50e6f4a2803e75cda8b612ed..e1d32b173eef0ee7ea6c17b1b6d14131
  CGAffineTransform getUserToBaseCTM(CGContextRef context)
  {
      return CGAffineTransformConcat(CGContextGetCTM(context), CGAffineTransformInvert(CGContextGetBaseCTM(context)));
-@@ -194,7 +228,9 @@ static void setCGContextPath(CGContextRef context, const Path& path)
- 
- static void drawPathWithCGContext(CGContextRef context, CGPathDrawingMode drawingMode, const Path& path)
- {
--    CGContextDrawPathDirect(context, drawingMode, path.platformPath(), nullptr);
-+    CGContextBeginPath(context);
-+    CGContextAddPath(context, path.platformPath());
-+    CGContextDrawPath(context, drawingMode);
- }
- 
- static RenderingMode renderingModeForCGContext(CGContextRef cgContext, GraphicsContextCG::CGContextSource source)
-@@ -252,9 +288,12 @@ const ColorSpace& GraphicsContextCG::colorSpace() const
+@@ -362,9 +396,12 @@ const ColorSpace& GraphicsContextCG::colorSpace() const
  
      // FIXME: Need to handle kCGContextTypePDF.
      auto contextType = CGContextGetType(context);
@@ -763,7 +756,7 @@ index 3890d3b79b1603fa50e6f4a2803e75cda8b612ed..e1d32b173eef0ee7ea6c17b1b6d14131
          colorSpace = CGBitmapContextGetColorSpace(context);
      else
          colorSpace = CGContextGetColorSpace(context);
-@@ -352,7 +391,8 @@ void GraphicsContextCG::drawNativeImage(const NativeImage& nativeImage, const Fl
+@@ -490,7 +527,8 @@ void GraphicsContextCG::drawNativeImage(const NativeImage& nativeImage, const Fl
      auto oldInterpolationQuality = imageInterpolationQuality();
      auto interpolationQuality = imageInterpolationQualityForOptions(options);
  
@@ -773,7 +766,7 @@ index 3890d3b79b1603fa50e6f4a2803e75cda8b612ed..e1d32b173eef0ee7ea6c17b1b6d14131
  
      auto adjustedDestRect = normalizedDestRect;
  
-@@ -366,7 +406,8 @@ void GraphicsContextCG::drawNativeImage(const NativeImage& nativeImage, const Fl
+@@ -504,7 +542,8 @@ void GraphicsContextCG::drawNativeImage(const NativeImage& nativeImage, const Fl
              // containing only the portion we want to display. We need to do this because high-quality
              // interpolation smoothes sharp edges, causing pixels from outside the source rect to bleed
              // into the destination rect. See <rdar://problem/6112909>.
@@ -783,7 +776,7 @@ index 3890d3b79b1603fa50e6f4a2803e75cda8b612ed..e1d32b173eef0ee7ea6c17b1b6d14131
  
              auto subPixelPadding = normalizedSrcRect.location() - subimageRect.location();
              adjustedDestRect = { adjustedDestRect.location() - subPixelPadding * scale, subimageRect.size() * scale };
-@@ -385,7 +426,8 @@ void GraphicsContextCG::drawNativeImage(const NativeImage& nativeImage, const Fl
+@@ -523,7 +562,8 @@ void GraphicsContextCG::drawNativeImage(const NativeImage& nativeImage, const Fl
  #if PLATFORM(IOS_FAMILY)
      bool wasAntialiased = CGContextGetShouldAntialias(context);
      // Anti-aliasing is on by default on the iPhone. Need to turn it off when drawing images.
@@ -793,7 +786,7 @@ index 3890d3b79b1603fa50e6f4a2803e75cda8b612ed..e1d32b173eef0ee7ea6c17b1b6d14131
  
      // Align to pixel boundaries
      adjustedDestRect = roundToDevicePixels(adjustedDestRect);
-@@ -393,7 +435,9 @@ void GraphicsContextCG::drawNativeImage(const NativeImage& nativeImage, const Fl
+@@ -531,7 +571,9 @@ void GraphicsContextCG::drawNativeImage(const NativeImage& nativeImage, const Fl
  
      auto oldCompositeOperator = compositeOperation();
      auto oldBlendMode = blendMode();
@@ -804,7 +797,7 @@ index 3890d3b79b1603fa50e6f4a2803e75cda8b612ed..e1d32b173eef0ee7ea6c17b1b6d14131
  
      if (interpolationQuality != oldInterpolationQuality)
          CGContextSetInterpolationQuality(context, toCGInterpolationQuality(interpolationQuality));
-@@ -414,7 +458,7 @@ void GraphicsContextCG::drawNativeImage(const NativeImage& nativeImage, const Fl
+@@ -552,7 +594,7 @@ void GraphicsContextCG::drawNativeImage(const NativeImage& nativeImage, const Fl
      }
  
      if (options.dynamicRangeLimit() == PlatformDynamicRangeLimit::standard() && options.drawsHDRContent() == DrawsHDRContent::Yes)
@@ -813,7 +806,7 @@ index 3890d3b79b1603fa50e6f4a2803e75cda8b612ed..e1d32b173eef0ee7ea6c17b1b6d14131
  #endif
  
      // Make the origin be at adjustedDestRect.location()
-@@ -435,14 +479,16 @@ void GraphicsContextCG::drawNativeImage(const NativeImage& nativeImage, const Fl
+@@ -573,14 +615,16 @@ void GraphicsContextCG::drawNativeImage(const NativeImage& nativeImage, const Fl
      CGContextScaleCTM(context, 1, -1);
  
      // Draw the image.
@@ -833,25 +826,7 @@ index 3890d3b79b1603fa50e6f4a2803e75cda8b612ed..e1d32b173eef0ee7ea6c17b1b6d14131
          if (interpolationQuality != oldInterpolationQuality)
              CGContextSetInterpolationQuality(context, toCGInterpolationQuality(oldInterpolationQuality));
  #if HAVE(SUPPORT_HDR_DISPLAY_APIS)
-@@ -910,6 +956,17 @@ void GraphicsContextCG::fillRect(const FloatRect& rect, Gradient& gradient, cons
- void GraphicsContextCG::fillRect(const FloatRect& rect, const Color& color)
- {
-     CGContextRef context = platformContext();
-+#if defined(WEBKIT_IOS6)
-+    if (([]() { static const bool logPaintOnce = getenv("WEBKIT_IOS6_LOG_PAINT") != nullptr; return logPaintOnce; }())) {
-+        static unsigned logged;
-+        if (logged++ < 25) {
-+            auto [r, g, b, a] = color.toColorTypeLossy<SRGBA<uint8_t>>().resolved();
-+            fprintf(stderr, "[ios6 fill] %g,%g %gx%g rgba %d,%d,%d,%d\n",
-+                rect.x(), rect.y(), rect.width(), rect.height(), r, g, b, a);
-+            fflush(stderr);
-+        }
-+    }
-+#endif
-     Color oldFillColor = fillColor();
- 
-     if (oldFillColor != color)
-@@ -1056,6 +1113,14 @@ void GraphicsContextCG::clipPath(const Path& path, WindRule clipRule)
+@@ -1148,6 +1192,14 @@ void GraphicsContextCG::clipPath(const Path& path, WindRule clipRule)
      if (path.isEmpty())
          CGContextClipToRect(context, CGRectZero);
      else {
@@ -866,31 +841,36 @@ index 3890d3b79b1603fa50e6f4a2803e75cda8b612ed..e1d32b173eef0ee7ea6c17b1b6d14131
          setCGContextPath(context, path);
          if (clipRule == WindRule::EvenOdd)
              CGContextEOClip(context);
-@@ -1141,13 +1206,22 @@ void GraphicsContextCG::setCGDropShadow(const std::optional<GraphicsDropShadow>&
+@@ -1273,8 +1325,13 @@ void GraphicsContextCG::setCGDropShadow(const std::optional<GraphicsDropShadow>&
+     auto [offset, blurRadius] = baseSpaceDropShadow(*shadow, getUserToBaseCTM(context), shadowsIgnoreTransforms);
  
-     CGContextSetAlpha(context, shadow->opacity);
- 
+     // Apply the opacity to the shadow color. Setting it as the context alpha would override the alpha of the drawing.
+-    RetainPtr style = adoptCF(CGStyleCreateShadow2(offset, blurRadius, cachedCGColorInDestinationStandardRange(shadow->color.colorWithAlphaMultipliedBy(shadow->opacity), colorSpace()).get()));
+-    CGContextSetStyle(context, style.get());
++    auto shadowColor = cachedCGColorInDestinationStandardRange(shadow->color.colorWithAlphaMultipliedBy(shadow->opacity), colorSpace());
 +#if defined(WEBKIT_IOS6)
-+    CGContextSetShadowWithColor(context, offset, blurRadius,
-+        cachedCGColorInDestinationStandardRange(shadow->color, colorSpace()).get());
++    CGContextSetShadowWithColor(context.get(), offset, blurRadius, shadowColor.get());
 +#else
-     auto style = adoptCF(CGStyleCreateShadow2(offset, blurRadius, cachedCGColorInDestinationStandardRange(shadow->color, colorSpace()).get()));
-     CGContextSetStyle(context, style.get());
++    RetainPtr style = adoptCF(CGStyleCreateShadow2(offset, blurRadius, shadowColor.get()));
++    CGContextSetStyle(context.get(), style.get());
 +#endif
  }
+ 
+ FloatRect GraphicsContextCG::boundsIncludingDropShadow(const FloatRect& bounds)
+@@ -1300,7 +1357,11 @@ FloatRect GraphicsContextCG::boundsIncludingDropShadow(const FloatRect& bounds)
  
  void GraphicsContextCG::clearCGDropShadow()
  {
 +#if defined(WEBKIT_IOS6)
-+    CGContextSetShadowWithColor(platformContext(), CGSizeZero, 0, nullptr);
++    CGContextSetShadowWithColor(contextForDraw(), CGSizeZero, 0, nullptr);
 +#else
-     CGContextSetStyle(platformContext(), nullptr);
+     CGContextSetStyle(contextForDraw(), nullptr);
 +#endif
  }
  
  #if HAVE(CGSTYLE_COLORMATRIX_BLUR)
-@@ -1182,7 +1256,11 @@ void GraphicsContextCG::setCGStyle(const std::optional<GraphicsStyle>& style, bo
-     auto context = platformContext();
+@@ -1335,7 +1396,11 @@ void GraphicsContextCG::setCGStyle(const std::optional<GraphicsStyle>& style, bo
+     const RetainPtr<CGContextRef>& context = contextForDraw();
  
      if (!style) {
 +#if defined(WEBKIT_IOS6)
@@ -901,16 +881,16 @@ index 3890d3b79b1603fa50e6f4a2803e75cda8b612ed..e1d32b173eef0ee7ea6c17b1b6d14131
          return;
      }
  
-@@ -1237,7 +1315,7 @@ void GraphicsContextCG::didUpdateState(GraphicsContextState& state)
+@@ -1400,7 +1465,7 @@ void GraphicsContextCG::updatePlatformContextState()
  
          case GraphicsContextState::Change::StrokeBrush:
-             if (!state.strokeBrush().hasPatternOrGradient())
--                CGContextSetStrokeColorWithColor(context, cachedCGColorInDestinationStandardRange(state.strokeBrush().color(), colorSpace()).get());
-+                setCGStrokeColor(context, state.strokeBrush().color(), colorSpace());
+             if (!m_state.strokeBrush().hasPatternOrGradient())
+-                CGContextSetStrokeColorWithColor(context, cachedCGColorInDestinationStandardRange(m_state.strokeBrush().color(), colorSpace()).get());
++                setCGStrokeColor(context, m_state.strokeBrush().color(), colorSpace());
              break;
  
          case GraphicsContextState::Change::CompositeMode:
-@@ -1479,6 +1557,26 @@ FloatRect GraphicsContextCG::roundToDevicePixels(const FloatRect& rect) const
+@@ -1619,6 +1684,26 @@ FloatRect GraphicsContextCG::roundToDevicePixels(const FloatRect& rect) const
      }
      if (m_userToDeviceTransformKnownToBeIdentity)
          return roundedIntRect(rect);
@@ -937,9 +917,9 @@ index 3890d3b79b1603fa50e6f4a2803e75cda8b612ed..e1d32b173eef0ee7ea6c17b1b6d14131
      return cgRoundToDevicePixelsNonIdentity(deviceMatrix, rect);
  }
  
-@@ -1519,8 +1617,10 @@ bool GraphicsContextCG::knownToHaveFloatBasedBacking() const
+@@ -1659,8 +1744,10 @@ bool GraphicsContextCG::knownToHaveFloatBasedBacking() const
  {
-     auto context = platformContext();
+     const RetainPtr<CGContextRef>& context = contextForDraw();
  
 +#if HAVE(IOSURFACE)
      if (CGContextGetType(context) == kCGContextTypeIOSurface)
@@ -949,7 +929,7 @@ index 3890d3b79b1603fa50e6f4a2803e75cda8b612ed..e1d32b173eef0ee7ea6c17b1b6d14131
          return CGBitmapContextGetBitmapInfo(context) & kCGBitmapFloatComponents;
      return false;
 diff --git a/Source/WebCore/platform/graphics/cg/ImageBufferCGBitmapBackend.cpp b/Source/WebCore/platform/graphics/cg/ImageBufferCGBitmapBackend.cpp
-index 6dba2b92547f046fb2019d25d30dedb9a34f36a5..a5cea3631ecb9ac3bd64443efc1c836005f0d443 100644
+index 7fdcaeb77c3..87c335f952d 100644
 --- a/Source/WebCore/platform/graphics/cg/ImageBufferCGBitmapBackend.cpp
 +++ b/Source/WebCore/platform/graphics/cg/ImageBufferCGBitmapBackend.cpp
 @@ -26,6 +26,8 @@
@@ -961,7 +941,7 @@ index 6dba2b92547f046fb2019d25d30dedb9a34f36a5..a5cea3631ecb9ac3bd64443efc1c8360
  #if USE(CG)
  
  #include "GraphicsContext.h"
-@@ -138,6 +140,61 @@ RefPtr<NativeImage> ImageBufferCGBitmapBackend::createNativeImageReference()
+@@ -146,6 +148,61 @@ RefPtr<NativeImage> ImageBufferCGBitmapBackend::createNativeImageReference()
          0, true, kCGRenderingIntentDefault)));
  }
  
@@ -1024,7 +1004,7 @@ index 6dba2b92547f046fb2019d25d30dedb9a34f36a5..a5cea3631ecb9ac3bd64443efc1c8360
  {
      ImageBufferBackend::getPixelBuffer(srcRect, m_data, destination);
 diff --git a/Source/WebCore/platform/graphics/cg/ImageBufferCGBitmapBackend.h b/Source/WebCore/platform/graphics/cg/ImageBufferCGBitmapBackend.h
-index 458f2ed1c57c48fc32d0335a3e37c43665e63ddd..aa5bd85cd8f08bb54b651a00fd25961de08b45f3 100644
+index 22dc6068695..aa081f71918 100644
 --- a/Source/WebCore/platform/graphics/cg/ImageBufferCGBitmapBackend.h
 +++ b/Source/WebCore/platform/graphics/cg/ImageBufferCGBitmapBackend.h
 @@ -25,6 +25,8 @@
@@ -1047,7 +1027,7 @@ index 458f2ed1c57c48fc32d0335a3e37c43665e63ddd..aa5bd85cd8f08bb54b651a00fd25961d
      void putPixelBuffer(const PixelBufferSourceView&, const IntRect& srcRect, const IntPoint& destPoint, AlphaPremultiplication destFormat) final;
  
 diff --git a/Source/WebCore/platform/graphics/cg/ImageUtilitiesCG.cpp b/Source/WebCore/platform/graphics/cg/ImageUtilitiesCG.cpp
-index a7da1d86d1fca42969e0969a0a210b59ce13b45c..fa24481395e80ccdc5792228fef43c8023ed0b08 100644
+index f7e78c61c3a..22ed4e60d6e 100644
 --- a/Source/WebCore/platform/graphics/cg/ImageUtilitiesCG.cpp
 +++ b/Source/WebCore/platform/graphics/cg/ImageUtilitiesCG.cpp
 @@ -24,6 +24,7 @@
@@ -1057,8 +1037,8 @@ index a7da1d86d1fca42969e0969a0a210b59ce13b45c..fa24481395e80ccdc5792228fef43c80
 +#include "DestinationColorSpace.h"
  #include "ImageUtilities.h"
  
- #include "BitmapImage.h"
-@@ -343,7 +344,7 @@ RefPtr<SharedBuffer> createIconDataFromBitmaps(Vector<Ref<ShareableBitmap>>&& bi
+ #include "ColorSpaceCG.h"
+@@ -239,7 +240,7 @@ RefPtr<SharedBuffer> createIconDataFromBitmaps(Vector<Ref<ShareableBitmap>>&& bi
  
      constexpr auto icoUTI = "com.microsoft.ico"_s;
      RetainPtr cfUTI = icoUTI.createCFString();
@@ -1068,7 +1048,7 @@ index a7da1d86d1fca42969e0969a0a210b59ce13b45c..fa24481395e80ccdc5792228fef43c80
      RetainPtr destination = adoptCF(CGImageDestinationCreateWithData(destinationData.get(), cfUTI.get(), bitmaps.size(), nullptr));
  
 diff --git a/Source/WebCore/platform/graphics/filters/FilterImage.cpp b/Source/WebCore/platform/graphics/filters/FilterImage.cpp
-index 2520bc5f142aa33cd8cdda905e92e862104a99b7..7ecd1edba42388252f52fae7f593caec85d9bbad 100644
+index bfe95f8d3ac..cb1b5bb74d3 100644
 --- a/Source/WebCore/platform/graphics/filters/FilterImage.cpp
 +++ b/Source/WebCore/platform/graphics/filters/FilterImage.cpp
 @@ -243,13 +243,12 @@ static RefPtr<PixelBuffer> getConvertedPixelBuffer(PixelBuffer& sourcePixelBuffe
@@ -1089,7 +1069,7 @@ index 2520bc5f142aa33cd8cdda905e92e862104a99b7..7ecd1edba42388252f52fae7f593caec
      UNUSED_PARAM(colorSpace);
      return false;
  #endif
-@@ -398,15 +397,22 @@ void FilterImage::correctPremultipliedPixelBuffer()
+@@ -409,15 +408,22 @@ void FilterImage::correctPremultipliedPixelBuffer()
  
  void FilterImage::transformToColorSpace(const ColorSpace& colorSpace)
  {
@@ -1117,10 +1097,10 @@ index 2520bc5f142aa33cd8cdda905e92e862104a99b7..7ecd1edba42388252f52fae7f593caec
          imageBuffer->transformToColorSpace(colorSpace);
  
 diff --git a/Source/WebCore/rendering/RenderLayerFilters.cpp b/Source/WebCore/rendering/RenderLayerFilters.cpp
-index dd1ad379173b26aa96e4bcee539adbf0719a6a19..a05fa3eb2715f020be0e538a87099928a2098174 100644
+index 5f3ffd5cff7..98cdd2a94b2 100644
 --- a/Source/WebCore/rendering/RenderLayerFilters.cpp
 +++ b/Source/WebCore/rendering/RenderLayerFilters.cpp
-@@ -264,7 +264,7 @@ GraphicsContext* RenderLayerFilters::beginFilterEffect(RenderElement& renderer,
+@@ -241,7 +241,7 @@ GraphicsContext* RenderLayerFilters::beginFilterEffect(RenderElement& renderer,
          // SVG spec: color-interpolation-filters defaults to linearRGB, so SVG filter
          // operations should happen in linear color space. Match legacy SVG filter behavior.
          auto colorSpace = ColorSpace::SRGB();
@@ -1130,12 +1110,12 @@ index dd1ad379173b26aa96e4bcee539adbf0719a6a19..a05fa3eb2715f020be0e538a87099928
              colorSpace = ColorSpace::LinearSRGB();
  #endif
 diff --git a/Source/WebCore/rendering/svg/legacy/LegacyRenderSVGResourceFilter.cpp b/Source/WebCore/rendering/svg/legacy/LegacyRenderSVGResourceFilter.cpp
-index 5d115e1865defb80d01742e7880b3ba5e71e494e..959e765b719494ada369646192914186456b4e8c 100644
+index b8500040b7f..87d279b8a92 100644
 --- a/Source/WebCore/rendering/svg/legacy/LegacyRenderSVGResourceFilter.cpp
 +++ b/Source/WebCore/rendering/svg/legacy/LegacyRenderSVGResourceFilter.cpp
 @@ -143,7 +143,7 @@ auto LegacyRenderSVGResourceFilter::applyResource(RenderElement& renderer, const
  
-     filterData->filter->clampFilterRegionIfNeeded();
+     protect(filterData->filter)->clampFilterRegionIfNeeded();
  
 -#if USE(CAIRO)
 +#if USE(CAIRO) || defined(WEBKIT_IOS6)
@@ -1143,55 +1123,11 @@ index 5d115e1865defb80d01742e7880b3ba5e71e494e..959e765b719494ada369646192914186
  #else
      auto colorSpace = ColorSpace::LinearSRGB();
 diff --git a/Source/WebCore/style/StyleAdjuster.cpp b/Source/WebCore/style/StyleAdjuster.cpp
-index a85d77c82a3d5b1501a2e8b243eeeb5f7e31dd0e..9afb08841e662c21ffaceb26cb3ba419a941f80e 100644
+index 3f86e27c755..d2e7878a96f 100644
 --- a/Source/WebCore/style/StyleAdjuster.cpp
 +++ b/Source/WebCore/style/StyleAdjuster.cpp
-@@ -443,8 +443,63 @@ void Adjuster::adjustFirstLineStyle(Style::ComputedStyle& style)
-     style.setDisplayMaintainingOriginalDisplay(DisplayType::InlineFlow);
- }
+@@ -565,6 +565,19 @@ void Adjuster::setOverrideBackgroundColorForTesting(Element& element, std::optio
  
-+#if defined(WEBKIT_IOS6)
-+static bool viewportBoundedLayoutEnabled()
-+{
-+    static int enabled = -1;
-+    if (enabled < 0)
-+        enabled = access("/tmp/native-viewport-layout", F_OK) == 0 ? 1 : 0;
-+    return enabled > 0;
-+}
-+
-+static bool shouldBoundLayoutToViewport(const Style::ComputedStyle& style, const Element& element)
-+{
-+    if (style.position() != PositionType::Static && style.position() != PositionType::Relative)
-+        return false;
-+    if (style.floating() != Float::None)
-+        return false;
-+
-+    auto display = style.display();
-+    if (!(display == DisplayType::BlockFlow || display == DisplayType::BlockFlowRoot
-+        || display == DisplayType::BlockFlex || display == DisplayType::BlockGrid))
-+        return false;
-+
-+    if (style.contain().toRaw())
-+        return false;
-+
-+    RefPtr parent = element.parentElement();
-+    if (!parent)
-+        return false;
-+    if (parent->childElementCount() < 8)
-+        return false;
-+    if (parent->hasTagName(HTMLNames::bodyTag) || parent->hasTagName(HTMLNames::htmlTag))
-+        return false;
-+
-+    unsigned following = 0;
-+    for (RefPtr sibling = element.nextElementSibling(); sibling && following < 3; sibling = sibling->nextElementSibling())
-+        ++following;
-+    if (following < 3)
-+        return false;
-+
-+    return true;
-+}
-+#endif
-+
  void Adjuster::adjust(Style::ComputedStyle& style) const
  {
 +#if defined(WEBKIT_IOS6)
@@ -1207,10 +1143,10 @@ index a85d77c82a3d5b1501a2e8b243eeeb5f7e31dd0e..9afb08841e662c21ffaceb26cb3ba419
 +    }
 +#endif
 +
-     if (style.display() == DisplayType::Contents)
-         adjustDisplayContentsStyle(style);
-     else if (style.display() != DisplayType::None) {
-@@ -648,13 +703,13 @@ void Adjuster::adjust(Style::ComputedStyle& style) const
+     if (style.displayVisibility() == DisplayVisibility::None)
+         style.setDisplay(DisplayType::None);
+ 
+@@ -786,13 +799,13 @@ void Adjuster::adjust(Style::ComputedStyle& style) const
              style.setAutoRevealsWhenFound();
      }
  
@@ -1227,21 +1163,6 @@ index a85d77c82a3d5b1501a2e8b243eeeb5f7e31dd0e..9afb08841e662c21ffaceb26cb3ba419
          // Tables only support overflow:hidden and overflow:visible and ignore anything else,
          // see https://drafts.csswg.org/css2/#overflow. As a table is not a block
          // container box the rules for resolving conflicting x and y values in CSS Overflow Module
-@@ -812,6 +867,17 @@ void Adjuster::adjust(Style::ComputedStyle& style) const
-             adjustForTextAutosizing(style, protect(*m_element));
-     }
- 
-+#if defined(WEBKIT_IOS6)
-+    if (viewportBoundedLayoutEnabled() && m_element && style.contentVisibility() == ContentVisibility::Visible && shouldBoundLayoutToViewport(style, *m_element)) {
-+        style.setContentVisibility(ContentVisibility::Auto);
-+
-+        if (style.containIntrinsicHeight().isNone())
-+            style.setContainIntrinsicHeight({ CSS::Keyword::Auto { }, Style::ContainIntrinsicSize::Length { 320 } });
-+        if (style.containIntrinsicWidth().isNone())
-+            style.setContainIntrinsicWidth({ CSS::Keyword::Auto { }, Style::ContainIntrinsicSize::Length { 320 } });
-+    }
-+#endif
-+
-     if (m_parentStyle.contentVisibility() != ContentVisibility::Hidden && m_element && ContainmentChecker { style, *m_element }.isSkippedContentRoot())
-         style.setUsedContentVisibility(style.contentVisibility());
- 
+-- 
+2.54.0 (Apple Git-157)
+
