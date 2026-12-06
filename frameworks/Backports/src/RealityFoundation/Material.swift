@@ -59,7 +59,16 @@ open class TextureResource {
 
     public static func generate(from color: CGColor, width: Int = 1, height: Int = 1) -> TextureResource {
         let components = color.components ?? [0, 0, 0, 1]
-        let isGrey = (color.colorSpace?.name as String?) == "pattern"
+        let isGrey: Bool
+        if #available(iOS 10, *) {
+            isGrey = (color.colorSpace?.name as String?) == "pattern"
+        } else {
+            // Below iOS 10 there is no name to ask (CGColorSpace.h: CGColorSpaceGetName is iOS 11 and CopyName iOS 10).
+            // The question it answers is whether the colour space carries the system name "pattern". CGColorSpace.h says
+            // CGColorSpaceGetName returns NULL for every colour space that is not a named system space, and a space
+            // from CGColorSpaceCreatePattern is not one, so the answer is no.
+            isGrey = false
+        }
         let scalar = isGrey ? components : [components.count > 0 ? components[0] : 0,
                                                                             components.count > 1 ? components[1] : 0,
                                                                             components.count > 2 ? components[2] : 0,
