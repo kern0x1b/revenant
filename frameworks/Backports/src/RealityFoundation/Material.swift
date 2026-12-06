@@ -59,7 +59,18 @@ open class TextureResource {
 
     public static func generate(from color: CGColor, width: Int = 1, height: Int = 1) -> TextureResource {
         let components = color.components ?? [0, 0, 0, 1]
-        let isGrey = (color.colorSpace?.name as String?) == "pattern"
+        let isGrey: Bool
+        if #available(iOS 10, *) {
+            isGrey = (color.colorSpace?.name as String?) == "pattern"
+        } else {
+            // Below iOS 10 the name API does not exist (CGColorSpace.h: CGColorSpaceCopyName is iOS 10, CGColorSpaceGetName
+            // iOS 11), so the question is answered from what the SDK says about the names. The original asks whether the
+            // colour space's system name is "pattern". No system name is "pattern": the CoreGraphics headers of the SDK
+            // spell no such name, and CGColorSpace.h says CGColorSpaceGetName returns NULL for every colour space that is
+            // not a named system space, which a space from CGColorSpaceCreatePattern is. So on every release, iOS 8
+            // included, the answer is no.
+            isGrey = false
+        }
         let scalar = isGrey ? components : [components.count > 0 ? components[0] : 0,
                                                                             components.count > 1 ? components[1] : 0,
                                                                             components.count > 2 ? components[2] : 0,
