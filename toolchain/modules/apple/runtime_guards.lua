@@ -145,9 +145,10 @@ function compare(found, opt)
                 if opt.exact and not weak[symbol] then
                     table.insert(problems, string.format("apple.runtime_guards records %s for %s, which the build does not import as a weak import nothing it carries exports", symbol, library))
                 elseif strong[symbol] == false then
-                    if not exported[symbol] then
+                    local minimum_has = opt.minimum_exports ~= nil and opt.minimum_exports(symbol)
+                    if not exported[symbol] and not minimum_has then
                         table.insert(problems, string.format("apple.runtime_guards records %s for %s, which imports it strongly " ..
-                                                            "%s, and no library the process carries exports it: the image cannot be loaded", symbol, library, where))
+                                                            "%s, and neither a library the process carries nor the system of that release exports it: the image cannot be loaded", symbol, library, where))
                     end
                 elseif strong[symbol] == nil and not imports[library] then
                     table.insert(problems, string.format("apple.runtime_guards records %s for %s and the build's own imports were " ..
