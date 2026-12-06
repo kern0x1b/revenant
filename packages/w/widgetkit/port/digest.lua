@@ -1,1 +1,1 @@
-widgetkit_sources_digest = "2b4d67201a38a4d896c95bf65978b9cc"
+widgetkit_sources_digest = "0f0dccb827f9b511bf2dfcaff08d05d5"
