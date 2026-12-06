@@ -1,6 +1,9 @@
 #!/bin/sh
 set -eu
 
+caller_cache=${REVENANT_CACHE:-}
+caller_store=${REVENANT_STORE:-}
+
 root=$(cd "$(dirname "$0")" && pwd)
 package=$root/packages/x/xmake
 recipe=$package/xmake.lua
@@ -25,8 +28,12 @@ case $cache in
 esac
 REVENANT_CACHE=$cache
 export REVENANT_CACHE
-store=${REVENANT_STORE:-}
+store=$caller_store
 if [ -z "$store" ]; then
+    if [ -n "$caller_cache" ]; then
+        echo "xmakew: REVENANT_CACHE is $caller_cache but REVENANT_STORE is not set: a cache the caller names needs the store it belongs to, and the shared store ~/.revenant/store is the default only when neither REVENANT_STORE nor REVENANT_CACHE is set: set REVENANT_STORE to an absolute path" >&2
+        exit 1
+    fi
     if [ -z "${HOME:-}" ]; then
         echo "xmakew: HOME is unset, so the shared store has no default place: set REVENANT_STORE to an absolute path" >&2
         exit 1
@@ -221,14 +228,21 @@ for part in xmake xmake-global; do
     fi
 done
 
+mkdir -p "$cache"
 for part in xmake xmake-global; do
-    mkdir -p "$store/$part" "$cache"
-    if [ -L "$cache/$part" ]; then
-        [ "$(readlink "$cache/$part")" = "$store/$part" ] || ln -sfn "$store/$part" "$cache/$part"
-    else
-        ln -sfn "$store/$part" "$cache/$part"
-    fi
+    mkdir -p "$store/$part"
 done
+# A cache the caller named, with the store it belongs to, gets no links: they are made only in the cache xmakew
+# picks for the checkout itself, which always belongs to the store in use.
+if [ -z "$caller_cache" ]; then
+    for part in xmake xmake-global; do
+        if [ -L "$cache/$part" ]; then
+            [ "$(readlink "$cache/$part")" = "$store/$part" ] || ln -sfn "$store/$part" "$cache/$part"
+        else
+            ln -sfn "$store/$part" "$cache/$part"
+        fi
+    done
+fi
 
 if [ ! -x "$prefix/bin/xmake" ]; then
     echo "xmakew: building xmake $commit with its patches into $prefix, or waiting for the xmakew that does; log in $xmakes/$key.log" >&2
