@@ -1,7 +1,7 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From d2e3ad1ed57406cdc84c961aca2d610539235841 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Wed, 16 Sep 2026 12:00:00 +0200
-Subject: [PATCH 24/43] WebKitLegacy: reinstate the WebKit1 API iOS links
+Subject: [PATCH 24/46] WebKitLegacy: reinstate the WebKit1 API iOS links
 
 Upstream keeps this API but no longer builds it for iOS. UIKit imports about
 eighty of its symbols by name and Mobile Safari drives the engine entirely

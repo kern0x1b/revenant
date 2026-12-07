@@ -1,7 +1,7 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From 2e9104fba8a06d491923c53a1f802ae917585ab0 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Wed, 16 Sep 2026 12:00:00 +0200
-Subject: [PATCH 07/43] JavaScriptCore: restore the 32-bit DFG
+Subject: [PATCH 07/46] JavaScriptCore: restore the 32-bit DFG
 
 The DFG speculative JIT for JSVALUE32_64 that upstream removed with the ARMv7
 JIT: SpeculativeJIT32_64 and the 32-bit arms of the shared DFG files. Callee

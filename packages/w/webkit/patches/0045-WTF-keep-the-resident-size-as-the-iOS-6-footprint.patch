@@ -1,0 +1,39 @@
+From 1329953b0ed60febc68359e89f2f77a6d5c5f01a Mon Sep 17 00:00:00 2001
+From: kern0x1b <kern0x1b@users.noreply.github.com>
+Date: Mon, 7 Dec 2026 13:51:47 +0100
+Subject: [PATCH 45/46] WTF: keep the resident size as the iOS 6 footprint
+
+On iOS 6 the port measures the process footprint as the resident size
+from MACH_TASK_BASIC_INFO; the move had replaced it with phys_footprint
+from TASK_VM_INFO, which that release does not provide. Restore the
+iOS 6 branch of memoryFootprint(task). Also drop the stray #endif the
+merge left behind, so the file's conditionals balance again.
+
+The WEBKIT_IOS6_FOOTPRINT switch that selected the internal/compressed
+measurement was a diagnostic and is not restored.
+---
+ Source/WTF/wtf/cocoa/MemoryFootprintCocoa.cpp | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/Source/WTF/wtf/cocoa/MemoryFootprintCocoa.cpp b/Source/WTF/wtf/cocoa/MemoryFootprintCocoa.cpp
+index f19f92acc30..03e91eb7c47 100644
+--- a/Source/WTF/wtf/cocoa/MemoryFootprintCocoa.cpp
++++ b/Source/WTF/wtf/cocoa/MemoryFootprintCocoa.cpp
+@@ -44,6 +44,14 @@ size_t memoryFootprint(mach_port_t taskPort)
+     if (taskPort == MACH_PORT_NULL)
+         return 0;
+ 
++#if defined(WEBKIT_IOS6)
++    // iOS 6 has no phys_footprint to read; the port has always measured the resident size there.
++    mach_task_basic_info_data_t taskInfo;
++    mach_msg_type_number_t count = MACH_TASK_BASIC_INFO_COUNT;
++    if (task_info(taskPort, MACH_TASK_BASIC_INFO, (task_info_t)&taskInfo, &count) != KERN_SUCCESS)
++        return 0;
++    return static_cast<size_t>(taskInfo.resident_size);
++#else
+     task_vm_info_data_t vmInfo;
+     mach_msg_type_number_t count = TASK_VM_INFO_REV1_COUNT;
+     if (task_info(taskPort, TASK_VM_INFO, (task_info_t)&vmInfo, &count) != KERN_SUCCESS)
+-- 
+2.54.0 (Apple Git-157)
+

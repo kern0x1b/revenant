@@ -1,7 +1,7 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From c94b7c9556827a6464758a3058291b650baa8dd8 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Wed, 16 Sep 2026 12:00:00 +0200
-Subject: [PATCH 17/43] Play media and capture camera and microphone on
+Subject: [PATCH 17/46] Play media and capture camera and microphone on
  AVFoundation  of iOS 6
 
 A minimal AVFoundation player for video and audio elements, RevMediaPlayerAVF,
@@ -9817,11 +9817,11 @@ index 00000000000..8bf04d6dab6
 +
 +    static int trace = -1;
 +    if (trace < 0)
-+        trace = 0;
++        trace = access("/tmp/native-text-trace", F_OK) == 0 ? 1 : 0;
 +    if (trace) {
 +        static FILE* log;
 +        if (!log) {
-+            log = nullptr;
++            log = fopen("/tmp/native-text.log", "w");
 +            if (log)
 +                setvbuf(log, nullptr, _IOLBF, 0);
 +        }

@@ -1,7 +1,7 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From 0f2a14cb2c4fe6f4699cb86278e97f5f4281633f Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Wed, 16 Sep 2026 12:00:00 +0200
-Subject: [PATCH 05/43] JavaScriptCore: carry the 32-bit JSValue and this
+Subject: [PATCH 05/46] JavaScriptCore: carry the 32-bit JSValue and this
  device's  runtime tuning
 
 Upstream deleted the 32-bit JSValue representation. This restores it across
@@ -30,7 +30,7 @@ Port notes (not checked by a build yet; compile after patch 0009):
   ios6TakeWeakOutputConstraintNanoseconds in MarkingConstraint, reportCodeBlockTiers, CostCeilingInstrumentation.
 - Deferred to the memory-policy patch: suppression of unproductive full collections, the eden allocation floor and
   its skip logic, the full-collection growth trigger, the minimum bytes per collection cycle, the sweep-synchronously
-  branch under the hard threshold, and the environment knobs of these. The patch's switch file in a temp directory is not
+  branch under the hard threshold, and the environment knobs of these. The patch's switch file under /tmp is not
   carried: tracked code holds no path of this machine.
 - Kept on the target's functions: the critical and hard footprint thresholds (148 MB and 180 MB, env
   JSC_IOS6_GC_CRITICAL_MB and JSC_IOS6_GC_HARD_MB), the maximum eden size when critical (8 MB) and when hard critical

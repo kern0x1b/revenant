@@ -1,7 +1,7 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From 4063f717824efd224f1d7089a6d0bfe5ab051da8 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Sun, 6 Dec 2026 09:24:54 +0100
-Subject: [PATCH 40/43] Drop the iOS 6 diagnostics and the temp-file trace from
+Subject: [PATCH 40/46] Drop the iOS 6 diagnostics and the /tmp trace from
  WebKitLegacy
 
 ---
@@ -53,11 +53,11 @@ index 8bf04d6dab6..fb33d6d9a82 100644
  
 -    static int trace = -1;
 -    if (trace < 0)
--        trace = 0;
+-        trace = access("/tmp/native-text-trace", F_OK) == 0 ? 1 : 0;
 -    if (trace) {
 -        static FILE* log;
 -        if (!log) {
--            log = nullptr;
+-            log = fopen("/tmp/native-text.log", "w");
 -            if (log)
 -                setvbuf(log, nullptr, _IOLBF, 0);
 -        }

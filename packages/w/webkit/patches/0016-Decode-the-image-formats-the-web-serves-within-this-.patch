@@ -1,7 +1,7 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From 1bdcab8a117491df71090c902e75363794556f60 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Wed, 16 Sep 2026 12:00:00 +0200
-Subject: [PATCH 16/43] Decode the image formats the web serves, within this
+Subject: [PATCH 16/46] Decode the image formats the web serves, within this
  device's  memory
 
 This ImageIO cannot decode WebP, so WebKit's own decoder does, and the formats

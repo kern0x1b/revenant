@@ -1,0 +1,57 @@
+From fc02ed7fb923d2b6699578f21df790879ddab519 Mon Sep 17 00:00:00 2001
+From: kern0x1b <kern0x1b@users.noreply.github.com>
+Date: Mon, 7 Dec 2026 13:51:48 +0100
+Subject: [PATCH 46/46] WebCore: bound the MatchResultCache on iOS 6
+
+The port capped the match-result cache at 512 entries, checked every
+32 inserts and cleared the cache when it went over, so a page with
+many styled elements cannot grow it without limit on a 512 MB phone.
+The move had dropped the cap. Restore it, with the default limit and
+no environment or /tmp switch.
+---
+ Source/WebCore/style/MatchResultCache.cpp | 11 ++++++++++-
+ Source/WebCore/style/MatchResultCache.h   |  5 +++++
+ 2 files changed, 15 insertions(+), 1 deletion(-)
+
+diff --git a/Source/WebCore/style/MatchResultCache.cpp b/Source/WebCore/style/MatchResultCache.cpp
+index 987cdf85546..bbb0f2eb8af 100644
+--- a/Source/WebCore/style/MatchResultCache.cpp
++++ b/Source/WebCore/style/MatchResultCache.cpp
+@@ -244,8 +244,17 @@ void MatchResultCache::set(const Element& element, const UnadjustedStyle& unadju
+         return;
+     }
+ 
+-    if (is<MutableStyleProperties>(styledElement->inlineStyle()) || is<MutableStyleProperties>(styledElement->presentationalHintStyle()))
++    if (is<MutableStyleProperties>(styledElement->inlineStyle()) || is<MutableStyleProperties>(styledElement->presentationalHintStyle())) {
++#if defined(WEBKIT_IOS6)
++        constexpr unsigned insertsBetweenSizeChecks = 32;
++        if (++m_insertsSinceSizeCheck >= insertsBetweenSizeChecks) {
++            m_insertsSinceSizeCheck = 0;
++            if (m_entries.computeSize() > m_maximumEntries)
++                m_entries.clear();
++        }
++#endif
+         m_entries.set(element, makeUniqueRef<Entry>(copy(unadjustedStyle), *styledElement));
++    }
+     else
+         m_entries.remove(element);
+ }
+diff --git a/Source/WebCore/style/MatchResultCache.h b/Source/WebCore/style/MatchResultCache.h
+index 6ea488f870b..657331e5eab 100644
+--- a/Source/WebCore/style/MatchResultCache.h
++++ b/Source/WebCore/style/MatchResultCache.h
+@@ -62,6 +62,11 @@ private:
+     struct Entry;
+ 
+     WeakHashMap<const Element, UniqueRef<Entry>, WeakPtrImplWithEventTargetData> m_entries;
++#if defined(WEBKIT_IOS6)
++    // The iOS 6 port bounds the cache, so a page with many styled elements cannot grow it without limit.
++    unsigned m_insertsSinceSizeCheck { 0 };
++    unsigned m_maximumEntries { 512 };
++#endif
+ };
+ 
+ }
+-- 
+2.54.0 (Apple Git-157)
+

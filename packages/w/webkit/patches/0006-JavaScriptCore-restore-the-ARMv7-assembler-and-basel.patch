@@ -1,7 +1,7 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From cc286bb73d9eb8c42b234ce5da865c20b1ca7f69 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Wed, 16 Sep 2026 12:00:00 +0200
-Subject: [PATCH 06/43] JavaScriptCore: restore the ARMv7 assembler and
+Subject: [PATCH 06/46] JavaScriptCore: restore the ARMv7 assembler and
  baseline JIT
 
 Upstream deleted the ARMv7 JIT on 2026-08-01. This carries the ARMv7 and

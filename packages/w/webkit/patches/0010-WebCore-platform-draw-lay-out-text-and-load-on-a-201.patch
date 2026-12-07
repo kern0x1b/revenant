@@ -1,7 +1,7 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From 89088e11ae161061acb9a6bf528aae3871009826 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Wed, 16 Sep 2026 12:00:00 +0200
-Subject: [PATCH 10/43] WebCore/platform: draw, lay out text and load on a 2012
+Subject: [PATCH 10/46] WebCore/platform: draw, lay out text and load on a 2012
   system
 
 The platform layer on iOS 6: the CoreGraphics and CoreText paths that predate
@@ -3700,7 +3700,7 @@ index b6c76e764c0..f55b5d8b473 100644
 +{
 +    static int enabled = -1;
 +    if (enabled < 0)
-+        enabled = 0;
++        enabled = access("/tmp/native-engine-log", F_OK) == 0 ? 1 : 0;
 +    return enabled == 1;
 +}
 +
@@ -4089,7 +4089,7 @@ index 8aed3b784b6..4c3585ffa67 100644
 +{
 +    static int enabled = -1;
 +    if (enabled < 0)
-+        enabled = 0;
++        enabled = access("/tmp/native-engine-log", F_OK) == 0 ? 1 : 0;
 +    return enabled == 1;
 +}
 +#endif
@@ -4637,7 +4637,7 @@ index 7283aae22a3..140a235adb6 100644
 +#if defined(WEBKIT_IOS6)
 +        static int alwaysWait = -1;
 +        if (alwaysWait < 0)
-+            alwaysWait = 0;
++            alwaysWait = access("/tmp/native-always-wait-for-engine", F_OK) == 0 ? 1 : 0;
 +        if (alwaysWait)
 +            WebThreadLock();
 +        else {
@@ -5393,7 +5393,7 @@ index 549558f2eca..8ded9010a57 100644
 +#if defined(WEBKIT_IOS6)
 +        static int yieldBetweenJobs = -1;
 +        if (yieldBetweenJobs < 0)
-+            yieldBetweenJobs = 1;
++            yieldBetweenJobs = access("/tmp/native-no-yield", F_OK) != 0 ? 1 : 0;
 +        if (yieldBetweenJobs)
 +            WebThreadYieldIfAsked();
 +#endif

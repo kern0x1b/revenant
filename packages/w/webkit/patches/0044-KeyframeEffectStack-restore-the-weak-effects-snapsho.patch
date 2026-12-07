@@ -1,0 +1,46 @@
+From d0691bf015f673846eb3b0648bd85e3ac47e1fcb Mon Sep 17 00:00:00 2001
+From: kern0x1b <kern0x1b@users.noreply.github.com>
+Date: Mon, 7 Dec 2026 13:49:47 +0100
+Subject: [PATCH 44/46] KeyframeEffectStack: restore the weak effects snapshot
+
+The port iterated the keyframe effects through a snapshot of WeakPtr
+entries; the upstream strong snapshot replaced it during the move.
+Restore the weak snapshot and skip an effect that was removed while
+the snapshot was being applied.
+---
+ Source/WebCore/animation/KeyframeEffectStack.cpp | 11 ++++++-----
+ 1 file changed, 6 insertions(+), 5 deletions(-)
+
+diff --git a/Source/WebCore/animation/KeyframeEffectStack.cpp b/Source/WebCore/animation/KeyframeEffectStack.cpp
+index 48da4f7ec35..44f07cbdaa4 100644
+--- a/Source/WebCore/animation/KeyframeEffectStack.cpp
++++ b/Source/WebCore/animation/KeyframeEffectStack.cpp
+@@ -161,12 +161,10 @@ OptionSet<AnimationImpact> KeyframeEffectStack::applyKeyframeEffects(Style::Comp
+ 
+     // We iterate over a snapshot of the effect list as it may mutate during application.
+     auto& effects = sortedEffects();
+-    Vector<RefPtr<KeyframeEffect>, 4> effectsSnapshot;
++    Vector<WeakPtr<KeyframeEffect>, 4> effectsSnapshot;
+     effectsSnapshot.reserveInitialCapacity(effects.size());
+-    for (auto& effect : effects) {
+-        if (RefPtr strongEffect = effect.get())
+-            effectsSnapshot.append(strongEffect.releaseNonNull());
+-    }
++    for (auto& effect : effects)
++        effectsSnapshot.append(effect);
+ 
+     std::unique_ptr<Style::ComputedStyle> unanimatedStyleSnapshot;
+     if (effectsSnapshot.size() > 1)
+@@ -174,6 +172,9 @@ OptionSet<AnimationImpact> KeyframeEffectStack::applyKeyframeEffects(Style::Comp
+     const Style::ComputedStyle& unanimatedStyle = unanimatedStyleSnapshot ? *unanimatedStyleSnapshot : targetStyle;
+ 
+     for (const auto& effect : effectsSnapshot) {
++        // An effect the previous iteration removed from the list is gone; the snapshot holds it weakly.
++        if (!effect)
++            continue;
+         auto keyframeRecomputationReason = effect->recomputeKeyframesIfNecessary(previousLastStyleChangeEventStyle, unanimatedStyle, resolutionContext);
+ 
+         auto wasOrWasAboutToRunAccelerated = effect->isRunningAccelerated() || effect->isAboutToRunAccelerated();
+-- 
+2.54.0 (Apple Git-157)
+

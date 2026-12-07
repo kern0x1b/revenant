@@ -1,7 +1,7 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From 585a759c103ae3e8b6b4f752d00453f2122e7ad7 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Wed, 16 Sep 2026 12:00:00 +0200
-Subject: [PATCH 01/43] Configure the Cocoa port for armv7 and iOS 6 with CMake
+Subject: [PATCH 01/46] Configure the Cocoa port for armv7 and iOS 6 with CMake
 
 The port is built by CMake as PORT=Cocoa with WEBKIT_IOS6 on, for an armv7
 iPhone 4S on iOS 6.1.3, by a package recipe outside this tree rather than by
@@ -854,7 +854,7 @@ index e861b03f651..48da4f7ec35 100644
  }
  
  const Vector<WeakPtr<KeyframeEffect>>& KeyframeEffectStack::sortedEffects()
-@@ -151,10 +159,22 @@ OptionSet<AnimationImpact> KeyframeEffectStack::applyKeyframeEffects(Style::Comp
+@@ -151,10 +159,21 @@ OptionSet<AnimationImpact> KeyframeEffectStack::applyKeyframeEffects(Style::Comp
              || targetStyle.transform() != previousStyle.transform();
      }();
  
@@ -863,10 +863,12 @@ index e861b03f651..48da4f7ec35 100644
      // We iterate over a snapshot of the effect list as it may mutate during application.
 -    for (RefPtr effect : copyToVector(sortedEffects())) {
 +    auto& effects = sortedEffects();
-+    Vector<WeakPtr<KeyframeEffect>, 4> effectsSnapshot;
++    Vector<RefPtr<KeyframeEffect>, 4> effectsSnapshot;
 +    effectsSnapshot.reserveInitialCapacity(effects.size());
-+    for (auto& effect : effects)
-+        effectsSnapshot.append(effect);
++    for (auto& effect : effects) {
++        if (RefPtr strongEffect = effect.get())
++            effectsSnapshot.append(strongEffect.releaseNonNull());
++    }
 +
 +    std::unique_ptr<Style::ComputedStyle> unanimatedStyleSnapshot;
 +    if (effectsSnapshot.size() > 1)
@@ -874,9 +876,6 @@ index e861b03f651..48da4f7ec35 100644
 +    const Style::ComputedStyle& unanimatedStyle = unanimatedStyleSnapshot ? *unanimatedStyleSnapshot : targetStyle;
 +
 +    for (const auto& effect : effectsSnapshot) {
-+        // An effect the previous iteration removed from the list is gone; the snapshot holds it weakly.
-+        if (!effect)
-+            continue;
          auto keyframeRecomputationReason = effect->recomputeKeyframesIfNecessary(previousLastStyleChangeEventStyle, unanimatedStyle, resolutionContext);
  
          auto wasOrWasAboutToRunAccelerated = effect->isRunningAccelerated() || effect->isAboutToRunAccelerated();

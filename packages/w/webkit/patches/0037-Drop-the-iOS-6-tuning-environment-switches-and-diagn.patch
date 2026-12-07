@@ -1,7 +1,7 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From 5ef5e7a61573531efc3a662bd78691cd2f53768e Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Sun, 6 Dec 2026 09:24:44 +0100
-Subject: [PATCH 37/43] Drop the iOS 6 tuning environment switches and
+Subject: [PATCH 37/46] Drop the iOS 6 tuning environment switches and
  diagnostics from JavaScriptCore
 
 ---
