@@ -1,7 +1,7 @@
 From 402b4b510cdd2c4baf889344946488698990d8d5 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Mon, 7 Dec 2026 14:00:50 +0100
-Subject: [PATCH 47/48] WebCore: raise the iOS 6 pending-draw flag when a
+Subject: [PATCH 47/50] WebCore: raise the iOS 6 pending-draw flag when a
  layout is scheduled
 
 LegacyTileCache waits for the engine to draw after a layout only when

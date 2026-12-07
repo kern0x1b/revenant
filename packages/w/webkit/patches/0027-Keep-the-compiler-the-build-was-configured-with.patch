@@ -1,7 +1,7 @@
 From 0fdfd8106a65bbcc8ea71ca3af30fdb92385ab27 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Tue, 20 Oct 2026 13:00:00 +0200
-Subject: [PATCH 27/48] Keep the compiler the build was configured with
+Subject: [PATCH 27/50] Keep the compiler the build was configured with
 
 OptionsIOS6.cmake replaced the C, C++, Objective-C and Objective-C++
 compilers with the clang that xcrun finds. That pins the real binary when

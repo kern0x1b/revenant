@@ -1,0 +1,30 @@
+From 48e5feb3ef86ca03e546b8b861d44bca785e540d Mon Sep 17 00:00:00 2001
+From: kern0x1b <kern0x1b@users.noreply.github.com>
+Date: Mon, 7 Dec 2026 14:09:16 +0100
+Subject: [PATCH 50/50] WebCore: mark the overlap extent as computed on every
+ return path
+
+computeExtent set extentComputed only at the end of the function; restore the
+scope exit so the flag is set the same way as before.
+---
+ Source/WebCore/rendering/RenderLayerCompositor.cpp | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/Source/WebCore/rendering/RenderLayerCompositor.cpp b/Source/WebCore/rendering/RenderLayerCompositor.cpp
+index 1392ceb441d..386fb065cff 100644
+--- a/Source/WebCore/rendering/RenderLayerCompositor.cpp
++++ b/Source/WebCore/rendering/RenderLayerCompositor.cpp
+@@ -2745,6 +2745,10 @@ void RenderLayerCompositor::computeExtent(const LayerOverlapMap& overlapMap, con
+     if (extent.extentComputed)
+         return;
+ 
++    auto markExtentAsComputed = WTF::makeScopeExit([&]() {
++        extent.extentComputed = true;
++    });
++
+     LayoutRect layerBounds;
+     if (extent.hasTransformAnimation)
+         extent.animationCausesExtentUncertainty = !layer.getOverlapBoundsIncludingChildrenAccountingForTransformAnimations(layerBounds);
+-- 
+2.54.0 (Apple Git-157)
+

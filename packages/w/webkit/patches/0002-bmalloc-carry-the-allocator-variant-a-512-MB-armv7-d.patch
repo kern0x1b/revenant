@@ -1,7 +1,7 @@
 From f77b370c08c867a7e8b4f4acd420c73423f20842 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Wed, 16 Sep 2026 12:00:00 +0200
-Subject: [PATCH 02/48] bmalloc: carry the allocator variant a 512 MB armv7
+Subject: [PATCH 02/50] bmalloc: carry the allocator variant a 512 MB armv7
  device needs
 
 The iOS 6 flavour of bmalloc in bmalloc/ios6, with the build entries that name
