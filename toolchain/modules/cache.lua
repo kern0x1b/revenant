@@ -1,4 +1,5 @@
 import("retention")
+import("byteorder")
 
 local ROOT_VARIABLE = "REVENANT_CACHE"
 local STORE_VARIABLE = "REVENANT_STORE"
@@ -285,14 +286,19 @@ end
 
 -- The build folders under the cache whose checkout no longer exists (or that carry no owner file): {folder, owner}.
 function stale_builds()
-    local found = {}
+    local by_folder, names = {}, {}
     for _, folder in ipairs(os.dirs(path.join(root(), "build", "*"))) do
         local owner = path.join(folder, OWNER)
         local checkout_path = os.isfile(owner) and io.readfile(owner):trim() or nil
         if not checkout_path or not os.isdir(checkout_path) then
-            table.insert(found, {folder = folder, owner = checkout_path})
+            by_folder[folder] = {folder = folder, owner = checkout_path}
+            table.insert(names, folder)
         end
     end
-    table.sort(found, function (a, b) return a.folder < b.folder end)
+    byteorder.sort(names)
+    local found = {}
+    for _, folder in ipairs(names) do
+        table.insert(found, by_folder[folder])
+    end
     return found
 end

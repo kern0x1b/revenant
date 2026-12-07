@@ -31,7 +31,7 @@ function violations(folder)
             end
         end
     end
-    table.sort(found)
+    import("@addon.revenant.byteorder", {anonymous = true}).sort(found)
     return found
 end
 
