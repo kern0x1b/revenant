@@ -1,7 +1,7 @@
 From 34688d5adb96477c07fe84bba12df55e64df0e3e Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Fri, 30 Oct 2026 11:22:45 +0100
-Subject: [PATCH 30/59] Stage the WebKit1 headers the iOS sources import
+Subject: [PATCH 30/65] Stage the WebKit1 headers the iOS sources import
 
 The iOS WebKitLegacy list left out the mac and iOS headers that compiled sources import as <WebKitLegacy/X.h>: seventeen were excluded to match the Xcode PrivateHeaders set, and six iOS headers were in no list. The units that import them are compiled for iOS, so the framework layout has to stage them. config.h lives in WebCore, so WebCore is on the include path, and the flat WebCore private directory is too, because WebCore's WAK headers include PlatformExportMacros.h by its quoted name.
 ---

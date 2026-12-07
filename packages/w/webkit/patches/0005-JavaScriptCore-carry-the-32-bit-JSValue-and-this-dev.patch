@@ -1,7 +1,7 @@
 From 0f2a14cb2c4fe6f4699cb86278e97f5f4281633f Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Wed, 16 Sep 2026 12:00:00 +0200
-Subject: [PATCH 05/59] JavaScriptCore: carry the 32-bit JSValue and this
+Subject: [PATCH 05/65] JavaScriptCore: carry the 32-bit JSValue and this
  device's  runtime tuning
 
 Upstream deleted the 32-bit JSValue representation. This restores it across

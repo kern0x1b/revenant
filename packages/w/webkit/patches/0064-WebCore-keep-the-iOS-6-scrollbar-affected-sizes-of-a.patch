@@ -1,0 +1,51 @@
+From 72a3e6cae827cb87d09e6efd5b84ba302ede966e Mon Sep 17 00:00:00 2001
+From: kern0x1b <kern0x1b@users.noreply.github.com>
+Date: Mon, 7 Dec 2026 14:36:16 +0100
+Subject: [PATCH 64/65] WebCore: keep the iOS 6 scrollbar-affected sizes of a
+ subtree root under WEBKIT_IOS6
+
+The port's body is restored under WEBKIT_IOS6; other builds keep the upstream body.
+---
+ Source/WebCore/rendering/RenderBlock.cpp | 19 +++++++++++++++++++
+ 1 file changed, 19 insertions(+)
+
+diff --git a/Source/WebCore/rendering/RenderBlock.cpp b/Source/WebCore/rendering/RenderBlock.cpp
+index a5511f09ef6..96d6ef2b433 100644
+--- a/Source/WebCore/rendering/RenderBlock.cpp
++++ b/Source/WebCore/rendering/RenderBlock.cpp
+@@ -478,6 +478,7 @@ static EnumSet<LogicalBoxAxis> sizesAffectedByScrollbarsForSubtreeRoot(const Ren
+     if (layoutContext.subtreeScrollbarChangesState())
+         return { };
+ 
++#if defined(WEBKIT_IOS6)
+     CheckedRef style = renderBlock.style();
+     auto& computedLogicalWidth = style->logicalWidth();
+     if (computedLogicalWidth.isFixed())
+@@ -490,6 +491,24 @@ static EnumSet<LogicalBoxAxis> sizesAffectedByScrollbarsForSubtreeRoot(const Ren
+         return LogicalBoxAxis::Inline;
+ 
+     return { };
++#else
++    EnumSet<LogicalBoxAxis> sizesAffected;
++
++    CheckedRef style = renderBlock.style();
++    auto& computedLogicalWidth = style->logicalWidth();
++    if (!computedLogicalWidth.isFixed() && (computedLogicalWidth.isIntrinsic() || computedLogicalWidth.isMinIntrinsic() || renderBlock.sizesLogicalWidthToFitContent()))
++        sizesAffected.add(LogicalBoxAxis::Inline);
++
++    auto& computedLogicalHeight = style->logicalHeight();
++
++    if (style->display().isFlexibleBox() && renderBlock.isBlockLevelBox() && (computedLogicalHeight.isAuto() || computedLogicalHeight.isIntrinsic()))
++        sizesAffected.add(LogicalBoxAxis::Block);
++
++    if (renderBlock.isRenderGrid() && (computedLogicalHeight.isAuto() || computedLogicalHeight.isIntrinsic()))
++        sizesAffected.add(LogicalBoxAxis::Block);
++
++    return sizesAffected;
++#endif
+ }
+ 
+ NODELETE static bool canContainDescendantScrollbarChanges(const RenderBlock& renderBlock, const LocalFrameViewLayoutContext& layoutContext)
+-- 
+2.54.0 (Apple Git-157)
+

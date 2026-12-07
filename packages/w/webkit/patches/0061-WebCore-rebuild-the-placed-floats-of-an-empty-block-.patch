@@ -1,0 +1,30 @@
+From e3db3488bb54b83c25b67e49ec8ec187f58aa6b3 Mon Sep 17 00:00:00 2001
+From: kern0x1b <kern0x1b@users.noreply.github.com>
+Date: Mon, 7 Dec 2026 14:33:19 +0100
+Subject: [PATCH 61/65] WebCore: rebuild the placed floats of an empty block
+ that avoids floats, as upstream does
+
+The port skipped the rebuild for such blocks, which left the floats of the last
+layout in place. The rebuild clears them first, so the call is unconditional
+again; this removes a stale layout-box reference (memory safety).
+---
+ Source/WebCore/rendering/RenderBlockFlow.cpp | 3 +--
+ 1 file changed, 1 insertion(+), 2 deletions(-)
+
+diff --git a/Source/WebCore/rendering/RenderBlockFlow.cpp b/Source/WebCore/rendering/RenderBlockFlow.cpp
+index 0433bb7fca6..730c02684ca 100644
+--- a/Source/WebCore/rendering/RenderBlockFlow.cpp
++++ b/Source/WebCore/rendering/RenderBlockFlow.cpp
+@@ -514,8 +514,7 @@ void RenderBlockFlow::layoutBlockWithNoChildren()
+     auto repainter = LayoutRepainter { *this };
+ 
+     // FIXME: Instead of taking floats from previous sibling and forwarding them to next unconditionally, we should completely skip these empty block containers.
+-    if (!avoidsFloats())
+-        rebuildPlacedFloatsFromIntrudingFloats();
++    rebuildPlacedFloatsFromIntrudingFloats();
+ 
+     auto computeInlineAxisSize =[&] {
+         updateLogicalWidth();
+-- 
+2.54.0 (Apple Git-157)
+

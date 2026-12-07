@@ -1,7 +1,7 @@
 From 5c3164ebd7339272f9de211c10f4a5c6792c370d Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Fri, 30 Oct 2026 11:10:56 +0100
-Subject: [PATCH 32/59] Leave ARKit to the iOS releases that have it
+Subject: [PATCH 32/65] Leave ARKit to the iOS releases that have it
 
 ARKit exists from iOS 11 and its QuickLook preview item from iOS 12, and the engine targets iOS 6, so HAVE(ARKIT) and HAVE(ARKIT_QUICK_LOOK_PREVIEW_ITEM) are now also gated by the deployment version. Without the gate the soft-link unit imports the ARKit umbrella, which pulls in AVFAudio, and the 26.2 SDK then fails with cannot define category for undefined class AVAudioSession.
 ---

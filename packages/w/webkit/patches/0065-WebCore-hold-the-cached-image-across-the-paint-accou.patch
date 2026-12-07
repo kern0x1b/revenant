@@ -1,0 +1,57 @@
+From 1a8752592921aafc99fba74710931cc688e36c1b Mon Sep 17 00:00:00 2001
+From: kern0x1b <kern0x1b@users.noreply.github.com>
+Date: Mon, 7 Dec 2026 14:36:16 +0100
+Subject: [PATCH 65/65] WebCore: hold the cached image across the paint
+ accounting of a replaced image on iOS 6
+
+The port's reference is kept for the accounting, under WEBKIT_IOS6; other builds keep
+the upstream code.
+---
+ Source/WebCore/rendering/RenderImage.cpp | 21 +++++++++++++++++++++
+ 1 file changed, 21 insertions(+)
+
+diff --git a/Source/WebCore/rendering/RenderImage.cpp b/Source/WebCore/rendering/RenderImage.cpp
+index d99b6ebedc7..6e287c3a1e4 100644
+--- a/Source/WebCore/rendering/RenderImage.cpp
++++ b/Source/WebCore/rendering/RenderImage.cpp
+@@ -885,9 +885,11 @@ void RenderImage::paintReplaced(PaintInfo& paintInfo, const LayoutPoint& paintOf
+     if (showBorderForIncompleteImage && (result != ImageDrawResult::DidDraw || (cachedImage() && cachedImage()->isLoading())))
+         paintIncompleteImageOutline(paintInfo, paintOffset, missingImageBorderWidth);
+ 
++#if defined(WEBKIT_IOS6)
+     if (paintInfo.phase != PaintPhase::Foreground || context.paintingDisabled())
+         return;
+ 
++    // Hold the image across the accounting below: it can be released while the page is notified.
+     if (RefPtr protectedCachedImage = cachedImage()) {
+         // For now, count images as unpainted if they are still progressively loading. We may want
+         // to refine this in the future to account for the portion of the image that has painted.
+@@ -905,6 +907,25 @@ void RenderImage::paintReplaced(PaintInfo& paintInfo, const LayoutPoint& paintOf
+             }
+         }
+     }
++#else
++    if (cachedImage() && paintInfo.phase == PaintPhase::Foreground && !context.paintingDisabled()) {
++        // For now, count images as unpainted if they are still progressively loading. We may want
++        // to refine this in the future to account for the portion of the image that has painted.
++        LayoutRect visibleRect = intersection(replacedContentRect, contentBoxRect);
++        if (cachedImage()->isLoading() || result == ImageDrawResult::DidRequestDecoding)
++            protect(page())->addRelevantUnpaintedObject(*this, visibleRect);
++        else
++            protect(page())->addRelevantRepaintedObject(*this, visibleRect);
++
++        if (protect(cachedImage())->currentFrameIsComplete()) {
++            if (auto styleable = Styleable::fromRenderer(*this)) {
++                auto localVisibleRect = visibleRect;
++                localVisibleRect.moveBy(-paintOffset);
++                protect(document())->didPaintImage(styleable->element, protect(cachedImage()), localVisibleRect);
++            }
++        }
++    }
++#endif
+ }
+ 
+ void RenderImage::paintAreaElementFocusRing(PaintInfo& paintInfo, const LayoutPoint& paintOffset)
+-- 
+2.54.0 (Apple Git-157)
+

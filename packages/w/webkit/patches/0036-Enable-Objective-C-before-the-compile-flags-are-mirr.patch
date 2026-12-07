@@ -1,7 +1,7 @@
 From 0823bb980b026703794af0ef94246f4369d216e6 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Mon, 2 Nov 2026 12:00:00 +0200
-Subject: [PATCH 36/59] Enable Objective-C before the compile flags are
+Subject: [PATCH 36/65] Enable Objective-C before the compile flags are
  mirrored
 
 The compiler flag macros write CMAKE_OBJCXX_FLAGS as they run, and

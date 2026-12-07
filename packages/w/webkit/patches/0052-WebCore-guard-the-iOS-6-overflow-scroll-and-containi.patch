@@ -1,7 +1,7 @@
 From 862db363abc2519b6fee3a01e0019b295d6d58a3 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Mon, 7 Dec 2026 14:25:39 +0100
-Subject: [PATCH 52/59] WebCore: guard the iOS 6 overflow scroll and containing
+Subject: [PATCH 52/65] WebCore: guard the iOS 6 overflow scroll and containing
  block checks in RenderBox
 
 canBeProgramaticallyScrolled and sizesLogicalWidthToFitContent differ from the

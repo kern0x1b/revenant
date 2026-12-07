@@ -1,0 +1,28 @@
+From 39b7c5f7b79294b5071c8dee6baf5ad26c5a7830 Mon Sep 17 00:00:00 2001
+From: kern0x1b <kern0x1b@users.noreply.github.com>
+Date: Mon, 7 Dec 2026 14:36:15 +0100
+Subject: [PATCH 62/65] WebCore: keep the inline original properties of the
+ match result cache at the upstream size
+
+The four-element inline buffer is not in the port's series or in the base; it is
+a change of its own, so the upstream type is restored.
+---
+ Source/WebCore/style/MatchResultCache.cpp | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/Source/WebCore/style/MatchResultCache.cpp b/Source/WebCore/style/MatchResultCache.cpp
+index 57d7092ab6e..bbb0f2eb8af 100644
+--- a/Source/WebCore/style/MatchResultCache.cpp
++++ b/Source/WebCore/style/MatchResultCache.cpp
+@@ -70,7 +70,7 @@ static Vector<OriginalProperty> originalPropertiesIfMutable(const StylePropertie
+ struct MatchResultCache::Entry : CanMakeCheckedPtr<MatchResultCache::Entry> {
+     UnadjustedStyle unadjustedStyle;
+     RefPtr<const StyleProperties> inlineStyle;
+-    Vector<OriginalProperty, 4> originalInlineProperties;
++    Vector<OriginalProperty> originalInlineProperties;
+     RefPtr<const StyleProperties> presentationalHintStyle;
+     Vector<OriginalProperty> originalPresentationalHintProperties;
+     RefPtr<const StyleProperties> additionalPresentationalHintStyle;
+-- 
+2.54.0 (Apple Git-157)
+

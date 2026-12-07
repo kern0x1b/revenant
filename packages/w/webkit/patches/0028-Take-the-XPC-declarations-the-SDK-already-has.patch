@@ -1,7 +1,7 @@
 From 87297d403cc7d7ef6cb74769fc6802d9b044fee5 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Thu, 29 Oct 2026 13:00:00 +0100
-Subject: [PATCH 28/59] Take the XPC declarations the SDK already has
+Subject: [PATCH 28/65] Take the XPC declarations the SDK already has
 
 The iOS 26.2 SDK declares XPC in <xpc/xpc.h>, and <os/trace.h> includes it whenever the
 SDK has it. USE(OS_LOG) is on for every Cocoa port and makes WTF/Assertions.h include

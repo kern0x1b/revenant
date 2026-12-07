@@ -1,7 +1,7 @@
 From 3b98b5a3ccbba380e3454ba9b0dcc107d43309dc Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Mon, 7 Dec 2026 14:31:33 +0100
-Subject: [PATCH 56/59] WebCore: restore the port's scrollbar-affected sizes
+Subject: [PATCH 56/65] WebCore: restore the port's scrollbar-affected sizes
  for a subtree root
 
 ---

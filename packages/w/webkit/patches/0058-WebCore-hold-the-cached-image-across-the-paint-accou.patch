@@ -1,7 +1,7 @@
 From ec39ab680b54cca435aab21897ebe0246c302238 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Mon, 7 Dec 2026 14:31:44 +0100
-Subject: [PATCH 58/59] WebCore: hold the cached image across the paint
+Subject: [PATCH 58/65] WebCore: hold the cached image across the paint
  accounting of a replaced image
 
 ---

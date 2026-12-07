@@ -1,0 +1,26 @@
+From 86b7d51c11a1ce03782713009b18536aa9bf916b Mon Sep 17 00:00:00 2001
+From: kern0x1b <kern0x1b@users.noreply.github.com>
+Date: Mon, 7 Dec 2026 14:33:03 +0100
+Subject: [PATCH 60/65] WebCore: declare the layout context once in
+ layoutBlockChild
+
+---
+ Source/WebCore/rendering/RenderBlockFlow.cpp | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/Source/WebCore/rendering/RenderBlockFlow.cpp b/Source/WebCore/rendering/RenderBlockFlow.cpp
+index 75267b6727f..0433bb7fca6 100644
+--- a/Source/WebCore/rendering/RenderBlockFlow.cpp
++++ b/Source/WebCore/rendering/RenderBlockFlow.cpp
+@@ -1311,6 +1311,8 @@ void RenderBlockFlow::layoutBlockChild(RenderBox& child, MarginInfo& marginInfo,
+     if (child.isForceHiddenByLineClamp())
+         return LineClampUpdater::skipLayoutForForcedHidden(child);
+ 
++    auto& layoutContext = view().frameView().layoutContext();
++
+     LayoutUnit oldPosMarginBefore = maxPositiveMarginBefore();
+     LayoutUnit oldNegMarginBefore = maxNegativeMarginBefore();
+ 
+-- 
+2.54.0 (Apple Git-157)
+
