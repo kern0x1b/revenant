@@ -130,6 +130,45 @@ function failures(opt)
         end
     end
 
+    -- A cache an earlier xmakew linked into the shared store: those links are dropped when the
+    -- caller names its own store, a link to anywhere else is left, and the shared store is untouched.
+    do
+        local folder = fixtures.scratch()
+        local root = checkout_of(folder, repository)
+        local home = path.join(folder, "home")
+        local shared = path.join(home, ".revenant", "store")
+        local store = stub_into(path.join(folder, "own-store"), launcher)
+        local cache = path.join(folder, "linked-cache")
+        local elsewhere = path.join(folder, "elsewhere")
+        os.mkdir(cache)
+        os.mkdir(path.join(elsewhere, "xmake-global"))
+        os.mkdir(path.join(shared, "xmake"))
+        os.mkdir(path.join(shared, "xmake-global"))
+        io.writefile(path.join(shared, "sentinel.txt"), "shared store of an earlier run")
+        os.vrunv("ln", {"-s", path.join(shared, "xmake"), path.join(cache, "xmake")})
+        os.vrunv("ln", {"-s", path.join(elsewhere, "xmake-global"), path.join(cache, "xmake-global")})
+        local before = os.iorunv("find", {shared}) or ""
+        local status, output = run(folder, root, {HOME = home, REVENANT_STORE = store, REVENANT_CACHE = cache,
+                                                  STUB_LOG = path.join(folder, "trail.txt")})
+        if status ~= 0 then
+            table.insert(found, "a cache linked into the shared store starts: " .. tostring(status) .. "\n" .. output)
+        end
+        if exists(path.join(cache, "xmake")) then
+            table.insert(found, "the link of the cache to the shared store xmake is dropped: "
+                .. tostring(target(path.join(cache, "xmake"))))
+        end
+        if target(path.join(cache, "xmake-global")) ~= path.join(elsewhere, "xmake-global") then
+            table.insert(found, "a link of the cache to a place of its own is left alone: "
+                .. tostring(target(path.join(cache, "xmake-global"))))
+        end
+        if not trail_of(folder):find("globaldir=" .. store .. "/xmake-global ", 1, true) then
+            table.insert(found, "xmake runs with the caller's store, not the shared one: " .. trail_of(folder))
+        end
+        if (os.iorunv("find", {shared}) or "") ~= before then
+            table.insert(found, "nothing is written to the shared store of an earlier run: " .. shared)
+        end
+    end
+
     -- A store named without a cache: the checkout's own cache links to that store.
     do
         local folder = fixtures.scratch()

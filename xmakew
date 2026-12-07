@@ -237,6 +237,26 @@ if [ -z "$caller_cache" ] || [ -z "$caller_store" ]; then
             ln -sfn "$store/$part" "$cache/$part"
         fi
     done
+else
+    # An earlier xmakew that named neither variable linked this cache into the shared store
+    # $HOME/.revenant/store. Those links would send the writes of this run to a store the
+    # caller did not name, so they are dropped; a link to anywhere else is left alone.
+    shared=""
+    if [ -n "${HOME:-}" ]; then
+        shared=$HOME/.revenant/store
+    fi
+    for part in xmake xmake-global; do
+        if [ -n "$shared" ] && [ -L "$cache/$part" ]; then
+            link=$(readlink "$cache/$part")
+            case $link in
+                /*) ;;
+                *) link=$cache/$link ;;
+            esac
+            if [ "$link" = "$shared/$part" ] && [ "$link" != "$store/$part" ]; then
+                rm -f "$cache/$part"
+            fi
+        fi
+    done
 fi
 
 if [ ! -x "$prefix/bin/xmake" ]; then
