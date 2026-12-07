@@ -307,11 +307,12 @@ function failures(opt)
     local store = stub_into(path.join(folder, "store"), COMMIT, launcher)
     local trail = path.join(folder, "trail.txt")
     local log = path.join(folder, "launch.log")
+    local home = path.join(folder, "home")
     local function envs(cache, extra)
-        return table.join({REVENANT_STORE = store, REVENANT_CACHE = cache or "", STUB_LOG = trail}, extra or {})
+        return table.join({REVENANT_STORE = store, REVENANT_CACHE = cache or "", STUB_LOG = trail, HOME = home}, extra or {})
     end
 
-    local main_cache = path.join(root, ".cache")
+    local main_cache = path.join(home, ".revenant", "cache")
     local status, output = launch(root, envs(), log)
     if status ~= 0 then
         table.insert(found, "the main checkout starts with the xmake of the shared store: " .. output)
@@ -332,11 +333,8 @@ function failures(opt)
     if status ~= 0 then
         table.insert(found, "a linked worktree without REVENANT_CACHE starts, with a cache of its own: " .. output)
     end
-    if target(path.join(linked, ".cache", "xmake-global")) ~= path.join(store, "xmake-global") then
-        table.insert(found, "a linked worktree's own cache links to the shared store: " .. tostring(target(path.join(linked, ".cache", "xmake-global"))))
-    end
-    if os.isdir(path.join(main_cache, "scratch")) and real(path.join(linked, ".cache")) == real(main_cache) then
-        table.insert(found, "a linked worktree does not fall back to the main checkout's cache")
+    if exists(path.join(linked, ".cache", "xmake-global")) or exists(path.join(linked, ".cache", "xmake")) then
+        table.insert(found, "a linked worktree keeps no cache of its own: it links into the shared cache")
     end
 
     local fresh = path.join(folder, "fresh-cache")
