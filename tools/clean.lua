@@ -114,7 +114,7 @@ end
 
 local function scratch(dry)
     -- the sweep first: without a listing of what runs, the firmware is not pruned either
-    local report = retention().sweep(cache().root(), {checkout = checkout(), dry = dry})
+    local report = retention().sweep(cache().root(), {checkout = checkout(), dry = dry, scratch = cache().scratch_root()})
     if report.error then
         raise("scratch: %s", report.error)
     end

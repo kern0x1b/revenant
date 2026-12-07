@@ -48,8 +48,13 @@ local function succeeded(command, opt)
     return os.execv(command[1], table.slice(command, 2), {try = true, curdir = opt.curdir or root, envs = opt.envs, stdout = opt.output, stderr = opt.output}) == 0
 end
 
+-- The gate's tree and its build live in the shared cache, one copy for every checkout, never in the checkout.
 local function gate_folder()
-    return path.join(root, "build", "backports-gate")
+    return path.join(cache().root(), "gate", "backports")
+end
+
+local function gate_build()
+    return path.join(gate_folder(), "build")
 end
 
 local function gate_tree(folder)
@@ -88,7 +93,7 @@ end
 
 local function gate_commands(tree)
     return {
-        {os.programfile(), "f", "-P", tree, "-p", "iphoneos", "-a", "armv7", "--component=Backports", "-y"},
+        {os.programfile(), "f", "-P", tree, "-p", "iphoneos", "-a", "armv7", "--component=Backports", "-o", gate_build(), "-y"},
         {os.programfile(), "build", "-P", tree, "-y"},
     }
 end
@@ -188,17 +193,17 @@ local function light_suites()
 end
 
 local function backports_exports()
-    local built = path.join(gate_tree(gate_folder()), "build", "iphoneos", "armv7", "release")
+    local built = path.join(gate_build(), "iphoneos", "armv7", "release")
     return lua("frameworks/Backports/tests/export_baseline_test.lua", "check", built)
 end
 
 local function backports_device_imports()
-    local built = path.join(gate_tree(gate_folder()), "build", "iphoneos", "armv7", "release")
+    local built = path.join(gate_build(), "iphoneos", "armv7", "release")
     return lua("frameworks/Backports/tests/device_imports_test.lua", built)
 end
 
 local function backports_init_order()
-    local built = path.join(gate_tree(gate_folder()), "build", "iphoneos", "armv7", "release")
+    local built = path.join(gate_build(), "iphoneos", "armv7", "release")
     return lua("frameworks/Backports/tests/init_order_test.lua", "check", built)
 end
 
@@ -391,16 +396,6 @@ local function device_facts()
     return device_text
 end
 
-local function provide_device_caches()
-    local cloned, skipped = dyld_caches().provision()
-    for _, entry in ipairs(cloned) do
-        say("prepush: cloned the iOS %s device cache from %s (copy on write)", entry.release, entry.from)
-    end
-    for _, release in ipairs(table.orderkeys(skipped)) do
-        say("prepush: %s holds no cache, so iOS %s was not cloned over it", skipped[release], release)
-    end
-end
-
 local function dirty_entries(folder, reader)
     return memo.dirty_entries(folder, reader)
 end
@@ -564,6 +559,8 @@ local STEPS = {
     {name = "docs_commands", reads = table.join(CODE_READS, {"**/*.md", "toolchain/plugins/"}), inline = function () return call("tools/docs_commands.lua") end},
     {name = "open_gaps", reads = {"tools/open_gaps.lua", "frameworks/Backports/src/Swift/xmake.lua", "frameworks/Backports/README.md"}, inline = function () return call("tools/open_gaps.lua") end},
     {name = "credentials", reads = {"agent-skills/tests/"}, inline = function () return call("agent-skills/tests/credentials.lua", "test") end},
+    {name = "own folders", reads = {"tools/own_folders.lua", "toolchain/modules/cache.lua", "xmake.lua"}, inline = function () return call("tools/own_folders.lua", "check") end},
+    {name = "own folders test", reads = {"tools/own_folders.lua", "toolchain/modules/workspace.lua"}, inline = function () return call("tools/own_folders.lua", "test") end},
     {name = "copied_text", reads = {"agent-skills/tests/"}, inline = function () return call("agent-skills/tests/copied_text.lua", "test") end},
     {name = "recipe digests", reads = digest_reads, facts = installed_facts, inline = function () return digests_stable(call) end},
     {name = "negative shape", reads = {"frameworks/Backports/xmake.lua", "frameworks/Backports/tests/", "emulator/"}, inline = negative_shape},
@@ -614,7 +611,7 @@ local function test_suite()
     check("the gate leaves out a private cache of any name that starts with .cache-, so a worktree's own cache is not copied into the tree", table.concat(sync, " "):find("--exclude=/.cache-* ", 1, true) ~= nil, true)
     local commands = gate_commands("/g/tree")
     check("the gate configures the armv7 device build of the Backports component in its own tree",
-          table.concat(commands[1], " ", 2), "f -P /g/tree -p iphoneos -a armv7 --component=Backports -y")
+          table.concat(commands[1], " ", 2), "f -P /g/tree -p iphoneos -a armv7 --component=Backports -o " .. gate_build() .. " -y")
     check("the gate builds every target of that configuration", table.concat(commands[2], " ", 2), "build -P /g/tree -y")
     local compiled = "\27[0mframeworks/Backports/src/PDFKit/PDFView11.m:68:17: error: auto property synthesis is not allowed [-Werror,-Wobjc-missing-property-synthesis]\n"
         .. "   68 | @implementation RevenantPDFPageRender\n      |                 ^\n"
@@ -1083,7 +1080,7 @@ local function dirty_tests(base)
 
     local real_next = NAMES.next
     NAMES.next = function () return "fixed-name" end
-    local lists = path.join(cache().root(), "scratch", "prepush-lists")
+    local lists = path.join(cache().scratch_root(), "prepush-lists")
     refusal(function () dirty_entries(broken) end)
     check("no list file stays in the scratch folder after a failed read", os.isfile(path.join(lists, "list-fixed-name")), false)
     check("no list of errors stays there either", os.isfile(path.join(lists, "list-fixed-name.errors")), false)
@@ -1094,7 +1091,7 @@ local function dirty_tests(base)
     os.setenv("REVENANT_CACHE", path.join(base, "named-cache"))
     dirty_entries(repository("located"))
     os.setenv("REVENANT_CACHE", saved_cache or "")
-    check("the list file is made under the scratch folder of the checkout's cache", os.isdir(path.join(base, "named-cache", "scratch", "prepush-lists")), true)
+    check("the list file is made under the checkout's own scratch folder, whatever REVENANT_CACHE names", os.isdir(path.join(cache().scratch_root(), "prepush-lists")), true)
 
     local special = repository("special")
     local names = {
@@ -1129,7 +1126,7 @@ local function dirty_tests(base)
 end
 
 local function test_dirty()
-    local base = path.join(cache().root(), "scratch", "prepush-dirty-test-" .. NAMES.next())
+    local base = path.join(cache().scratch_root(), "prepush-dirty-test-" .. NAMES.next())
     os.mkdir(base)
     local failure
     try {
@@ -1395,9 +1392,6 @@ function main(command, ...)
             print("%s%s", step.name, step.heavy and " (heavy)" or "")
         end
         return
-    end
-    if not parsed.inline then
-        provide_device_caches()
     end
     if parsed.inline then
         local results = batch(select_steps(STEPS, parsed.inline), parsed.keep_going)
