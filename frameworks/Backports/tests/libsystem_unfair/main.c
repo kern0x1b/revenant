@@ -302,7 +302,17 @@ static void check_clocks(void)
     uint64_t real = CANDIDATE_NSEC(CLOCK_IDENTIFIER_REALTIME);
     uint64_t expected = (uint64_t)calendar.tv_sec * 1000000000ull + (uint64_t)calendar.tv_usec * 1000ull;
     require(difference(real, expected) < 50000000ull, "CLOCK_REALTIME agrees with gettimeofday");
-    require(CANDIDATE_NSEC(CLOCK_IDENTIFIER_MONOTONIC) >= CANDIDATE_NSEC(CLOCK_IDENTIFIER_UPTIME_RAW), "the clock that counts sleep is not behind the one that does not");
+    /* CLOCK_MONOTONIC is the wall clock less the boot time, as macOS also reads it, so its distance from
+       CLOCK_UPTIME_RAW is the host's own and can be negative after the wall clock is stepped. What the library
+       must keep is that this distance does not move over an interval, so the check compares it with itself. */
+    uint64_t monotonic_first = CANDIDATE_NSEC(CLOCK_IDENTIFIER_MONOTONIC);
+    uint64_t uptime_first = CANDIDATE_NSEC(CLOCK_IDENTIFIER_UPTIME_RAW);
+    sleep_milliseconds(30);
+    uint64_t monotonic_second = CANDIDATE_NSEC(CLOCK_IDENTIFIER_MONOTONIC);
+    uint64_t uptime_second = CANDIDATE_NSEC(CLOCK_IDENTIFIER_UPTIME_RAW);
+    int64_t distance_moved = (int64_t)((monotonic_second - uptime_second) - (monotonic_first - uptime_first));
+    require(distance_moved < 5000000ll && distance_moved > -5000000ll,
+            "CLOCK_MONOTONIC keeps its distance from CLOCK_UPTIME_RAW over a 30 ms sleep, within 5 ms");
 }
 
 #ifdef REVENANT_DEVICE
