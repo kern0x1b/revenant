@@ -14,7 +14,7 @@ package("webkit")
     add_versions("2026.12.05", commit)
 
     local patches = {
-        {"0001-Configure-the-Cocoa-port-for-armv7-and-iOS-6-with-CM.patch", "9357fb0f07d6e23a7168ceb1f2ee5c823803d16de2b0620f5875e89edbffe590"},
+        {"0001-Configure-the-Cocoa-port-for-armv7-and-iOS-6-with-CM.patch", "fd0de9c3823c105c46d54c286e1eb9d333d1f8c1075cdd2228be3e044f53258c"},
         {"0002-bmalloc-carry-the-allocator-variant-a-512-MB-armv7-d.patch", "5d44a92c24d292ef94e9edb38095326e18b6f650908fcc664c33d778c8546c52"},
         {"0003-WTF-run-on-the-libSystem-of-iOS-6-and-on-armv7.patch", "2ec559d67a2f0b15691e605e3f8a22c6509619d096244dadf3e5724a27c11a3d"},
         {"0004-JavaScriptCore-restore-the-ARMv7-LLInt-and-offlineas.patch", "c06ee8f66e35a12d6337865cc4283d5b555c7ea710dfe801df7026240370d1da"},

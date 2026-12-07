@@ -854,7 +854,7 @@ index e861b03f651..48da4f7ec35 100644
  }
  
  const Vector<WeakPtr<KeyframeEffect>>& KeyframeEffectStack::sortedEffects()
-@@ -151,10 +159,21 @@ OptionSet<AnimationImpact> KeyframeEffectStack::applyKeyframeEffects(Style::Comp
+@@ -151,10 +159,22 @@ OptionSet<AnimationImpact> KeyframeEffectStack::applyKeyframeEffects(Style::Comp
              || targetStyle.transform() != previousStyle.transform();
      }();
  
@@ -863,12 +863,10 @@ index e861b03f651..48da4f7ec35 100644
      // We iterate over a snapshot of the effect list as it may mutate during application.
 -    for (RefPtr effect : copyToVector(sortedEffects())) {
 +    auto& effects = sortedEffects();
-+    Vector<RefPtr<KeyframeEffect>, 4> effectsSnapshot;
++    Vector<WeakPtr<KeyframeEffect>, 4> effectsSnapshot;
 +    effectsSnapshot.reserveInitialCapacity(effects.size());
-+    for (auto& effect : effects) {
-+        if (RefPtr strongEffect = effect.get())
-+            effectsSnapshot.append(strongEffect.releaseNonNull());
-+    }
++    for (auto& effect : effects)
++        effectsSnapshot.append(effect);
 +
 +    std::unique_ptr<Style::ComputedStyle> unanimatedStyleSnapshot;
 +    if (effectsSnapshot.size() > 1)
@@ -876,6 +874,9 @@ index e861b03f651..48da4f7ec35 100644
 +    const Style::ComputedStyle& unanimatedStyle = unanimatedStyleSnapshot ? *unanimatedStyleSnapshot : targetStyle;
 +
 +    for (const auto& effect : effectsSnapshot) {
++        // An effect the previous iteration removed from the list is gone; the snapshot holds it weakly.
++        if (!effect)
++            continue;
          auto keyframeRecomputationReason = effect->recomputeKeyframesIfNecessary(previousLastStyleChangeEventStyle, unanimatedStyle, resolutionContext);
  
          auto wasOrWasAboutToRunAccelerated = effect->isRunningAccelerated() || effect->isAboutToRunAccelerated();
