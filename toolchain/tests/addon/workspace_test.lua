@@ -33,8 +33,8 @@ function failures(opt)
         table.insert(found, "root() is the checkout the module sits in: " .. workspace.root() .. " against " .. revenant)
     end
     local helper = import("cache", {rootdir = opt.modules, anonymous = true})
-    if workspace.home() ~= helper.root() or cache ~= path.join(workspace.home(), "scratch") then
-        table.insert(found, "home() is the cache root, and scratch() is the scratch folder under it: " .. workspace.home())
+    if workspace.home() ~= helper.root() or cache ~= path.join(revenant, ".cache", "scratch") then
+        table.insert(found, "home() is the cache root, and scratch() is the checkout's own .cache/scratch: " .. workspace.home())
     end
 
     local task = "revenant-workspace-test-" .. tostring(os.time()) .. "-" .. tostring(math.random(1000000))

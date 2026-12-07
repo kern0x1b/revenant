@@ -25,9 +25,9 @@ function worktree_names(checkout)
     return names
 end
 
-function candidates(root)
+function candidates(scratch)
     local folders = {}
-    for _, entry in ipairs(os.dirs(path.join(root, "scratch", "*"))) do
+    for _, entry in ipairs(os.dirs(path.join(scratch, "*"))) do
         if not os.islink(entry) then
             table.insert(folders, entry)
         end
@@ -244,7 +244,7 @@ function sweep(root, options)
         return report
     end
     local before = free_kib(root)
-    for _, folder in ipairs(candidates(root)) do
+    for _, folder in ipairs(candidates(options.scratch or path.join(root, "scratch"))) do
         local name = path.filename(folder)
         local why = live[name] and "a live worktree is named after it" or busy(folder, running, {minutes = days * 1440})
         if why then

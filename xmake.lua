@@ -23,6 +23,26 @@ option("tests", {type = "string", default = "host", values = {"host", "device"},
 option("emulate", {default = false, showmenu = true,
                    description = "Require the emulator, so that ./xmakew emulate installs this project's packages into an emulated device and runs them there."})
 
+-- The build folder of this checkout or worktree: <cache>/build/<name>-<hash of its absolute path>, in the shared cache
+-- (REVENANT_CACHE, by default ~/.revenant/cache), so no two checkouts write the same object files. xmake splits it by
+-- platform, architecture and mode. toolchain/modules/cache.lua computes the same key (cache.build_key).
+local shared_cache = os.getenv("REVENANT_CACHE")
+if not shared_cache or shared_cache == "" then
+    shared_cache = path.join(os.getenv("HOME") or "", ".revenant", "cache")
+end
+-- Plain Lua, no import: an import here stops the revenant addon from loading. cache.build_key computes the same key.
+local project_path = path.normalize(path.absolute(os.projectdir()))
+local function key_of(text)
+    local fnv, djb = 2166136261, 5381
+    for index = 1, #text do
+        local byte = text:byte(index)
+        fnv = ((fnv ~ byte) * 16777619) & 0xffffffff
+        djb = ((djb * 33) + byte) & 0xffffffff
+    end
+    return string.format("%08x%08x", fnv, djb)
+end
+set_config("builddir", path.join(path.absolute(shared_cache), "build", path.filename(project_path) .. "-" .. key_of(project_path)))
+
 set_config("apple_minimum", "6.0")
 if is_plat("iphoneos") then
     includes("@addon/revenant/apple-ios")
@@ -56,6 +76,7 @@ if whole or component == "emulator" then
         add_tests("docs_commands")
         add_tests("snapshot_diff")
         add_tests("prepush")
+        add_tests("own_folders")
         on_test(function (target, opt)
             local root = os.projectdir()
             local commands = {layout = {path.join(root, "tools", "layout.lua")},
@@ -65,6 +86,7 @@ if whole or component == "emulator" then
                               credentials = {path.join(root, "agent-skills", "tests", "credentials.lua"), "test"},
                               copied_text = {path.join(root, "agent-skills", "tests", "copied_text.lua"), "test"},
                               prepush = {path.join(root, "tools", "prepush.lua"), "test"},
+                              own_folders = {path.join(root, "tools", "own_folders.lua"), "test"},
                               ci_log = {path.join(root, "tools", "ci", "log.lua"), "test"}}
             local ok = os.execv(os.programfile(), table.join({"l", "-P", root}, commands[path.filename(opt.name)]), {try = true, curdir = root})
             if ok ~= 0 then

@@ -104,8 +104,8 @@ function failures(opt)
         if not trail_of(folder):find("globaldir=" .. shared .. "/xmake-global ", 1, true) then
             table.insert(found, "with neither named, xmake runs with the shared store: " .. trail_of(folder))
         end
-        if target(path.join(root, ".cache", "xmake-global")) ~= path.join(shared, "xmake-global") then
-            table.insert(found, "with neither named, the checkout's cache links to the shared store: " .. tostring(target(path.join(root, ".cache", "xmake-global"))))
+        if target(path.join(home, ".revenant", "cache", "xmake-global")) ~= path.join(shared, "xmake-global") then
+            table.insert(found, "with neither named, the shared cache links to the shared store: " .. tostring(target(path.join(home, ".revenant", "cache", "xmake-global"))))
         end
     end
 
@@ -180,8 +180,8 @@ function failures(opt)
         if status ~= 0 then
             table.insert(found, "a caller that names only its store starts: " .. tostring(status) .. "\n" .. output)
         end
-        if target(path.join(root, ".cache", "xmake-global")) ~= path.join(store, "xmake-global") then
-            table.insert(found, "the checkout's own cache links to the store the caller named: " .. tostring(target(path.join(root, ".cache", "xmake-global"))))
+        if target(path.join(home, ".revenant", "cache", "xmake-global")) ~= path.join(store, "xmake-global") then
+            table.insert(found, "the shared cache links to the store the caller named: " .. tostring(target(path.join(home, ".revenant", "cache", "xmake-global"))))
         end
     end
 

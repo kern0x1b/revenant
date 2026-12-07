@@ -52,8 +52,8 @@ function failures(arguments)
         table.insert(found, "REVENANT_CACHE names the cache root: " .. tostring(root))
     end
     root = with_env(ROOT_VARIABLE, "", function () return cache.root() end)
-    if root ~= path.join(cache.checkout(), ".cache") then
-        table.insert(found, "without REVENANT_CACHE the cache is .cache of the main checkout: " .. tostring(root))
+    if root ~= path.join(os.getenv("HOME"), ".revenant", "cache") then
+        table.insert(found, "without REVENANT_CACHE the cache is the shared folder under HOME: " .. tostring(root))
     end
     local repo = path.directory(path.directory(path.absolute(arguments.modules)))
     if os.execv("git", {"-C", repo, "check-ignore", "-q", ".cache/probe"}, {try = true}) ~= 0 then

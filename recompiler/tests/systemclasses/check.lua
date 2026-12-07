@@ -174,7 +174,7 @@ function main(out, ...)
         return
     end
 
-    local folder = os.getenv("REVENANT_ALIAS_LIBRARIES") or path.join(e.root, "build", "iphoneos", "armv7", "release")
+    local folder = os.getenv("REVENANT_ALIAS_LIBRARIES") or path.join(e.builddir, "iphoneos", "armv7", "release")
     for _, name in ipairs({"Foundation", "UIKit"}) do
         if not os.isfile(path.join(folder, "lib" .. name .. "Backports.dylib")) then
             raise("%s holds no lib%sBackports.dylib: build the Backports component, or name the folder with REVENANT_ALIAS_LIBRARIES", folder, name)

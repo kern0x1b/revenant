@@ -83,7 +83,7 @@ to `toolchain/`, also in the xmake processes a build starts. `./xmakew f -P . -p
 uses (`addon(revenant): <checkout>/toolchain`).
 
 ```
-./xmakew f -P . -p iphoneos -a armv7 -o .cache/scratch/<task>/build && ./xmakew
+./xmakew f -P . -p iphoneos -a armv7 && ./xmakew
 ```
 
 Stock xmake does not know `sourcedir` in `add_addons` and would fetch and install the toolchain from the repository instead,
