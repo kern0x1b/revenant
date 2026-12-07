@@ -52,7 +52,10 @@ A5 speed and memory are part of correctness: a change on a hot path carries a be
   account data, keys).
 - Stop only processes you started, by pid. Volumes, partitions, quotas and system settings (`diskutil`, `mdutil`,
   `tmutil` and the like) change only after the owner's explicit yes; nothing temporary is left at the system level.
-- Scratch and builds of a task live in its worktree and go with it; never delete a cache a build will use again.
+- Build results and caches live once, in the shared cache (`REVENANT_CACHE`, by default `~/.revenant/cache`) and its
+  `build/` folder, which every checkout and worktree uses; a checkout keeps only `.cache/scratch/<task>/`, so a new
+  worktree builds only what differs. `./xmakew test -P . repository/own_folders` refuses a checkout that holds a
+  `build/` folder or a cache of its own. Never delete a cache a build will use again.
 - Tracked files hold no path of this machine and no link to a file outside the repository; an upstream is named by
   its version or commit. Describing where a tool keeps its cache (`~/.revenant`, `~/.xmake`) is fine.
 - Never print the Wi-Fi password or the login number; never touch the owner's personal data, photos, files or accounts.

@@ -22,11 +22,14 @@ machine and the absolute paths in an install never move (the section "The shared
 | `memo`, `suite-memo` | the remembered verdicts of prepush |
 | `roots/*.txt` | the installs that other tools build against (below) |
 
-The **cache** holds the rest. It is `.cache` in the main checkout and `.cache` in a linked worktree (git ignores both,
-`.gitignore`); `REVENANT_CACHE` names another folder. `toolchain/modules/cache.lua` finds the checkout from any worktree
-with `git rev-parse --git-common-dir`. `./xmakew` exports both folders it uses, so each tool and test it runs reads the
-same ones, and it links `xmake` and `xmake-global` of the cache to the store, so a tool that reads
-`<cache>/xmake-global/.xmake/packages` reads the store's.
+The **cache** holds the rest. It is one folder, `~/.revenant/cache`, shared by the main checkout and every linked
+worktree, outside all of them; `REVENANT_CACHE` names another folder. `./xmakew` exports both folders it uses, so each
+tool and test it runs reads the same ones, and it links `xmake` and `xmake-global` of the cache to the store, so a tool
+that reads `<cache>/xmake-global/.xmake/packages` reads the store's. The build output of the repository's targets is
+the cache's `build/` folder, which xmake splits by platform, architecture and mode (`build/<plat>/<arch>/<mode>`), so a
+worktree that builds a target another one built compiles nothing again. A checkout keeps only `.cache/scratch/<task>/`
+for its temporary files (git ignores it); `./xmakew test -P . repository/own_folders` fails on a checkout that holds a
+`build/` folder or a cache of its own, which is what an older checkout still has until it is removed.
 
 | Folder of the cache | What it is |
 | --- | --- |
@@ -54,7 +57,7 @@ fails raises.
 
 Look first at what takes the room:
 
-    du -sh ~/.revenant/store/* .cache/*
+    du -sh ~/.revenant/store/* ~/.revenant/cache/*
 
 `du` counts an APFS clone at its full size although the clone takes no room, so the sum can be above what the disk holds.
 
@@ -124,7 +127,7 @@ The same run sweeps the package store, at most once a day for the whole machine
 
 In the same run it removes the firmware the configured releases do not need, with the same
 open-file check. If `lsof` fails, nothing is removed, and the command exits non-zero and says why. The sweep records its run in
-`.cache/.scratch-swept`, and the wrapper runs the sweep again only when that file is more than a day old.
+`~/.revenant/cache/.scratch-swept`, and the wrapper runs the sweep again only when that file is more than a day old.
 
 Seven days: a paused task or a weekend keeps its scratch; a folder that no live worktree names and that nothing has
 touched for a week is rebuilt in minutes if it is needed again.
