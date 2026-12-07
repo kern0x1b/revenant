@@ -1,7 +1,7 @@
 From b2e755602ec97966192ecd8f2ab45fe82a67c075 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Wed, 16 Sep 2026 12:00:00 +0200
-Subject: [PATCH 26/50] Keep the webkitglib/2.54 state these files had in the
+Subject: [PATCH 26/51] Keep the webkitglib/2.54 state these files had in the
  port
 
 The port grew on the webkitglib/2.54 branch before it followed main, and in

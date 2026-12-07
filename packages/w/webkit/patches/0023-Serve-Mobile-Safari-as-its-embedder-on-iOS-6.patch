@@ -1,7 +1,7 @@
 From 1ebaf4c3e36819cfed1f0bd28c687db8ddb4fc63 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Wed, 16 Sep 2026 12:00:00 +0200
-Subject: [PATCH 23/50] Serve Mobile Safari as its embedder on iOS 6
+Subject: [PATCH 23/51] Serve Mobile Safari as its embedder on iOS 6
 
 The pasteboard is written the way this release does it, with the async
 clipboard left off; a page's share goes to the system share sheet; an embedder

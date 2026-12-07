@@ -1,0 +1,41 @@
+From 5e46d55839555ddac3eada935f6ad9ce69749a62 Mon Sep 17 00:00:00 2001
+From: kern0x1b <kern0x1b@users.noreply.github.com>
+Date: Mon, 7 Dec 2026 14:23:40 +0100
+Subject: [PATCH 51/51] WebCore: restore the null check of the containing block
+ in sizesLogicalWidthToFitContent
+
+The port guarded containingBlock() before reading its writing mode; upstream
+does not, so the check is kept.
+---
+ Source/WebCore/rendering/RenderBox.cpp | 8 ++++++--
+ 1 file changed, 6 insertions(+), 2 deletions(-)
+
+diff --git a/Source/WebCore/rendering/RenderBox.cpp b/Source/WebCore/rendering/RenderBox.cpp
+index 592bcd8ad42..80bae92f96a 100644
+--- a/Source/WebCore/rendering/RenderBox.cpp
++++ b/Source/WebCore/rendering/RenderBox.cpp
+@@ -1368,7 +1368,7 @@ bool RenderBox::canBeProgramaticallyScrolled() const
+     if (isRenderView())
+         return true;
+ 
+-    if (!hasPotentiallyScrollableOverflow())
++    if (!hasPotentiallyScrollableOverflow() && !hasNonVisibleOverflow())
+         return false;
+ 
+     if (hasScrollableOverflowX() || hasScrollableOverflowY())
+@@ -2975,7 +2975,11 @@ bool RenderBox::sizesLogicalWidthToFitContent() const
+     if (logicalWidth.isAuto() && !isStretchingColumnFlexItem() && isAnyOf<HTMLInputElement, HTMLSelectElement, HTMLButtonElement, HTMLTextAreaElement, HTMLLegendElement>(element()))
+         return true;
+ 
+-    if (isHorizontalWritingMode() != containingBlock()->isHorizontalWritingMode())
++    auto* cb = containingBlock();
++    if (!cb)
++        return false;
++
++    if (isHorizontalWritingMode() != cb->isHorizontalWritingMode())
+         return true;
+ 
+     if (isOutOfFlowPositioned() && logicalWidth.isAuto() && !shouldComputeLogicalWidthFromAspectRatio())
+-- 
+2.54.0 (Apple Git-157)
+

@@ -1,7 +1,7 @@
 From 1329953b0ed60febc68359e89f2f77a6d5c5f01a Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Mon, 7 Dec 2026 13:51:47 +0100
-Subject: [PATCH 45/50] WTF: keep the resident size as the iOS 6 footprint
+Subject: [PATCH 45/51] WTF: keep the resident size as the iOS 6 footprint
 
 On iOS 6 the port measures the process footprint as the resident size
 from MACH_TASK_BASIC_INFO; the move had replaced it with phys_footprint

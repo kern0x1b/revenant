@@ -1,7 +1,7 @@
 From 89088e11ae161061acb9a6bf528aae3871009826 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Wed, 16 Sep 2026 12:00:00 +0200
-Subject: [PATCH 10/50] WebCore/platform: draw, lay out text and load on a 2012
+Subject: [PATCH 10/51] WebCore/platform: draw, lay out text and load on a 2012
   system
 
 The platform layer on iOS 6: the CoreGraphics and CoreText paths that predate
