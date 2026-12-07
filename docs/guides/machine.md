@@ -24,12 +24,13 @@ machine and the absolute paths in an install never move (the section "The shared
 
 The **cache** holds the rest. It is one folder, `~/.revenant/cache`, shared by the main checkout and every linked
 worktree, outside all of them; `REVENANT_CACHE` names another folder. `./xmakew` exports both folders it uses, so each
-tool and test it runs reads the same ones, and it links `xmake` and `xmake-global` of the cache to the store, so a tool
-that reads `<cache>/xmake-global/.xmake/packages` reads the store's. The build output of the repository's targets is
-the cache's `build/` folder, which xmake splits by platform, architecture and mode (`build/<plat>/<arch>/<mode>`), so a
-worktree that builds a target another one built compiles nothing again. A checkout keeps only `.cache/scratch/<task>/`
-for its temporary files (git ignores it); `./xmakew test -P . repository/own_folders` fails on a checkout that holds a
-`build/` folder or a cache of its own, which is what an older checkout still has until it is removed.
+tool and test it runs reads the same ones, and it links `xmake` and `xmake-global` of the cache to the store. The build
+folder of each checkout is `<cache>/build/<name>-<key>`, where the key is computed from the checkout's absolute path
+(`toolchain/modules/cache.lua` `build_key`, the same function as `xmake.lua`): no two checkouts write the same object
+files, and a checkout's folder carries a `CHECKOUT` file that names it. prepush removes that folder at the end of its
+run, success or failure, and the log stays; the next build takes its objects from the compiler cache (ccache). A folder
+whose checkout is gone is found by `./xmakew l tools/own_folders.lua check` and removed by `tools/clean.lua`. A checkout
+keeps only `.cache/scratch/<task>/` for its temporary files (git ignores it).
 
 | Folder of the cache | What it is |
 | --- | --- |
