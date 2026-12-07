@@ -717,9 +717,17 @@ package("swift-runtime")
         local toolchain = assert(package:toolchains(), "the runtime is built with the apple-ios toolchain")[1]
         toolchain:load()
 
+        local minimum = toolchain:config("deployment")
+        local cachefile, release = import("@addon.revenant.apple.firmware", {anonymous = true}).source(package:arch(), minimum)
+        if not os.isfile(cachefile) then
+            raise("the imports of this %s build are checked against the system of iOS %s, which is not held: run ./xmakew firmware -P . --arch=%s fetch %s",
+                  package:arch(), release, package:arch(), minimum)
+        end
+        local cache = dyld.load(cachefile)
         local differs = import("@addon.revenant.apple.runtime_guards", {anonymous = true}).compare(found, {
             imports = read.imports, exported = read.exported,
-            minimum = toolchain:config("deployment")})
+            minimum = minimum,
+            minimum_exports = function (symbol) return dyld.exported_at(cache, symbol) end})
         assert(#differs == 0, "the runtime's imports and its guard table differ at " .. toolchain:config("deployment") ..
                ":\n  " .. table.concat(differs, "\n  "))
 

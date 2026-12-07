@@ -37,7 +37,9 @@ package("swift-crypto")
         local compat = package:dep("apple-compat")
         local swiftc = assert(table.wrap((runtime:envs() or {}).SWIFT_EXEC)[1], "swift-runtime names no compiler; reinstall it")
         local evolution = package:config("evolution")
-        local minimum = evolution and "7.0" or FLOOR
+        -- The module of revenant@swift-runtime carries the deployment of its own build, so swift-crypto is built at
+        -- that target too: at a higher target a floor of 6.0 would import the Swift module against a newer minimum.
+        local minimum = evolution and "7.0" or toolchain:config("deployment")
         local triple = package:arch() .. "-apple-ios" .. minimum
         local sdk = toolchain:config("sdkdir")
         local resources = path.join(runtime:installdir(), "lib", "swift")

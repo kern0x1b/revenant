@@ -1,0 +1,9 @@
+{
+  "gaps": [
+    {
+      "module": "ExpoModulesCore",
+      "issue": "#167",
+      "note": "The Expo core module that rows import. revenant does not supply it yet, so a row that imports it and fails for it names this issue."
+    }
+  ]
+}
