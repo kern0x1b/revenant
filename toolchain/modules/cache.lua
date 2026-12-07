@@ -37,12 +37,17 @@ function root()
 end
 
 -- The scratch of a task's temporary files stays in the checkout or worktree that runs it; a build result never goes there.
-function scratch_root()
+-- The top of the worktree this module sits in (the checkout itself, or a linked worktree of it).
+function toplevel()
     local top = try { function () return os.iorunv("git", {"-C", path.directory(os.scriptdir()), "rev-parse", "--show-toplevel"}):trim() end }
     if not top or top == "" then
         top = path.directory(path.directory(path.normalize(path.absolute(os.scriptdir()))))
     end
-    return path.join(top, ".cache", "scratch")
+    return top
+end
+
+function scratch_root()
+    return path.join(toplevel(), ".cache", "scratch")
 end
 
 function store()
@@ -236,4 +241,58 @@ function prune_firmware(base, opt)
         end
     end
     return removed
+end
+
+-- The build folder of one checkout (or worktree): <cache>/build/<name>-<hash of its absolute path>. Each checkout has its
+-- own, so two checkouts never write the same object files; xmake.lua computes the same key.
+-- The same function as xmake.lua's key_of: FNV-1a and djb2 over the bytes of the absolute path, in plain Lua.
+local function key_of(text)
+    local fnv, djb = 2166136261, 5381
+    for index = 1, #text do
+        local byte = text:byte(index)
+        fnv = ((fnv ~ byte) * 16777619) & 0xffffffff
+        djb = ((djb * 33) + byte) & 0xffffffff
+    end
+    return string.format("%08x%08x", fnv, djb)
+end
+
+function build_key(project)
+    local absolute = path.normalize(path.absolute(project))
+    return path.filename(absolute) .. "-" .. key_of(absolute)
+end
+
+function build_root(project)
+    return path.join(root(), "build", build_key(project or toplevel()))
+end
+
+-- The owner file that says which checkout a build folder belongs to, so that a folder whose checkout is gone is found.
+local OWNER = "CHECKOUT"
+
+-- A project inside the cache (the prepush gate's tree) is not a checkout and claims nothing: it returns nil.
+function claim_build(project)
+    local absolute = path.normalize(path.absolute(project or toplevel()))
+    if absolute:startswith(path.normalize(root()) .. "/") then
+        return nil
+    end
+    local folder = build_root(absolute)
+    local owner = path.join(folder, OWNER)
+    if not os.isfile(owner) or io.readfile(owner):trim() ~= absolute then
+        os.mkdir(folder)
+        io.writefile(owner, absolute .. "\n")
+    end
+    return folder
+end
+
+-- The build folders under the cache whose checkout no longer exists (or that carry no owner file): {folder, owner}.
+function stale_builds()
+    local found = {}
+    for _, folder in ipairs(os.dirs(path.join(root(), "build", "*"))) do
+        local owner = path.join(folder, OWNER)
+        local checkout_path = os.isfile(owner) and io.readfile(owner):trim() or nil
+        if not checkout_path or not os.isdir(checkout_path) then
+            table.insert(found, {folder = folder, owner = checkout_path})
+        end
+    end
+    table.sort(found, function (a, b) return a.folder < b.folder end)
+    return found
 end
