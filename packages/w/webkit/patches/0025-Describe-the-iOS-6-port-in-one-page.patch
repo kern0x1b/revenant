@@ -1,7 +1,7 @@
 From 57c6771781c88683966fa2fbef510cea4592871c Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Wed, 16 Sep 2026 12:00:00 +0200
-Subject: [PATCH 25/51] Describe the iOS 6 port in one page
+Subject: [PATCH 25/52] Describe the iOS 6 port in one page
 
 PORTING-IOS6.md says what this port is, what it changes and where, for a
 reader of the patched tree.

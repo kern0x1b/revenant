@@ -1,7 +1,7 @@
 From 48073905fbb925b45f18b4fd6bfbcd221379484d Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Fri, 30 Oct 2026 11:24:57 +0100
-Subject: [PATCH 33/51] Set the accessibility importance only where iOS has it
+Subject: [PATCH 33/52] Set the accessibility importance only where iOS has it
 
 AXCustomContentImportanceHigh is declared by the SDK only for the iOS 13 deployment target, so the engine's iOS 6 target cannot compile the line. On iOS 6 there is no AXCustomContent class, so the custom content item is nil and setting its importance does nothing: the line is compiled out below iOS 13.
 ---

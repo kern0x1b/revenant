@@ -1,7 +1,7 @@
 From b7599aaa7cd13e51668fee9a1da377275266a0c3 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Wed, 16 Sep 2026 12:00:00 +0200
-Subject: [PATCH 15/51] Load web fonts and shape text on the CoreText of iOS 6
+Subject: [PATCH 15/52] Load web fonts and shape text on the CoreText of iOS 6
 
 No @font-face had ever loaded a font on this port, and every form control was
 painted in a fully transparent colour. This loads web fonts, looking for the

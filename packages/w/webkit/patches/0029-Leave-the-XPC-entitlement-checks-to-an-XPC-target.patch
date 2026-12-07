@@ -1,7 +1,7 @@
 From 3b5689597e83202c1f33152482ed0092c2ab6965 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Thu, 29 Oct 2026 13:00:00 +0100
-Subject: [PATCH 29/51] Leave the XPC entitlement checks to an XPC target
+Subject: [PATCH 29/52] Leave the XPC entitlement checks to an XPC target
 
 WTF's hasEntitlement overloads that take an xpc_connection_t call xpc_connection_copy_entitlement_value,
 xpc_get_type and xpc_bool_get_value. Those are not exported by iOS 6, and WTF is linked into every

@@ -1,7 +1,7 @@
 From 4063f717824efd224f1d7089a6d0bfe5ab051da8 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Sun, 6 Dec 2026 09:24:54 +0100
-Subject: [PATCH 40/51] Drop the iOS 6 diagnostics and the /tmp trace from
+Subject: [PATCH 40/52] Drop the iOS 6 diagnostics and the /tmp trace from
  WebKitLegacy
 
 ---

@@ -1,7 +1,7 @@
 From 48e5feb3ef86ca03e546b8b861d44bca785e540d Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Mon, 7 Dec 2026 14:09:16 +0100
-Subject: [PATCH 50/51] WebCore: mark the overlap extent as computed on every
+Subject: [PATCH 50/52] WebCore: mark the overlap extent as computed on every
  return path
 
 computeExtent set extentComputed only at the end of the function; restore the
