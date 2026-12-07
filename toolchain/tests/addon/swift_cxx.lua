@@ -98,8 +98,9 @@ function failures(opt, fixture, needs, tls)
                     end
                 end
             end
-            local cache, release = firmware.source(architecture, deployment)
-            if not os.exists(cache) then
+            local release = firmware.release_for(architecture, deployment)
+            local cache = dyld.held_source(path.join(dyld.root(), release), architecture)
+            if not cache then
                 table.insert(found, string.format("%s: the imports are checked against iOS %s, whose libraries are not held; run xmake firmware --arch=%s fetch %s", label, release, architecture, release))
             else
                 local binaries = {binary}
