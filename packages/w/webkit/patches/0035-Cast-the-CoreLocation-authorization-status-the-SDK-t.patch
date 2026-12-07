@@ -1,7 +1,7 @@
 From d25d939a2e60c84b774f2c884650b407e5d7195b Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Fri, 30 Oct 2026 13:30:00 +0100
-Subject: [PATCH 35/52] Cast the CoreLocation authorization status the SDK
+Subject: [PATCH 35/59] Cast the CoreLocation authorization status the SDK
  types as AVFoundation's
 
 The iOS 26.2 SDK types the authorizationStatus class method of CLLocationManager, called through the soft-linked class, as AVAuthorizationStatus, so assigning it to a CLAuthorizationStatus and passing it to isAuthorizationGranted fail to compile. The value is the CLAuthorizationStatus CoreLocation returns, so each call site casts it to that type.

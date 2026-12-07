@@ -1,7 +1,7 @@
 From 82c0d2558464da9a918aa11f08392998d256b052 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Mon, 7 Dec 2026 14:09:16 +0100
-Subject: [PATCH 49/52] WebCore: skip unconstrained layer subtrees after scroll
+Subject: [PATCH 49/59] WebCore: skip unconstrained layer subtrees after scroll
  on iOS 6
 
 Restore the iOS 6 early return in recursiveUpdateLayerPositionsAfterScroll that

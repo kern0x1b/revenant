@@ -1,0 +1,39 @@
+From 3b98b5a3ccbba380e3454ba9b0dcc107d43309dc Mon Sep 17 00:00:00 2001
+From: kern0x1b <kern0x1b@users.noreply.github.com>
+Date: Mon, 7 Dec 2026 14:31:33 +0100
+Subject: [PATCH 56/59] WebCore: restore the port's scrollbar-affected sizes
+ for a subtree root
+
+---
+ Source/WebCore/rendering/RenderBlock.cpp | 12 ++++--------
+ 1 file changed, 4 insertions(+), 8 deletions(-)
+
+diff --git a/Source/WebCore/rendering/RenderBlock.cpp b/Source/WebCore/rendering/RenderBlock.cpp
+index a532f43e05f..a5511f09ef6 100644
+--- a/Source/WebCore/rendering/RenderBlock.cpp
++++ b/Source/WebCore/rendering/RenderBlock.cpp
+@@ -478,17 +478,13 @@ static EnumSet<LogicalBoxAxis> sizesAffectedByScrollbarsForSubtreeRoot(const Ren
+     if (layoutContext.subtreeScrollbarChangesState())
+         return { };
+ 
+-    EnumSet<LogicalBoxAxis> sizesAffected;
+-
+     CheckedRef style = renderBlock.style();
+     auto& computedLogicalWidth = style->logicalWidth();
+-    if (!computedLogicalWidth.isFixed() && (computedLogicalWidth.isIntrinsic() || computedLogicalWidth.isMinIntrinsic() || renderBlock.sizesLogicalWidthToFitContent()))
+-        sizesAffected.add(LogicalBoxAxis::Inline);
+-
+-    auto& computedLogicalHeight = style->logicalHeight();
++    if (computedLogicalWidth.isFixed())
++        return { };
+ 
+-    if (style->display().isFlexibleBox() && renderBlock.isBlockLevelBox() && (computedLogicalHeight.isAuto() || computedLogicalHeight.isIntrinsic()))
+-        sizesAffected.add(LogicalBoxAxis::Block);
++    if (computedLogicalWidth.isIntrinsic() || computedLogicalWidth.isMinIntrinsic())
++        return LogicalBoxAxis::Inline;
+ 
+     if (renderBlock.sizesLogicalWidthToFitContent())
+         return LogicalBoxAxis::Inline;
+-- 
+2.54.0 (Apple Git-157)
+

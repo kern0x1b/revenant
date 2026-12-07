@@ -1,0 +1,45 @@
+From ec39ab680b54cca435aab21897ebe0246c302238 Mon Sep 17 00:00:00 2001
+From: kern0x1b <kern0x1b@users.noreply.github.com>
+Date: Mon, 7 Dec 2026 14:31:44 +0100
+Subject: [PATCH 58/59] WebCore: hold the cached image across the paint
+ accounting of a replaced image
+
+---
+ Source/WebCore/rendering/RenderImage.cpp | 11 +++++++----
+ 1 file changed, 7 insertions(+), 4 deletions(-)
+
+diff --git a/Source/WebCore/rendering/RenderImage.cpp b/Source/WebCore/rendering/RenderImage.cpp
+index a79738b7663..d99b6ebedc7 100644
+--- a/Source/WebCore/rendering/RenderImage.cpp
++++ b/Source/WebCore/rendering/RenderImage.cpp
+@@ -885,20 +885,23 @@ void RenderImage::paintReplaced(PaintInfo& paintInfo, const LayoutPoint& paintOf
+     if (showBorderForIncompleteImage && (result != ImageDrawResult::DidDraw || (cachedImage() && cachedImage()->isLoading())))
+         paintIncompleteImageOutline(paintInfo, paintOffset, missingImageBorderWidth);
+ 
+-    if (cachedImage() && paintInfo.phase == PaintPhase::Foreground && !context.paintingDisabled()) {
++    if (paintInfo.phase != PaintPhase::Foreground || context.paintingDisabled())
++        return;
++
++    if (RefPtr protectedCachedImage = cachedImage()) {
+         // For now, count images as unpainted if they are still progressively loading. We may want
+         // to refine this in the future to account for the portion of the image that has painted.
+         LayoutRect visibleRect = intersection(replacedContentRect, contentBoxRect);
+-        if (cachedImage()->isLoading() || result == ImageDrawResult::DidRequestDecoding)
++        if (protectedCachedImage->isLoading() || result == ImageDrawResult::DidRequestDecoding)
+             protect(page())->addRelevantUnpaintedObject(*this, visibleRect);
+         else
+             protect(page())->addRelevantRepaintedObject(*this, visibleRect);
+ 
+-        if (protect(cachedImage())->currentFrameIsComplete()) {
++        if (protectedCachedImage->currentFrameIsComplete()) {
+             if (auto styleable = Styleable::fromRenderer(*this)) {
+                 auto localVisibleRect = visibleRect;
+                 localVisibleRect.moveBy(-paintOffset);
+-                protect(document())->didPaintImage(styleable->element, protect(cachedImage()), localVisibleRect);
++                protect(document())->didPaintImage(styleable->element, protectedCachedImage.get(), localVisibleRect);
+             }
+         }
+     }
+-- 
+2.54.0 (Apple Git-157)
+

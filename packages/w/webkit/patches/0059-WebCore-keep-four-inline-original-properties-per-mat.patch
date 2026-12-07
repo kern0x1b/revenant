@@ -1,0 +1,26 @@
+From ba418ecf571429b8fb71ea858ba908e4dd1745ac Mon Sep 17 00:00:00 2001
+From: kern0x1b <kern0x1b@users.noreply.github.com>
+Date: Mon, 7 Dec 2026 14:31:50 +0100
+Subject: [PATCH 59/59] WebCore: keep four inline original properties per match
+ result cache entry
+
+---
+ Source/WebCore/style/MatchResultCache.cpp | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/Source/WebCore/style/MatchResultCache.cpp b/Source/WebCore/style/MatchResultCache.cpp
+index bbb0f2eb8af..57d7092ab6e 100644
+--- a/Source/WebCore/style/MatchResultCache.cpp
++++ b/Source/WebCore/style/MatchResultCache.cpp
+@@ -70,7 +70,7 @@ static Vector<OriginalProperty> originalPropertiesIfMutable(const StylePropertie
+ struct MatchResultCache::Entry : CanMakeCheckedPtr<MatchResultCache::Entry> {
+     UnadjustedStyle unadjustedStyle;
+     RefPtr<const StyleProperties> inlineStyle;
+-    Vector<OriginalProperty> originalInlineProperties;
++    Vector<OriginalProperty, 4> originalInlineProperties;
+     RefPtr<const StyleProperties> presentationalHintStyle;
+     Vector<OriginalProperty> originalPresentationalHintProperties;
+     RefPtr<const StyleProperties> additionalPresentationalHintStyle;
+-- 
+2.54.0 (Apple Git-157)
+

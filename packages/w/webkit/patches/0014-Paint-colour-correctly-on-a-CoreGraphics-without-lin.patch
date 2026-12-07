@@ -1,7 +1,7 @@
 From d11e2448df217e29b0f71ff51d8da15d80bf3fe4 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Wed, 16 Sep 2026 12:00:00 +0200
-Subject: [PATCH 14/52] Paint colour correctly on a CoreGraphics without linear
+Subject: [PATCH 14/59] Paint colour correctly on a CoreGraphics without linear
   colour spaces
 
 The CoreGraphics of iOS 6 matches colour spaces by primaries and ignores

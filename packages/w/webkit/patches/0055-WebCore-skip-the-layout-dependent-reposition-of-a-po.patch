@@ -1,0 +1,32 @@
+From 79a498670d978fc653e6fdb236d2ac6a49802af3 Mon Sep 17 00:00:00 2001
+From: kern0x1b <kern0x1b@users.noreply.github.com>
+Date: Mon, 7 Dec 2026 14:31:26 +0100
+Subject: [PATCH 55/59] WebCore: skip the layout-dependent reposition of a
+ positioned box already tracked on iOS 6
+
+---
+ Source/WebCore/rendering/RenderBoxModelObject.cpp | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/Source/WebCore/rendering/RenderBoxModelObject.cpp b/Source/WebCore/rendering/RenderBoxModelObject.cpp
+index 5340f48a965..be1a5c32447 100644
+--- a/Source/WebCore/rendering/RenderBoxModelObject.cpp
++++ b/Source/WebCore/rendering/RenderBoxModelObject.cpp
+@@ -957,7 +957,14 @@ public:
+                 }
+                 isNewEntry = descendants->appendOrMoveToLast(outOfFlowDescendant).isNewEntry;
+             };
++#if defined(WEBKIT_IOS6)
++            if (descendants->contains(outOfFlowDescendant))
++                isNewEntry = false;
++            else
++                ensureLayoutDependentBoxPosition();
++#else
+             ensureLayoutDependentBoxPosition();
++#endif
+         }
+ 
+         if (!isNewEntry) {
+-- 
+2.54.0 (Apple Git-157)
+

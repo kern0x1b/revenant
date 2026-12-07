@@ -1,7 +1,7 @@
 From 0c570ad6b9199d6f07ed74ac85d9577d2deb5e16 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Thu, 29 Oct 2026 21:05:10 +0100
-Subject: [PATCH 31/52] Stage the WebCore headers the iOS sources import by
+Subject: [PATCH 31/59] Stage the WebCore headers the iOS sources import by
  name
 
 CachedCSSStyleSheet.h and FloatPolygon.h are imported by WebCore sources but were removed from the private list for Cocoa. The flat private copy directory was not on the include path, so quoted includes of its headers, such as PlatformExportMacros.h from the Objective-C bridge and the WAK headers, could not be found. Keep the two headers in the list and put the flat directory on the include path.

@@ -1,0 +1,27 @@
+From d00f7c05505c5f5430e6afc130e1ce51df947fcb Mon Sep 17 00:00:00 2001
+From: kern0x1b <kern0x1b@users.noreply.github.com>
+Date: Mon, 7 Dec 2026 14:31:38 +0100
+Subject: [PATCH 57/59] WebCore: keep floats of an empty block that avoids
+ floats out of the rebuild
+
+---
+ Source/WebCore/rendering/RenderBlockFlow.cpp | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/Source/WebCore/rendering/RenderBlockFlow.cpp b/Source/WebCore/rendering/RenderBlockFlow.cpp
+index 5aa73fd5b70..75267b6727f 100644
+--- a/Source/WebCore/rendering/RenderBlockFlow.cpp
++++ b/Source/WebCore/rendering/RenderBlockFlow.cpp
+@@ -514,7 +514,8 @@ void RenderBlockFlow::layoutBlockWithNoChildren()
+     auto repainter = LayoutRepainter { *this };
+ 
+     // FIXME: Instead of taking floats from previous sibling and forwarding them to next unconditionally, we should completely skip these empty block containers.
+-    rebuildPlacedFloatsFromIntrudingFloats();
++    if (!avoidsFloats())
++        rebuildPlacedFloatsFromIntrudingFloats();
+ 
+     auto computeInlineAxisSize =[&] {
+         updateLogicalWidth();
+-- 
+2.54.0 (Apple Git-157)
+
