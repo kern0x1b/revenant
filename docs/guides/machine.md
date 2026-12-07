@@ -29,7 +29,7 @@ folder of each checkout is `<cache>/build/<name>-<key>`, where the key is comput
 (`toolchain/modules/cache.lua` `build_key`, the same function as `xmake.lua`): no two checkouts write the same object
 files, and a checkout's folder carries a `CHECKOUT` file that names it. the folder lives as long as the
 checkout: it is reused by every build of that checkout and goes with the worktree. A folder whose checkout is gone is
-found by `./xmakew l tools/own_folders.lua check` and removed by `tools/clean.lua`. A checkout
+found by `./xmakew l -P . tools/own_folders.lua check` and removed by `tools/clean.lua`. A checkout
 keeps only `.cache/scratch/<task>/` for its temporary files (git ignores it).
 
 | Folder of the cache | What it is |
