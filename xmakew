@@ -290,4 +290,9 @@ run_xmake() {
     esac
 }
 
+# Claim this checkout's build folder in the shared cache, so that a folder whose checkout is gone can be found and removed.
+if [ -f "$root/tools/claim_build.lua" ]; then
+    "$prefix/bin/xmake" l -P "$root" "$root/tools/claim_build.lua" > /dev/null || echo "xmakew: the build folder of this checkout could not be claimed" >&2
+fi
+
 run_xmake "$@"
