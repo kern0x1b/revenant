@@ -158,6 +158,16 @@ function main(...)
     else
         store_sweep(level == "scratch" and DAY or nil)
     end
+    -- A build folder whose checkout is gone is nobody's: it goes with the default and the --all levels.
+    for _, stale in ipairs(cache().stale_builds()) do
+        local why = stale.owner and ("its checkout " .. stale.owner .. " is gone") or "it names no checkout"
+        if dry then
+            print("would remove the build folder %s: %s", stale.folder, why)
+        else
+            os.tryrm(stale.folder)
+            print("removed the build folder %s: %s", stale.folder, why)
+        end
+    end
     if level == "scratch" then
         return scratch(dry)
     end

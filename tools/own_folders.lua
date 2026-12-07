@@ -103,7 +103,13 @@ function main(command)
     if command and command ~= "check" then
         raise("%s", USAGE)
     end
-    if not report(os.projectdir(), violations(os.projectdir())) then
-        raise("the checkout holds a build folder or a cache of its own")
+    local ok = report(os.projectdir(), violations(os.projectdir()))
+    -- A build folder under the shared cache whose checkout is gone, or that names none, is refused too, with its name.
+    for _, stale in ipairs(import("@addon.revenant.cache", {anonymous = true}).stale_builds()) do
+        print("own folders: the build folder %s belongs to %s, which is gone or names no checkout: remove it (./xmakew l tools/clean.lua)", stale.folder, stale.owner or "no checkout")
+        ok = false
+    end
+    if not ok then
+        raise("the checkout holds a build folder or a cache of its own, or the shared cache holds a build folder of a gone checkout")
     end
 end

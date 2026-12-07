@@ -50,7 +50,14 @@ end
 
 -- The gate's tree and its build live in the shared cache, one copy for every checkout, never in the checkout.
 local function gate_folder()
-    return path.join(cache().root(), "gate", "backports")
+    return path.join(cache().root(), "gate", cache().build_key(root), "backports")
+end
+
+-- The build folders of this checkout are one-off: a run removes them at its end, success or failure, and the next
+-- build takes its objects from the compiler cache. The log of the run stays where the caller put it.
+local function remove_builds()
+    os.tryrm(cache().build_root(root))
+    os.tryrm(path.directory(gate_folder()))
 end
 
 local function gate_build()
@@ -1371,6 +1378,37 @@ local function spawned_batch(steps, keep_going)
     return verdicts
 end
 
+local function run_checks(parsed)
+    local steps = select_steps(STEPS, parsed.only)
+    say("prepush: reading the state of the tree")
+    local read_at = os.time()
+    local input = inputs(root)
+    local tracked_count = 0
+    for _ in pairs(input.files) do
+        tracked_count = tracked_count + 1
+    end
+    say("prepush: %d files, %d of them uncommitted or untracked (%ds)", tracked_count, input.dirty, os.time() - read_at)
+    local failed = run_steps(steps, {
+        keep_going = parsed.keep_going,
+        fresh = parsed.fresh,
+        store = path.join(cache().store(), "memo"),
+        worktree = path.filename(root),
+        head = git(root, {"rev-parse", "HEAD"}):trim(),
+        key = function (step) return key_of(input, step) end,
+        batch = spawned_batch,
+        before_heavy = restore_analysis,
+        after_heavy = publish_analysis,
+    })
+    if #failed > 0 then
+        raise("%d of %d checks failed: %s", #failed, #steps, table.concat(failed, ", "))
+    end
+    if parsed.only then
+        say("prepush: %d of %d checks passed (--only); a push needs all of them", #steps, #STEPS)
+    else
+        say("prepush: %d checks passed", #steps)
+    end
+end
+
 function main(command, ...)
     if command == "test" then
         test_suite()
@@ -1410,32 +1448,21 @@ function main(command, ...)
         end
         return
     end
-    local steps = select_steps(STEPS, parsed.only)
-    say("prepush: reading the state of the tree")
-    local read_at = os.time()
-    local input = inputs(root)
-    local tracked_count = 0
-    for _ in pairs(input.files) do
-        tracked_count = tracked_count + 1
+    local reason
+    local done = try {
+        function ()
+            run_checks(parsed)
+            return true
+        end,
+        catch {
+            function (errors)
+                reason = tostring(errors)
+            end
+        }
+    }
+    remove_builds()
+    if not done then
+        raise("%s", reason)
     end
-    say("prepush: %d files, %d of them uncommitted or untracked (%ds)", tracked_count, input.dirty, os.time() - read_at)
-    local failed = run_steps(steps, {
-        keep_going = parsed.keep_going,
-        fresh = parsed.fresh,
-        store = path.join(cache().store(), "memo"),
-        worktree = path.filename(root),
-        head = git(root, {"rev-parse", "HEAD"}):trim(),
-        key = function (step) return key_of(input, step) end,
-        batch = spawned_batch,
-        before_heavy = restore_analysis,
-        after_heavy = publish_analysis,
-    })
-    if #failed > 0 then
-        raise("%d of %d checks failed: %s", #failed, #steps, table.concat(failed, ", "))
-    end
-    if parsed.only then
-        say("prepush: %d of %d checks passed (--only); a push needs all of them", #steps, #STEPS)
-    else
-        say("prepush: %d checks passed", #steps)
-    end
+end
 end
