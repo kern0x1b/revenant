@@ -1,0 +1,40 @@
+From 530caeb19d70181604f3451701b7a5dfcdc9c64f Mon Sep 17 00:00:00 2001
+From: kern0x1b <kern0x1b@users.noreply.github.com>
+Date: Mon, 7 Dec 2026 14:01:57 +0100
+Subject: [PATCH 48/48] WebCore: keep the context alpha as the drop-shadow
+ opacity on iOS 6
+
+The port set the drop shadow's opacity as the context alpha on iOS 6,
+where CoreGraphics takes the shadow's alpha from the context. The
+upstream rewrite moved the opacity into the shadow colour, which is
+right for the modern CoreGraphics but changes the iOS 6 output. Restore
+the port's form under WEBKIT_IOS6 and keep the colour-alpha form for
+every other platform.
+---
+ Source/WebCore/platform/graphics/cg/GraphicsContextCG.cpp | 8 +++++---
+ 1 file changed, 5 insertions(+), 3 deletions(-)
+
+diff --git a/Source/WebCore/platform/graphics/cg/GraphicsContextCG.cpp b/Source/WebCore/platform/graphics/cg/GraphicsContextCG.cpp
+index e27c3345842..8ae1b24125b 100644
+--- a/Source/WebCore/platform/graphics/cg/GraphicsContextCG.cpp
++++ b/Source/WebCore/platform/graphics/cg/GraphicsContextCG.cpp
+@@ -1324,11 +1324,13 @@ void GraphicsContextCG::setCGDropShadow(const std::optional<GraphicsDropShadow>&
+     const RetainPtr<CGContextRef>& context = contextForDraw();
+     auto [offset, blurRadius] = baseSpaceDropShadow(*shadow, getUserToBaseCTM(context), shadowsIgnoreTransforms);
+ 
+-    // Apply the opacity to the shadow color. Setting it as the context alpha would override the alpha of the drawing.
+-    auto shadowColor = cachedCGColorInDestinationStandardRange(shadow->color.colorWithAlphaMultipliedBy(shadow->opacity), colorSpace());
+ #if defined(WEBKIT_IOS6)
+-    CGContextSetShadowWithColor(context.get(), offset, blurRadius, shadowColor.get());
++    // The iOS 6 CoreGraphics takes the shadow's opacity from the context alpha, as the port has always set it.
++    CGContextSetAlpha(context.get(), shadow->opacity);
++    CGContextSetShadowWithColor(context.get(), offset, blurRadius, cachedCGColorInDestinationStandardRange(shadow->color, colorSpace()).get());
+ #else
++    // Apply the opacity to the shadow color. Setting it as the context alpha would override the alpha of the drawing.
++    auto shadowColor = cachedCGColorInDestinationStandardRange(shadow->color.colorWithAlphaMultipliedBy(shadow->opacity), colorSpace());
+     RetainPtr style = adoptCF(CGStyleCreateShadow2(offset, blurRadius, shadowColor.get()));
+     CGContextSetStyle(context.get(), style.get());
+ #endif
+-- 
+2.54.0 (Apple Git-157)
+

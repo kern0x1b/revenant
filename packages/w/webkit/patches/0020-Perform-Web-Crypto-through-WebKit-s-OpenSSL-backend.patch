@@ -1,7 +1,7 @@
 From ecc34b6c730c4a484fce2e28be90a734cc3ce7a1 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Wed, 16 Sep 2026 12:00:00 +0200
-Subject: [PATCH 20/47] Perform Web Crypto through WebKit's OpenSSL backend
+Subject: [PATCH 20/48] Perform Web Crypto through WebKit's OpenSSL backend
 
 The Cocoa backend works in CryptoKit, which has no armv7 Swift, so this port
 uses WebKit's own OpenSSL backend: digests, HMAC, AES-GCM, CBC, CFB, CTR and key

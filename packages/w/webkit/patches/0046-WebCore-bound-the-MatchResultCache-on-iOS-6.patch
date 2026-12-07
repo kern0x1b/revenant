@@ -1,7 +1,7 @@
 From fc02ed7fb923d2b6699578f21df790879ddab519 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Mon, 7 Dec 2026 13:51:48 +0100
-Subject: [PATCH 46/47] WebCore: bound the MatchResultCache on iOS 6
+Subject: [PATCH 46/48] WebCore: bound the MatchResultCache on iOS 6
 
 The port capped the match-result cache at 512 entries, checked every
 32 inserts and cleared the cache when it went over, so a page with

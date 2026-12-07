@@ -1,7 +1,7 @@
 From 229152a24e90ef1761eb5d32a74414ebed6d27e7 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Wed, 16 Sep 2026 12:00:00 +0200
-Subject: [PATCH 22/47] Scroll and tap the way iOS 6 delivers touches
+Subject: [PATCH 22/48] Scroll and tap the way iOS 6 delivers touches
 
 Scrollable overflow areas and frames are scrolled by touch through the system's
 UIWebOverflowScrollView. Touch-derived pointer events are dispatched for media
