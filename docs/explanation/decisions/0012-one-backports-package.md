@@ -12,9 +12,10 @@ repository had no package to require.
 
 ## Decision
 
-The Backports libraries of a build are one Debian package, `org.revenant.backports`, written by `./xmakew deb -P .`:
+The Backports libraries of a checkout are one Debian package, `org.revenant.backports`, written by `./xmakew deb -P .`.
+An application outside the checkout that includes `frameworks/Backports` writes its own package with the libraries it links:
 
-- it holds every Backports library built for the configured architecture, each at
+- in the checkout it holds every Backports library built for the configured architecture, each at
   `/usr/lib/revenant/org.revenant.backports/<library>`, with the FFmpeg HEVC libraries those libraries link, in the same
   folder; and the Vision text models of the tessdata package, under `/var/lib/revenant/tessdata/{fast,best}`; and the
   licences of the tessdata models and of the decoder, under `/usr/share/doc/org.revenant.backports/licenses/`;
@@ -31,7 +32,7 @@ package holds, and when a library keeps a relative install name the package cann
 
 ## Consequences
 
-- `./xmakew deb -P .` builds every Backports library, not only the ones an application links: the package is one
+- In the checkout, `./xmakew deb -P .` builds every Backports library, not only the ones an application links: the package is one
   unit, and a library added to `frameworks/Backports/xmake.lua` joins it without another change.
 - The shared packages keep their own folders and their own packages; the Backports package depends on them and does
   not carry them.
@@ -48,6 +49,10 @@ installed size), that its libraries are signed and name their shared library by 
 naming an unheld package or an unresolved `@rpath` is refused. It also builds a library that names a carried FFmpeg
 decoder by another folder, with a model and a licence, and checks that the decoder is named in the package's folder,
 that the model and the licence sit in their folders, and that no `Depends` is written for them.
+`toolchain_light/backports_selection_test` (`toolchain/tests/addon/backports_selection_test.lua`) checks that a checkout is the
+project whose Backports libraries lie under it, that another project's plain write takes only the packages under its own folder,
+that its Backports package holds the libraries those packages link (transitively, WebKit only when reached), that a named
+target writes its own package, and that the Vision models are required only when a Vision library is carried.
 `toolchain_packages/vision_text_test` checks the model paths of the tessdata package, an unknown model, and a missing licence.
 The CI check of the built package, `toolchain/tools/deb_check.lua`, is enforced by `toolchain_light/deb_check_test`
 (`toolchain/tests/addon/deb_check_test.lua`): a package with exactly the files of the list above passes, and a package

@@ -271,30 +271,72 @@ function project_backports()
     return found
 end
 
-function backports_deb(signer)
+-- a directory is under a root when it is the root or lies inside it
+function under(directory, root)
+    return directory == root or directory:startswith(root .. path.sep())
+end
+
+-- the checkout is the project when the Backports libraries are its own: a project outside it that
+-- includes frameworks/Backports builds revenant's probes and tweaks too, and those are not its packages
+function checkout(targets)
+    for _, target in ipairs(targets) do
+        if not under(target:scriptdir(), os.projectdir()) then
+            return false
+        end
+    end
+    return true
+end
+
+-- the Backports libraries a set of targets links: the ones named directly and the ones those
+-- libraries link, transitively. Without a set the whole project takes everything it has.
+function selected_backports(targets)
+    if not targets then
+        return project_backports()
+    end
+    local found, pending = {}, table.copy(targets)
+    while #pending > 0 do
+        for _, dependency in ipairs(table.remove(pending, 1):orderdeps()) do
+            if dependency:name():endswith("Backports") and dependency:is_shared() and dependency:is_plat("iphoneos")
+                    and not found[dependency:name()] then
+                found[dependency:name()] = dependency
+                table.insert(pending, dependency)
+            end
+        end
+    end
+    local ordered = {}
+    for _, name in ipairs(table.orderkeys(found)) do
+        table.insert(ordered, found[name])
+    end
+    return ordered
+end
+
+function backports_deb(signer, targets)
     if not signer:pkg("ldid") then
         raise("target(%s) signs the Backports package, and carries no ldid to sign it with: add_packages(\"ldid\") to it, or a rule that adds it", signer:name())
     end
     local all, identities = shared_packages(signer)
-    local targets = project_backports()
-    local linked, licenses, linked_identities = linked_packages(targets)
+    local chosen = selected_backports(targets)
+    local linked, licenses, linked_identities = linked_packages(chosen)
     table.join2(all, linked)
     for leaf, identity in pairs(linked_identities) do
         identities[leaf] = identity
     end
-    local models = vision_text_installed(targets)
-    return backports_package.ensure({targets = targets, ldid = ldid(signer), packages = all, provided = identities,
-                                     carried = backports_runtime(targets), models = models.models,
-                                     licenses = table.join(licenses, {{component = "tessdata", file = models.license}}),
-                                     depends = webkit_depends(signer),
+    local models = vision_text_installed(chosen)
+    if models then
+        table.insert(licenses, {component = "tessdata", file = models.license})
+    end
+    return backports_package.ensure({targets = chosen, ldid = ldid(signer), packages = all, provided = identities,
+                                     carried = backports_runtime(chosen), models = models and models.models or {},
+                                     licenses = licenses,
+                                     depends = webkit_depends(signer, chosen),
                                      builddir = path.join(config.builddir(), ".revenant", "backports")})
 end
 
 local WEBKIT_BACKPORTS = "WebKitBackports"
 local WEBKIT_ENGINE = "WebKitEngine"
 
-function project_links_webkit()
-    for _, target in ipairs(project_backports()) do
+function links_webkit(targets)
+    for _, target in ipairs(targets) do
         if target:name() == WEBKIT_BACKPORTS then
             return true
         end
@@ -302,8 +344,8 @@ function project_links_webkit()
     return false
 end
 
-function webkit_depends(signer)
-    if not project_links_webkit() then
+function webkit_depends(signer, targets)
+    if not links_webkit(targets) then
         return {}
     end
     local engine = webkit_engine_deb(signer)
@@ -328,6 +370,8 @@ function webkit_engine_deb(signer)
                                          outputdir = path.join(config.builddir(), ".revenant", "webkit-engine")})
 end
 
+local VISION_BACKPORTS = "VisionBackports"
+
 function vision_text_installed(targets)
     for _, target in ipairs(targets) do
         local models = target:pkg("tessdata")
@@ -335,7 +379,12 @@ function vision_text_installed(targets)
             return vision_text.installed(models:installdir())
         end
     end
-    raise("the Backports libraries name no tessdata package, so the Vision text models cannot be packaged; the Vision target must require tessdata")
+    for _, target in ipairs(targets) do
+        if target:name() == VISION_BACKPORTS then
+            raise("the Backports libraries name no tessdata package, so the Vision text models cannot be packaged; the Vision target must require tessdata")
+        end
+    end
+    return nil
 end
 
 function linked_packages(targets)
@@ -378,11 +427,11 @@ function backports_runtime(targets)
     return linked and backports_package.carried_runtime(linked) or {}
 end
 
-function backport_package(target)
+function backport_package(target, targets)
     if #backport_targets(target) == 0 then
         return nil
     end
-    return backports_deb(target)
+    return backports_deb(target, targets)
 end
 
 function guarded_selectors(target)

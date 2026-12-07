@@ -2,6 +2,8 @@
 
 `org.revenant.backports` holds every Backports library of the checkout. It is written by the root project only, and the root project has to be configured as a whole for iPhoneOS armv7: the package carries WebKit's engine (`WebKitBackports` names it, so the writer needs `WebKitEngine`), which it names in `Depends` together with the libc++ package that engine needs. The Backports libraries themselves do not link the Swift runtime, so `org.revenant.swift-runtime-*` is not in its `Depends`. A configuration with `--component=Backports` builds every library but cannot write the package, because it has no `WebKitEngine` target to hold the engine.
 
+An application outside the checkout that includes `frameworks/Backports` is another project. Its plain `xmake deb` writes only the packages whose control file lies under its own folder: the platform's probes and tweaks are not its packages, so they are not written. Its `org.revenant.backports` holds only the Backports libraries its written packages' targets link, directly or through another library, and it depends on the WebKit engine package only when one of them is `WebKitBackports`. `xmake deb <target>` writes that target's package, with the libraries it links.
+
 Run every command from the top of the checkout. A linked worktree needs no setup: its packages are in the shared store ([the machine guide](../machine.md#the-shared-store)).
 
 ## Sequence
