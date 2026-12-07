@@ -29,7 +29,7 @@ local shared_cache = os.getenv("REVENANT_CACHE")
 if not shared_cache or shared_cache == "" then
     shared_cache = path.join(os.getenv("HOME") or "", ".revenant", "cache")
 end
-set_builddir(path.absolute(path.join(shared_cache, "build")))
+set_config("builddir", path.absolute(path.join(shared_cache, "build")))
 
 set_config("apple_minimum", "6.0")
 if is_plat("iphoneos") then
