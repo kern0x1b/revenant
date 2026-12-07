@@ -1,7 +1,7 @@
 From 790ddef134e9dbd5baf0328fd29b5cdc584b56c7 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Wed, 16 Sep 2026 12:00:00 +0200
-Subject: [PATCH 18/46] Fit the engine to a phone with 512 MB that jetsams at
+Subject: [PATCH 18/47] Fit the engine to a phone with 512 MB that jetsams at
  282 MB
 
 The engine believed it was always out of memory; the memory bands are now

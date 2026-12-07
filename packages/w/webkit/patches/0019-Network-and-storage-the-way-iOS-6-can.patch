@@ -1,7 +1,7 @@
 From 0bb6965890e0bd4e9899f58e26c7790fd0e2408c Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Wed, 16 Sep 2026 12:00:00 +0200
-Subject: [PATCH 19/46] Network and storage the way iOS 6 can
+Subject: [PATCH 19/47] Network and storage the way iOS 6 can
 
 A ws:// WebSocket opens without asking CFNetwork about HSTS, which this release
 cannot answer; a private session's cookies stay out of the shared jar; Brotli

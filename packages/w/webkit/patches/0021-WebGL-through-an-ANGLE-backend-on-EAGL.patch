@@ -1,7 +1,7 @@
 From 6579bb3cd8055a54151dad7a4db09b3dc68d6a82 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Wed, 16 Sep 2026 12:00:00 +0200
-Subject: [PATCH 21/46] WebGL through an ANGLE backend on EAGL
+Subject: [PATCH 21/47] WebGL through an ANGLE backend on EAGL
 
 Upstream's only GL backend on Apple platforms is ANGLE's Metal renderer, which
 needs an A7. This adds an ANGLE GLES backend on EAGL, the OpenGL ES 2.0 API this

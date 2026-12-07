@@ -1,7 +1,7 @@
 From d9ed81c00ed51ef0c400b2e968d86e29fdae2850 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Sun, 6 Dec 2026 14:30:14 +0100
-Subject: [PATCH 43/46] Keep the decode-refused log free of the page URL
+Subject: [PATCH 43/47] Keep the decode-refused log free of the page URL
 
 ---
  Source/WebCore/bindings/js/ScriptBytecodeCache.cpp | 2 +-

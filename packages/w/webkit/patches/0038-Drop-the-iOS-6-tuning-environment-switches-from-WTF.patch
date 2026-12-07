@@ -1,7 +1,7 @@
 From 8a6c9e9a1500c16a971c047589252f114a275fde Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Sun, 6 Dec 2026 09:24:49 +0100
-Subject: [PATCH 38/46] Drop the iOS 6 tuning environment switches from WTF
+Subject: [PATCH 38/47] Drop the iOS 6 tuning environment switches from WTF
 
 ---
  Source/WTF/wtf/FastMalloc.cpp                  | 11 -----------
