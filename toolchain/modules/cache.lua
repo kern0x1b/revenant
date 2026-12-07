@@ -23,12 +23,26 @@ function checkout(from)
     return resolved.checkout
 end
 
+-- The cache every checkout and worktree shares: one folder outside all of them, next to the store.
 function root()
     local named = os.getenv(ROOT_VARIABLE)
     if named and named ~= "" then
         return path.absolute(named)
     end
-    return path.join(checkout(), ".cache")
+    local home = os.getenv("HOME")
+    if not home or home == "" then
+        raise("HOME is unset, so the shared cache has no default place: set %s", ROOT_VARIABLE)
+    end
+    return path.join(home, ".revenant", "cache")
+end
+
+-- The scratch of a task's temporary files stays in the checkout or worktree that runs it; a build result never goes there.
+function scratch_root()
+    local top = try { function () return os.iorunv("git", {"-C", path.directory(os.scriptdir()), "rev-parse", "--show-toplevel"}):trim() end }
+    if not top or top == "" then
+        top = path.directory(path.directory(path.normalize(path.absolute(os.scriptdir()))))
+    end
+    return path.join(top, ".cache", "scratch")
 end
 
 function store()

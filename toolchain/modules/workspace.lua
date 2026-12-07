@@ -35,7 +35,7 @@ function task()
 end
 
 function scratch()
-    return path.join(home(), "scratch")
+    return cache().scratch_root()
 end
 
 local function ensure(folder)
