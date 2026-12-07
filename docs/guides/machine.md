@@ -27,9 +27,9 @@ worktree, outside all of them; `REVENANT_CACHE` names another folder. `./xmakew`
 tool and test it runs reads the same ones, and it links `xmake` and `xmake-global` of the cache to the store. The build
 folder of each checkout is `<cache>/build/<name>-<key>`, where the key is computed from the checkout's absolute path
 (`toolchain/modules/cache.lua` `build_key`, the same function as `xmake.lua`): no two checkouts write the same object
-files, and a checkout's folder carries a `CHECKOUT` file that names it. prepush removes that folder at the end of its
-run, success or failure, and the log stays; the next build takes its objects from the compiler cache (ccache). A folder
-whose checkout is gone is found by `./xmakew l tools/own_folders.lua check` and removed by `tools/clean.lua`. A checkout
+files, and a checkout's folder carries a `CHECKOUT` file that names it. the folder lives as long as the
+checkout: it is reused by every build of that checkout and goes with the worktree. A folder whose checkout is gone is
+found by `./xmakew l tools/own_folders.lua check` and removed by `tools/clean.lua`. A checkout
 keeps only `.cache/scratch/<task>/` for its temporary files (git ignores it).
 
 | Folder of the cache | What it is |

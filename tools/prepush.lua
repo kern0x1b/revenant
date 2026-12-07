@@ -53,13 +53,6 @@ local function gate_folder()
     return path.join(cache().root(), "gate", cache().build_key(root), "backports")
 end
 
--- The build folders of this checkout are one-off: a run removes them at its end, success or failure, and the next
--- build takes its objects from the compiler cache. The log of the run stays where the caller put it.
-local function remove_builds()
-    os.tryrm(cache().build_root(root))
-    os.tryrm(path.directory(gate_folder()))
-end
-
 local function gate_build()
     return path.join(gate_folder(), "build")
 end
@@ -1448,21 +1441,5 @@ function main(command, ...)
         end
         return
     end
-    local reason
-    local done = try {
-        function ()
-            run_checks(parsed)
-            return true
-        end,
-        catch {
-            function (errors)
-                reason = tostring(errors)
-            end
-        }
-    }
-    remove_builds()
-    if not done then
-        raise("%s", reason)
-    end
-end
+    run_checks(parsed)
 end
