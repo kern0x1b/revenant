@@ -55,7 +55,6 @@ grep  Source/WTF/wtf/FunctionTraits.h computeCCallSlots
 grep  Source/WTF/wtf/CodePtr.h CPU(ARM_THUMB2) && ENABLE(JIT)
 grep  Source/JavaScriptCore/jit/JITCode.h m_encodedPointer
 grep  Source/JavaScriptCore/yarr/YarrJITRegisters.h CPU(ARM_THUMB2)
-grep  Source/JavaScriptCore/yarr/YarrJIT.cpp WEBKIT_IOS6_YARR_JIT_LOG
 grep  Source/JavaScriptCore/bytecode/CodeBlock.cpp updateAllLazyValueProfilePredictions
 
 # ---- what the 32-bit DFG cannot do yet ------------------------------------
@@ -71,7 +70,7 @@ grep  Source/WebCore/platform/graphics/ca/GraphicsLayerCA.cpp cMaxScaledTiledLay
 grep  Source/WebCore/platform/graphics/ca/GraphicsLayerCA.cpp cMaxTotalBackdropFilterArea = 320 * 480 * 10
 grep  Source/WebCore/rendering/RenderLayerScrollableArea.cpp #elif PLATFORM(IOS_FAMILY) && ENABLE(WEBKIT_OVERFLOW_SCROLLING_CSS_PROPERTY)
 grep  Source/WebCore/page/MemoryRelease.cpp WTF::memoryFootprint() / 1048576.0 >= codeDeletionThresholdMegabytes()
-grep  Source/WebCore/platform/graphics/cg/ImageDecoderCG.cpp WEBKIT_IOS6_TRANSIENT_IMAGE_CACHE
+grep  Source/WebCore/platform/graphics/cg/ImageDecoderCG.cpp CGImageSetCachingFlags(image.get(), kCGImageCachingTemporary);
 grep  Source/WebCore/platform/graphics/BitmapImageDescriptor.cpp #if !USE(CG) || defined(WEBKIT_IOS6)
 grep  Source/JavaScriptCore/runtime/OptionsList.h v(Unsigned, mediumHeapSize, WEBKIT_IOS6_MEDIUM_HEAP_SIZE
 grep  Source/WebCore/page/Quirks.cpp applicationNameMatchingFrozenVersion
@@ -84,10 +83,10 @@ grep  Source/WebCore/page/LocalFrameViewLayoutContext.cpp extern "C" int g_webki
 grep  Source/WebKitLegacy/mac/DOM/DOM.mm NSClassFromString(@"UIFont")
 grep  Source/JavaScriptCore/dfg/DFGCommon.cpp const PipelineTuning& pipelineTuning()
 grep  Source/JavaScriptCore/dfg/DFGSlowPathGenerator.h Vector<SilentRegisterSavePlan, silentRegisterSavePlanInlineCapacity> m_plans;
-grep  Source/WebCore/rendering/RenderBoxModelObjectInlines.h padding.isKnownZero() ? 0_lu
+grep  Source/WebCore/rendering/RenderBoxModelObject.cpp style().hasZeroPadding() ? 0_lu
 grep  Source/WebCore/layout/formattingContexts/inline/InlineItemsBuilder.cpp textSpacingCanNotAffectWidth
 grep  Source/WebCore/layout/integration/flex/FlexIntegrationUtils.cpp flexItemHasPercentHeightDescendants(flexItem) && flexLayoutState().hasFlexItemCompletedLayout(flexItem)
-grep  Source/WebCore/css/parser/CSSTokenizerInputStream.h unsigned countWhile(Predicate predicate) const
+grep  Source/WebCore/css/parser/CSSTokenizer.cpp skipUntilMatch8Bit(m_input, 0, vectorMatch, scalarMatch)
 grep  Source/WebCore/css/parser/CSSParserFastPaths.cpp parseExactDecimal(characters)
 grep  Source/WebCore/css/CSSValuePool.cpp new (m_integerValues[i].get()) CSSPrimitiveValue(CSSValue::StaticCSSValue, i, CSSUnitType::Integer);
 grep  Source/WebCore/css/CSSValue.h first.ptr() == second.ptr() || first.get().equals(second)
