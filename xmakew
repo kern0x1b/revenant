@@ -8,19 +8,16 @@ root=$(cd "$(dirname "$0")" && pwd)
 package=$root/packages/x/xmake
 recipe=$package/xmake.lua
 
-common=$(git -C "$root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)
-if [ -n "$common" ]; then
-    checkout=$(dirname "$common")
-else
-    checkout=$root
-fi
-gitdir=$(git -C "$root" rev-parse --path-format=absolute --git-dir 2>/dev/null || true)
 if [ -n "${REVENANT_CACHE:-}" ]; then
     cache=$REVENANT_CACHE
-elif [ -n "$common" ] && [ "$gitdir" != "$common" ]; then
-    cache=$root/.cache
 else
-    cache=$checkout/.cache
+    # One cache for every checkout and worktree: the dyld caches, firmware, backports and lowered
+    # results are built or downloaded once here. The folder is outside every checkout.
+    if [ -z "${HOME:-}" ]; then
+        echo "xmakew: HOME is unset, so the shared cache has no default place: set REVENANT_CACHE to an absolute path" >&2
+        exit 1
+    fi
+    cache=$HOME/.revenant/cache
 fi
 case $cache in
     /*) ;;
@@ -56,7 +53,7 @@ physical() {
 }
 case "$(physical "$cache")/" in
     "$(physical "$store")"/*)
-        echo "xmakew: REVENANT_CACHE is $cache, which is the shared store $store or lies inside it: 'tools/clean.lua --all' removes the whole cache and would delete the store, so nothing was started. REVENANT_CACHE is the cache of one checkout (by default <checkout>/.cache); the store is REVENANT_STORE, and the two are different folders" >&2
+        echo "xmakew: REVENANT_CACHE is $cache, which is the shared store $store or lies inside it: 'tools/clean.lua --all' removes the whole cache and would delete the store, so nothing was started. REVENANT_CACHE is the cache of one checkout (by default ~/.revenant/cache, shared by every checkout); the store is REVENANT_STORE, and the two are different folders" >&2
         exit 1
         ;;
 esac

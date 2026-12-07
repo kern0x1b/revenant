@@ -23,6 +23,14 @@ option("tests", {type = "string", default = "host", values = {"host", "device"},
 option("emulate", {default = false, showmenu = true,
                    description = "Require the emulator, so that ./xmakew emulate installs this project's packages into an emulated device and runs them there."})
 
+-- One build output for every checkout and worktree: the build folder of the shared cache (REVENANT_CACHE, by default
+-- ~/.revenant/cache), which xmake splits by platform, architecture and mode, so a second worktree builds only what differs.
+local shared_cache = os.getenv("REVENANT_CACHE")
+if not shared_cache or shared_cache == "" then
+    shared_cache = path.join(os.getenv("HOME") or "", ".revenant", "cache")
+end
+set_builddir(path.absolute(path.join(shared_cache, "build")))
+
 set_config("apple_minimum", "6.0")
 if is_plat("iphoneos") then
     includes("@addon/revenant/apple-ios")
@@ -56,6 +64,7 @@ if whole or component == "emulator" then
         add_tests("docs_commands")
         add_tests("snapshot_diff")
         add_tests("prepush")
+        add_tests("own_folders")
         on_test(function (target, opt)
             local root = os.projectdir()
             local commands = {layout = {path.join(root, "tools", "layout.lua")},
@@ -65,6 +74,7 @@ if whole or component == "emulator" then
                               credentials = {path.join(root, "agent-skills", "tests", "credentials.lua"), "test"},
                               copied_text = {path.join(root, "agent-skills", "tests", "copied_text.lua"), "test"},
                               prepush = {path.join(root, "tools", "prepush.lua"), "test"},
+                              own_folders = {path.join(root, "tools", "own_folders.lua"), "test"},
                               ci_log = {path.join(root, "tools", "ci", "log.lua"), "test"}}
             local ok = os.execv(os.programfile(), table.join({"l", "-P", root}, commands[path.filename(opt.name)]), {try = true, curdir = root})
             if ok ~= 0 then
