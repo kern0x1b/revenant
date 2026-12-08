@@ -16,7 +16,7 @@ Read `PROJECT.md` first: Combine is recorded under `## Code` (skill `init`), and
 the whole runtime. How that runtime is required and built is the skill `xmake-swift`; the Swift
 itself (availability, UIKit from Swift, GCD) is the skill `swift`. Everything below is at the pin:
 addon `v0.8.10`, recipes `revenant-repo-0.8.10`, whose `Combine` recipe builds Combine at commit
-`f5fe6511` (version `2026.09.20`, `packages/c/combine/xmake.lua:8`). Facts marked "Combine's own account"
+`f5fe6511` (version `2026.09.20`, `packages/c/combine/xmake.lua:8`). Facts labelled Combine's own account
 come from Combine's repository at that commit, not from a run of this plugin.
 
 ## 1. Require it
@@ -96,10 +96,10 @@ in the runtime's Foundation overlay while bridging a dictionary during a JSON de
   `NSURLConnection`, and deliver the result through a `Future` or a `PassthroughSubject`. From
   Swift the backport is reached through the runtime's `backports` config, and a program with it
   was not built at the pin (skill `swift` §5); `NSURLConnection` needs nothing more.
-- **No `CombineLatest`, `Merge` or `collect(byTime:)`**: absent at `f5fe6511` (Combine's README,
-  "What is not included"; no such type in `Sources/`). Build the flow from what is there: `zip`
+- **No `CombineLatest`, `Merge` or `collect(byTime:)`**: absent at `f5fe6511` (Combine's README
+  section on what is not included; no such type in `Sources/`). Build the flow from what is there: `zip`
   when inputs pair up, `CurrentValueSubject`s read together in one `sink`, `flatMap`. Combine adds
-  them "as the consuming code needs them"; do not declare your own under Apple's names in
+  them when consuming code needs them; do not declare your own under Apple's names in
   `Publishers`, which a later Combine would then declare too.
 - **No run-loop timer tolerance below iOS 7.** `CFRunLoopTimer` tolerance is iOS 7; below it Combine
   reports `0` and ignores a set (`Sources/Combine/Foundation/Portability.swift:74-95`, behind

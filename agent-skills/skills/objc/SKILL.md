@@ -228,7 +228,7 @@ controls, drawn by its own UIKit, not from imitating them:
 - `dispatch_sync` to the main queue from the main thread → deadlock, on every release ("Calls to
   dispatch_sync() targeting the current queue will result in dead-lock", the SDK's `queue.h`).
   Wait off the main thread, with a semaphore rather than a run-loop spin.
-- A private class or method from the classes file used because it is "there" → public API only; if
+- A private class or method from the classes file used merely because it exists → public API only; if
   the release has no public way, take a backport or the older API, or tell the user it cannot be
   done on that release and write it under `## Limits`.
 - `revenant.waive.weak-imports` without guards, or `-Wno-…` over a real warning, to get green → the

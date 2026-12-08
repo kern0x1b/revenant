@@ -75,7 +75,7 @@ something the stack cannot do, say what fails and where, and ask again.
    needs it, and say first what Combine lacks (skill `combine` §3).
 9. **Frameworks and APIs** [1, 2] — list what the purpose needs (for example networking, storage,
    location, camera, maps). For each API introduced after the lowest release, look up whether the
-   backports carry it (skill `backports`); the question is then "backport, or the older API?".
+   backports carry it (skill `backports`); the question is then whether to use the backport or the older API.
 10. **Data, network, permissions** [1, 2, 9] — where data is kept (defaults, archive, plist, SQLite,
     Core Data), the servers it calls and whether they answer on that release's TLS, what the app
     asks the system for.
@@ -118,10 +118,10 @@ Then follow the skill `install`.
 
 - Asking the user for a fact (their macOS version, whether xmake is there) → look it up; the user
   answers decisions only.
-- Accepting "Swift on iOS 5" or "arm64 on iOS 6" because the user asked → name the constraint and ask
+- Accepting Swift below iOS 6.0, or arm64 below iOS 7.0, on request → name the constraint and ask
   again; the build would fail at the first link or the app at launch.
-- Creating the project "to save time" before confirmation → the interview reshapes the tree; files
-  written early encode answers that were never given.
+- Creating the project before confirmation → the interview reshapes the tree; files written early
+  encode answers that were never given.
 - Promising an emulator check on iOS 8 or 9 → there is no kernel for them; plan a device check or none.
 
 ---

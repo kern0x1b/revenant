@@ -76,18 +76,13 @@ once the toolchain packages it.
 
 ## Traps
 
-- "SwiftUI works on iOS 6" said without §1 → say which is true at the project's pin. Reason: it
-  builds in SwiftUI's repository, not through a package an app can require.
+- A claim that SwiftUI works on iOS 6, made without §1 → say which is true at the project's pin;
+  it builds in SwiftUI's repository, not through a package an app can require.
 - `import SwiftUI` expecting the SDK's module → there is none for an old release, even though the
-  import compiles (§1). Reason: the SDK's SwiftUI is arm64 and iOS 13 and later, and for armv7 the
-  first `View` fails with `cannot find type 'View' in scope`; only a packaged SwiftUI could serve
-  an iOS 6 app.
-- SwiftUI's `build.sh`, its `xmake-global/` or a private `XMAKE_GLOBALDIR` to "just get it working"
-  → no. Reason: a private store rebuilds the toolchain on its own, and it is not the project's
-  pinned toolchain.
+  import compiles (§1); for armv7 the first `View` fails with `cannot find type 'View' in scope`.
+- SwiftUI's `build.sh`, its `xmake-global/` or a private `XMAKE_GLOBALDIR` to get it working
+  → no; the private store is not the project's pinned toolchain.
 - A hand-made SwiftUI look-alike on UIKit, to meet the request → UIKit in Swift, said as such.
-  Reason: the user gets neither SwiftUI nor an honest UIKit app.
 - `-Xfrontend -disable-availability-checking` to get past an API the release lacks → the release's
-  API. Reason: it makes every `#available` true — measured on an emulated iPhone 4S, iOS 6.1.3:
-  `#available(iOS 7.0, *)` answers false without it and true with it — so the guarded call runs on
-  a release that lacks it; the skill `self-review` refuses the flag.
+  API; the flag makes every `#available` true, so the guarded call runs on a release that lacks it
+  (the skill `self-review` refuses the flag).

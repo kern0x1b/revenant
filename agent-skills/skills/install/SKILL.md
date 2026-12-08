@@ -170,24 +170,15 @@ Then follow the skill `firmware`.
 
 - **`xmake-addons.lock` names another version** (e.g. `v0.0.0-…` or an older tag), and
   `xmake addon --list` in the project agrees → stop and tell the user; do not edit the lock or
-  reinstall the addon to force it. Reason: xmake (3.1.2) keeps one "active" version of an addon
-  per machine and writes the lock from it; when `v<X>` was already installed and another project
-  installed a different toolchain later, the lock records that other one and the build uses it.
-  xmake has no command today that makes the pinned version active again, so this is a limit of
-  the build system, not something to patch around. On a machine where only this project's toolchain
-  was ever installed, it does not happen.
-- `xmake require --force`, `rm -rf ~/.xmake/packages/…`, or a private `XMAKE_GLOBALDIR` to "start
-  clean" → never. Build against the shared store. Reason: the recipes digest their sources and
-  patches, so a changed package is already a new install path; a private store rebuilds LLVM
-  from source.
-- Running `xmake` without `-y` from a script or an agent → always `-y`. Reason: xmake asks before
-  it installs a package or an addon, and a command with no one to answer waits forever.
-- Stopping the first configure because it "hangs" → look at the process, not the log:
+  reinstall the addon to force it. xmake keeps one active addon version per machine and has no
+  command that makes the pinned version active again.
+- `xmake require --force`, `rm -rf ~/.xmake/packages/…`, or a private `XMAKE_GLOBALDIR` to start
+  clean → never. Build against the shared store; a private store rebuilds LLVM from source.
+- Running `xmake` without `-y` from a script or an agent → always `-y`; a prompt with no one to answer waits forever.
+- Stopping the first configure because it looks hung → look at the process, not the log:
   `pgrep -fl 'cmake|ninja|clang'` shows the compiler building. Killing it mid-way can leave
   `.git/index.lock` in the package's source cache under `~/.xmake/cache/packages/`; remove that
   one file before building again.
-- Pinning `main`, or `add_addons("revenant latest")` → the tag pair. Reason: a branch is resolved
-  once against xmake's own clone and never pulled again; the tag is reproducible.
-- Homebrew's `clang` or `cc` used to compile anything for the device → never; only targets built
-  through Revenant's rules. Reason: a binary for the wrong target dies with `Bad system call: 12`
-  on the device before its own code runs.
+- Pinning `main`, or `add_addons("revenant latest")` → the tag pair; a branch is resolved once against xmake's own clone and never pulled again.
+- Compiling anything for the device with Homebrew's `clang` or `cc` → never; only targets built
+  through Revenant's rules. Such a binary dies with `Bad system call: 12` before its own code runs.

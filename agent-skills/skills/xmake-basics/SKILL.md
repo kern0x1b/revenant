@@ -33,7 +33,7 @@ target's lines are the skill `project`'s (step 3); the build loop and its checks
   build it: `xmake build -y -v <target>`.
 - `add_deps("<target>")` builds another target of the project first and links it.
 - `is_plat("iphoneos")`, `is_arch("armv7")` branch the description on the configuration.
-- A project inside another checkout: run `xmake -P .` (skill `build`, "Other refusals").
+- A project inside another checkout: run `xmake -P .` (skill `build`, section Other refusals).
 - `xmake -P <dir>` from another folder builds into `build/` (and configures into `.xmake/`) of the
   folder you are in, not of `<dir>` (xmake 3.1.2 `core/project/config.lua:164-168`). Run xmake
   from the project folder; `-P .` there changes nothing.
@@ -140,5 +140,5 @@ Commands the revenant addon adds, and the skill for each:
   the project defaults.
 - `xmake <command> <target> -y` → `xmake <command> -y <target>`. Reason: after a positional
   argument xmake reads options as arguments.
-- `XMAKE_GLOBALDIR` pointed at a fresh directory for a "clean" build → never. Reason: a changed
+- `XMAKE_GLOBALDIR` pointed at a fresh directory for a clean build → never. Reason: a changed
   package is already a new install path; a private store only rebuilds the compiler from source.
