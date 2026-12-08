@@ -172,28 +172,31 @@ function licensed(notices)
     return found
 end
 
--- the third-party packages built into the libraries: the ones the targets hold and the ones those need, transitively,
--- each with the files its recipe installs under its licenses folder. A package names its dependencies by name (get
--- "deps"), and lookup finds a dependency among the project's packages; one that cannot be found is refused by name, not dropped
-function built_in_notices(known, skipped, lookup)
+-- the third-party packages built into the libraries: the ones the targets hold and the library dependencies those need,
+-- transitively, each with the files its recipe installs under its licenses folder. xmake resolves a package's
+-- dependencies to instances (plaindeps: the alias applied, the kind of each one known). A build tool (kind binary,
+-- such as cmake or ninja) is not built into a library and is not visited; a library dependency is visited and must
+-- carry its licence, which licensed refuses by name when it does not. A dependency xmake did not resolve is refused by name.
+function built_in_notices(known, skipped)
     local names = byteorder.keys(known)
     local seen, found = {}, {}
-    local function visit(name, needed_by)
-        if seen[name] or table.contains(skipped, name) then
+    local function visit(package)
+        local name = package:name()
+        if seen[name] or table.contains(skipped, name) or not package:is_library() then
             return
-        end
-        local package = known[name] or lookup(name)
-        if not package then
-            raise("%s needs %s, which no package of the project holds, so its licence cannot be packaged", needed_by, name)
         end
         seen[name] = true
         table.insert(found, package)
-        for _, dependency in ipairs(table.wrap(package:get("deps"))) do
-            visit(dependency, package:name())
+        local dependencies = package:plaindeps()
+        if not dependencies and #table.wrap(package:get("deps")) > 0 then
+            raise("%s declares dependencies that xmake has not resolved, so its licences cannot be packaged", name)
+        end
+        for _, dependency in ipairs(dependencies or {}) do
+            visit(dependency)
         end
     end
     for _, name in ipairs(names) do
-        visit(name, "the Backports libraries")
+        visit(known[name])
     end
     local notices = {}
     for _, package in ipairs(found) do

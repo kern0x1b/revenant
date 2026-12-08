@@ -209,9 +209,10 @@ function failures(opt)
     if not unlicensed or not unlicensed:find("fixture-static is built into the Backports libraries and installs no licence", 1, true) then
         table.insert(found, "a third-party package built into a library that installs no licence must be refused by name: " .. tostring(unlicensed))
     end
-    -- the third-party packages built in, with the dependencies orderdeps names by string
+    -- the third-party packages built in: a package names its dependencies as get("deps") does, and xmake resolves them to
+    -- the instances plaindeps() returns, with the alias applied and the kind of each (binary, library)
     local recipes = path.join(folder, "recipes")
-    local function recipe(name, needs, licences)
+    local function recipe(name, needs, licences, kind)
         local root = path.join(recipes, name)
         os.mkdir(path.join(root, "lib"))
         io.writefile(path.join(root, "lib", "lib" .. name .. ".a"), "archive, not a licence")
@@ -219,34 +220,59 @@ function failures(opt)
             os.mkdir(path.directory(path.join(root, "licenses", relative)))
             io.writefile(path.join(root, "licenses", relative), name .. " licence")
         end
-        return {name = function () return name end, get = function (_, key) return key == "deps" and needs or nil end,
-                installdir = function () return root end}
+        local package = {name = function () return name end, get = function (_, key) return key == "deps" and needs or nil end,
+                         installdir = function () return root end, kind = function () return kind end,
+                         is_library = function () return kind == nil or kind == "library" end, plain = {}}
+        package.plaindeps = function (self) return self.plain end
+        return package
     end
-    local known = {app = recipe("app", {"lib", "ffmpeg-hevc", "extra"}, {"LICENSE"}), lib = recipe("lib", {}, {"nested/LICENSE"}),
-                   ["ffmpeg-hevc"] = recipe("ffmpeg-hevc", {"not-held"}, {})}
-    local project = {extra = recipe("extra", {}, {"LICENSE"})}
-    local function lookup(name)
-        return project[name]
-    end
-    local notices = backports.built_in_notices(known, {"ffmpeg-hevc"}, lookup)
-    local got = {}
-    for _, notice in ipairs(notices) do
-        local files = {}
-        for _, file in ipairs(notice.files) do
-            table.insert(files, file.name)
+    local function names(notices)
+        local got = {}
+        for _, notice in ipairs(notices) do
+            local files = {}
+            for _, file in ipairs(notice.files) do
+                table.insert(files, file.name)
+            end
+            table.insert(got, notice.component .. "=" .. table.concat(files, "|"))
         end
-        table.insert(got, notice.component .. "=" .. table.concat(files, "|"))
+        return table.concat(got, ",")
     end
-    if table.concat(got, ",") ~= "app=LICENSE,lib=nested/LICENSE,extra=LICENSE" then
-        table.insert(found, "the packages built in are the ones named and needed, transitively, with their licences by their folders, and a skipped one is not visited: " .. table.concat(got, ","))
-    end
-    local unheld = fixtures.refusal(function ()
-        backports.built_in_notices({app = recipe("app", {"missing"}, {"LICENSE"})}, {}, lookup)
+    -- app links lib, extra and a skipped ffmpeg-hevc, and needs the build tools cmake and ninja, which are binaries
+    -- and are not built into it: they are neither visited nor refused
+    local cmake, ninja = recipe("cmake", {}, {}, "binary"), recipe("ninja", {}, {}, "binary")
+    local lib, extra = recipe("lib", {}, {"nested/LICENSE"}), recipe("extra", {}, {"LICENSE"})
+    local ffmpeg = recipe("ffmpeg-hevc", {"not-held"}, {})
+    local app = recipe("app", {"lib", "ffmpeg-hevc", "extra", "cmake", "ninja"}, {"LICENSE"})
+    app.plain = {lib, ffmpeg, extra, cmake, ninja}
+    local notices
+    local refused = fixtures.refusal(function ()
+        notices = backports.built_in_notices({app = app, lib = lib, ["ffmpeg-hevc"] = ffmpeg}, {"ffmpeg-hevc"})
     end)
-    if not unheld or not unheld:find("app needs missing, which no package of the project holds", 1, true) then
-        table.insert(found, "a dependency that no target holds must be refused by name: " .. tostring(unheld))
+    if refused then
+        table.insert(found, "a binary build tool of a built-in package is neither built in nor refused: " .. refused)
+    elseif names(notices) ~= "app=LICENSE,lib=nested/LICENSE,extra=LICENSE" then
+        table.insert(found, "the packages built in are the library dependencies, transitively, with their licences by their folders, and a skipped or binary one is not visited: " .. names(notices))
     end
-    local bare = backports.built_in_notices({bare = recipe("bare", {}, {})}, {}, lookup)
+    -- a dependency declared under a repository name and an alias is the instance xmake resolved, named by the alias
+    local libcxx = recipe("libcxx", {}, {"LICENSE"})
+    local aliased = recipe("aliased", {"revenant@libcxx"}, {"LICENSE"})
+    aliased.plain = {libcxx}
+    refused = fixtures.refusal(function ()
+        notices = backports.built_in_notices({aliased = aliased}, {})
+    end)
+    if refused or names(notices) ~= "aliased=LICENSE,libcxx=LICENSE" then
+        table.insert(found, "a dependency declared as revenant@libcxx under the alias libcxx is the resolved libcxx, built in: " .. (refused or names(notices)))
+    end
+    -- a package that declares a dependency xmake did not resolve is refused by name, not dropped
+    local unresolved = recipe("unresolved", {"ghost"}, {"LICENSE"})
+    unresolved.plaindeps = function () return nil end
+    refused = fixtures.refusal(function ()
+        backports.built_in_notices({unresolved = unresolved}, {})
+    end)
+    if not refused or not refused:find("unresolved declares dependencies that xmake has not resolved", 1, true) then
+        table.insert(found, "a dependency xmake did not resolve must be refused by name: " .. tostring(refused))
+    end
+    local bare = backports.built_in_notices({bare = recipe("bare", {}, {})}, {})
     if #bare[1].files ~= 0 then
         table.insert(found, "a package with no licence folder has no licence files, so the write refuses it: " .. #bare[1].files)
     end

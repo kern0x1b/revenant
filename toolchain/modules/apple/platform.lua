@@ -423,8 +423,8 @@ end
 -- licences in their own packages, and the FFmpeg decoder, which linked_packages carries
 local NOT_BUILT_IN = {"swift-runtime", "swift-crypto", "cryptokit", "uniformtypeidentifiers", "backports", LINKED}
 
--- the licences of the third-party packages built into the libraries: the packages the targets name and the ones
--- those packages need, each with the files its recipe installs under its licenses folder
+-- the licences of the third-party packages built into the libraries: the packages the targets name and the library
+-- dependencies those packages resolve to, each with the files its recipe installs under its licenses folder
 function static_notices(targets)
     local known = {}
     for _, target in ipairs(targets) do
@@ -432,9 +432,7 @@ function static_notices(targets)
             known[package:name()] = package
         end
     end
-    return backports_package.built_in_notices(known, NOT_BUILT_IN, function (name)
-        return project.required_packages()[name]
-    end)
+    return backports_package.built_in_notices(known, NOT_BUILT_IN)
 end
 
 -- the licence of a source the Backports libraries build in from frameworks/Backports/src, which no package holds
