@@ -21,7 +21,7 @@ symbol listed above on iOS 6.1.3 before an overlay can be built below iOS 8.0.
 ## Audio
 
 `frameworks/Backports/src/RealityFoundation/` has no audio file. The RealityFoundation audio types (`AudioResource`, `AudioFileResource`,
-`AudioPlaybackController`, `AudioEngine`) set `AVAudioPlayerNode.volume` twice. The SDK declares `volume` through `AVAudioMixing`, which is
+`AudioPlaybackController`, `AudioEngine`) need `AVAudioPlayerNode.volume`. The SDK declares `volume` through `AVAudioMixing`, which is
 `API_AVAILABLE(ios(8.0))`, and the port's `AVAudioPlayerNode` (`frameworks/Backports/src/AVFoundation/RevenantAVAudioEngine.h`) declares no
 `volume`. The audio types need a `-[AVAudioPlayerNode volume]` implementation in the Backports before they can be built for iOS 6. Until then
 they are not in the tree.

@@ -5,9 +5,9 @@ CoreHaptics is an iOS 13 framework. The backport covers the haptic surface Teleg
 and the pattern player. It maps haptic events to the phone's vibration motor. The motor has one strength and no
 sharpness, so only the timing of a haptic is mapped.
 
-## What the iPhone 4S has
+## The vibration symbols in the iOS 6.1.3 armv7 shared cache
 
-The iOS 6.1.3 armv7 shared cache exports the private vibration API:
+The shared cache exports the private vibration API:
 
 | Symbol | Library |
 |---|---|
@@ -17,12 +17,11 @@ The iOS 6.1.3 armv7 shared cache exports the private vibration API:
 
 `AudioServicesPlaySystemSound` and `kSystemSoundID_Vibrate` are public AudioToolbox API and are there on iOS 6.
 
-On the device, `frameworks/Backports/tests/device_probe/corehaptics_main.m` reports a vibrator (`FigVibratorIsVibratorAvailable` is 1)
-and `FigVibratorGetMinMaxDurations` answers `-5555`: the FigVibrator of CoreMedia is not initialized in a plain process, and the
-minimum and maximum pulse lengths are not readable that way. The backport therefore does not use that call.
+The device probe `frameworks/Backports/tests/device_probe/corehaptics_main.m` checks the vibrator through
+`FigVibratorIsVibratorAvailable`. In a plain process `FigVibratorGetMinMaxDurations` does not return the minimum and maximum
+pulse lengths: the FigVibrator of CoreMedia is not initialized there. The backport therefore does not use that call.
 
-No pulse length is measured on this phone, and the backport does not claim one. The accelerometer and the microphone show no
-difference that the motor causes, and the system log records nothing for a vibration.
+The backport does not claim a pulse length, and no test in the tree measures the motor's pulse.
 
 ## The mapping
 
@@ -41,7 +40,7 @@ The vibration goes through `AudioServicesPlaySystemSoundWithVibration` (AudioToo
 `Intensity` value. The UIKit feedback generators use the same call ([the generators](../UIKit/FeedbackGenerators.md)).
 
 The threshold of 0.5 is a choice: the motor has one strength, so a haptic the phone cannot play weakly is not played at all.
-Whether iOS 6 uses the `Intensity` key is not measured, so the intensity is passed to the system as it is.
+Whether iOS 6 reads the `Intensity` key is not established; the intensity is passed to the system as it is.
 
 ## The engine
 
@@ -72,6 +71,6 @@ duration. A pattern that carries a parameter curve is refused.
 
 The host test compares the backport with CoreHaptics on macOS: the constants, the property round trips of the event parameter
 and the event, the pattern length of six cases, the length of a pattern of two events, the exported pattern dictionary, and
-the reading of eleven dictionaries with their error codes. The device probe runs the surface on the phone: the engine is created,
+the reading of dictionaries with their error codes. The device probe runs the surface on the device: the engine is created,
 started, the pattern of a 0.5 second continuous event has that length, the player is created and starts and stops, and the
 engine stops.

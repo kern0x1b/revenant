@@ -27,4 +27,4 @@ accessors return empty arrays, and `-[VNFaceLandmarkRegion2D pointsInImageOfSize
 `frameworks/Backports/tests/Vision/overlay.swift`, the lines of Telegram's `CameraPreviewView.swift` and
 `ImageContentAnalysis.swift`, and checks that the same file fails without the module.
 
-Not measured on a device: recognition itself.
+No device probe covers Vision recognition.

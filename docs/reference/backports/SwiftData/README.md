@@ -3,7 +3,7 @@
 The SwiftData module for the port's armv7 releases: a Swift module named `SwiftData`, built against the `revenant@swift-runtime` a
 port carries, so a program writes `import SwiftData`.
 
-**Status:** the package does not load today. `revenant@swift-data` refuses on load, because `DefaultStore.swift` imports
+**Status:** `revenant@swift-data` refuses on load, because `DefaultStore.swift` imports
 `FoundationEssentials`, which the iOS 6 SDK does not provide.
 
 The storage is the release's own Core Data (`NSPersistentContainer` and `NSPersistentStoreDescription` from iOS 6.0, the backports'
@@ -11,7 +11,7 @@ The storage is the release's own Core Data (`NSPersistentContainer` and `NSPersi
 the SwiftData API as a layer over it. What the substrate has and does not have is in `docs/reference/backports/SwiftData/Substrate.md`.
 Read it first for three constraints: a Swift module cannot be built for the 4.3 band, because the runtime's `Swift` module has a floor of
 iOS 6.0; `FetchDescriptor`'s predicate and sort order are `Foundation.Predicate` and `Foundation.SortDescriptor`, which arrive with
-`revenant@swift-foundation` and are not on the port yet; and `@Model` needs a macro plugin that is not yet a package.
+`revenant@swift-foundation` and are not on the port yet; and `@Model` needs a macro plugin that is not a package.
 
 ## State of the package
 
@@ -38,7 +38,7 @@ iOS 6.0; `FetchDescriptor`'s predicate and sort order are `Foundation.Predicate`
   same check on what it installed. Its control is the same file with `REVENANT_SWIFTDATA_CONTROL=1`, which shows the check failing.
 
 The module is built against a swift-runtime whose recipe digest must match the tree's; when the digest changes, the module has to be
-measured again against the runtime the tree produces.
+checked again against the runtime the tree produces.
 
 ## Where the module is wired
 
