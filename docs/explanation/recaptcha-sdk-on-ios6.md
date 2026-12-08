@@ -123,7 +123,7 @@ the fields that reach the server (bundle identifier, app version, key type) are 
 | Need | In revenant | Note |
 | --- | --- | --- |
 | Swift runtime, Concurrency, Dispatch overlay | `packages/s/swift-runtime/xmake.lua` lists `swift`, `swiftCore`, `swift_Concurrency`, `swiftDarwin`, `swiftSynchronization`; Dispatch overlay patches in `packages/s/swift-runtime/patches/overlays/` | package build not run here; the `swift_task_*` symbols are not found as text in the tree |
-| Network | `frameworks/Backports/src/Network/` (`NWPathMonitor.swift`, `NWConnection.swift`) | ADR 0016: the overlay runs `NWPathMonitor` over `SCNetworkReachability`; symbol coverage not diffed |
+| Network | `frameworks/Backports/src/Network/` (`NWPathMonitor.swift`, `NWConnection.swift`) | the overlay runs `NWPathMonitor` over `SCNetworkReachability` ([Swift overlays](../explanation/backports-loading.md#swift-overlays)); symbol coverage not diffed |
 | CryptoKit | `frameworks/Backports/src/CryptoKit/CryptoKit.swift`; `packages/s/swift-crypto` | `SymmetricKey` appears in swift-crypto patches |
 | WKWebView and script messages | `frameworks/Backports/src/WebKit/WKWebView.m` (`initWithFrame:configuration:` at line 129, `loadHTMLString:baseURL:` at 517, `evaluateJavaScript:completionHandler:` at 644); `WKUserContentController.m` (`addScriptMessageHandler:name:` at 155) | the engine is described in `docs/explanation/webkit/architecture.md` |
 | NSURLSession | `frameworks/Backports/src/Foundation/NSURLSession.m` (`dataTaskWithRequest:completionHandler:`, `sessionWithConfiguration:`); `NSURLSessionConfiguration.m` synthesises `waitsForConnectivity` and `timeoutIntervalForResource` | |

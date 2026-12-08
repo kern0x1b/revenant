@@ -20,8 +20,7 @@ The xmake verbs the toolchain adds, their options and defaults, the verdicts and
 The project it runs in needs `add_repositories` and `add_addons` for revenant, with a repository that holds `toolchain/`.
 `WORKSPACE` has a `MODULE.bazel` whose root module names `rules_cc` and `platforms` with `bazel_dep`, under any
 `repo_name`; the task refuses one without them. The Swift toolchain is written only when it names `rules_swift` too,
-at the commit of the `rules-swift` package ([packages](packages.md)). `DIRECTORY` is outside `WORKSPACE`, which is not written to, and outside
-`.cache/sources/`.
+at the commit of the `rules-swift` package ([packages](packages.md)). `DIRECTORY` is outside `WORKSPACE`, which is not written to.
 
 The task configures two projects in `DIRECTORY`, `bazel.project` and `project`, which installs the packages, and writes
 `repository/`, with the `ios_armv7` platform, the C and Objective-C toolchain and, in `repository/swift/`, the Swift
@@ -137,11 +136,11 @@ with. `NAME` below is the name of the set.
 
 Left out, since no device of iOS 6 reads them: images at 3x, for other appearances, for Display P3 and of the idioms of
 other platforms and the App Store; launch images for iOS 7 and later and for the screens of later iPhones, and sets
-which are no icon or launch image of the application, each with a warning. Colour sets and data sets are not compiled
-yet (revenant issue 119): each is left out with a warning which names it.
+which are no icon or launch image of the application, each with a warning. Colour sets and data sets are not compiled:
+each is left out with a warning which names it.
 
-Refused, with the name of the file or set: an image with cap insets or alignment insets, which are not compiled yet
-(revenant issue 120), or with another choice a file name cannot say; every other kind of set; two images which become
+Refused, with the name of the file or set: an image with cap insets or alignment insets, which are not compiled,
+or with another choice a file name cannot say; every other kind of set; two images which become
 one file; an icon whose pixels are not those of its size; and a PDF or SVG file of another shape than the size it is
 drawn at.
 
@@ -171,8 +170,7 @@ stripped by the `cctools-strip` package, which signs nothing. What they do not d
 
 - put beside a `cc_binary` the Swift runtime and libc++ it links by `@rpath`: that is done for a bundle;
 - turn Swift's C++ interoperability on, which the addon's `swift` rule does for an xmake target;
-- build the Clang modules a Swift target imports explicitly: rules_swift's default, implicit modules, is what is built
-  (revenant issue 97);
+- build the Clang modules a Swift target imports explicitly: rules_swift's default, implicit modules, is what is built.
 - strip object files: `strip` takes linked images only.
 
 ## swift-sdk

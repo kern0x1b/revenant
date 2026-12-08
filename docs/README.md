@@ -8,7 +8,6 @@ The documents of revenant, by kind ([Diátaxis](https://diataxis.fr)): tutorials
 | --- | --- |
 | [What revenant is for](explanation/platform.md) | the platform, its first targets and its limits |
 | [Architecture](explanation/architecture.md) | the three layers, what each top-level folder is, and how an app built outside gets our libraries |
-| [Decisions](explanation/decisions/README.md) | the architecture decisions, each with the check that enforces it |
 | [Loading the backports](explanation/backports-loading.md) | how the backport libraries are loaded |
 | [Vision text recognition on iOS 6](explanation/backports/vision-text.md) | `VNRecognizeTextRequest` on Tesseract: the languages, the differences from Vision, the measurements, and the packaging |
 | [Open Backports members](explanation/backports-open-members.md) | the larger framework members that remain open |
@@ -60,6 +59,7 @@ The documents of revenant, by kind ([Diátaxis](https://diataxis.fr)): tutorials
 | [Guest memory](reference/toolchain/guest-memory.md) | the helper that reads a task's virtual, resident and peak size, and what the emulator answers for it |
 | [Device codegen](reference/toolchain/codegen.md) | what the toolchain sets for the device's code generation, what was measured on the bench workloads, and what is held |
 | [Why the toolchain is built this way](explanation/toolchain/design.md) | the design and its decisions |
+| [How the toolchain reaches an app's own build](explanation/toolchain/delivery.md) | the Swift SDK bundle, the Xcode toolchain and the Bazel repository, and what each one needs |
 | [Runtimes and backports](explanation/toolchain/runtimes.md) | why the runtimes and backports are built as they are |
 | [The os_log fallback](explanation/toolchain/os-log.md) | how a message prints without the Backports runtime: the buffer layout, the privacy rules, and what is still provisional |
 | [Rust on iOS 6](explanation/toolchain/rust.md) | the armv7 target, the pinned nightly, what iOS 6 lacks for std, and the 10.0 minimum in the objects |
@@ -139,6 +139,7 @@ The documents of revenant, by kind ([Diátaxis](https://diataxis.fr)): tutorials
 | [Crutches](reference/backports/crutches.md) | the stand-ins the Backports lowering uses, what each measured, and what removes it |
 | [GLSL ES 3.00 to 1.00 translator](reference/react-native/glsl-translator.md) | the glslang and SPIRV-Cross prototype on three.js's ES 3.00 programs: what translates on the host, the armv7 build, and what is still unmeasured |
 | [OpenGL ES 3 on iOS 6](reference/backports/opengles-es3.md) | the ES3 entry points on the ES2 driver: what is forwarded, emulated and refused, and why no ES3 EAGL context yet |
+| [NSURLComponents on iOS 6](reference/backports/Foundation/URLComponents.md) | the parser's grammar, which follows macOS, the setters, and the oracle test that checks them |
 | [AVFoundation: QR codes on iOS 6](reference/backports/AVFoundation/README.md) | the metadata output's QR path, what the iOS 6.0 cache shows, and what is still to measure on a device |
 | [AVSampleBufferDisplayLayer: the pixel formats it draws](reference/backports/AVFoundation/SampleBufferDisplayLayerFormats.md) | the formats the display layer draws on iOS 6, the CPU conversion of 420v and 420f, the YCbCrMatrix values it accepts (601, 709, absent means 709 as VTPixelTransferSession measures) and refuses, and what the case checks |
 | [AVSampleBufferDisplayLayer: the class iOS 6 already has](reference/backports/AVFoundation/SampleBufferDisplayLayerSystemClass.md) | the system class's members and instance variables in the 6.0 and 6.1.3 inventories and the iOS 6.1 runtime headers, what the SDK has that it lacks, and what is still to measure |

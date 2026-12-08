@@ -41,6 +41,7 @@ What the toolchain is, and why it is built this way, is in [design](../../explan
   Use `$HOME`, placeholders and the gitignored `device.env`, which names the phone in `DEVICE_HOST`, `DEVICE_PORT`,
   `DEVICE_UDID` and `DEVICE_PASSWORD`.
 - Build output (`build/`, `.xmake/`) is gitignored, and comes back from the package definitions.
+- Comments explain why the code is the way it is; [the contributing guide](../../../CONTRIBUTING.md) says what counts.
 - A package takes a dependency by its own name, `package:dep("name")`. A host tool brings its own dependencies,
   and they meet a target's dependencies under the same key, where the later one wins: tdlib once linked a macOS
   libcrypto that way. Keep a host tool, or anything with library dependencies, out of a package other packages

@@ -6,6 +6,40 @@ An application outside the checkout that includes `frameworks/Backports` is anot
 
 Run every command from the top of the checkout. A linked worktree needs no setup: its packages are in the shared store ([the machine guide](../machine.md#the-shared-store)).
 
+## What the package holds
+
+In the checkout, `./xmakew deb -P .` writes `org.revenant.backports` with:
+
+- every Backports library built for the configured architecture, each at `/usr/lib/revenant/org.revenant.backports/<library>`, and
+  the FFmpeg decoder that a library links, in the same folder;
+- when a Vision library is carried, the Vision text models of the `tessdata` package, under `/var/lib/revenant/tessdata/{fast,best}`,
+  the folder the loader reads. The models are under `/var` because `/usr` is the system volume and has little room on a device, and
+  the models are the bulk of the package;
+- the licences, under `/usr/share/doc/org.revenant.backports/licenses/<component>/`: `revenant/`; the licence files of each
+  third-party package built into a library (`<package>/`, from the folders its recipe installs); the licences of the models and of
+  the FFmpeg decoder; and the Core ML schema's, `coreml-proto/`, from `frameworks/Backports/src/CoreML/proto/LICENSE.txt`.
+
+Rules that the writer applies:
+
+- **Control file.** `Package: org.revenant.backports`, `Architecture: iphoneos-arm`, and the maintainer the other packages of the
+  platform name. The `Description` names the Vision models only when they are carried, and the FFmpeg decoder only when a library
+  links one.
+- **Version.** The highest release that `addons/r/revenant/xmake.lua` names, then `+` and eight characters of a hash. The hash covers
+  the sha256 of each library and each model, the destination of each model, and the `Depends` list. A changed library, model or
+  dependency is therefore a new version, and an application that depends on the package names that version exactly.
+- **Depends.** Only the shared package of each library that names a path outside its own folder (the Swift runtime, libc++, the
+  WebKit engine), at that package's exact version. The FFmpeg decoder and the models are carried, not depended on.
+- **Signing.** Each library is signed with the `ldid` that the packaging call names.
+- **Refusal.** The writer refuses the package, instead of writing it short, when a library is not built, when a library names a path
+  that no package holds, when a library keeps a relative install name, when a shared package it names is not resolved by xmake, when a
+  third-party package built into a library installs no licence, and when a Vision library is carried without the `tessdata` package.
+- **Application targets.** A target that links a Backports library makes the package a `Depends` of its own package, and the package
+  is copied into the outputs once.
+
+The writer's tests are `toolchain/tests/addon/backports_package_test.lua`, `toolchain/tests/addon/vision_text_test.lua` and the check of
+the built package, `toolchain/tests/addon/deb_check_test.lua`; [the tests reference](../../reference/toolchain/tests.md) says which suite
+runs them. Nothing checks that an application packaged with the package installs and runs on a device.
+
 ## Sequence
 
 ```sh
@@ -39,7 +73,7 @@ the package unconfigured.
 - Do not configure with `--component=Backports` and then run `deb -P .`: the writer stops at `WebKitBackports` with "the project has no
   WebKitEngine target to hold it". A configure keeps the options of the one before it, so `-c` is what clears a stored `--component`.
 
-## Status
+## What the sequence produces
 
 The whole configure above completes on this machine, and `./xmakew deb -P .` writes `org.revenant.backports` with the Swift runtime,
 libc++ and WebKit engine packages beside it. The probes of `frameworks/Backports/tests/device_probe` link (`BackportsDeviceProbe` and the

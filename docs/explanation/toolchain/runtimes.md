@@ -67,7 +67,7 @@ Embedded Swift is the subset of the language without a runtime library of its ow
 
 ### The templates are expanded by Swift's gyb
 
-The runtime's `.gyb` templates, Embedded Swift's module and Combine's are expanded by `utils/gyb.py` of the release the compiler comes from, which `revenant@swift` installs beside its sources, as [0013](../decisions/0013-upstream-builds-keep-their-python.md) has an upstream's scripts run. The runtime's CMake files find Python 3 and run it themselves; the recipes that expand a template on their own go through `modules/apple/gyb.lua`. The build machine needs a `python3`.
+The runtime's `.gyb` templates, Embedded Swift's module and Combine's are expanded by `utils/gyb.py` of the release the compiler comes from, which `revenant@swift` installs beside its sources, as [upstream builds keep their tooling](../architecture.md#upstream-builds) has an upstream's scripts run. The runtime's CMake files find Python 3 and run it themselves; the recipes that expand a template on their own go through `modules/apple/gyb.lua`. The build machine needs a `python3`.
 
 ## Backports: the newest behaviour, and absence where it is unsafe
 

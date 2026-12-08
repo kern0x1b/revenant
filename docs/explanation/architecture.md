@@ -57,7 +57,7 @@ add_packages("swiftui")
 
 `<checkout>` supplies the external packages the outside project also needs (the Swift runtime, libc++, the SDK), and `<dir>` supplies the packages generated from our targets. The mechanism was checked on a host library: a package generated with `./xmakew package -P . -o <dir>` was built and run by a separate project that named `<dir>` as its repository. The iOS route is checked for the Backports only, through `revenant@backports` below; the other packages are not checked on iOS yet.
 
-The Backports libraries come as one package, `org.revenant.backports`, which `./xmakew deb -P .` writes; see [decision 0012](decisions/0012-one-backports-package.md).
+The Backports libraries come as one package, `org.revenant.backports`, which `./xmakew deb -P .` writes; [the package guide](../guides/backports/package.md#what-the-package-holds) says what it holds.
 
 An app built outside the checkout gets the Backports through `revenant@backports` (alias `backports`), which the apple-ios include requires for every project that is not compat-only, except one that sets `REVENANT_BACKPORTS_LIBRARIES` and one configured with `--component=Backports` (it builds the libraries itself, so a package keyed by their sources would be a second build of the same code, ten minutes after any edit). A Swift target that imports Foundation, and is not one of the Backports' own targets, takes that package (`toolchain/modules/apple/backports.lua`), so it links `libFoundationBackports` from the package's links and link directories. The package is a shared package: packaging writes `org.revenant.backports` as a `Depends` of the app's deb when the binary records the library's path. The package builds only the libraries named by `REVENANT_BACKPORTS_LIBRARIES`, with the libraries they link from the same package. A scratch copy of paseo-ios6 was built this way against this checkout; its deb declared the dependency and needed no `revenant.waive` entry. Packaging does not refuse the flat-namespace `NSURLComponents` and `NSURLQueryItem` references of the Swift Foundation overlay, so on iOS 6 an app that uses them needs FoundationBackports loaded at launch. Refusing that case is a follow-up.
 
@@ -75,15 +75,32 @@ External code stays a package: `combine` (OpenCombine with our patches in `patch
 
 A package of our own code is allowed only as a **thin wrapper**: a recipe with no url, whose `on_install` generates a project that includes one component and installs that component's targets, and that holds no sources and no build logic of its own. `emulator`, `emulator-guest` and `firmware-tools` are wrappers of this kind, and the addon's rules and plugins take them by name, as they take any package. The layout check (`tools/layout.lua`) enforces it: a recipe with no url must be a wrapper, or be listed in `FROM_THE_USER` (it installs from a file the user names and checks that file's checksum) or in `UNCONVERTED`.
 
-The rules behind this layout are short records, each with the check that enforces it: [the decisions](decisions/README.md).
+The rules behind this layout, and the check that enforces each, are in [placement rules](#placement-rules) below.
 
-## Status
+## Placement rules
 
-The layout check lists what is not converted, in `tools/layout.lua`:
+The layout check (`./xmakew test -P . repository/layout`, the code in `tools/layout.lua`) enforces these rules. A rule without a check says so.
+
+- **Top-level folders.** Only the folders the check lists are allowed at the top. A new one is added to that list, so the change is visible in review.
+- **Recipes.** `packages/<letter>/<name>/` holds `xmake.lua`, `patches/` (`.patch` files only) and `port/` (build files only: `project.lua`, `config.h`, Lua files and `.exp` lists, no folders). `addons/<letter>/<name>/` holds `xmake.lua` only.
+- **Scripts.** No tracked file ends in `.py`, and there is no shell script or `Makefile`. Apart from `xmakew`, a file that starts with `#!` is refused; a maintainer script under a `DEBIAN/` folder is exempt.
+- **Tools and tests** are Lua, run as `./xmakew l -P . <script>` and `./xmakew test -P .`. A script that needs a system program calls it with `os.iorunv` or `os.execv`. No check reads this rule.
+- **Addon modules.** Outside `toolchain/`, a file imports an addon module as `import("@addon.revenant.<module>")`. The check fails on an import that names no file in `toolchain/modules/`, and on a `.lua` file outside `toolchain/` that names the addon's folder by path. Code inside `toolchain/` imports its own modules by path.
+- **Member helpers.** `toolchain/modules/member.lua`, imported as `@addon.revenant.member`, holds `root(folder, ...)`, `checkout(member_root, ...)` and `arguments(argv, flags)`. Each `frameworks/<Framework>/tools/lib/tree.lua` imports it as `shared`, keeps its own bindings (`root` or `member`, and `revenant`) and its member-specific functions, and delegates `arguments` to it. The check fails when a member's `tree.lua` does not import the module, or defines `arguments` without delegating. The helpers take the calling tool's folder as an argument, because a module under `toolchain/modules` cannot tell which member imported it. Every member uses these names, so they stay stable.
+
+## Upstream builds
+
+A package builds an upstream with what the upstream ships for its own build: its build system (meson, autotools, cmake), its scripts in any language (Python, shell, perl) and the helper tools it documents. The package runs them through xmake's package tools, with the interpreters they need. `packages/d/dav1d` is a meson build (`package.tools.meson`), and Swift's `.gyb` templates are expanded by Swift's own `utils/gyb.py`, which `toolchain/modules/apple/gyb.lua` runs with python3.
+
+The placement rules above still hold for what this repository writes itself: its tools, tests, build logic and local overlays are Lua, with no shell script and no Python of its own. A script of an upstream is not ported to Lua. An upstream that needs Python, perl or a shell needs it on the build machine, as it needs its other build tools. The layout check does not read fetched sources.
+
+## What the layout check lists
+
+The layout check lists what is not converted yet, in `tools/layout.lua`:
 
 - `UNCONVERTED`: `webkit-engine` alone. Every other recipe with no url is a thin wrapper of a component: `apple-compat`, the Swift backports, `swift-embedded` (its Swift module and Unicode tables are built by a target of `toolchain/src/swift-embedded`). The `webkit-engine` recipe in `packages/w/webkit-engine` builds the engine with CMake and reads `frameworks/WebKit/src/modules` and `src/compat` by path, so it is not a thin wrapper yet. It stays listed until WebKit owns the engine build as a target and the recipe becomes a thin wrapper of it.
 - `FROM_THE_USER`: `metal-toolchain` alone, which installs Apple's `metal` and `metallib` from the exported toolchain image that `REVENANT_METAL_TOOLCHAIN_DMG` names.
-- `REACHING`: empty. The RealityFoundation, RealityKit, Spatial, CloudKit, WeatherKit, UniformTypeIdentifiers, CryptoKit and Network overlays are Swift targets of the Backports component, shared libraries built against the runtime with the runtime's own resource dir, and each has a thin wrapper package. The SceneKit apinotes merge the overlays need lives in `frameworks/Backports/tools/apinotes.lua`, and the Spatial `Float` twins are generated by the component's target from the Double sources. The other packages that reached into a component folder (`ggml`, `iphoneos-sdk`, `libcxx`, `swift-crypto`, `swift-system`) read it through the addon, or through a generated `port/digest.lua`, or their shim is a source of the component's own target.
+- `REACHING`: `swift-runtime` alone. Its recipe reads the Foundation overlays in `toolchain/src/swift-runtime/overlay` by a relative path, and the check fails when it stops doing so. No other recipe reaches into a component folder. The RealityFoundation, RealityKit, Spatial, CloudKit, WeatherKit, UniformTypeIdentifiers, CryptoKit and Network overlays are Swift targets of the Backports component, shared libraries built against the runtime with the runtime's own resource dir, and each has a thin wrapper package. The SceneKit apinotes merge the overlays need lives in `frameworks/Backports/tools/apinotes.lua`, and the Spatial `Float` twins are generated by the component's target from the Double sources.
 
 A recipe that converts while still listed fails the check, and so does a listed recipe that no longer needs to be.
 

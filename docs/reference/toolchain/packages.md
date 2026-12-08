@@ -106,8 +106,7 @@ The sonames of the decoder are the ones of FFmpeg 8.1.2 and change with it, so a
 It is signed with the `ldid` of an application of the project. Its version is the addon's release and a hash of the
 libraries, the models and their dependencies, and its `Depends` names, at their exact versions, the shared packages (the
 Swift runtime, libc++) that its libraries name. A target that links a Backports library depends on the package in its own
-`Depends`, so an application built here or outside this repository requires that one package. The decision is
-[0012](../../explanation/decisions/0012-one-backports-package.md); what is measured on a device is in
+`Depends`, so an application built here or outside this repository requires that one package. What is measured on a device is in
 [the backports loading note](../../explanation/backports-loading.md).
 
 ## Swift runtime notes
@@ -116,6 +115,67 @@ Swift runtime, libc++) that its libraries name. A target that links a Backports 
 
 Without `library_evolution` the runtime is compiled without resilient layouts. A resilient layout makes a client's class need `_objc_realizeClassFromSwift`, which only iOS 12 and later have, and the runtime stops with "class ... does not have a fragile layout" where it is missing. The `.swiftinterface` of these modules is not a stable contract, and `libswiftCore` carries a mark naming the build it is; a program links only against the build that compiled it.
 
-With `library_evolution` the runtime is the one Apple builds, for programs an SDK's Swift compiled. Its arm64 install carries the overlays `ObjectiveC`, `Dispatch`, `CoreFoundation`, `CoreGraphics` and `Foundation`, compiled with library evolution too (fourteen dylibs in all), so an arm64 consumer that expects `libswiftFoundation` from this package finds this package's, and a module that imports Foundation names `-I <runtime>/lib/swift/iphoneos` before the SDK's. Measured through the recipe, arm64 and armv7 install with `library_evolution`, and only armv7 without it.
+With `library_evolution` the runtime is the one Apple builds, for programs an SDK's Swift compiled. Its arm64 install carries the overlays `ObjectiveC`, `Dispatch`, `CoreFoundation`, `CoreGraphics` and `Foundation`, compiled with library evolution too (fourteen dylibs in all), so an arm64 consumer that expects `libswiftFoundation` from this package finds this package's, and a module that imports Foundation names `-I <runtime>/lib/swift/iphoneos` before the SDK's. The arm64 and armv7 installs both carry the `library_evolution` build; only armv7 has the build without it. The one-line description of the `library_evolution` config in `packages/s/swift-runtime/xmake.lua` is shorter than this paragraph, which describes what the recipe installs.
 
-Known leftover: the description of the `library_evolution` config in `packages/s/swift-runtime/xmake.lua` still says that an arm64 install stops after Darwin, which the paragraph above corrects. The text stays until the next planned change of that recipe, because any edit of the recipe changes the runtime's digest and with it the key of its store, and the programs that pin a particular install would then miss it.
+## Recipe shapes
+
+Each `packages/<letter>/<name>/` is one of three things:
+
+- **An upstream.** Its `xmake.lua` names the source by `add_urls` and `add_versions`. Our changes are `patches/NNNN-name.patch`, applied in the order of their names. The build glue of an upstream without build files is in `port/` (`project.lua`, `config.h`, generated Lua, `.exp` lists). `port/` holds build files only; the sources a package builds are in its component's `src/`.
+- **A thin wrapper.** It holds no sources. It includes one component's build and installs that component's targets. It is recognised by `@addon.revenant.apple.wrapper`, or by an `includes` of the component followed by `install`. The component's sources are the sources of the wrapper.
+- **A file the user names.** An upstream that nothing may download for the user, such as Apple's Metal toolchain (`metal-toolchain`). The recipe installs from the file that the environment variable `REVENANT_METAL_TOOLCHAIN_DMG` names, accepts only the one checksum it pins, and is listed in `FROM_THE_USER` in `tools/layout.lua`.
+
+A package with none of these shapes fails the layout check (`tools/layout.lua`), unless it is listed in `UNCONVERTED`. That list is the packages which have none of the shapes yet; it holds `webkit-engine` today. The check also fails a listed package that gains a url or becomes a thin wrapper, so the list shrinks as packages are converted.
+
+`REACHING` in the same file lists the packages that reach into a component folder by a relative path (`swift-runtime` today). The check fails a reach that is not listed, and a listed package that no longer reaches.
+
+## The build hash
+
+A package's key is xmake's build hash. It holds the platform, the architecture, the configs and the toolchain names, and four terms that revenant's xmake patches add:
+
+- **Sorting.** The strings of the hash are sorted by their bytes, not by the locale's collation (xmake patch `0025`, which is in `packages/x/xmake/patches/` and declares `Changes-build-output: yes`). The key is therefore the same under any locale, and `./xmakew` sets no `LC_COLLATE`. A recipe or a module of ours that sorts strings which are hashed or compared across machines uses `byteorder.sort` and `byteorder.keys` (`toolchain/modules/byteorder.lua`); `table.sort` with `<` compares by the locale.
+- **The xmake patch set.** `xmakew` writes `share/xmake/revenant-patch-set` beside the binary. It is a digest of the xmake commit and of the patches that declare `Changes-build-output: yes` (patch `0020`). A binary without that file refuses to compute a build hash. Only patch `0025` is marked.
+- **The addons a project pins** (patch `0022`). Each installed addon that the process pins adds `name@version`. An addon from a folder of the project has no version and adds nothing, and a process that pins nothing keeps its keys.
+- **The package's patches** (patch `0021`). The sha256 of each patch the package applies at its version, in order, is part of the hash. A package without patches adds nothing. At the latest version the packages with patches are `boringssl`, `combine`, `dynarmic`, `farmdec`, `ffmpeg`, `ldid`, `openssl`, `rellume`, `swiftshader`, `webkit` and `xmake`; `iphoneos-sdk`'s patch applies to 16.4 only, and `llvm`, `swift`, `swift-runtime` and `libcxx` declare no patches.
+
+The recipe digest (`port/digest.lua`) is a separate input for the large packages, described in [Build each package once](../../guides/machine.md#build-each-package-once).
+
+## Sources and build folders
+
+The source of a package is a pinned archive: `add_urls` with `add_versions(version, sha256)`, and `add_resources` for each further upstream. Two packages pin a git repository by commit instead: `webkit`, a partial checkout of the trees it names, and `xmake`, with its submodules. Either way xmake's cache folder for a build holds the source, and the folder goes with the build as described in [the package store](store.md#what-is-kept).
+
+The recipe helpers in `toolchain/modules/package_recipes.lua` shape the folders:
+
+- `own_cache(package)`, called from `on_source`, gives a request of the recipe a cache folder of its own. The folder is named by a hash of the platform, the architecture, the requested version, the configs and every file of the recipe's folder. `llvm`, `libcxx`, `swift-runtime` and `swift` call it, because they patch their sources. Requests that differ only in the version of a dependency share the folder, since the folder is named before the dependencies are resolved.
+- Every other recipe works in the folder xmake gives it.
+- `place_resource(package, name, folder)` moves the one folder of a resource's archive to `folder`, where a build looks for its source tree.
+- `take_resource(package, name)` moves a resource into the build tree.
+- `build_folder(package)` names a folder outside the unpacked source, `build_<buildhash>`, which xmake removes when the install succeeds. A failed install keeps it, and the next attempt of the same build works in it.
+
+A recipe copies no source tree of its own. `swift-runtime` copies the `share/swift-source` of the installed compiler into its build tree, so that it can patch the copy; the copy goes with that tree. The policy `package.keeps_cache` keeps a package's cache folder after its install, and no recipe sets it.
+
+Two builds of one build hash never run at once: xmake holds `<installdir>.lock` from the download through the install. Builds of one version with different hashes run at once when they use their own folders, which the `own_cache` and `build_folder` helpers give them.
+
+## Strict dependencies
+
+A dependency with the policy `package.strict_compatibility` (the libraries of this repository set it) makes its dependents be installed again when it changes. The hash of a dependent therefore holds, for each strict library dependency, the configurations that differ from their declared defaults, and the term that dependency has itself, so a difference reaches every dependent above it.
+
+These configurations do not count:
+
+- a configuration the dependent sets for the dependency in its own `add_deps`, which its recipe and its own configuration already stand for;
+- a configuration that xmake hands down from the dependent: `runtimes` and `pic` to a dependency that is not shared, and `lto` and `asan`. A configuration of the same name and value as the dependent's own counts, since it is the project's choice;
+- a configuration with no declared default, such as `apple_sdk`. It differs from nothing, so it is not in the term.
+
+A boolean configuration declared with `images_only = true` matters only to what links an image or records where the dependency is. Such a configuration is in the hash of a dependent only when the dependent is a binary, has the configuration `shared`, or declares the policy `package.links_dependencies`. The declaration is made by `libcxx`'s `packaged`. Five packages declare `package.links_dependencies`: `boringssl`, `swift-runtime`, `webkit-engine`, `tesseract` and `zxing-cpp`. Every other dependent keeps one key under both values.
+
+The two declarations change no build output, so the recipe digest (`toolchain/modules/digest.lua`) leaves them out, as it leaves out comments. A package whose dependencies are built as it asks keeps the key it had, and its patch declares `Changes-build-output: no`.
+
+The patch fails the install of a package that installs an image which loads a library of a dependency with an `images_only` configuration, when the package declares nothing.
+
+Limits, which are not implemented:
+
+- A recipe that records a dependency's path in a file, and links no image, must declare `package.links_dependencies` itself. Nothing checks it, and without it the two configurations share its folder.
+- A recipe that reads `package:buildhash()`, `package:installdir()` or `package:manifest_load()` in `on_load` sees the value without the strict-dependency term. `swift-runtime` takes its link mark in `on_load`, so a runtime built against a `libcxx` other than the one it asks for can carry the mark of the plain one.
+- Two projects that name different iPhoneOS SDKs share the keys of what depends on `apple-compat`, since `apple_sdk` has no default. A machine builds with one SDK today.
+
+The tests are `toolchain/tests/addon/dependency_keys_test.lua` (keys of the dependents that differ and that do not), `digest_test.lua` (the declarations leave the digest alone) and `dependency_images_test.lua` (the five keys of `libcxx`'s two values differ, and the static libraries share one key).

@@ -96,7 +96,7 @@ against fixed vectors, and starts and cancels an `NWPathMonitor`, printing all l
 
 Where: `packages/c/cryptokit` is the CryptoKit module as swift-crypto's `Crypto` re-exported with the SDK's nested names
 (armv7 and arm64 share its sources); `frameworks/Backports/src/Network/` has `NWPathMonitor.swift` and `NWConnection.swift`
-(ADR 0016: the overlay runs over SCNetworkReachability). The work is building both for arm64 as guest images; the
+(the overlay runs over SCNetworkReachability, see [Swift overlays](backports-loading.md#swift-overlays)). The work is building both for arm64 as guest images; the
 reachability calls Network makes are host functions, so they need bridges (block E) and no guest copy.
 
 Test: as the criterion; the Network fixture needs the phone's Wi-Fi state only to see `NWPath.Status`, not a request.
