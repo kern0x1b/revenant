@@ -26,7 +26,7 @@ superclasses. `revenant_intents_equal` and `revenant_intents_hash` compare only 
 
 The SDK's Swift overlay of Intents is not shipped for armv7, so `INSendMessageIntent.setImage(_:forParameterNamed:)` with a key
 path, `INParameter(keyPath:)`, the `INCallRecord` initializers with `Double?` and `Bool?`, and `INSearchCallHistoryIntent`'s `unseen`
-are missing from an armv7 build (Telegram's `NotificationService.swift:611` and `IntentMessages.swift:215`).
+are missing from an armv7 build (the calls Telegram's notification service and message code make).
 `src/Intents/Intents.swift` is the backport's overlay for them, built with `-import-underlying-module`: the `_INIntentSetImageKeyPath`
 and `INIntentSetImageKeyPath` protocols, adopted by `INIntent`, over the refined `__setImage` and `__image`; the `INParameter`
 key path initializer, which turns the key path into its KVC string; the `INCallRecord` initializers and accessors; and the
@@ -36,28 +36,25 @@ key path initializer, which turns the key path into its KVC string; the `INCallR
 ## Checked
 
 - `frameworks/Backports/tests/framework_overlay_test.lua` builds the module for armv7 iOS 6.0 against the lowered SDK, typechecks
-  `frameworks/Backports/tests/Intents/overlay.swift` (Telegram's call patterns, with no availability guard), and checks that the
+  `frameworks/Backports/tests/Intents/overlay.swift` (the call patterns, with no availability guard), and checks that the
   same file fails without the module (`has no member 'setImage'`).
 - `frameworks/Backports/tests/Intents/calls_test.m` compares `INCallRecord` with the macOS class over every initializer, secure coding,
-  copying and equality: 77 checks. The other classes are `API_UNAVAILABLE(macos)` or use types that are, so they cannot be compared there.
-- `frameworks/Backports/tests/device_probe/intents_main.m` (`IntentsProbe`) runs 54 checks of the responses, the two message intents, the call
-  record and call history intent, the image table and the resolution results on an iPhone 4S, iOS 6.1.3: all pass. It links the
+  copying and equality. The other classes are `API_UNAVAILABLE(macos)` or use types that are, so they cannot be compared there.
+- `frameworks/Backports/tests/device_probe/intents_main.m` (`IntentsProbe`) runs the responses, the two message intents, the call
+  record and call history intent, the image table and the resolution results on an armv7 iOS 6.1.3 device. It links the
   Intents sources and the generated skeleton directly, without `libFoundationBackports`, so `NSDateInterval` is absent in it and
-  the secure-decoding class list it builds stops after `NSDateComponents`; no class under test decodes anything after that.
-- Telegram's real swiftc arguments for `IntentsExtensionLib`, `NotificationServiceExtensionLib`, `GalleryUI`, `TelegramIntents`,
-  `TelegramCallsUI` and `ShareExtensionContext`, replayed with `-typecheck` against the lowered SDK of this tree and the module
-  above, report no error.
+  the secure-decoding class list it builds stops after `NSDateComponents`. No class under test decodes anything after that.
 
-## Reasoned, not measured
+## Limits
 
-The description strings (`code=success`, `reason=noValidHandle`) are this backport's, not Apple's. The mapping of one
-`INCallRecordType` to its option and back follows the names of the two enumerations. The default operator of a search intent is
-`INConditionalOperatorAll`, the first enumerator. None of this was compared with an iOS 10 or later device.
+- The description strings (`code=success`, `reason=noValidHandle`) are this backport's, not Apple's.
+- The mapping of one `INCallRecordType` to its option and back follows the names of the two enumerations. The default operator of a
+  search intent is `INConditionalOperatorAll`, the first enumerator.
+- No test in the tree compares these classes with an iOS 10 or later device.
 
 ## Not implemented
 
 `INDateComponentsRange`, `INRecurrenceRule`, `INMessageReaction`, `INSticker` and `INRideDriver` are implemented only where a
 source file of this tree names them (a category of `INDateComponentsRange` and one of `INRideDriver`); their other
 initializers and members come from the generated skeleton and stop with `not implemented` when called, as an unimplemented
-initializer of `INSendMessageIntent` stops the same way. A search intent cannot be built with a date range on the device.
-Telegram builds none; the probe passes `nil` for the range.
+initializer of `INSendMessageIntent` stops the same way. A search intent cannot be built with a date range.

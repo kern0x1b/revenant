@@ -13,7 +13,7 @@ module for each of the SwiftSyntax family (`SwiftSyntax`, `SwiftSyntaxBuilder`, 
 as `SWIFT_PLUGIN_PATH`; and `toolchain/rules/swift/xmake.lua` passes each dependency's `REVENANT_SWIFT_PLUGINS` folders to every port
 compile as `-plugin-path`, beside the `REVENANT_SWIFT_MODULES` it already reads. So `@Model`, `@Attribute`, `@Relationship`, `@Transient`,
 `@Unique`, `@Index` and `@ModelActor` can be implemented, and a `SwiftDataMacros` package that exports `REVENANT_SWIFT_PLUGINS` is found by
-a port that uses it. The host plugin itself, built with swift-syntax, is not in a package of ours yet, and the rule that builds a plugin
+a port that uses it. The host plugin itself, built with swift-syntax, is not in a package of ours, and the rule that builds a plugin
 from sources is `toolchain/rules/macro/xmake.lua`.
 
 ## `Foundation.Predicate` and `Foundation.SortDescriptor` are not on the port
@@ -23,7 +23,7 @@ from sources is `toolchain/rules/macro/xmake.lua`.
 (`swiftlang/swift-foundation`, `FoundationEssentials/Predicate` and `FoundationInternationalization/String/SortDescriptor`), and that package
 is not in the shared store.
 
-Eight rows depend on them and are not in this delivery: `FetchDescriptor.init(predicate:sortBy:)`, `FetchDescriptor.predicate`,
+Eight rows depend on them and are not in the port: `FetchDescriptor.init(predicate:sortBy:)`, `FetchDescriptor.predicate`,
 `FetchDescriptor.sortBy`, `DataStoreBatchDeleteRequest.predicate`, `HistoryDescriptor.predicate`, `HistoryDescriptor.sortBy`,
 `HistoryDescriptor.init(predicate:)` and `HistoryDescriptor.init(predicate:sortBy:)`.
 
@@ -33,7 +33,7 @@ with `evaluate(_:)`, as `DataStoreError.preferInMemoryFilter` documents.
 
 ## What Core Data carries at 6.1.3
 
-A Swift probe against the backports-built runtime at `armv7-apple-ios6.1.3` compiles, so these are callable from Swift at that release:
+The following names typecheck from Swift against the backports-built runtime at `armv7-apple-ios6.1.3`, so they are callable at that release:
 `NSPersistentStoreDescription`, `NSPersistentCloudKitContainer`, `NSPersistentCloudKitContainerOptions(containerIdentifier:)`,
 `NSPersistentHistoryChangeRequest.fetchHistory(after:)`, `NSPersistentHistoryChange`, `NSPersistentHistoryTransaction`,
 `NSManagedObjectContext.transactionAuthor`, `-[NSManagedObjectContext executeRequest:error:]`, `NSBatchDeleteRequest`,
@@ -65,12 +65,11 @@ answer at 6.1.3 is `NSTransformableAttributeType` (`ios(3.0)`) with a value tran
 
 ## A Swift module cannot be built for the 4.3 band
 
-Typechecking one file against four runtime and deployment pairs gives:
+Typechecking one file against the runtime builds and deployment targets gives:
 
-- deployment 4.3 fails with both runtimes: the `Swift` module of the runtime has a minimum deployment target of iOS 6.0 (`0731ba0a`) or 6.1.3
-  (`29dd4454`);
-- deployment 6.0 passes with `0731ba0a` and fails with `29dd4454`, whose `Swift` module floor is 6.1.3;
-- deployment 6.1.3 passes with `29dd4454`.
+- deployment 4.3 fails with both runtime builds: the `Swift` module of the runtime has a minimum deployment target of iOS 6.0 in one build and 6.1.3 in the other;
+- deployment 6.0 passes with the build whose floor is 6.0 and fails with the build whose floor is 6.1.3;
+- deployment 6.1.3 passes with the build whose floor is 6.1.3.
 
 The floor is a property of the runtime and of the Core Data backports under it: the backports' Core Data registry entries have
 `"minimum": "6.0"`, so there is no Core Data backport for a band below 6.0. A module that imports Core Data, which is all of SwiftData, exists
@@ -78,10 +77,9 @@ for the 6.0 and 6.1.3 bands and not for 4.3. Moving that floor is the Core Data 
 
 ## The overlay is keyed by the exact SDK path
 
-The port's headers were a VFS overlay keyed on the SDK's full path. A probe that picked an SDK by hand read unlowered headers and reported
-the backports' API as unavailable. A package's own build resolves the SDK from the toolchain, so a store whose SDK differs from the
+The port's headers are a VFS overlay keyed on the SDK's full path. An SDK picked by hand gives unlowered headers, and the backports' API reads as unavailable. A package's own build resolves the SDK from the toolchain, so a store whose SDK differs from the
 runtime's would compile the module against unlowered headers. `on_test` should assert that the overlay's root and the build's `sdkdir` are
-the same path; it does not do so yet.
+the same path; the package's `on_test` does not assert it yet.
 
 ## The model executor
 
@@ -105,17 +103,15 @@ Apple's executor is declared over the same `ModelContext`, and the interface doe
 A job therefore runs off the caller's thread, and a job that touches the context's rows runs on the queue the context saves on.
 
 Not established: that a job runs on the context's queue in practice. The compile shows the code is well formed; a probe would need an actor
-that uses this executor and a way to read the thread back. The run on the 6.1.3 emulator is still to be done. A job on the wrong queue would
+that uses this executor and a way to read the thread back. No test in the tree runs a job on the 6.1.3 emulator. A job on the wrong queue would
 show as a Core Data concurrency violation or a hang.
 
 ## What the link still wants
 
-`swiftc -c` over the module for `armv7-apple-ios6.1.3` gives a `Mach-O` `arm_v7` object with about 2800 defined and about 430 undefined
-symbols. Of the undefined ones, most are the Swift standard library's and the Swift runtime's (both in `libswiftCore`, which a program links),
+`swiftc -c` over the module for `armv7-apple-ios6.1.3` gives a `Mach-O` `arm_v7` object and leaves the following symbols undefined. Of the undefined ones, most are the Swift standard library's and the Swift runtime's (both in `libswiftCore`, which a program links),
 and the rest are objc classes and C symbols of the frameworks, `Observation`'s, and the port's own `Foundation` overlay.
 
-Exactly ten are swift-foundation's, and `lib_FoundationEssentials.dylib` does not exist in the store, because the swift-foundation run
-typechecked the module without linking it:
+Ten of the undefined symbols are swift-foundation's. The library `lib_FoundationEssentials.dylib` is not in the store, so they are not linked:
 
 ```
 _$s20FoundationEssentials9PredicateV8evaluateySbxxQpKF   ModelContext.fetch

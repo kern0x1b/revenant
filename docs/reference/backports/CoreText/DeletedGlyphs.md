@@ -182,7 +182,7 @@ On iOS 6.1.3 the probe gives these results, compared with the system's functions
 Tests: `frameworks/Backports/tests/CoreText/deleted_glyphs_test.m` (host) checks the stretches of a glyph array, the shift of the text position
 through an identity, a flipped and a scaled text matrix, and the stretches drawn at the shifted position with the position put back. Its
 `--negative` mode draws every glyph in one piece and ignores the offset. `frameworks/Backports/tests/CoreText/underline_test.m` (host) checks the bars
-of a single, thick, double, coloured, raised and lowered underline against the measured values, the placement through an identity, a flipped and a
+of a single, thick, double, coloured, raised and lowered underline against the values listed above, the placement through an identity, a flipped and a
 rotated text matrix, a line with the marker whose underline is drawn once, a line of mixed offsets keeping its underline, and the pattern tables of the
 device (dotted, dashed, dash-dot and dash-dot-dot under the context scales 1, 1.5, 2 and 3, flipped, under a text matrix of 1.25, and the rows of a
 double bar at 17 to 120 pt). Its `--negative` mode fills the unrounded solid bars and fails on them. `frameworks/Backports/tests/baseline_offset_oracle_test.lua`

@@ -47,7 +47,7 @@ emoji font must typeset whole, by the rules of UAX #29 (GB9, GB9a, GB11, GB12, G
    when no code unit could belong to a cluster (U+200D, U+FE0F, U+20E3 or the surrogates D83C and DB40: every Latin, Cyrillic,
    Arabic and CJK text without emoji marks, and every eight-bit ASCII string, stops here);
 2. else finds the clusters and, for each, sets `kCTFontAttributeName` over its range to AppleColorEmoji at the size of the font that
-   was there (a `CTFont`; a UIKit font of iOS 6 through `pointSize`, which the device runs above did not exercise, since the tool has only `CTFont`s; 12 when there is none) in a mutable copy of the attributed
+   was there (a `CTFont`; a UIKit font of iOS 6 through `pointSize`, which no test exercises, since the tool has only `CTFont`s; 12 when there is none) in a mutable copy of the attributed
    string. The caller's string, the characters and their indices are not changed: only the font attribute of the cluster's range;
 3. gives the copy to the system.
 
