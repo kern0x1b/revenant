@@ -19,8 +19,7 @@ The enumerators of the response codes, `INMessageAttribute`, `INMessageAttribute
 
 Coding, copying, equality and hash go through `coding/RevenantCoding.m`, which walks the instance variables of the class and its
 superclasses. `revenant_intents_equal` and `revenant_intents_hash` compare only the instance variables of the class that asks, so
-`INIntent`'s per-instance identifier does not make two equal intents differ. Copying keeps a mutable instance variable mutable:
-before, the copy of an intent that held images got an immutable image table and `setImage:forParameterNamed:` on the copy raised.
+`INIntent`'s per-instance identifier does not make two equal intents differ. Copying keeps a mutable instance variable mutable, so `setImage:forParameterNamed:` works on a copy.
 `NSUserActivity` is on the by-name list of classes secure decoding accepts, as iOS 6 has no such class.
 
 ## The Swift module
@@ -32,17 +31,16 @@ are missing from an armv7 build (Telegram's `NotificationService.swift:611` and 
 and `INIntentSetImageKeyPath` protocols, adopted by `INIntent`, over the refined `__setImage` and `__image`; the `INParameter`
 key path initializer, which turns the key path into its KVC string; the `INCallRecord` initializers and accessors; and the
 `INSearchCallHistoryIntent` initializer and `unseen`. A consumer builds the `Intents` target of the `Swift` component, puts its module folder on
-`-I` and links `libIntents.a`; for Telegram that is one more name in `SWIFT_MODULES` of `telegram-build/tools/bazel-overlay.lua`.
+`-I` and links `libIntents.a`.
 
 ## Checked
 
 - `frameworks/Backports/tests/framework_overlay_test.lua` builds the module for armv7 iOS 6.0 against the lowered SDK, typechecks
   `frameworks/Backports/tests/Intents/overlay.swift` (Telegram's call patterns, with no availability guard), and checks that the
   same file fails without the module (`has no member 'setImage'`).
-- `tests/Intents/calls_test.m` compares `INCallRecord` with the macOS class over every initializer, secure coding, copying and
-  equality: 77 checks, run directly with clang because the xmake host group is not configurable in a private cache without the
-  host packages. The other classes are `API_UNAVAILABLE(macos)` or use types that are, so they cannot be compared there.
-- `tests/device_probe/intents_main.m` (`IntentsProbe`) runs 54 checks of the responses, the two message intents, the call
+- `frameworks/Backports/tests/Intents/calls_test.m` compares `INCallRecord` with the macOS class over every initializer, secure coding,
+  copying and equality: 77 checks. The other classes are `API_UNAVAILABLE(macos)` or use types that are, so they cannot be compared there.
+- `frameworks/Backports/tests/device_probe/intents_main.m` (`IntentsProbe`) runs 54 checks of the responses, the two message intents, the call
   record and call history intent, the image table and the resolution results on an iPhone 4S, iOS 6.1.3: all pass. It links the
   Intents sources and the generated skeleton directly, without `libFoundationBackports`, so `NSDateInterval` is absent in it and
   the secure-decoding class list it builds stops after `NSDateComponents`; no class under test decodes anything after that.
@@ -61,5 +59,5 @@ The description strings (`code=success`, `reason=noValidHandle`) are this backpo
 `INDateComponentsRange`, `INRecurrenceRule`, `INMessageReaction`, `INSticker` and `INRideDriver` are implemented only where a
 source file of this tree names them (a category of `INDateComponentsRange` and one of `INRideDriver`); their other
 initializers and members come from the generated skeleton and stop with `not implemented` when called, as an unimplemented
-initializer of `INSendMessageIntent` did in the probe. A search intent cannot be built with a date range on the device.
+initializer of `INSendMessageIntent` stops the same way. A search intent cannot be built with a date range on the device.
 Telegram builds none; the probe passes `nil` for the range.

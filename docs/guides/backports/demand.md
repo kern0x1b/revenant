@@ -82,13 +82,12 @@ Swift is not type checked. Its references are the names it spells: imported fram
 SDK's Swift and Objective-C class names, and member names as candidates. A message to a receiver of unknown type is a
 selector-level item: the selector exists in the SDK, but not on which class. Its status is an estimate.
 
-### Measured precision
+### Precision
 
-Precision is judged on a random sample of the items of the library map, 50 per tier, by reading one sampled occurrence
-per item against the source. The `syntax` tier has about 2% false items and the `text` tier fewer.
-With 50 items per tier, a rate of 0 or 1 out of 50 leaves a 95% interval that reaches about 10%. The `exact` tier is the
-product symbols and the framework imports, which are syntax facts, and it is not judged. Where a sampled item has both
-a true occurrence and a `super` call to an application class in its first lines, it is judged by the true occurrence.
+Precision is judged by sampling items per tier and reading one sampled occurrence per item against the source. The
+`exact` tier is the product symbols and the framework imports, which are syntax facts, and it is not judged. Where a
+sampled item has both a true occurrence and a `super` call to an application class in its first lines, it is judged by
+the true occurrence.
 
 ## What it cannot see yet
 
@@ -120,4 +119,4 @@ a true occurrence and a `super` call to an application class in its first lines,
 ## Cost
 
 The SDK facts are extracted once per SDK and cached under `build/generated/backports`. The source scan is linear in the
-bytes read, at roughly a megabyte a second. The classification reads the iOS 6.1.3 cache once, in a few seconds.
+bytes read. The classification reads the iOS 6.1.3 cache once, in a few seconds.

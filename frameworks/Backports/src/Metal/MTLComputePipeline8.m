@@ -132,7 +132,7 @@
     if (_announcedCPURoute)
         return;
     _announcedCPURoute = YES;
-    NSLog(@"Metal: %@ runs on the air2cpu CPU route, with one CPU thread per kernel instance and not on the GPU. This is known debt, registered in docs/explanation/backports/metal-on-ios6.md section 3, item 8",
+    NSLog(@"Metal: %@ runs on the air2cpu CPU route, with one CPU thread per kernel instance and not on the GPU. This is known debt, described in docs/explanation/backports/metal-on-ios6.md#routes",
           _kernel ?: @"the kernel");
 }
 

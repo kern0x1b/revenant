@@ -12,7 +12,7 @@ Name the upstream by the URL of its archive and the archive's sha256, and never 
         add_urls("https://example.org/example-1.2.3.tar.gz")
         add_versions("1.2.3", "<sha256 of the archive>")
 
-A git repository is pinned by its commit instead: `add_urls` names the repository, and `add_versions` names the commit. `webkit` and `xmake` are the two packages that do so.
+A git repository is pinned by its commit instead: `add_urls` names the repository, and `add_versions` names the commit. `webkit` and `xmake` are examples of such packages.
 
 A package with no `add_urls` never has `on_download` called, however complete that function is. The sources are fetched at the pinned version.
 
@@ -62,7 +62,7 @@ A script that runs make or autoconf itself passes the toolchain's environment, a
 
 The include builds autotools' own `m4` and `pkgconf` packages, because macOS's `/usr/bin/m4` is GNU M4 1.4.6, which autoconf 2.72 refuses. A host step of a two-stage build, such as a generator built for macOS, runs with the process environment, which does not carry the toolchain's.
 
-Every package the port requires is built with `-Os`, the level for package code on the A5. The sizes and instruction counts of the other levels are in [the codegen reference](../../reference/toolchain/codegen.md). An install script runs in the extracted source, so its current directory is the source root.
+When the `optimize` config is `packages`, the apple-ios toolchain builds packages with `-Os` (`toolchain/toolchains/apple-ios/xmake.lua`). The other levels are compared in [the codegen reference](../../reference/toolchain/codegen.md). An install script runs in the extracted source, so its current directory is the source root.
 
 ## Hand a symbol shim to a package
 

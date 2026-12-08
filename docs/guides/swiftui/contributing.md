@@ -7,7 +7,7 @@ is the map.
 
 SwiftUI is an implementation of the SwiftUI API on the UIKit of iOS 6 (armv7), written from scratch. Apple's SwiftUI
 cannot be ported (no armv7 build, Metal, 400+ missing system images), so the API is re-implemented; the Swift module is
-named `SwiftUI` because every symbol an app takes from SwiftUI is mangled with that name. Combine is Combine (a fork of OpenCombine).
+named `SwiftUI` because every symbol an app takes from SwiftUI is mangled with that name. Combine is the package `combine`, OpenCombine with our patches.
 
 ## Layout
 
@@ -26,15 +26,15 @@ named `SwiftUI` because every symbol an app takes from SwiftUI is mangled with t
 - `tests/data/snapshots/` — the tree references of the rendered scenarios.
 - `examples/showcase/` — the demo app and its snapshot scenarios, with the `Info.plist` and `control` of both applications.
 - `docs/` at the top of revenant — the documents of this module, by kind: the ledger
-  (`docs/reference/swiftui/ledger.md`) with `tools/coverage.lua` as its checker, and the rest under `docs/*/swiftui/`.
+  (`docs/reference/swiftui/ledger.md`) with `frameworks/SwiftUI/tools/coverage.lua` as its checker, and the rest under `docs/*/swiftui/`.
 - `tools/` — every script of this folder, in Lua, run with `./xmakew l -P . frameworks/SwiftUI/tools/<script>` from the top of
-  revenant; `tools/lib/tree.lua` names the folders they read and the run folder they write
+  revenant; `frameworks/SwiftUI/tools/lib/tree.lua` names the folders they read and the run folder they write
   (`.cache/scratch/<task>/swiftui/`, from `toolchain/modules/workspace.lua`).
 - `xmake.lua` — the targets of this member in the revenant project (the top `xmake.lua` of revenant includes it):
   `SwiftUI` on Combine's `Combine`; the demo `SwiftUIDemo` and `SwiftUISnapshots`, the same demo sources whose
   Info.plist carries `SwiftUISnapshots` so it renders the scenarios; `SwiftUITests` and `SwiftUIProbe`, daemons; each a
   Debian package `xmake emulate` installs into the image. The options `swiftui_snapshot_only` and `swiftui_perf` set
-  the keys of the snapshot bundle and the demo that `tools/emulate.lua` asks for.
+  the keys of the snapshot bundle and the demo that `frameworks/SwiftUI/tools/emulate.lua` asks for.
 
 ## Build and test
 
@@ -45,7 +45,7 @@ From the top of revenant:
 ./xmakew build -P . SwiftUI                                      # begins with the ledger check
 ./xmakew test -P . SwiftUITypeChecks/*                           # the builder typechecks
 ./xmakew l -P . frameworks/SwiftUI/tools/emulate.lua tests            # the engine tests, in the emulator
-./xmakew l -P . frameworks/SwiftUI/tools/emulate.lua snapshots        # 38 rendered scenarios against frameworks/SwiftUI/tests/data/snapshots/
+./xmakew l -P . frameworks/SwiftUI/tools/emulate.lua snapshots        # every rendered scenario against frameworks/SwiftUI/tests/data/snapshots/
 ```
 
 `emulate.lua` drives revenant's emulator (skill `emulator-session`): it configures the project with `-c` (so the package
@@ -56,7 +56,7 @@ through `run`. Its logs, the run's results and the pictures go to a fresh folder
 prints.
 
 A change is done when the engine tests, every snapshot and the ledger check (`coverage.lua --check`, after
-`tools/api_surface.lua`) pass. Anything that
+`frameworks/SwiftUI/tools/api_surface.lua`) pass. Anything that
 touches layout, gestures, animation, dialogs or navigation also gets a run on hardware (an iPad 2 or an iPhone 4S on
 iOS 6.1.3): the skill `device-session` says how to reach one from here.
 
@@ -66,7 +66,7 @@ iOS 6.1.3): the skill `device-session` says how to reach one from here.
   correspond to on iOS 6) or `_Unsupported.note(...)` (works with a named difference), and appears in
   `docs/reference/swiftui/ledger.md`. `coverage.lua --check` fails the build otherwise. A protocol requirement that is only an
   *extension* member is not dispatched dynamically: put user-overridable members in the protocol.
-- **Do not measure completeness by names.** Use `tools/api_surface.lua`; it compares declarations. When you add an
+- **Do not measure completeness by names.** Use `frameworks/SwiftUI/tools/api_surface.lua`; it compares declarations. When you add an
   overload, the gap count should fall.
 - **Availability checking stays on.** Never build with `-disable-availability-checking`: it hides iOS 7+ APIs and the
   `fatalError` stubs of the overlay. Put newer API behind `#available`.
@@ -103,7 +103,7 @@ behaviour is checked in the snapshot scenarios, which run inside the demo app. A
 tested with a virtual clock (`_Probe.useVirtualClock()`, `_Probe.advanceAnimations(to:)`); dialogs through
 `_Probe.captureDialogs`.
 
-One more limit, measured in the emulator's guest. There is no `UIApplication`, so `UIControl.sendActions(for:)` sends
+One more limit of the emulator's guest. There is no `UIApplication`, so `UIControl.sendActions(for:)` sends
 nothing: a test performs the control's registered actions with `deliver(_:to:)`. Core Image draws there as on a device (the
 colour-filter and blur pixel checks always run, and fail if it draws nothing).
 

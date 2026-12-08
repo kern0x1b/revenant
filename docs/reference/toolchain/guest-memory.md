@@ -33,12 +33,12 @@ The suspend count and the user and system times of `task_basic_info_64_2` are ze
 ## The emulator
 
 The emulator answers flavours 5 and 18 from its own page accounting: virtual size is the mapped pages and resident size
-is the resident pages. Checked with a guest that touches 32 MiB through `vm_allocate`, `mmap` and `malloc`: each rises by
-its size on the first touch and falls back on free.
+is the resident pages. A guest that touches 32 MiB through `vm_allocate`, `mmap` and `malloc` sees each figure rise by
+its size on the first touch and fall back on free.
 
 The emulator does not answer `TASK_VM_INFO`. So on the emulator `peak_known` is `false`. A peak needs a high-water mark
 that every change to a page's residency updates, and a reset when pages leave the address space. That is not implemented:
-the residency changes are spread over about twenty-seven sites in `emulator/src/foundation/address_space.cpp`, and
+the residency changes are spread over many sites in `emulator/src/foundation/address_space.cpp`, and
 `resident_page_count()` is a scan, not a counter.
 
 ## Writing a test that measures residency

@@ -25,13 +25,11 @@ The emulator is a member of revenant and builds from the top of revenant:
 ./xmakew test -P .
 ```
 
-`--component=emulator` configures the emulator and its host packages alone, about two seconds on a warm store, and
-the repository checks; a configure without it also configures every other component, which a host build of the
-emulator does not need.
+`--component=emulator` configures only the emulator and its host packages. Without it, every component is configured.
 The options are `--emulator_vulkan` (on), `--emulator_sdl`, `--emulator_ffmpeg`, `--emulator_lto` (on, release only)
 and `--emulator_dynarmic_test_emit_failure`, given to `./xmakew f -P .`; `./xmakew f -P . --menu` lists them. The guest probe
 in `tests/guest/dns-probe` is built when `--emulator_guest_rootfs` and `--emulator_armv6_ld` name a root filesystem and an
-ARMv6 linker. Boost is the 1.81.0 release and needs no compiler flag with Apple clang 21.
+ARMv6 linker. Boost is the 1.81.0 release.
 
 Through the toolchain the build is the `emulator` package, which builds the `emulator` target of this checkout in a project of its own, so `xmake emulate` runs the emulator of the tree; `xmake emulate` is the port's task, see [the emulator skill](../../../.agents/skills/emulator-session/SKILL.md).
 

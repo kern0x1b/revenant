@@ -13,11 +13,8 @@ iOS 6.1.3). Result:
 | --- | --- | --- | --- |
 | 1448 | 1 | 3 | 1 |
 
-Folding the three upstream modules into a single `Combine` module changed none of
-these numbers: the merge preserves the whole public surface and the runtime
-behavior. The five that do not pass are all pre-existing and are **documented
-limits, not silent failures** — each is a property of armv7/iOS 6 or of a newer
-Swift, not of Combine's patches:
+The five that do not pass are **documented limits** — each is a property of armv7/iOS 6
+or of a newer Swift, not of Combine's patches:
 
 - **`DispatchQueueSchedulerTests.testStrideFromDispatchTimeInterval`** and
   **`testStrideFromNumericValue`** — crash. `DispatchQueue.SchedulerTimeType.Stride.magnitude`
@@ -27,8 +24,7 @@ Swift, not of Combine's patches:
 - **`RecordTests.testRecordDecode`** — crash inside the runtime's Foundation
   overlay when bridging a dictionary during JSON decode; not in Combine code.
 - **`MapKeyPathTests.testMapKeyPathReflection`** — failure. Asserts the exact
-  reflection text of a key-path; a newer Swift prints it differently. This test
-  also fails on a current macOS host with Apple's own Combine.
+  reflection text of a key-path; a newer Swift prints it differently.
 - **`DispatchQueueSchedulerTests.testScheduleActionOnceNow`** — skipped up front.
   It uses `DispatchQueue.async(qos:)`, a QoS API from iOS 8.
 
@@ -51,11 +47,10 @@ emulation:
 
 ## What the run leaves out
 
-`tests/data/skip.txt` names what the `CombineTests` daemon does not run, so one run
+`frameworks/Combine/tests/data/skip.txt` names what the `CombineTests` daemon does not run, so one run
 reaches its end and its exit status is the verdict: the three crashes and the
 up-front skip above, and `URLSessionTests` (16 tests), whose test classes
-subclass `URLSession`, an iOS 7 class. Of the 1469 tests upstream's suite has,
-1449 run.
+subclass `URLSession`, an iOS 7 class.
 
 ## Not covered by upstream's tests
 

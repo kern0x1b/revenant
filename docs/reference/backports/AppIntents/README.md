@@ -35,19 +35,27 @@ no live activity. Every API for those exists here, and each one is the port's ow
 | open a URL through LaunchServices | the port's own `RevenantURL.handler`; the open is recorded and nothing else | `URLRepresentations.swift` |
 | expand a macro with the framework's plugin | the declarations are there; a port writes the conformance out | `docs/reference/backports/AppIntents/AppIntents/Macros.md` |
 
-None of these is a silent fake: each is a real value in the port's own store or a real, absent answer,
-and the facts file says which is which.
+Each answer is a value in the port's own store or the framework's absent answer.
 
 ## The Foundation types the API is written in
 
 `LocalizedStringResource` is carried inside the module (`LocalizedStringResource.swift`), because the
 port's Foundation is the swift-5.4.3 overlay and predates the type, and AppIntents' entire API is
-written in terms of it. 
+written in terms of it.
 
 `AttributedString`, `Measurement` and `Calendar.RecurrenceRule` are conformed to only when the runtime
-this package is built against has them, which the install measures with a probe. Where a
-type is missing the rows are left out of the module, and the ledger reads them as `missing` - the
-truth - instead of the module claiming them.
+this package is built against has them, which the install checks with a probe. Where a type is missing,
+its declarations are left out of the module rather than declared against a type that does not exist.
+
+## Declarations the module does not place
+
+- **Gated Foundation types.** `AttributedString`, `Measurement` and `Calendar.RecurrenceRule` are absent in the runtime; the declarations
+  that use them are gated (`frameworks/Backports/src/AppIntents/Gated.swift`).
+- **Macro expansions.** `AppEntity(schema:)` and the other macro-backed declarations need Apple's expansion; see [Macros](AppIntents/Macros.md).
+- **Entity requirements.** `AppEntity.defaultQuery` needs the associated type `DefaultQuery`, and `EntityProperty` has three initialisers the
+  port does not declare.
+- **Inherited members.** A member that a protocol inherits is declared on the protocol that declares it. `AppEntity.displayRepresentation` is
+  declared by `InstanceDisplayRepresentable` in `frameworks/Backports/src/AppIntents/Display.swift`, and `AppEntity.id` by `Identifiable`.
 
 ## The seams and the hardware
 
@@ -70,9 +78,8 @@ The Backports build does not include this package; the `Swift` component does:
 that one command is enough. The first run also builds swift-runtime and libcxx from source when the store does not hold
 them.
 `revenant@activitykit` and `revenant@tipkit` are installed the same way, and each declares its own
-dependencies in its recipe. `revenant@widgetkit` is not: its package refuses on load, because
-`Values.swift` and `Timeline.swift` both declare `TimelineEntry` and `TimelineEntryRelevance` (see
-[the WidgetKit reference](../WidgetKit/README.md)).
+dependencies in its recipe. `revenant@widgetkit` is not: its load state is in
+[the WidgetKit reference](../WidgetKit/README.md).
 
 If an `xmake` command waits with `package(...) is being accessed by other processes, please wait!`,
 another build is using the same package store, `$XMAKE_GLOBALDIR` (default

@@ -1,7 +1,6 @@
 # Installing the React Native host on the phone
 
-`frameworks/ReactNative/tools/host_install.lua` makes an installable archive of a built host and puts it on the claimed phone. It
-replaces the staging and deploy scripts of the spike.
+`frameworks/ReactNative/tools/host_install.lua` makes an installable archive of a built host and puts it on the claimed phone.
 
 ```
 ./xmakew l -P . frameworks/ReactNative/tools/app_config.lua --output DIR APP_DIR

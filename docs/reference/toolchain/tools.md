@@ -22,13 +22,13 @@ Left out: the dark appearance, Display P3 renditions, size classes, device subty
 
 ## cache_index
 
-`toolchain/tools/cache_index/` answers "in which release does this name first appear" from an index, instead of reading every held cache for each name. Reading one name over the whole ladder of held releases takes minutes; the index is read once and a lookup is a binary search.
+`toolchain/tools/cache_index/` answers "in which release does this name first appear" from an index, instead of reading every held cache for each name. The index is read once, and a lookup is a binary search.
 
     ./xmakew l -P . toolchain/tools/cache_index/build.lua                 read each cache once, write the index
     ./xmakew l -P . toolchain/tools/cache_index/first_rung.lua NAME...    name, a tab, the first held rung, or NONE
     ./xmakew l -P . toolchain/tools/cache_index/first_rung.lua --self-test
 
-The index is written to `.cache/cache-index/`: one file per release of the names it holds, and `first-rung.tsv.gz` for every name. "First" means the oldest held release that carries the name, on the ladder `dyld.held_ladder({"armv7","armv7s"})` gives in `modules/apple/dyld.lua`. The reading child runs under `nice -n 19`; a cold build reads the whole ladder once and takes a long time, so run it one at a time.
+The index is written to `.cache/cache-index/`: one file per release of the names it holds, and `first-rung.tsv.gz` for every name. "First" means the oldest held release that carries the name, on the ladder `dyld.held_ladder({"armv7","armv7s"})` gives in `modules/apple/dyld.lua`. The reading child runs under `nice -n 19`; run one build at a time.
 
 ## order_file
 
@@ -36,7 +36,7 @@ The index is written to `.cache/cache-index/`: one file per release of the names
 
     ./xmakew l -P . toolchain/tools/order_file/order_file.lua --llvm-bin DIR [--image NAME] BLOCK-PROFILE BINARY OUTPUT
 
-`DIR` is the `bin` folder of the llvm package with its `libraries` config, which installs `llvm-nm` and `llvm-objdump` beside clang. `BINARY` is the host copy of the program the run executed, and `--image` is the name the profile gives it (its basename, by default). The symbols come from `llvm-nm -n` and the `__TEXT` base from `llvm-objdump --private-headers`. The packaged test `toolchain_packages/order_file_test` builds a program, writes a profile for it and checks the order that comes out. Its use is in [the optimisation measurements](optimisation.md).
+`DIR` is the `bin` folder of the llvm package with its `libraries` config, which installs `llvm-nm` and `llvm-objdump` beside clang. `BINARY` is the host copy of the program the run executed, and `--image` is the name the profile gives it (its basename, by default). The symbols come from `llvm-nm -n` and the `__TEXT` base from `llvm-objdump --private-headers`. The packaged test `toolchain_packages/order_file_test` builds a program, writes a profile for it and checks the order that comes out. Its use is in [the optimisation reference](optimisation.md).
 
 ## library_versions
 

@@ -1,9 +1,8 @@
 # MediaPlayer on iOS 6: the remote command center
 
-`MPRemoteCommandCenter` (iOS 7.1) is what Telegram's `MediaManager.swift:298-300, 658-688` uses for the lock screen and headset
-controls. iOS 6.1.3 has none of the classes: on an iPhone 4S each of the 19 classes below resolves to the probe's own image,
-not to a system framework. iOS 6 delivers the same controls as `UIEventTypeRemoteControl` events to `UIApplication`, which
-`MPRemoteCommandCenter71.m` turns into command events.
+`MPRemoteCommandCenter` (iOS 7.1) is the API Telegram's `MediaManager.swift` uses for the lock screen and headset
+controls. iOS 6.1.3 has none of the 19 classes below in a system framework. iOS 6 delivers the same controls as
+`UIEventTypeRemoteControl` events to `UIApplication`, which `MPRemoteCommandCenter71.m` turns into command events.
 
 ## What the backport does
 
@@ -33,22 +32,21 @@ event for them: `changePlaybackPositionCommand`, `skipForwardCommand` and `skipB
 `ratingCommand` (with its bounds), `likeCommand`, `dislikeCommand` and `bookmarkCommand` (with `active` and the titles),
 `changePlaybackRateCommand` (with `supportedPlaybackRates`), `changeRepeatModeCommand` and `changeShuffleModeCommand` (with the
 current types), and the two language option commands. Their event classes exist with every property, so an app's handler code
-compiles and links. Nothing is faked: no handler of these is ever called, and the status a handler returns is not relayed to
-anything, because iOS 6 has no one to tell.
+compiles and links. No handler of these is called, and a status a handler returns is not relayed to anything.
 
 An app that needs a seek bar on the lock screen, or skip buttons, has nothing to hook on iOS 6. Telegram's
-`changePlaybackPositionCommand` handler is therefore never called there.
+`changePlaybackPositionCommand` handler is therefore never called on iOS 6.
 
-## Why the headers needed work
+## Availability markers
 
-MediaPlayer marks its declarations with `MP_API(...)`, which is `API_AVAILABLE` under another name, so the lowering did not see
-availability on them and the classes stayed iOS 7.1 in the lowered SDK. `region_markers` now reads such wrapper macros from the
-SDK headers (see explanation/backports/lowered-implemented-names.md). Telegram's replay then compiles `MediaManager.swift` with
-no MediaPlayer error.
+MediaPlayer marks its declarations with `MP_API(...)`, which is `API_AVAILABLE` under another name. The lowering reads such wrapper
+macros from the SDK headers (`region_markers`, see [lowered-implemented-names](../../../explanation/backports/lowered-implemented-names.md)),
+so the lowered SDK does not carry the iOS 7.1 availability of the classes.
 
-## Measured on an iPhone 4S, iOS 6.1.3
+## Device probe
 
-`RemoteCommandsProbe` (`tests/device_probe/remote_commands_main.m`), launched through SpringBoard as user `mobile`; 61 checks pass:
+`RemoteCommandsProbe` (`frameworks/Backports/tests/device_probe/remote_commands_main.m`) runs on an armv7 iOS 6.1.3 device,
+launched through SpringBoard as user `mobile`. It checks:
 
 - All 19 classes exist and none comes from a system image.
 - The storage and identity checks above, and dispatch of every row of the table: each subtype reaches its own command and no
@@ -58,16 +56,15 @@ no MediaPlayer error.
   plays a tone and publishes `MPNowPlayingInfoCenter` info, reaches a toggle target and a next track target within 5 seconds, and
   the toggle also reaches the first responder's `remoteControlReceivedWithEvent:` once.
 
-The probe dispatches its made-up events through `-revenant_dispatchRemoteControlEvent:`, the method the exchanged `sendEvent:`
-calls first, because the system's own `sendEvent:` crashes on an event that has no `GSEvent` behind it (a segmentation fault at
-address 8 in UIKit's own call into GraphicsServices, measured).
+The probe dispatches its events through `-revenant_dispatchRemoteControlEvent:`, the method the exchanged `sendEvent:`
+calls first, because the system's own `sendEvent:` faults on an event that has no `GSEvent` behind it.
 
-Not measured: a headset button or the lock screen buttons, which need a person; seeking events, which no automation here can
-make; and a second app that also plays audio.
+No test in the tree covers a headset button or the lock screen buttons (they need a person), seeking events (no automation
+here can make them), or a second app that also plays audio.
 
 ## Tests
 
-- `tests/lowering_test.lua`: the remote command probe compiled at armv7 iOS 6.0 against the lowered SDK with unguarded
-  availability as an error, and the `MP_API` handling of the lowering.
+- `frameworks/Backports/tests/lowering_test.lua`: the remote command probe compiled at armv7 iOS 6.0 against the lowered SDK with
+  unguarded availability as an error, and the `MP_API` handling of the lowering.
 - `RemoteCommandsProbe`, the device probe above (`./xmakew build -P . RemoteCommandsProbe`, installed in `/Applications`, launched
   with `revenant-sblaunch space.kern0x1b.backports.remotecommandsprobe`; the result is `/var/revenant/remote-commands-probe.txt`).

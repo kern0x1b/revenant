@@ -43,8 +43,7 @@ What the toolchain is, and why it is built this way, is in [design](../../explan
 - Build output (`build/`, `.xmake/`) is gitignored, and comes back from the package definitions.
 - Comments explain why the code is the way it is; [the contributing guide](../../../CONTRIBUTING.md) says what counts.
 - A package takes a dependency by its own name, `package:dep("name")`. A host tool brings its own dependencies,
-  and they meet a target's dependencies under the same key, where the later one wins: tdlib once linked a macOS
-  libcrypto that way. Keep a host tool, or anything with library dependencies, out of a package other packages
+  and they meet a target's dependencies under the same key, where the later one wins: a host library can be linked in place of the target's own. Keep a host tool, or anything with library dependencies, out of a package other packages
   depend on. Where a dependency's folder goes to CMake or a linker, take the dependency from `package:orderdeps()`
   whose name, plat and arch match the package.
 
@@ -61,8 +60,8 @@ Each entry: the wrong pattern, the right one, and the mechanical reason.
   chain from the network, up to building LLVM. A build's own output that must survive (a crash log) goes to a file
   of its own: `./xmakew build -P . ... > ".cache/scratch/<task>/build.log" 2>&1`.
 
-- **Installing one package of a project on its own after the checkout moved.** Wrong: `./xmakew require -P . revenant@swift-runtime`
-  and then `./xmakew require -P . revenant@backports` as the first steps after a merge that moved only recipe digests.
+- **Installing one package of a project on its own after its recipes changed.** Wrong: `./xmakew require -P . revenant@swift-runtime`
+  and then `./xmakew require -P . revenant@backports` as the first steps.
   Right: `./xmakew f -P . -p iphoneos -a armv7 ...` first. Reason: a required package is registered with the
   environment of every package it depends on, so installing the runtime alone leaves the records of its dependents
   (`combine`, `swiftui`, `swift-crypto`) naming the runtime they were built against, and the next command stops with
@@ -78,7 +77,7 @@ Each entry: the wrong pattern, the right one, and the mechanical reason.
   `add_requires` lines, so that the packages' libc++ is the program's. Reason: Backports requires libc++ packaged, the
   packages default to the plain build, and the compile line then holds two libc++ header trees ahead of the SDK; their
   `math.h` and `string.h` wrappers share one guard, so the second wrapper is empty, the system header is never opened and
-  a call such as `pow` is undeclared (seen in Classicgram's `TGPaymentsDerivation.m`). Two `add_requires` with the alias
+  a call such as `pow` is undeclared. Two `add_requires` with the alias
   `libcxx` leave it to xmake which one the target gets, so both must carry the configs. The `apple-ios` rule refuses such
   a target when it is configured, before any compile: `links 2 builds of libcxx at once`, naming each build and the
   packages that ask for it.
@@ -143,8 +142,7 @@ Each entry: the wrong pattern, the right one, and the mechanical reason.
 - **A C function shared between backport files.** Wrong: calling from one file a C function defined in a file that
   implements a class or exports an API symbol. Right: define it in a file that exports no API symbol of its own, as
   `frameworks/Backports/src/UIKit/UIViewController+DocumentMenu.m` does, or link the files through Objective-C methods. Reason: a file whose
-  exports a band's release already has is left out of that band, so the call is an undefined symbol in later bands
-  only. A one-band build links and passes; only the all-band build shows it.
+  exports the library already carries is left out of that library, so the call is an undefined symbol.
 
 - **The object cache is off.** The apple-ios rule leaves xmake's `build.ccache` at its default, off, so every target
   compiles from scratch. Turned on with `set_policy("build.ccache", true)` in a project, the cache keeps its objects in
@@ -166,7 +164,7 @@ Each entry: the wrong pattern, the right one, and the mechanical reason.
 - **Package source caches are patched.** Wrong: quoting what an upstream project does from the tree a package build
   extracted into xmake's package cache. Right: read the pinned commit from a fresh download or the upstream git object,
   and say which one was read. Reason: the extracted tree already has the recipe's patches and in-place edits applied.
-- **`process:wait` for a child that a test started.** Wrong, with xmake before patch `0018`: the exit of a child was lost
+- **`process:wait` for a child that a test started.** Wrong, with xmake without patch `0018`: the exit of a child was lost
   when it came before its wait started, or while another child was waited on, so the wait returned 0 for a child that
   had exited, and a `wait(0)` on it blocked for good. Right: wait for the child with `process:wait` after its work is
   done, and check its status. Reason: the posix poller reaped every child with `waitpid(-1)` and dropped the exits that

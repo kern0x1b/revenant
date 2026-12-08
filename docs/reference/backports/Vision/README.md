@@ -2,7 +2,7 @@
 
 The Objective-C side of Vision is the backport's classes under `frameworks/Backports/src/Vision`. The SDK's apinotes refine
 three members for Swift (`__boundingBox`, `__normalizedPoints`, `__pointsInImage(imageSize:)`), and the SDK's own Swift
-overlay supplies the forms that call them. At armv7 the SDK has no such interface, so `src/Vision/Vision.swift` is the
+overlay supplies the forms that call them. At armv7 the SDK has no such interface, so `frameworks/Backports/src/Vision/Vision.swift` is the
 backport's:
 
 - `VNFaceLandmarkRegion2D.normalizedPoints` and `pointsInImage(imageSize:)` as `[CGPoint]`, empty when the region has no

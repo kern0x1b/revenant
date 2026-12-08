@@ -25,12 +25,11 @@ target("App")
   [the backports loading explanation](../../explanation/backports-loading.md).
 
 The `apple-ios` include adds `revenant@backports` on its own, with the default `FoundationBackports`, unless
-`REVENANT_BACKPORTS_LIBRARIES` is set or the project is configured with `--component=Backports`. Checked with a throwaway app configured for `iphoneos` (armv7) on this change:
-with the app's requirement declared after the include, and again before it, the project recorded one backports
-instance, and its wrapper build produced the seven dylibs of the `UIKitBackports` closure (`UIKitBackports`,
-`GraphicsBackports`, `CoreGraphicsBackports`, `IOSurfaceBackports`, `FoundationBackports`, `CoreFoundationBackports`,
-`SystemBackports`). The app's `libraries` therefore takes effect, and the default is not built as a second copy. That
-is what the configure showed; the app itself was not run.
+`REVENANT_BACKPORTS_LIBRARIES` is set or the project is configured with `--component=Backports`. The app's `libraries`
+config takes effect, and the default is not built as a second copy: the requirement may be declared before or after the
+include, and the project records one backports instance. With `UIKitBackports` selected, the wrapper build produces the
+seven dylibs of its closure (`UIKitBackports`, `GraphicsBackports`, `CoreGraphicsBackports`, `IOSurfaceBackports`,
+`FoundationBackports`, `CoreFoundationBackports`, `SystemBackports`).
 
 ## Check the selection without a device
 

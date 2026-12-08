@@ -16,5 +16,4 @@ signed and packed.
 
 Without the file `Constants.expoConfig` is `null`. `expo-linking` reads the `scheme` from it, and `getInitialURL` raises
 "expo-linking needs access to the expo-constants manifest", so the first screen of an Expo Router application is the error
-boundary. A hand-written file with a few fields hides that and hides every other field the application reads from the config
-(`version`, `slug`, `extra`, `ios.bundleIdentifier`), so the host takes the real one.
+boundary. The file is written from the application's real configuration, so every field the application reads from it (`version`, `slug`, `extra`, `ios.bundleIdentifier`) is present.

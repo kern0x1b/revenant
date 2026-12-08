@@ -1,8 +1,7 @@
 # Driving a React Native host by touch
 
-A phone on iOS 6 has no XCUITest, and a synthesized `UIEvent` sent through `-[UIApplication sendEvent:]` faults inside UIKit
-because the event has no `GSEvent` behind it. `frameworks/ReactNative/src/host/RNHostTouch.m` is the injector that gets around
-that, and `frameworks/ReactNative/tools/touch.lua` is the command line for it.
+`frameworks/ReactNative/src/host/RNHostTouch.m` is the touch injector of the host, and `frameworks/ReactNative/tools/touch.lua`
+is the command line for it.
 
 ## How it works
 
@@ -13,7 +12,7 @@ The command file lives in the `.app`, root-owned, so a process that is not root 
 read for commands. The poll reads the file through the same checks as the configuration: a symlink, a file not owned by root
 or a path outside the `.app` is refused and logged.
 
-The injector does not go through `sendEvent:`. It builds a `UITouch` with the private setters of iOS 6
+The injector does not go through `-[UIApplication sendEvent:]`. It builds a `UITouch` with the private setters of iOS 6
 (`_setLocationInWindow:resetPrevious:`, `setView:`, `setWindow:`, `setTapCount:`, `setIsTap:`, `_setIsFirstTouchForView:`)
 and calls `touchesBegan`, `touchesMoved` and `touchesEnded` on the enabled gesture recognizers of the views under the point
 whose class name starts with `RCT` or `RNG`. That reaches React Native's own touch handler and the gesture handler, not a
@@ -23,7 +22,7 @@ native `UIScrollView` pan or a `UIControl`.
 
 | Command | Does |
 | --- | --- |
-| `tap X Y` | a tap at the point, in points of the 320 by 480 screen |
+| `tap X Y` | a tap at the point, in points |
 | `swipe X1 Y1 X2 Y2 [MS]` | a drag from one point to the other |
 | `scroll X Y DY` | moves the content offset of the scroll view under the point |
 | `taptext LABEL` | taps the view whose `accessibilityLabel` is LABEL |

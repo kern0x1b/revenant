@@ -7,10 +7,8 @@ and what a caller reads back. Nothing here pretends to have drawn, indexed, phon
 ## Siri, Shortcuts, Spotlight, widgets, live activities
 
 These are services, not frameworks: a daemon the release does not run, reached over XPC. The port
-cannot run them, and a caller that wants one installs the handler the module names. Measured:
-`.cache/dyld/6.1.3/` holds no `Siri`, `Shortcuts`, `knowledge` or `chronod` image, and the release's
-own `SpringBoard` has no `SBIntents` class - the surfaces a shortcut would be reached through are all
-of iOS 9 and later.
+cannot run them, and a caller that wants one installs the handler the module names. The iOS 6.1.3 image set holds no `Siri`, `Shortcuts`, `knowledge` or `chronod` image, and the release's
+own `SpringBoard` has no `SBIntents` class. The surfaces a shortcut is reached through are iOS 9 and later.
 
 | the framework's call | the module's answer | the value a caller reads |
 | --- | --- | --- |
@@ -22,9 +20,9 @@ of iOS 9 and later.
 | `AppIntent.requestChoice(between:dialog:)` | `IntentChoiceRequest.handler`; with no handler the first option | the handler's own answer |
 | `OpenURLIntent.perform()` | `RevenantURL.open(_:)` hands the URL to `RevenantURL.handler` | the handler's own answer |
 | `SetFocusFilterIntent.current` | `nil`: these releases have no focus filters, which is the framework's own answer for a device without them | `nil` |
-| `CSSearchableIndex.indexAppEntities(_:priority:)` and its two deletes | declared in `Spotlight.swift` behind `REVENANT_APPINTENTS_CORESPOTLIGHT`, which its probe does not define today: the probe fails at deployment 6.0 because `CSSearchableItem` is marked iOS 9 in the SDK, though the CoreSpotlight backports carry the class; the extensions hand entries to `indexSearchableItems` once the lowering makes the class visible at 6.0 | the port's own index, read back by the port's search |
+| `CSSearchableIndex.indexAppEntities(_:priority:)` and its two deletes | declared in `Spotlight.swift` behind `REVENANT_APPINTENTS_CORESPOTLIGHT` (see [Spotlight](Spotlight.md)) | the port's own index, read back by the port's search |
 | `NSUserActivity.appEntityIdentifier` | in the module (`Spotlight.swift`), compiled against the iPhoneOS 26.2 SDK at deployment 6.0 with no port headers | the build of `AppIntents` |
-| `NSUserActivity.widgetConfigurationIntent(of:)` | not in the module: its body reads `NSUserActivity.intent`, which the 26.2 SDK does not declare (the `NSUserActivity (IntentsAdditions)` category has `interaction`, `suggestedInvocationPhrase` and `shortcutAvailability`), so it fails with `cannot find 'intent' in scope`; the row was removed rather than kept dead | - |
+| `NSUserActivity.widgetConfigurationIntent(of:)` | not in the module: its body reads `NSUserActivity.intent`, which the 26.2 SDK does not declare | - |
 | `_ViewBridgeLoader.loadBridge()` | the SDK's protocol requirement; no conformer is carried, since the framework's own bridge is a SwiftUI loader and these releases have no SwiftUI | none: the requirement is declared and nothing answers it |
 | `SnippetIntent.reload()` | the snippet's own call; the view behind it is the app's | - |
 

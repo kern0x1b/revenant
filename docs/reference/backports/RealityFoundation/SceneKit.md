@@ -1,24 +1,27 @@
 # RealityFoundation and RealityKit below iOS 8.0
 
-Both overlays are not yet backported below iOS 8.0. Their packages refuse on load at a lower deployment target, rather than link an image that loads a framework the release lacks; the open gap is listed in [the Backports README](../../../../frameworks/Backports/README.md).
+Both overlays are not backported below iOS 8.0. Their packages (`packages/r/realityfoundation`, `packages/r/realitykit`) refuse on load
+at a lower deployment target, rather than link an image that loads a framework the release lacks. The open gap is listed in
+[the Backports README](../../../../frameworks/Backports/README.md).
 
-## What was measured
+## What the overlays need
 
-- Both libraries load SceneKit.framework: libswiftRealityFoundation imports 13 symbols of it and libswiftRealityKit 3
-  (SCNGeometry, SCNGeometryElement, SCNGeometrySource, SCNMaterial, SCNNode, SCNScene, three semantics constants, three
-  lighting models, SCNMatrix4Identity, SCNHitTestResult, SCNView).
-- A byte search of the armv7 dyld caches this tree holds finds no SceneKit in those of iOS 6.1.3, 7.0 and 7.1.2, and
-  finds it in those of 8.0 and 8.1. `dyld.check` refuses an install whose library loads an image the release lacks.
-- The backports' SceneKit (the SceneKitBackports target, libSceneKitBackports.dylib) exports the classes and
-  constants above except SCNHitTestResult, and has no -[SCNView hitTest:options:]
-  (`grep -rn "hitTest:options" frameworks/Backports/src/SceneKit` finds nothing; its only mention of the type is the
-  return type of a physics ray test in SCNPhysicsWorld.m). RealityKit's ARView asks that hit test for every gesture on
-  an entity (files/RealityKit/ARView.swift, gestureRecognizerShouldBegin), so a link ahead of SceneKit would load and
-  then answer no gesture. It also uses +[SCNNode nodeWithGeometry:], which the backport lacks
-  (files/RealityFoundation/SceneKitBridge.swift, SCNNode(geometry:)).
+- Both libraries load SceneKit.framework: libswiftRealityFoundation imports 13 symbols of it and libswiftRealityKit 3 (SCNGeometry,
+  SCNGeometryElement, SCNGeometrySource, SCNMaterial, SCNNode, SCNScene, three semantics constants, three lighting models,
+  SCNMatrix4Identity, SCNHitTestResult, SCNView).
+- The iOS 6.1.3 dyld cache has no SceneKit, so an image that loads it fails at launch on that release.
+- The Backports SceneKit library (`frameworks/Backports/src/SceneKit`) provides `-[SCNView hitTest:options:]`
+  (`RevenantSCNPicking.m`), `+[SCNNode nodeWithGeometry:]` (`SCNNode.m`) and the `SCNHitTestResult` category of `RevenantSCNPicking.h`.
+- `RealityKit`'s `ARView` uses the hit test for every gesture on an entity (`frameworks/Backports/src/RealityKit/ARView.swift`), and
+  `RealityFoundation`'s `SceneKitBridge.swift` uses `SCNNode(geometry:)`.
 
-## What brings it back
+What is open: the overlays are linked ahead of the framework with a weak load of it, and the Backports SceneKit library has to cover every
+symbol listed above on iOS 6.1.3 before an overlay can be built below iOS 8.0.
 
-A registry row and an implementation for SCNHitTestResult and -[SCNView hitTest:options:] (and
-+[SCNNode nodeWithGeometry:]) in the Backports' SceneKit, then the overlays linked ahead of the framework with a weak
-load of it.
+## Audio
+
+`frameworks/Backports/src/RealityFoundation/` has no audio file. The RealityFoundation audio types (`AudioResource`, `AudioFileResource`,
+`AudioPlaybackController`, `AudioEngine`) set `AVAudioPlayerNode.volume` twice. The SDK declares `volume` through `AVAudioMixing`, which is
+`API_AVAILABLE(ios(8.0))`, and the port's `AVAudioPlayerNode` (`frameworks/Backports/src/AVFoundation/RevenantAVAudioEngine.h`) declares no
+`volume`. The audio types need a `-[AVAudioPlayerNode volume]` implementation in the Backports before they can be built for iOS 6. Until then
+they are not in the tree.

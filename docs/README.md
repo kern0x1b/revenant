@@ -14,9 +14,9 @@ The documents of revenant, by kind ([Diátaxis](https://diataxis.fr)): tutorials
 | [Backports gaps](explanation/backports-gaps.md) | the implemented members that do not do what the real API does, by Telegram use and size |
 | [Photos over AssetsLibrary](explanation/backports/photos-over-assetslibrary.md) | Telegram 13.0.0's Photos use against the AssetsLibrary-backed backport, and the status of each gap |
 | [The Network framework surface Telegram 13.0.0 uses](explanation/backports/network-framework-surface.md) | the `Network` members Telegram calls, what the backport must answer, and why Reachability cannot find `NWPathMonitor` yet |
-| [Google reCAPTCHA Enterprise SDK on iOS 6](explanation/recaptcha-sdk-on-ios6.md) | whether Google's original SDK can run on iOS 6: its measured imports and gates, what revenant already provides, the variants with their blockers, and the decisions for the owner |
+| [Google reCAPTCHA Enterprise SDK on iOS 6](explanation/recaptcha-sdk-on-ios6.md) | whether Google's original SDK can run on iOS 6: its imports and gates, what revenant provides, and the variants with their blockers |
 | [The reCAPTCHA SDK work split](explanation/recaptcha-work-split.md) | the remaining work on the SDK as parallel blocks: how to build the arm64 guest runtime, and for each block its goal, measurable criterion, code and test |
-| [The reCAPTCHA SDK in a helper process: design](explanation/recaptcha-helper-process.md) | the translated SDK in a process of its own that Telegram starts: the program, the pipe protocol and its timeouts, lifetime, identity, memory, signing, what is measured and what is not, and the measurements in order with what ends the route |
+| [The reCAPTCHA SDK in a helper process](explanation/recaptcha-helper-process.md) | the translated SDK in a process of its own: the program, the pipe protocol and its timeouts, lifetime, identity, memory and signing |
 | [What iOS 6.1.3 can reach over TLS](explanation/backports/tls-reach-ios-6.md) | the firmware's SecureTransport versions and ciphers, the hosts it reaches, and the proposed BoringSSL fix |
 | [Metal on iOS 6](explanation/backports/metal-on-ios6.md) | the Metal render path and the fragment-pass compute that ship in v1 through air2es, the driver-level backlog for v2, the device findings, and the licence rules for both |
 | [Nested frameworks in the lowered overlay](explanation/backports/lowered-nested-frameworks.md) | why the overlay copies the headers of a framework nested in a mapped framework, such as MPSCore in MetalPerformanceShaders |
@@ -25,10 +25,6 @@ The documents of revenant, by kind ([Diátaxis](https://diataxis.fr)): tutorials
 | [Class re-exports: what an old image binds, and the export baseline](explanation/backports/class-reexports.md) | why a class symbol that leaves a Backports library stops an old app at launch, the re-export that keeps it loading (measured on the iOS 6.1.3 dyld), `reexported-classes.txt`, and the export baseline test that fails when a library loses a class |
 | [What the lowering takes as implemented](explanation/backports/lowered-implemented-names.md) | how a name reaches the lowered member list through `BACKPORT_IMPL`, which definitions the line scan misses, the Swift overlay modules (`UniformTypeIdentifiers`, `IOSurface`, `SceneKit`, `Vision`, `CoreML`) that a consumer must put on its search path, and why a name the release exports is lowered and not backported |
 | [air2es kernels: the kernel lowering](explanation/backports/air2es-kernels.md) | how a Metal kernel becomes an ES 1.00 fragment pass, its named refusals, the measured Telegram kernel, and what is still open |
-| [air2es on iOS Metal sources: per-shader verdicts](explanation/backports/air2es-ios-verdicts.md) | the verdict for each entry point of the measured Metal corpus, the changes measured against it, and the refusal groups still open |
-| [enhanceGenerateLUT on ES 2: design](explanation/backports/air2es-enhance-lut-design.md) | how the Telegram enhance kernel that builds the contrast LUT could be expressed as ES 2 passes, what was measured, what is only planned, and why it stays refused until the owner decides |
-| [Metal v2: the GPU-driver reverse-engineering landscape](explanation/backports/metal-v2-driver-re-landscape.md) | the methods of Asahi, Mesa, Vita3K and related projects, read for method, and what they change for the SGX543 driver question |
-| [Below the driver: the SGX543 GL path on the iPhone 4S](explanation/backports/below-the-driver.md) | the stack from glDrawElements to the kernel, the in-process shader compiler, whether Apple's compiled shaders are reachable, and the ranked options below the driver |
 | [From a clean clone](guides/getting-started.md) | the steps from a clone to a green test run and a built Backports library |
 | [The machine: one cache, one clean](guides/machine.md) | where the build keeps its cache, and how to give it back |
 | [Proving code unused](guides/unused-code.md) | the ways code is reached besides its name, and how to check a removal for them |
@@ -98,7 +94,6 @@ The documents of revenant, by kind ([Diátaxis](https://diataxis.fr)): tutorials
 | [How it works](explanation/combine/how-it-works.md) | how OpenCombine is pinned, patched and built as one module |
 | [Features](reference/combine/features.md) | what the module provides, and what it adds to OpenCombine |
 | [Package](reference/combine/package.md) | the package for the port's armv7 releases |
-| [The layer of our own, and what was measured](reference/combine/combine-kit.md) | the record of the package's own layer |
 | [Test results](reference/combine/test-results.md) | the upstream suite's results on iOS 6.1.3 and the known limits |
 | [Third-party notice](reference/combine/third-party.md) | OpenCombine's MIT notice, which covers the code this module is built from |
 
@@ -111,7 +106,6 @@ The documents of revenant, by kind ([Diátaxis](https://diataxis.fr)): tutorials
 | [On a phone](guides/swiftui/on-device.md) | the demo's screens, drawn on an iPhone 4S |
 | [How it works](explanation/swiftui/how-it-works.md) | why the module is built as it is, and its design |
 | [Guest bridge](explanation/swiftui/guest-bridge.md) | the sample app and the slot table of the guest build |
-| [Research](explanation/swiftui/research.md) | why Apple's SwiftUI cannot be ported |
 | [Features](reference/swiftui/features.md) | the areas of the API that are implemented |
 | [Completeness](reference/swiftui/completeness.md) | how much of Apple's interface is present, measured two ways |
 | [Ledger](reference/swiftui/ledger.md) | what is implemented, ignored, simplified or missing |
@@ -155,18 +149,13 @@ The documents of revenant, by kind ([Diátaxis](https://diataxis.fr)): tutorials
 | [ActivityKit](reference/backports/ActivityKit/README.md) | the package `revenant@activitykit` |
 | [ActivityKit: availability](reference/backports/ActivityKit/ActivityKit/Availability.md) | the availability of Live Activities, and what the module answers where there is none |
 | [ActivityKit: reuse](reference/backports/ActivityKit/ActivityKit/Reuse.md) | what ActivityKit was compared against, and why |
-| [ActivityKit: unplaced rows](reference/backports/ActivityKit/ActivityKit/Unplaced.md) | the 10 unplaced rows, and why none is a missing declaration |
 | [AppIntents](reference/backports/AppIntents/README.md) | the package `revenant@appintents` |
 | [AppIntents: comparators](reference/backports/AppIntents/AppIntents/Comparators.md) | the comparison operators, nine equalities that answered `true` for every pair |
-| [AppIntents: counts](reference/backports/AppIntents/AppIntents/Counts.md) | the counts, and the ledger they are measured against |
 | [AppIntents: foreground continuation](reference/backports/AppIntents/AppIntents/ForegroundContinuation.md) | the two rows of `ForegroundContinuableIntent`, and why they are not written yet |
-| [AppIntents: macros](reference/backports/AppIntents/AppIntents/Macros.md) | the macro rows, and why the expansion cannot be compared on this machine |
-| [AppIntents: next family](reference/backports/AppIntents/AppIntents/NextFamily.md) | the census, the pick and the order of the next family |
-| [AppIntents: open contracts](reference/backports/AppIntents/AppIntents/Open-contracts.md) | the open rows, and what each one needs |
+| [AppIntents: macros](reference/backports/AppIntents/AppIntents/Macros.md) | the macro rows and the expansion that cannot be compared on the host |
 | [AppIntents: reuse](reference/backports/AppIntents/AppIntents/Reuse.md) | what AppIntents was compared against, and why |
 | [AppIntents: services](reference/backports/AppIntents/AppIntents/Services.md) | the seams where the system side of AppIntents is not on these releases |
 | [AppIntents: Spotlight](reference/backports/AppIntents/AppIntents/Spotlight.md) | the CoreSpotlight classes AppIntents extends |
-| [AppIntents: unplaced rows](reference/backports/AppIntents/AppIntents/Unplaced.md) | the 291 unplaced rows, grouped by type |
 | [AppIntentsMacros](reference/backports/AppIntentsMacros/README.md) | the macro plugins of AppIntents and TipKit; the package that would ship them, `revenant@appintents-macros`, does not exist yet |
 | [AuthenticationServices: errors](reference/backports/AuthenticationServices/Errors.md) | the error structs, measured |
 | [AuthenticationServices: ASCredentialUpdater](reference/backports/AuthenticationServices/CredentialUpdater.md) | the reporting methods on iOS 6, the error they throw, and the dylib a consumer takes |
@@ -190,7 +179,6 @@ The documents of revenant, by kind ([Diátaxis](https://diataxis.fr)): tutorials
 | [MusicKit](reference/backports/MusicKit/README.md) | MusicKit for a legacy Apple platform |
 | [NaturalLanguage](reference/backports/NaturalLanguage/README.md) | the Swift forms of the recognizer, tokenizer, tagger, model and embedding members, and their refined Objective-C names |
 | [PassKit](reference/backports/PassKit/README.md) | the `capability3DS`, `capabilityEMV`, `capabilityCredit` and `capabilityDebit` aliases of `PKMerchantCapability` |
-| [RealityFoundation: audio](reference/backports/RealityFoundation/Audio.md) | `Audio.swift`: deleted, and what brings it back |
 | [RealityFoundation: SceneKit](reference/backports/RealityFoundation/SceneKit.md) | RealityFoundation and RealityKit below iOS 8.0 |
 | [SafariServices](reference/backports/SafariServices/README.md) | `SSReadingList` on top of Safari's Reading List, measured on an iPhone 4S |
 | [SceneKit](reference/backports/SceneKit/README.md) | the particle system's data model, the Swift module, and what the renderer does not draw |
@@ -230,7 +218,6 @@ The documents of revenant, by kind ([Diátaxis](https://diataxis.fr)): tutorials
 | Document | About |
 | --- | --- |
 | [What runs](reference/react-native/coverage.md) | React Native and the Expo SDK on iOS 6.1.3, module by module |
-| [Patches against the spike](reference/react-native/patches.md) | the spike's patch copies compared file by file with the packages' |
 | [Adding a module](guides/react-native/add-a-module.md) | the steps from a coverage row to a module checked on the phone |
 | [The JavaScript bundle for the JavaScriptCore host](guides/react-native/jsc-bundle.md) | exporting an Expo application's bundle without Hermes |
 | [Driving a host by touch](guides/react-native/touch.md) | the touch injector and its command line for a phone without XCUITest |
@@ -247,9 +234,6 @@ The documents of revenant, by kind ([Diátaxis](https://diataxis.fr)): tutorials
 | [Installing the host](guides/react-native/install-the-host.md) | staging a built host and putting it on the claimed phone under its own bundle id |
 | [Missing components and stubs](guides/react-native/loud-components.md) | the loud provider for Fabric components and the log line of a stub that is called |
 | [JavaScriptCore startup on the Paseo bundle](explanation/react-native/jsc-startup.md) | where the nine seconds of `evaluateJavaScript` go on the iPhone 4S: parsing first, then lazy parsing, the collector and the compiler |
-| [JavaScriptCore startup sampler](reference/react-native/jsc-sampler.md) | the native sampler's method, output format, symbolication, the phase and thread numbers and their limits |
-| [SIGBUS from JIT code on the Paseo bundle](reference/react-native/jsc-dfg-fault.md) | the reproduction with lowered tier-up thresholds, the fault record at the JIT pool's end, the DFG-off controls and what is still open |
-| [JavaScriptCore bytecode cache for the host](reference/react-native/jsc-bytecode-cache.md) | the installed engine's JSScript and bytecode-cache API, how the host reaches its context, the build that did not finish, and what is not measured |
 
 ## WebKit
 
@@ -272,8 +256,6 @@ The documents of revenant, by kind ([Diátaxis](https://diataxis.fr)): tutorials
 | [Tools](reference/webkit/tools.md) | the probes, and what each one answers |
 | [SDK usage](reference/webkit/sdk-usage.md) | what this port reads from Apple's SDKs |
 | [Upstream](reference/webkit/upstream.md) | what belongs upstream, not here |
-| [Upstream removals](reference/webkit/upstream-removals.md) | what upstream removed between the port's base and its target, and which patches break |
-| [Measurements](reference/webkit/measurements.md) | what was measured on the phone, and the hypotheses the measurements refuted |
 | [Third-party](reference/webkit/third-party.md) | every dependency, its licence, and the screenshots' trademarks |
 
 ## Recompiler
@@ -284,10 +266,9 @@ The documents of revenant, by kind ([Diátaxis](https://diataxis.fr)): tutorials
 | [Contributor guide](guides/recompiler/contributing.md) | the layout, the conventions, the devices |
 | [How it works](explanation/recompiler/how-it-works.md) | the pipeline, the status, the Swift runtime's classes, the scope |
 | [Library mode](explanation/recompiler/library-mode.md) | a translated library inside an app's process: the address constraint, the loader, the runtime in a foreign process |
-| [Library mode measurements](reference/recompiler/library-mode.md) | what the phone measured: resident set, address map and threads next to an 85 MB host, the bases that link and run |
-| [Research](explanation/recompiler/research.md) | the research behind it |
+| [Library mode](reference/recompiler/library-mode.md) | the library mode: the loader, the bases that link and run, and the runtime's checks |
 | [Corpus and benchmark](reference/recompiler/corpus.md) | what each check proves |
-| [Extra inhabitants of a pointer](reference/recompiler/extra-inhabitants.md) | the 4 GB rule of arm64 Swift against 32-bit host pointers: the contract (get, store, count), the idiom the lift rewrites, an inventory of every guest image, the limit of 4096, what the phone measured |
+| [Extra inhabitants of a pointer](reference/recompiler/extra-inhabitants.md) | the 4 GB rule of arm64 Swift against 32-bit host pointers: the contract (get, store, count), the idiom the lift rewrites, an inventory of every guest image, and the limit of 4096 |
 | [The reCAPTCHA helper: the app side's contract](reference/recompiler/recaptcha-helper.md) | how an app starts the helper process of the translated reCAPTCHA SDK and talks to it: the spawn, the lines of the protocol with their names, what the app side must do on each end of the pipe, where the helper's output and a crash go, its state |
 | [Runtime helpers of the lifted code](reference/recompiler/lifted-helpers.md) | the C helpers that the AES, SHA-1, SHA-256, PMULL and half-precision FCVT instructions are lifted to: symbols, prototypes, the buffer contract, what is left unlifted and why |
 

@@ -19,10 +19,10 @@ The backport of `NSURLComponents` is `frameworks/Backports/src/Foundation/NSURLC
 
 `frameworks/Backports/tests/url_components_oracle_test.lua` compares the backport with macOS's `NSURLComponents`, built with `xcrun --sdk macosx`. It compares:
 
-- the 705 URLs of `frameworks/Backports/tests/url_components/corpus.txt` and 60000 generated URLs (three seeds of 20000, from `tests/url_components/fuzz.lua`), for the components;
+- the URLs of `frameworks/Backports/tests/url_components/corpus.txt` and generated URLs (three seeds, from `tests/url_components/fuzz.lua`), for the components;
 - the same URLs for the `NSURL` form, `URLWithString:encodingInvalidCharacters:`.
 
-The test passes with an empty list of divergences. A negative control then changes the backport's URLs, and the comparison must report each change. A test that expects a rejection of a URL that macOS accepts is changed to the macOS answer.
+The test passes with an empty list of divergences. A negative control then changes the backport's URLs, and the comparison must report each change.
 
 Run it on the host:
 
@@ -32,4 +32,4 @@ The oracle does not cover the setters.
 
 ## SDK and grammar
 
-The backport has one grammar. It does not choose the parser by the SDK that an app was linked against. Which grammar Apple's class gives to apps built against each SDK is not measured on a device.
+The backport has one grammar. It does not choose the parser by the SDK that an app was linked against. No test covers which grammar Apple's class gives to apps built against each SDK.

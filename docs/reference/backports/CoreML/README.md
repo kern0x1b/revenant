@@ -26,13 +26,12 @@ shaped array are not carried.
 ## Consumer
 
 A target that imports CoreML builds the `CoreML` target of the `Swift` component and passes its module folder with `-I`.
-`TabularData`, `CreateMLComponents` and `CreateML` are built the same way; the CreateML gap is closed (see
+`TabularData`, `CreateMLComponents` and `CreateML` are built the same way (see
 `docs/reference/backports/CreateML/README.md`).
 
 The module is built with `-module-link-name CoreML`, as every static target of the component is, so an object that imports
 it asks the linker for `-lCoreML`. The consumer's link puts the folder of `libCoreML.a` on `-L` and names no library for
-it. Without the entry, `MLModel.load(contentsOf:configuration:completionHandler:)` was undefined at the link of an app
-that calls it, although the archive defines it.
+it. Without the entry, the link of an app that calls `MLModel.load(contentsOf:configuration:completionHandler:)` leaves that symbol undefined.
 
 The classes behind the module (`MLModel`, `MLFeatureValue`, `MLModelConfiguration`, `MLPredictionOptions`) are in
 `libCoreMLBackports.dylib`, which the link names with the other Backports libraries and before any `CoreML` framework, so
@@ -52,7 +51,7 @@ file of a bundle.
 `frameworks/Backports/tests/CoreML/load.swift`, the lines of Telegram's `U2netp.swift` that load and compile, and the lines
 of `AgeNet.swift` that make a shaped array of a model output and predict synchronously and asynchronously.
 
-Measured on an iPhone 4S with iOS 6.1.3 (see `docs/explanation/backports/lowered-implemented-names.md`): a model written by
-`ModelWriter` is compiled, loaded and predicted through the Swift forms, and a load of a missing bundle ends in `.failure`.
+On an iPhone 4S with iOS 6.1.3 a model written by `ModelWriter` is compiled, loaded and predicted through the Swift forms, and a load of
+a missing bundle ends in `.failure`. The lowering of these names is described in `docs/explanation/backports/lowered-implemented-names.md`.
 
 Not measured on a device: a load of a model that Apple's `coremlc` compiled.

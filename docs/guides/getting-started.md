@@ -1,15 +1,13 @@
 # From a clean clone to a green test run
 
 This guide takes a Mac from a `git clone` to two results: `./xmakew test -P .` ends green, and the Backports
-library builds. Every command in it was run from a clean clone, on an empty revenant home, with `-j 2` where a
-build takes a job count. The first configure installs the packages the project needs: in the verification run that
-was thirteen, most of them built from source (boost and dynarmic among them), and it took about five minutes with
-LLVM, Swift and ld64 already in the store. The
-Swift component, which CI's `swift` job builds, is not part of these steps.
+library builds. The first configure installs the packages the project needs, most of them built from source (boost and
+dynarmic among them). The Swift component, which CI's `swift` job builds, is not part of these steps.
 
 ## What you need
 
-- An Apple silicon Mac with the Command Line Tools: `xcode-select --install`.- Network access to github.com, for the clone and the package sources.
+- An Apple silicon Mac with the Command Line Tools: `xcode-select --install`.
+- Network access to github.com, for the clone and the package sources.
 - Free disk space for the package store and the build folders, which grow with each package built and each build.
 
 ## 1. Clone
@@ -29,7 +27,7 @@ says what the three layers are and which placement rules a check enforces. Neith
 The first run of `./xmakew` on a machine builds the pinned xmake into the shared store, `~/.revenant/store/xmake/`, which takes a few
 minutes; later runs and other checkouts reuse it. Packages are
 built on this machine and kept in the same store: the first configure on a machine builds LLVM, Swift and ld64 from
-source, which takes hours (LLVM alone is about 3,200 build steps). `--emulator_vulkan=n` leaves the emulator's Vulkan
+source, which takes hours. `--emulator_vulkan=n` leaves the emulator's Vulkan
 backend off, as CI does.
 
 ## 4. Run the tests
@@ -57,8 +55,7 @@ To see the cheap checks first, which take seconds:
 The first command selects the Backports component, which `frameworks/Backports/xmake.lua` defines. The second
 reads the facts of every framework and writes the generated sources under `build/generated/backports`. The third
 builds the libraries. They land in `build/iphoneos/armv7/release/`, one `lib<Name>Backports.dylib` per framework, for
-example `libFoundationBackports.dylib`. The build took about ten minutes on the re-run of the merged branch, which
-also checked the exports report.
+example `libFoundationBackports.dylib`.
 
 This reconfigures the checkout, so step 3 has to be run again before the tests. [The Backports overview](../../frameworks/Backports/README.md)
 lists what each library provides.

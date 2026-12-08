@@ -19,19 +19,19 @@ Swift availability is iOS 9 and which the lowering does not touch.
 
 ## Checked
 
-Measured: `frameworks/Backports/tests/url_percent_encoded_test.lua` compiles the overlay with its names changed on the host,
-runs the same program against the host's `URL` and against ours, and requires identical output for 692 URLs of
-`tests/url_components/corpus.txt` that are ASCII and have a scheme (the set a CoreFoundation `NSURL` can represent) plus
-eleven percent-encoded hosts and credentials, and for the initialiser with the default, the four hints and a base directory, over thirteen paths.
+`frameworks/Backports/tests/url_percent_encoded_test.lua` compiles the overlay with its names changed on the host,
+runs the same program against the host's `URL` and against ours, and requires identical output for the ASCII URLs with a scheme in
+`frameworks/Backports/tests/url_components/corpus.txt` (the set a CoreFoundation `NSURL` can represent), for eleven percent-encoded hosts and
+credentials, and for the initialiser with the default, the four hints and a base directory, over a set of paths.
 
 Not covered: a URL string with non-ASCII characters. An iOS 6 `NSURL` cannot be made from one, so the accessors never see one there;
-the host's `URL` converts such a host to punycode when it is parsed, which has no counterpart in the accessors. Not measured on a device.
+the host's `URL` converts such a host to punycode when it is parsed, which has no counterpart in the accessors. No test on a device covers the accessors.
 
 ## URLComponents.encodedHost and the encodingInvalidCharacters initialisers
 
 The Foundation of iOS 16 added `URLComponents.encodedHost` (`NSURLComponents.encodedHost`), and the Foundation of iOS 17 added
 `URL(string:encodingInvalidCharacters:)` and `URLComponents(string:encodingInvalidCharacters:)`. Telegram's `ListMessageSnippetItemNode.swift`
-reads `components.encodedHost` under `#available(iOS 16.0, *)` in three places, and the Swift 5.4 overlay has no such member, so it did not compile.
+reads `components.encodedHost` under `#available(iOS 16.0, *)` in three places, and the Swift 5.4 overlay has no such member.
 
 `toolchain/src/swift-runtime/overlay/Foundation/URLComponentsEncoded.swift` adds the Swift members as thin calls: `encodedHost` reads and writes the
 `NSURLComponents` property through the struct's own handle, and the two initialisers call the Objective-C ones. The Objective-C side is in
@@ -51,25 +51,26 @@ accepts a host with a space; `revenant_url_reference(string, base)` is the form 
 
 ## URL's directory properties
 
-`URLDirectories.swift` adds `URL.homeDirectory`, `homeDirectory(forUser:)`, `temporaryDirectory`, `cachesDirectory`, `applicationSupportDirectory`,
+`toolchain/src/swift-runtime/overlay/Foundation/URLDirectories.swift` adds `URL.homeDirectory`, `homeDirectory(forUser:)`, `temporaryDirectory`, `cachesDirectory`, `applicationSupportDirectory`,
 `libraryDirectory`, `documentsDirectory`, `desktopDirectory`, `downloadsDirectory`, `moviesDirectory`, `musicDirectory`, `picturesDirectory`,
 `sharedPublicDirectory`, `applicationDirectory`, `userDirectory` and `currentDirectory()` (iOS 16), which Telegram's `WebAppController.swift` uses
 (`URL.documentsDirectory.path(percentEncoded: false)`). Each is `NSSearchPathForDirectoriesInDomains` for the user domain (the local domain for the application
 and user directories), `NSHomeDirectory`, `NSTemporaryDirectory` or the current directory path, as a directory URL.
 
-## Checked
+## Checked on the host and on iOS 6.1.3
 
-Measured on the host: `url_components_oracle_test.lua` runs the backport's `NSURLComponents` and `NSURL` and macOS's on the 705 lines of `tests/url_components/corpus.txt` and
-on 60000 lines from `tests/url_components/fuzz.lua` (three seeds of 20000) and compares `encodedHost`, both values of `encodingInvalidCharacters:` and the earlier
-accessors, and the URL string of the `NSURL` form: no differences, and its negative control (every line changed) differs on 672 and 675. Measured on an iPhone 4S
-(iOS 6.1.3, `UrlDumpProbe`): 705 corpus lines, 0 differences in either form; 4000 generated lines, 0 differences in the components and 80 in the `NSURL` form,
-every one equal to the host's once the percent escapes are decoded: the iOS 6 `NSURL` escapes a space, `|`, `[`, `]` and `%` in a host or port, and holds the `#`
-of a URL without an authority as `%23` (C56). `url_percent_encoded_test.lua` also compares the directory properties and `homeDirectory(forUser:)` for the current user, `root` and a
-name that does not exist (18 lines, identical to the host's). `lowering_test.lua` and the Telegram replay below check that the Swift members typecheck.
+`url_components_oracle_test.lua` runs the backport's `NSURLComponents` and `NSURL` and macOS's on the corpus in `tests/url_components/corpus.txt`
+and on generated lines (`tests/url_components/fuzz.lua`), and compares `encodedHost`, both values of `encodingInvalidCharacters:` and the earlier
+accessors, and the URL string of the `NSURL` form. The backport shows no differences. Its negative control, which changes every line, differs on most of them.
 
-Measured on the Telegram sources: with the rebuilt `swift-runtime` and the lowered headers of this change, the real Bazel arguments of `//submodules/ListMessageItem`
-typecheck with no error where they gave `value of type 'URLComponents' has no member 'encodedHost'`.
+On iOS 6.1.3 the corpus gives no differences in either form. On generated lines the components give no differences, and the `NSURL` form differs
+only where the iOS 6 `NSURL` escapes a space, `|`, `[`, `]` or `%` in a host or port, or holds the `#` of a URL without an authority as `%23`
+([crutches](../crutches.md), C56). Once the percent escapes are decoded, these equal the host's.
+`url_percent_encoded_test.lua` also compares the directory properties and `homeDirectory(forUser:)` for the current user, `root` and a
+name that does not exist, identical to the host's. `lowering_test.lua` and the Telegram replay below check that the Swift members typecheck.
 
-Not covered: the Swift members were compiled with the runtime and typechecked in Telegram's module, but no Swift program that calls them has run, on the host or
-on a device. The `URL.appending(path:)`, `appending(component:)`, `appending(components:)`, `appending(queryItems:)` and `append(...)` family (iOS 16) is not
-provided; Telegram 13.0.0 does not call it, and a probe shows each is "has no member".
+The real Bazel arguments of `//submodules/ListMessageItem` typecheck with the rebuilt `swift-runtime` and the lowered headers of this change. Without
+the members they fail with `value of type 'URLComponents' has no member 'encodedHost'`.
+
+Not covered: the Swift members are typechecked in Telegram's module, but no test runs a Swift program that calls them. The `URL.appending(path:)`, `appending(component:)`, `appending(components:)`, `appending(queryItems:)` and `append(...)` family (iOS 16) is not
+provided; Telegram does not call it.

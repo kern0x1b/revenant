@@ -10,5 +10,4 @@ Two numbers, and they measure different things.
   A good part of the absent ones has nothing to correspond to on iOS 6 (widgets, documents, windows, accessibility
   rotors); the rest is the work queue.
 
-The gap between the two is not hidden: counting by name alone overstated completeness, which is why the second measure
-exists.
+Completeness is read from the declaration comparison. A count by name does not distinguish overloads.

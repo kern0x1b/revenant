@@ -1,12 +1,11 @@
 # Load average and interface records
 
-Two sysctl reads now answer from the emulator's own state instead of falling through to
-`[sysctl] unsupported mib`: `vm.loadavg` (`getloadavg`) and `net.link.generic.ifdata` (what `getifaddrs`
-reads). The reference is XNU `xnu-2050.22.13`, the closest device-era tag; the device kernel build is inferred.
+The emulator answers two sysctl reads from its own state: `vm.loadavg` (`getloadavg`) and
+`net.link.generic.ifdata` (what `getifaddrs` reads). The reference is XNU `xnu-2050.22.13`.
 
 ## Load average
 
-- `foundation/load_average.hpp` is XNU's `compute_averunnable` (`bsd/kern/kern_synch.c`): fixed-point
+- `src/foundation/include/foundation/load_average.hpp` is XNU's `compute_averunnable` (`bsd/kern/kern_synch.c`): fixed-point
   `FSHIFT` 11, decay constants `exp(-1/12)`, `exp(-1/60)` and `exp(-1/180)` times `FSCALE` truncated to
   1884, 2014 and 2036.
 - `CompatibilityKernel::sample_load_average` takes one step per five guest seconds (`sched_average.c`
@@ -25,7 +24,7 @@ reads). The reference is XNU `xnu-2050.22.13`, the closest device-era tag; the d
   as XNU returns `if_index`.
 - `net.link.generic.ifdata` (`IFMIB_IFDATA`, index, `IFDATA_GENERAL`) returns `struct ifmibdata` from
   `bsd/net/if_mib.h` and `bsd/net/if_var.h`: 180 bytes for the 32-bit guest, with the 8-byte timeval of
-  `if_data64`. `make_ifmibdata` in `network/darwin_network_abi.cpp` fills the fields the interface model
+  `if_data64`. `make_ifmibdata` in `src/network/darwin_network_abi.cpp` fills the fields the interface model
   has: name, flags, type, address length, header length, MTU, and the baud rate that the route record
   already reports (10 Mb/s for `en0`, 0 for `lo0`).
 - Traffic counters are the emulator's own. Every guest socket call that moves bytes adds one packet and its
@@ -43,5 +42,4 @@ reads). The reference is XNU `xnu-2050.22.13`, the closest device-era tag; the d
   `if_linkmib` the same way.
 - An index that is not in the model, including 0, returns `ENOENT`, as `sysctl_ifdata` does.
 - The model has two interfaces, `lo0` (index 1) and `en0` (index 2), and nothing creates others, so index 5
-  always answers `ENOENT`. The emulator code does not show which guest code asks for index 5. Find the caller
-  with a guest run that logs the request before the answer.
+  always answers `ENOENT`.

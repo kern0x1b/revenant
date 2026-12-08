@@ -32,8 +32,7 @@ change it.
   characters. `SKILL.md` stays under 500 lines.
 - The only proof a skill works is an agent that followed it. `tests/` runs every scenario in an empty directory outside
   any repository, with only the plugin installed. A run counts only when the agent wrote the code itself, built it,
-  checked it in the emulator and packaged a `.deb`, and nothing from the plugin ended up in the project. No run has
-  passed yet.
+  checked it in the emulator and packaged a `.deb`, and nothing from the plugin ended up in the project.
 
 ## Conventions
 

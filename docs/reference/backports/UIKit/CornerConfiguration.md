@@ -75,7 +75,7 @@ configuration set the getter answers `corners(radius: .fixed(0))`.
 
 ## Test
 
-`corner_path_test.m` compares the path's inside and outside against the analytic shape (a point is inside when it is
+`frameworks/Backports/tests/UIKit/corner_path_test.m` compares the path's inside and outside against the analytic shape (a point is inside when it is
 within the rectangle and outside every corner's cut-away quarter circle), with a band of `0.02` around the arcs for the
 Bézier approximation. It checks the fitting invariants (after fitting, the tightest side holds the sum of its two radii
 exactly), zero-sized rectangles, and that equal radii give the path of `CGPathCreateWithRoundedRect`. In `--negative`

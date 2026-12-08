@@ -27,7 +27,7 @@ These run on the build machine. Only the compiler runtimes reach the device.
 | `iphoneos-sdk` | 26.2 (16.4 with `apple_sdk`) | the iOS SDK from theos/sdks, laid out as Xcode lays it out, with the `crt1` and `libgcc_s` files of iPhone OS 2 to iOS 6 and the library stubs of older releases |
 | `rust` | nightly-2026-10-22 | the Rust toolchain of that nightly (rustc 1.101.0-nightly) with rust-src, installed for the host by rustup 1.29.2, whose installer is pinned by checksum. The `channel` config names it; it exports `REVENANT_RUST_BIN` and `REVENANT_RUST_CARGO_HOME` |
 | `node` | 26.13.0 | the JavaScript runtime the build's JavaScript tools run under, the node binary of the official darwin-arm64 release; `react-native-codegen` runs its codegen with it |
-| `bazel` | 9.2.0, 9.3.3 | the build tool of an application that ships its own Bazel graph, the bazel binary of the official darwin-arm64 release with its embedded JDK, with no `bazelisk`. Bazel is distributed under Apache-2.0, and the repository holds no code of it. The toolchain starts it with the startup options of `toolchain/modules/bazel.lua`: `--nohome_rc`, `--nosystem_rc` and `--output_user_root`, so no rc file of the machine takes part. A version the package does not list is added by an issue. A project requires it with `system = false`, so a `bazel` found on the machine is not taken |
+| `bazel` | 9.2.0, 9.3.3 | the build tool of an application that ships its own Bazel graph, the bazel binary of the official darwin-arm64 release with its embedded JDK, with no `bazelisk`. Bazel is distributed under Apache-2.0, and the repository holds no code of it. The toolchain starts it with the startup options of `toolchain/modules/bazel.lua`: `--nohome_rc`, `--nosystem_rc` and `--output_user_root`, so no rc file of the machine takes part.  A project requires it with `system = false`, so a `bazel` found on the machine is not taken |
 | `rules-swift` | 2026.09.09 | rules_swift at the commit `dd10a2497a691237eb9716586acee1a9c4fe3e59` (Apache-2.0), with patches for what it gives no setting or hook for, each saying why in its header. `bazel-toolchain` gives it to Bazel with `--override_module` |
 | `apple-support` | 2026.08.21 | apple_support at the commit `872de7149cfbcaaf854c7867e98b6d4798ba0d27` (Apache-2.0), with patches for what it gives no setting or hook for, each saying why in its header. `bazel-toolchain` gives it to Bazel with `--override_module` |
 | `rules-apple` | 2026.09.14 | rules_apple at the commit `485016eb5b0948cc17307064e7977a6d68e94046` of the fork `ali-fareed/rules_apple` (Apache-2.0), patched and given to Bazel in the same way |
@@ -106,7 +106,7 @@ The sonames of the decoder are the ones of FFmpeg 8.1.2 and change with it, so a
 It is signed with the `ldid` of an application of the project. Its version is the addon's release and a hash of the
 libraries, the models and their dependencies, and its `Depends` names, at their exact versions, the shared packages (the
 Swift runtime, libc++) that its libraries name. A target that links a Backports library depends on the package in its own
-`Depends`, so an application built here or outside this repository requires that one package. What is measured on a device is in
+`Depends`, so an application built here or outside this repository requires that one package. The loading notes are in
 [the backports loading note](../../explanation/backports-loading.md).
 
 ## Swift runtime notes
@@ -115,7 +115,7 @@ Swift runtime, libc++) that its libraries name. A target that links a Backports 
 
 Without `library_evolution` the runtime is compiled without resilient layouts. A resilient layout makes a client's class need `_objc_realizeClassFromSwift`, which only iOS 12 and later have, and the runtime stops with "class ... does not have a fragile layout" where it is missing. The `.swiftinterface` of these modules is not a stable contract, and `libswiftCore` carries a mark naming the build it is; a program links only against the build that compiled it.
 
-With `library_evolution` the runtime is the one Apple builds, for programs an SDK's Swift compiled. Its arm64 install carries the overlays `ObjectiveC`, `Dispatch`, `CoreFoundation`, `CoreGraphics` and `Foundation`, compiled with library evolution too (fourteen dylibs in all), so an arm64 consumer that expects `libswiftFoundation` from this package finds this package's, and a module that imports Foundation names `-I <runtime>/lib/swift/iphoneos` before the SDK's. The arm64 and armv7 installs both carry the `library_evolution` build; only armv7 has the build without it. The one-line description of the `library_evolution` config in `packages/s/swift-runtime/xmake.lua` is shorter than this paragraph, which describes what the recipe installs.
+With `library_evolution` the runtime is the one Apple builds, for programs an SDK's Swift compiled. Its arm64 install carries the overlays `ObjectiveC`, `Dispatch`, `CoreFoundation`, `CoreGraphics` and `Foundation`, compiled with library evolution too (fourteen dylibs in all), so an arm64 consumer that expects `libswiftFoundation` from this package finds this package's, and a module that imports Foundation names `-I <runtime>/lib/swift/iphoneos` before the SDK's. The arm64 and armv7 installs both carry the `library_evolution` build; only armv7 has the build without it.
 
 ## Recipe shapes
 

@@ -4,7 +4,7 @@
 
 It lifts each arm64 function to LLVM IR (via [Rellume](https://github.com/aengelke/rellume)), rewrites the Objective-C metadata and data segments for the 32-bit runtime, re-emits the code as armv7, and links it against a small support runtime plus generated ABI bridges. The result is an ordinary armv7 Mach-O that a real iOS 6 device, or an emulator, loads and runs as a normal app.
 
-This is a research prototype, not a product. It takes a real 64-bit App Store application to a live, interactive screen on iOS 6: OneBusAway 2.3.2, with no app-specific rules.
+The status of the port, and how the pipeline works, is in [how it works](../docs/explanation/recompiler/how-it-works.md).
 
 ## Build
 
