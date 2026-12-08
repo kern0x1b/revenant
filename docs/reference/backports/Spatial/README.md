@@ -16,17 +16,16 @@ The module builds for `armv7-apple-ios6.1.3` with the recipe's flags, against th
 
 ## Comparison with Apple's Spatial
 
-The comparison builds one file of 943 values twice, against Apple's Spatial.framework on the macOS host and against this module, and
-compares them number by number. The harness is not in the tree. Its last run recorded 940 values that agree, 3 named divergences and
-no other difference. Nothing in this module is claimed verified beyond that run.
+The comparison builds one file of values twice, against Apple's Spatial.framework on the macOS host and against this module, and
+compares them number by number. The harness is not in the tree, so the comparison cannot be re-run from the repository. The values agree
+except for three named divergences, and any other difference fails the comparison:
 
-The three divergences, with the host's value, the port's value and the reason:
-
-| value | host | port | why |
-| --- | --- | --- | --- |
-| `d.rotation.eulerAngles.xyz.z` | 0.61327141523361206 | 0.61327139037901746 | the last term of the extraction, on a matrix the two sides print the same seventeen digits for; the other two terms agree to one ulp |
-| `d.rotation.eulerAngles.zxy.y` | 0.40688398480415344 | 0.40688398209126875 | the last term of that order's extraction, on the same matrix; six formulas computed on it, the Float-rounded ones included, reach no better than 4e-9 |
-| `f.description` | `(radians: 0.5235988)` | `(radians: 0.52359873)` | the Float half's degrees to radians rounds three ulps from the host's, on operands both sides agree on; `Float.pi` prints 3.1415925 either way |
+- `d.rotation.eulerAngles.xyz.z`: the last term of the extraction differs in its last digits, on a matrix whose two sides print the same
+  seventeen digits; the other two terms agree to one ulp.
+- `d.rotation.eulerAngles.zxy.y`: the last term of that order's extraction differs in the same way, on the same matrix; six formulas computed on
+  it, the Float-rounded ones included, reach no better than 4e-9.
+- `f.description`: the Float half's degrees-to-radians rounds three ulps from the host's, so it prints `(radians: 0.52359873)` where the host
+  prints `(radians: 0.5235988)`, on operands both sides agree on; `Float.pi` prints 3.1415925 on both.
 
 No tolerance is widened for these. The comparison matches the three values exactly, so a difference anywhere else fails.
 

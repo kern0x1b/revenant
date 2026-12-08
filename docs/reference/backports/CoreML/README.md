@@ -40,18 +40,17 @@ code of `src/CoreML` (`RevenantMLModel.c`, `RevenantMLPredict.c`, `RevenantMLLay
 program from the `coremldata.bin` of a bundle, as a `CoreML.Specification.Model` message, and a bundle without that file or
 with a message it cannot run fails with an error that reaches the completion handler as `.failure`.
 
-Not checked: a bundle that Apple's `coremlc` compiled. Telegram's `u2netp.mlmodelc` is one: the app downloads it as a zip
-from the channel `stickersbackgroundseparation` at run time, and the repository holds no `.mlmodelc` fixture. Whether
-that bundle keeps its network in `coremldata.bin` is therefore not known here, and nothing in `src/CoreML` reads another
-file of a bundle.
-
 ## Checked
 
 `frameworks/Backports/tests/coreml_swift_test.lua` builds the module for armv7 iOS 6.0 and typechecks
 `frameworks/Backports/tests/CoreML/load.swift`, the lines of Telegram's `U2netp.swift` that load and compile, and the lines
 of `AgeNet.swift` that make a shaped array of a model output and predict synchronously and asynchronously.
 
-On an iPhone 4S with iOS 6.1.3 a model written by `ModelWriter` is compiled, loaded and predicted through the Swift forms, and a load of
-a missing bundle ends in `.failure`. The lowering of these names is described in `docs/explanation/backports/lowered-implemented-names.md`.
+The lowering of these names is described in `docs/explanation/backports/lowered-implemented-names.md`.
 
-Not measured on a device: a load of a model that Apple's `coremlc` compiled.
+## Limits
+
+- No device probe in `frameworks/Backports/tests/device_probe/` covers CoreML. No test in the tree loads or predicts a model on a device.
+- No fixture in the repository is a bundle that Apple's `coremlc` compiled. Telegram's `u2netp.mlmodelc` is one such bundle: the
+  app downloads it as a zip from the channel `stickersbackgroundseparation` at run time. Whether that bundle keeps its network in
+  `coremldata.bin` is therefore not known here, and nothing in `src/CoreML` reads another file of a bundle.
