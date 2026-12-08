@@ -29,8 +29,7 @@ The delivery is a Debian package per control file, installed through Cydia. The 
 links one of them requires. An application outside the checkout that includes `frameworks/Backports` gets a package of its
 own: it writes its own packages, and its Backports package holds the libraries those packages link. The Swift runtime and libc++ are packages of their own, which it depends on. The packages the checkout builds include the WebKit port (`space.kern0x1b.rev`), the SwiftUI showcase (`space.kern0x1b.swiftui`), the CallKit tweak
 and the test packages. The goal is that after the backports package is installed, any application works as on a newer
-iOS, including applications this toolchain did not build. This is not measured on a device yet, and the package is not
-yet run end to end on a real build.
+iOS, including applications this toolchain did not build. No device run covers this, and the package is not run end to end on a real build.
 
 - An application built by today's Xcode is arm64 only, and these devices are 32-bit ARM. Such a binary runs
   there through the recompiler, which binds its imports to the backports libraries when it translates it.

@@ -309,7 +309,7 @@ and aborts with its name if the guest reaches it. Nothing is stubbed to look lik
 - OneBusAway 2.3.2, the official arm64 App Store IPA, recompiles to armv7 and iOS 6 and reaches its interactive main screen:
   map view, search bar, tab bar, a native `UIAlertView`, and touch input. It has no app-specific rules and no source changes.
 - The translated compute kernels of `recompiler/tests/perf` execute more instructions than the native armv7 build of the same
-  source (the benchmark reports the ratio per kernel). No CPU cycles were measured on a device.
+  source (the benchmark reports the ratio per kernel). No CPU cycles are measured on a device.
 - Swift: a demo app with `libswiftCore` lifted as a guest image is being brought up. It does not yet run to its end.
   Swift metadata is 64-bit, so the guest's Swift runtime runs through the layout rules above.
 
