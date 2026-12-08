@@ -1,6 +1,6 @@
 ---
 name: emulate
-description: Check the app on an emulated old iPhone, iPod touch or iPad with Revenant's `xmake emulate` (the emulator) — add the emulator to the project, install the app's .deb and its dependencies into the image of the chosen device and iOS release, run a program in it and read the verdict (pass, fail, crash, timeout, boot-blocked), its output, log and last frame, or launch the app itself through SpringBoard and send it taps. Says which devices and releases boot, what a verdict proves, and what the emulator cannot show. Use after a green build, for the "check in the emulator" step, or when asked to run the app in the emulator, on iOS 3 to 6, on an iPhone 3GS, 4, 4S.
+description: Check the app on an emulated old iPhone, iPod touch or iPad with Revenant's `xmake emulate` (the emulator) — add the emulator to the project, install the app's .deb and its dependencies into the image of the chosen device and iOS release, run a program in it and read the verdict (pass, fail, crash, timeout, boot-blocked), its output, log and last frame, or launch the app itself through SpringBoard and send it taps. Says which devices and releases boot, what a verdict proves, and what the emulator cannot show. Use after a green build, for the emulator check step, or when asked to run the app in the emulator, on iOS 3 to 6, on an iPhone 3GS, 4, 4S.
 ---
 
 # Check in the emulator
@@ -11,7 +11,7 @@ image and runs one program in it under a deadline. The outcome is a **verdict** 
 disk. Read `PROJECT.md` first: `## Target` names the devices and the releases to check. Each pair
 checked here gets a line in `## Progress`.
 
-**Read "Checking an app" (§5) before promising the user anything.** The emulator launches an
+**Read §5 (checking an app) before promising the user anything.** The emulator launches an
 application through SpringBoard (`xmake emulate launch`), so what it proves is what that launch
 shows: the app came up, drew, and took the taps you sent.
 
@@ -189,7 +189,7 @@ version, build and scale) and the path of the copied `verdict.json`/frame. Then 
   for that.
 - `kAudioSession…` errors, silent sounds → no audio server runs for `run` (§1); record audio as
   unchecked, not as the app's fault.
-- A run with `--scale 1` "to be realistic" → the guest's watchdogs expire (SpringBoard is lost to
+- A run with `--scale 1` for realism → the guest's watchdogs expire (SpringBoard is lost to
   a mediaserverd timeout); keep 10 unless the target is `emulate.timing` strict.
 - Treating a pair that does not boot (the first `install` stops with `did not get past`, or a run
   says `boot-blocked`) as the app's failure → it is the emulator's coverage; report it as "not

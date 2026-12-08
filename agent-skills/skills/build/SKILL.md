@@ -201,9 +201,7 @@ confirm)?` or a firmware fetch question and waits forever. Stop it and run it ag
 - Silencing a refusal with a waiver or a raised minimum → fix the call. Reason: the refusal is the
   device's own library list; the app would fail to load or crash where the symbol is NULL.
 - `xmake require --force`, deleting under `~/.xmake/packages`, or a private `XMAKE_GLOBALDIR` to
-  "fix" a build → never. Reason: a changed recipe is already a new install path; a private store
-  rebuilds LLVM from source.
-- Killing a long first build because the log is quiet → check `pgrep -fl 'clang|ninja|cmake'`.
-  Reason: a compiler build prints nothing for long stretches.
-- Starting a second `xmake` in the same project to "check progress" → never. Reason: the two lock
-  each other and the second can stall the first.
+  fix a build → never; a private store rebuilds LLVM from source.
+- Killing a long first build because the log is quiet → check `pgrep -fl 'clang|ninja|cmake'`;
+  a compiler build prints nothing for long stretches.
+- Starting a second `xmake` in the same project to check progress → never; the two lock each other.

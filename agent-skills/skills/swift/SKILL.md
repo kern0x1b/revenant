@@ -58,7 +58,7 @@ Three different things decide whether a line may run on `apple_minimum`:
   pin, so do not promise it.
 - **The SDK's marks** are checked as before (`README.md:504-505`): an API of UIKit, Foundation or
   any framework, and every overlay member reached from a later release, keeps the availability the
-  SDK gives it, "so a port for 6.0 asks with `#available`" (`README.md:573-575`). Unlike
+  SDK gives it, a port for 6.0 asks with `#available` (`README.md:573-575`). Unlike
   Objective-C, Swift refuses the unguarded call at compile time, so the SDK's marks cannot be
   forgotten; they can only be wrong.
 - **The release** is the truth, and the SDK's mark is not the release a symbol appeared in. Read
@@ -259,9 +259,7 @@ How to know it worked: `grep -n 'weakly imports\|^error: ' .logs/deb.log`; the l
   Objective-C only (§5).
 - A lifted API without the backports the runtime links → carry them; the rule says which (§5).
 - `DispatchWorkItem(flags: .barrier)` or `async(qos:…, flags: .barrier)` for exclusive access
-  → a serial queue, or `async(flags: .barrier)` alone (§6). Reason: apple-compat at `v0.8.10` runs
-  a barrier item as an ordinary block, and below iOS 8 the Dispatch overlay the runtime pins sends
-  `async` with a class as a plain `async`, flags dropped.
+  → a serial queue, or `async(flags: .barrier)` alone (§6); apple-compat at `v0.8.10` runs a barrier item as an ordinary block.
 - Objective-C calling a Swift class or member without `@objc`, or a class not derived from
   `NSObject` → the generated header does not declare it (§4).
 - Embedded Swift chosen for an app with a Swift interface → it has no Objective-C

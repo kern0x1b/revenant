@@ -38,7 +38,7 @@ When a step needs to understand or change the build itself, the `xmake-*` skills
   file standing in for a build step. Before a step's evidence goes into `## Progress`, follow the
   skill `self-review`; what cannot be done natively goes to the user and under `## Limits`.
 - **Evidence, not belief.** A step is done when its check has run and its output says so. Record
-  the command and the line that proves it in `## Progress`. A build that "should" pass has not
+  the command and the line that proves it in `## Progress`. A build that was not run has not
   passed; an emulator run that did not happen is not described.
 - **Say what the stack cannot do.** If the toolchain, the emulator, the backports or SwiftUI (skill
   `swiftui`) lack something the app needs, stop at that point and tell the user what is missing and where. Do not fake an API,
@@ -46,10 +46,9 @@ When a step needs to understand or change the build itself, the `xmake-*` skills
 - **Long commands are normal.** The first build compiles the toolchain's compiler and, for Swift, the
   Swift compiler from source: it can take hours. Run it with a long timeout, log to a file in the
   project (`.logs/`), and wait for it. Never kill a build to make it faster, and never force a rebuild.
-- **The package store is shared by every project on the machine.** Never `xmake require --force`,
-  never delete anything under `~/.xmake/packages`, never point `XMAKE_GLOBALDIR` somewhere private:
-  a changed package is already a new install path, and a private store rebuilds everything from
-  source.
+- **The package store is shared by every project on the machine.** Never run `xmake require --force`,
+  never delete anything under `~/.xmake/packages`, never point `XMAKE_GLOBALDIR` somewhere private;
+  a private store rebuilds everything from source.
 - **Non-interactive xmake.** Pass `-y` to every `xmake` command that may prompt.
 - **Keep the user's data private.** On a real device, read nothing that is not the app's: no
   messages, contacts, photos, accounts.

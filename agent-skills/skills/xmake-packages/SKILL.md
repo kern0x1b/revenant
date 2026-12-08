@@ -15,8 +15,8 @@ checks, commands), installed once per machine under `~/.xmake/addons/revenant/<v
 backports it lists decide which packages the app needs.
 
 The pin itself (finding `<X>`, the two lines, checking the addon in use, the lock naming another
-version) is the skill `install`'s (steps 3–6 and its first trap) and the skill `build`'s ("The
-addon in use is not the one pinned"). The first-build cost is the skill `install`'s (step 6).
+version) is the skill `install`'s (steps 3–6 and its first trap) and the skill `build`'s section on
+the addon in use. The first-build cost is the skill `install`'s (step 6).
 
 ## 1. Require a toolchain package
 
@@ -123,7 +123,7 @@ build counts the library's members among the archive members that `record iOS <r
 ## 5. The shared store
 
 A changed input is a new install path beside the old one: nothing is rebuilt in place, and nothing
-in the store is ever forced or deleted (the rules for every step, skill `agent-skills`). A cached
+in the store is ever forced or deleted (the rules for every step, skill `route`). A cached
 resolution does not see a change in the package repository or in a require's configs:
 `xmake f -c` with every choice given (skill `xmake-basics`, step 3) resolves again.
 
