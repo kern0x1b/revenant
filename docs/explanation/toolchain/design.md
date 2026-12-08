@@ -19,13 +19,13 @@ Xcode is not needed. The Command Line Tools supply only a few tools the toolchai
 
 ## Why the SDK is patched
 
-The SDKs from iPhone OS 2 to iOS 6 carried start files that current SDKs no longer ship. Below iOS 7 an executable starts through Apple's `crt1.3.1.o`, and without that file ld64 would silently raise the executable's minimum to 7.0. The `iphoneos-sdk` package puts back what those SDKs carried: the start files, and `libgcc_s.1.tbd`, which lists the arithmetic helpers the releases exported. Its libSystem stubs are taken from an older SDK where the newest one has no hide markers at all. The result is the SDK the device's own libraries expect, not the one the newest Xcode would produce.
+The SDKs from iPhone OS 2 to iOS 6 carried start files that current SDKs no longer ship. Below iOS 7 an executable starts through Apple's `crt1.3.1.o`, and without that file ld64 would silently raise the executable's minimum to 7.0. The `iphoneos-sdk` package puts back what those SDKs carried: the start files, and `libgcc_s.1.tbd`, which lists the arithmetic helpers the releases exported. Its libSystem stubs are taken from an older SDK where the newest one has no hide markers at all. The result is the SDK the device's own libraries expect.
 
-Newer SDKs also move classes and functions into private sub-frameworks and re-export them from the public umbrella, so a binding names a library iOS 6 does not have: `_OBJC_CLASS_$_CLLocation` names `_LocationEssentials`, where iOS 6 has `CoreLocation`. The lowering folds the exports of every re-exported library that the iOS 6 inventory lacks into the stub of the umbrella that re-exports it, and drops the re-export, so the symbol binds to a library the device has. The inventory is `toolchain/src/iphoneos-sdk/inventory/ios6.txt`, the install names both held iOS 6 caches (6.0 and 6.1.3) export. A symbol the device does not export at all still fails the import check, as before.
+Newer SDKs also move classes and functions into private sub-frameworks and re-export them from the public umbrella, so a binding names a library iOS 6 does not have: `_OBJC_CLASS_$_CLLocation` names `_LocationEssentials`, where iOS 6 has `CoreLocation`. The lowering folds the exports of every re-exported library that the iOS 6 inventory lacks into the stub of the umbrella that re-exports it, and drops the re-export, so the symbol binds to a library the device has. The inventory is `toolchain/src/iphoneos-sdk/inventory/ios6.txt`, the install names both held iOS 6 caches (6.0 and 6.1.3) export. A symbol the device does not export at all still fails the import check.
 
 ## Why ld64 is here
 
-Apple's linker in Xcode 27 cannot link a 25 MB armv7 dylib: a Thumb branch reaches 16 MB, the call stubs sit after all the text, and the linker does not insert the branch islands that bridge the gap. ld64 does. Apple's linker writes an `LC_ENCRYPTION_INFO` load command into every armv7 dylib, and iOS 6 does not start an application whose MobileSubstrate tweak carries one: the tweak's constructor never runs, and there is no crash log. ld64 does not write it. So the toolchain builds ld64 from cctools-port with libtapi, which reads the SDK's `.tbd` stubs, and links every armv7 binary with it.
+ld64 writes no `LC_ENCRYPTION_INFO` load command into an armv7 image, and iOS 6 does not run the constructor of a MobileSubstrate tweak that carries one. The toolchain builds ld64 from cctools-port with libtapi, which reads the SDK's `.tbd` stubs, and links every armv7 binary with it.
 
 ## Why checks run where a binary is linked
 
@@ -46,13 +46,13 @@ The check needs the release's libraries, and the SDK does not contain them. The 
 
 Testing on an iPhone 4S or an iPad 2 needs a device at hand, and a device that is held by one session is not free for another. `xmake emulate` boots a firmware's own userland on an emulated XNU on macOS arm64. A port is installed into a copy of the image, its maintainer scripts run against it as dpkg runs them, and it is started through SpringBoard or as a process. The verdict says whether it passed, failed, timed out, crashed, or whether the boot itself was blocked, and names where.
 
-The emulator is one to two orders of magnitude slower than the device, and the guest measures its own watchdogs and RPC deadlines in wall-clock seconds. A boot that runs at the device's pace kills its own daemons. So the toolchain runs the guest's clock slower.
+The emulator is much slower than the device, and the guest measures its own watchdogs and RPC deadlines in wall-clock seconds. A boot that runs at the device's pace kills its own daemons. So the toolchain runs the guest's clock slower.
 
 ### The guest clock
 
 `--scale` is how many host seconds one guest second takes; it defaults to 10. The scale is a property of the run, not a hidden correction: it is in the emulator's log, in the verdict, and in the line a run prints. A verdict carries `guest_seconds` (the guest's own clock) beside `host_seconds` (the wall-clock length of the boot), so a test that measures time can convert the two. A target that measures time itself sets `emulate.timing` to `strict`, and the run then refuses any scale but 1 rather than hand it a converted number.
 
-The default was measured on an iPhone 4,1 running iOS 6.1.3 over 11 minutes of boot. At a scale of 1, `backboardd` killed six processes, Setup and MobileMail among them, and SpringBoard restarted five times. At 5 and at 10 those kills were gone. Everything the guest reads from its clock is scaled together: `mach_absolute_time`, `gettimeofday`, dispatch timers and kevent deadlines all come from the one virtual clock the emulator paces.
+The default is 10 (`TIME_SCALE` in `toolchain/modules/emulator.lua`). At a scale of 1 the guest's daemons are killed by their own watchdogs. Everything the guest reads from its clock is scaled together: `mach_absolute_time`, `gettimeofday`, dispatch timers and kevent deadlines all come from the one virtual clock the emulator paces.
 
 ### What a blocked boot says
 

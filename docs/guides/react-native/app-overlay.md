@@ -14,17 +14,17 @@ overlay/      files that replace the same path in the application's tree
 `overlay/` over the clone. The checkout is never written. A file in `overlay/` that the application does not have stops the
 command: the overlay is for another version.
 
-After the overlay, `apply` runs the application's own `scripts/postinstall-patches.mjs` in the clone, with the clone's `node_modules/.bin` first on PATH, as npm does after an install. The application is installed with `npm ci --ignore-scripts`, which skips it, and without its patches the bundle is not the application (an unpatched Paseo has no `BottomSheetModalInternalProvider` export, and its root screen stops at "Element type is invalid"). The script leaves a patch that is already applied alone, and a patch that does not apply stops `apply`. `tests/overlay_test.lua` checks the place, the PATH, that the application folder is not written, and the failure.
+After the overlay, `apply` runs the application's own `scripts/postinstall-patches.mjs` in the clone, with the clone's `node_modules/.bin` first on PATH, as npm does after an install. The application is installed with `npm ci --ignore-scripts`, which skips it, so the script is needed: without its patches the bundle is not the application. The script leaves a patch that is already applied alone, and a patch that does not apply stops `apply`. `frameworks/ReactNative/tests/overlay_test.lua` checks the place, the PATH, that the application folder is not written, and the failure.
 
 ```sh
 ./xmakew l -P . frameworks/ReactNative/tools/overlay.lua apply <checkout> frameworks/ReactNative/examples/<name> <project>/build/ref/app
 ./xmakew l -P . frameworks/ReactNative/tools/inputs.lua make <project> --manifest frameworks/ReactNative/examples/<name>/host.json
 ```
 
-`<project>` is a folder with `xmake.lua` and `packaging/` copied from the overlay folder and the `build/ref/app` link above. Nothing in
-revenant names an application; `examples/paseo` is the first one.
+`<project>` is a folder with `xmake.lua` and `packaging/` copied from the overlay folder and the `build/ref/app` link above. Revenant
+names an application only in the folders under `frameworks/ReactNative/examples/`.
 
-## The Paseo example: always the latest upstream
+## The Paseo example: the upstream checkout
 
 - Checkout: `<checkout>`, a folder outside revenant that holds the open-source repository https://github.com/getpaseo/paseo, shallow, read only:
   nothing is committed or pushed there and its push url is unset. Before each build of Paseo run
@@ -41,17 +41,17 @@ revenant names an application; `examples/paseo` is the first one.
 - `overlay/node_modules/react-native-unistyles/lib/module/core/useProxifiedUnistyles/listener.native.js` coalesces the theme and
   runtime events of Unistyles per microtask, so a theme change costs one `setState` per subscriber instead of one per event.
 - `host.json` carries the bundle id `space.kern0x1b.paseo-ios6.rnhost`, the community pods the application needs and its own
-  Expo modules (`modules`: packages of its workspace or `node_modules`, or folders of its own `packages/app/modules`, that are not part of the Expo SDK
+  Expo modules (`modules`: packages of its workspace or `node_modules`, or folders of its own in the application's app package (`modules` folder), that are not part of the Expo SDK
   and carry an `expo-module.config.json`). Those are built from the application's sources, with no recipe and no change to them: `inputs.lua`
   adds them to the Expo inputs and `isolate.lua` passes them to the build as `RN_APP_MODULES`. `@getpaseo/expo-two-way-audio` is
   the one the Paseo example names; its iOS 13 voice-processing audio engine is the Backports' (`AVAudioEngine` on a
   VoiceProcessingIO unit, crutch C12), not a change to the module.
 - The Paseo example names two of the application's local iOS modules, `paseo-hardware-keyboard` and `paseo-window-layout`, and the pod
-  `paseo-scroll`: they live in `packages/app/modules` and are built from their sources by the host. Without the first two the application
+  `paseo-scroll`: they live in the `modules` folder of the application's app package and are built from their sources by the host. Without the first two the application
   stops at start (`Cannot find native module 'PaseoHardwareKeyboard'`). `paseo-terminal` is not built.
 
 ## The application names its Backports libraries
 
-The libraries of the `revenant@backports` requirement are the application's: the `backports` array of its `host.json` lists them, and the host takes that list as it stands, with none of its own and no override. Each example's `xmake.lua` holds two literals, `HOST_PROJECT` and `HOST_BACKPORTS`, and includes `examples/host.lua`, the project file they share (xmake reads a project file without `import()` or `io`, so it cannot read `host.json`); `tests/example_projects_test.lua` keeps the literals equal to `project` and `backports` of `host.json`, so a library is added to both. An application whose own `xmake.lua` has a literal list (`configs = {libraries = "..."}`) is read from there first. A module that needs another framework on the phone (for example the audio engine of `@getpaseo/expo-two-way-audio`) adds that library to the application's list only. The host's `on_load` checks the list against the libraries the host itself links (`tools/backports_libraries.lua`, `HOST_REQUIRED`) and refuses a build whose list lacks one, naming it; a project that gives no list, in `xmake.lua` or in `host.json`, is refused too.
+The libraries of the `revenant@backports` requirement are the application's: the `backports` array of its `host.json` lists them, and the host takes that list as it stands, with none of its own and no override. Each example's `xmake.lua` holds two literals, `HOST_PROJECT` and `HOST_BACKPORTS`, and includes `examples/host.lua`, the project file they share (xmake reads a project file without `import()` or `io`, so it cannot read `host.json`); `tests/example_projects_test.lua` keeps the literals equal to `project` and `backports` of `host.json`, so a library is added to both. An application whose own `xmake.lua` has a literal list (`configs = {libraries = "..."}`) is read from there first. A module that needs another framework on the phone (for example the audio engine of `@getpaseo/expo-two-way-audio`) adds that library to the application's list only. The host's `on_load` checks the list against the libraries the host itself links (`frameworks/ReactNative/tools/backports_libraries.lua`, `HOST_REQUIRED`) and refuses a build whose list lacks one, naming it; a project that gives no list, in `xmake.lua` or in `host.json`, is refused too.
 
 The Expo provider reads the `apple` block of a package's `expo-module.config.json` and, when there is none, the `ios` block, as Expo's own `getAppleConfig` does (`apple` wins when both are present). It does not read the `platforms` array: a package the application lists is one the application means to build for iOS, and a module whose `platforms` omit iOS has no Apple block to read.

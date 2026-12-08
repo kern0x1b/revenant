@@ -14,23 +14,20 @@ phone ships. With `webkit_host_tests` on, configuring for this Mac requires the
 and `icu-sanity` and `icu-locales` are targets whose `add_tests` run them; the first
 run builds ICU once and every later run reuses it.
 
-The encoding list is not maintained by hand. `tools/required_encodings.lua` reads
+The encoding list is not maintained by hand. `frameworks/WebKit/tools/required_encodings.lua` reads
 it out of `TextCodecICU.cpp`, so it tracks the engine: everything else is
 decoded by WebKit itself (`TextCodecCJK`, `TextCodecSingleByte`,
 `TextCodecLatin1`, `TextCodecUTF8`) and needs nothing from ICU. Re-run it
 after updating WebKit.
 
-`known-missing-encodings.txt` lists encodings ICU 74 genuinely does not ship, so
-a real gap stays visible without failing the build.
+`frameworks/WebKit/tests/host/known-missing-encodings.txt` lists the encodings that the ICU build does not
+ship, so a real gap stays visible without failing the build.
 
-`icu-locales` formats a relative time and a grouped number in 37 languages and
+`icu-locales` formats a relative time and a grouped number in each of its languages and
 fails if any of them comes back in English, which is what a locale trimmed too
 far looks like.
 
-This half exists because a damaged ICU package still loads and then fails far
-away from the cause: the last one surfaced on device as a SIGTRAP inside
-`CommonIdentifiers::appendExternalName`, and took a full deploy cycle to trace.
-The same fault takes two seconds to find here.
+A damaged ICU package loads and then fails far from the cause, so the host check catches it here.
 
 ## device
 
@@ -45,10 +42,9 @@ pins the USB tunnel to that phone, so a connected iPad cannot answer instead.
 Each battery prints its own verdict line. A battery that produces no verdict is
 a failure — it died partway through.
 
-The batteries cover what the 32-bit JIT work touched: `correct.js` arithmetic,
-strings, arrays and the modulo and double paths that the softfp ABI fix broke;
-`poly.js` polymorphic inline caches; `coverage.js` Map/Set/iterator builtins;
-`mapdfg.js` the Map and Set DFG intrinsics written by hand for 32-bit.
+The batteries cover the 32-bit engine paths: `correct.js` arithmetic, strings, arrays and the
+modulo and double paths; `poly.js` polymorphic inline caches; `coverage.js` Map, Set and iterator
+builtins; `mapdfg.js` the Map and Set DFG intrinsics for 32-bit.
 
 ## TLS, on the phone
 
@@ -62,28 +58,16 @@ and not a dead network.
 
 ## In a browser, by hand
 
-Three pages measure the engine under a feed, which is the shape of page this
-device is asked to render and the shape that used to be measured against a live
-site - where the content changes between runs and every comparison is therefore
-worthless.
+These pages measure the engine under a generated feed. They are in `frameworks/WebKit/tests/device/`.
 
-    tests/device/enginebench.html            four timings: building a feed, megamorphic property
-                                            access, allocation churn, forced relayout
-    tests/device/membench.html              a long session's feed, built in batches, printing
-                                            posts and document height as it grows
-    tests/device/scrollbench.html           scrolling: the gap distribution between animation
-                                            frames, not a mean
-    tests/device/scrollbench-fixed-bars.html
-                                            the same measurement under two position:fixed bars
-                                            whose height changes while a feed grows during the
-                                            run - the shape the fixed-bar flush race needs
-    tests/device/fullscreentest.html        element.requestFullscreen() on a div, with a canvas
-                                            that keeps drawing while fullscreen
+    enginebench.html            four timings: building a feed, megamorphic property access,
+                                allocation churn, forced relayout
+    membench.html               a feed built in batches, printing posts and document height as it grows
+    scrollbench.html            scrolling: the gap distribution between animation frames
+    scrollbench-fixed-bars.html the same measurement under two position:fixed bars whose height
+                                changes while the feed grows during the run
+    fullscreentest.html         element.requestFullscreen() on a div, with a canvas that keeps drawing
 
-`scrollbench.html` has two knobs, because the regime is part of what is
-measured: `?posts=1400` puts the collector in the band a content-bearing feed
-puts it in, and `?heap=40` retains forty megabytes of live objects in the shape
-a component tree has. Its own DOM is 2.2 MB of heap even at 1400 posts, so
-without them the collector never leaves its cheap band and the emergency policy
-under test never engages.
+`scrollbench.html` has two query parameters: `?posts=N` sets the number of posts, and `?heap=N`
+retains N megabytes of live objects. Without them the collector stays in its cheap band.
 

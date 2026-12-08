@@ -5,17 +5,17 @@ names, and a Swift module of the same name for the parts of SceneKit that the SD
 
 ## SCNParticleSystem
 
-`SCNParticleSystem` carries the SDK's whole data model, so a program that configures a system compiles at armv7 iOS 6.0 and
+`SCNParticleSystem` carries the SDK's whole data model. A program that configures a system compiles at armv7 iOS 6.0, and
 the values read back as written: the intensity and its variation (`particleIntensity`, `particleIntensityVariation`),
 birth direction and location, damping, collision, charge, mass, friction, bounce, the image sequence properties,
 `local`, `writesToDepthBuffer`, `blackPassEnabled`, `fresnelExponent`, the idle and emission durations and their variations,
 the spawned systems, `colliderNodes`, `handleEvent:forProperties:withBlock:`, the modifier add and remove calls,
 `reset` and `+particleSystemNamed:inDirectory:`. The five enumerations (`SCNParticleBirthDirection`,
 `SCNParticleBirthLocation`, `SCNParticleEvent`, `SCNParticleImageSequenceAnimationMode`, `SCNParticleModifierStage`) are
-lowered with it. Coding and copying carry the new properties.
+lowered with it. Coding and copying carry the properties.
 
-Limit: the backport's renderer does not draw particles. A system attached to a node keeps its configuration and draws
-nothing. The members are in `frameworks/Backports/tools/lowered-members.txt`.
+Limit: the renderer does not draw particles. A system attached to a node keeps its configuration and draws nothing; the
+renderer reports the count of such systems. The members are listed in `frameworks/Backports/tools/lowered-members.txt`.
 
 ## The Swift module
 
@@ -29,12 +29,10 @@ bridging of the three value types to `NSValue`. It is a Swift module named like 
 A consumer builds the `SceneKit` target of the `Swift` component and passes its module folder with `-I`, as it does for
 `IOSurface` and `UniformTypeIdentifiers` (see `docs/explanation/backports/lowered-implemented-names.md`).
 
-## Checked
+## Checks
 
-`frameworks/Backports/tests/framework_overlay_test.lua` builds the module for armv7 iOS 6.0, typechecks
-`frameworks/Backports/tests/SceneKit/overlay.swift` (the lines of Telegram's `PremiumStarComponent.swift` that use
-`SCNVector3` with and without labels and from `Float` and `CGFloat`, and the particle intensity properties), and checks that
-the same file fails without the module. Not backported: `simdPosition` and the other simd accessors of `SCNNode`
-(iOS 11), which Telegram does not use.
+`frameworks/Backports/tests/framework_overlay_test.lua` builds the module for armv7 at iOS 6.0 and typechecks
+`frameworks/Backports/tests/SceneKit/overlay.swift`, which uses `SCNVector3` with and without labels and the particle
+intensity properties. The simd accessors of `SCNNode` (`simdPosition` and the others, iOS 11) are not part of the module.
 
-Not measured on a device: any drawing. The classes are checked at the compiler and, for the data model, on the host.
+No test in the tree covers particle drawing or the particle data model at run time, and none runs on a device.

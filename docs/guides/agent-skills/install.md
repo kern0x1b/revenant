@@ -12,14 +12,10 @@ device or your Cydia repository.
 - [toolchain](https://github.com/kern0x1b/revenant/tree/main/toolchain): the [xmake](https://xmake.io) addon, the toolchain
   (clang, ld64, ldid, no Xcode), the backports of newer iOS APIs, and a Swift runtime for iOS 6;
 - [Combine](https://github.com/kern0x1b/revenant/tree/main/frameworks/Combine): Combine;
-- [SwiftUI](https://github.com/kern0x1b/revenant/tree/main/frameworks/SwiftUI): SwiftUI on the UIKit of iOS 6 (not yet packaged
-  by the toolchain at the pinned 0.8.10);
+- [SwiftUI](https://github.com/kern0x1b/revenant/tree/main/frameworks/SwiftUI): SwiftUI on the UIKit of iOS 6;
 - [emulator](https://github.com/kern0x1b/revenant/tree/main/emulator): the emulator that boots a real iOS firmware's userland.
 
-> **Status: early.** The route, the interview, the build path from installing the tools to the
-> `.deb`, delivery to a device or a Cydia repository, self-review, Objective-C, Swift and Combine
-> code, SwiftUI (what the pin lacks and what to do instead) and a reference for xmake are written.
-> No test run has passed yet. Each runtime's install line is marked with whether it has been verified.
+Each runtime's install line in the table below is marked with whether it has been verified.
 
 ## What you need
 

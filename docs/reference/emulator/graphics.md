@@ -19,7 +19,7 @@ blending, for triangles. Core Image's OpenGL ES path draws with it.
   the host thread's stack.
 - The globals of a shader (uniforms, varyings, plain globals) take at most 4096 values.
 - All invocations of one draw's shaders may take 200 million steps (loop iterations and calls) together. A draw
-  that outruns that fails with `GL_INVALID_OPERATION` and draws nothing.
+  that outruns that fails with the message `the draw ran too long`.
 
 ## Vulkan and the renderer
 
@@ -31,10 +31,10 @@ blending, for triangles. Core Image's OpenGL ES path draws with it.
 
 ## Contexts
 
-- OpenGL ES contexts are made on iOS 6.1.3's GLEngine, whose dispatch table is larger than the earlier ones.
-  `EAGLContext` answers a context, not nil.
+- The `EAGLContext` initializer returns an object for API values 1 and 2 and nil for any other value or for object 0
+  (`src/kernel/graphics/opengles_hle.cpp`).
 
 ## Core Image
 
-- `vm_remap` places memory into another task. Core Image's compiler daemon loads its kernels through it, so Core
-  Image draws a source with alpha.
+- `vm_remap` maps memory into another task (`src/kernel/mach/vm/remap.cpp`). Core Image's compiler daemon loads its
+  kernels this way.

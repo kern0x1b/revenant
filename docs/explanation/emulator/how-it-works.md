@@ -4,8 +4,7 @@
 
 - Emulates the devices in `emulator profile --list`, which names them by product type: iPhone 2G, 3G, 3GS, 4 and
   4S (iPhone1,1 to iPhone4,1), iPod touch 1, 2 and 4 (iPod1,1, iPod2,1, iPod4,1), iPad and iPad 2 (iPad1,1, iPad2,1).
-- Boots real firmware root filesystems from iPhone OS 3.0 through iOS 6.1.3 in Revenant's acceptance runs; the kernel
-  ABIs it knows are listed by `emulator abi`.
+- Boots the firmware root filesystems of the devices above; `emulator abi` lists the kernel ABIs it knows.
 - Draws the guest's OpenGL ES on a host Vulkan driver, plays its audio, delivers touch and button input, and answers
   the guest's IOKit, Mach and BSD calls itself.
 - Publishes the hardware the firmware looks for (audio, baseband, display, keybag) the way the real devices do. The
@@ -29,10 +28,9 @@ is never reused.
 
 ## The guest environment
 
-XNU starts `launchd` with an empty environment (`load_init_program` passes `envp = 0`). `launchd` then sets `TMPDIR`,
-`SHELL`, `HOME`, `USER` and `LOGNAME` for each job from the job's `UserName` (`job_postfork_become_user` in launchd's
-`src/core.c`), so a `UserName=mobile` job sees `HOME=/var/mobile`. The emulator starts `launchd` with the same empty
-environment and sets none of these itself.
+The emulator does not set `TMPDIR`, `SHELL`, `HOME`, `USER` or `LOGNAME` itself. The firmware's launchd sets them for
+each job from the job's `UserName` (`job_postfork_become_user` in upstream launchd), so a `UserName=mobile` job sees
+`HOME=/var/mobile`.
 
 ## Layout
 

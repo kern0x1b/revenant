@@ -21,7 +21,7 @@ The list is then applied to the map by `MapCoordinator`:
 - Annotations are kept by position in the list. A new annotation object is made where the list grows, and an existing one is
   moved, retitled or given new content where it is still there, so that MapKit moves a pin without removing it. A change of
   kind (a marker where there was an annotation) removes the rest of the list from that point.
-- A `Annotation` hosts its SwiftUI content in a `UIHostingController` and places its view by the anchor and the measured size.
+- An `Annotation` hosts its SwiftUI content in a `UIHostingController` and places its view by the anchor and the measured size.
 
 ## The environment carries what the map needs from its ancestors
 

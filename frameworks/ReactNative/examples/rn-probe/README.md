@@ -4,7 +4,7 @@ The Paseo host carries only the modules Paseo uses. These rows are native but ab
 expo-calendar, expo-cellular, expo-location, expo-media-library, expo-sensors, expo-speech, expo-splash-screen,
 expo-task-manager, expo-video, expo-video-thumbnails, expo-symbols, and the libraries in `host.json` `pods`
 (slider, datetimepicker, picker, segmented-control, netinfo, viewpager, bootsplash, view-shot). expo-lottie is left out:
-it has no Swift part and no lottie-ios pod yet.
+it has no Swift part and no lottie-ios pod.
 
 Expo modules are chosen by the environment, not by host.json (`RN_APP_MODULES` is for third-party modules):
 
@@ -19,6 +19,6 @@ answers, never reads data. The probe bundle is built from `src/probe/modules.js`
 
 `xmake.lua` holds the project name and the Backports list as literals and includes `examples/host.lua`, which the Paseo example shares; `tests/example_projects_test.lua` keeps the literals equal to `project` and `backports` of `host.json`.
 
-Status: step 0 only, nothing built. The `pods` entries are bare package names; the codegen module name after the colon
-(as in the Paseo host, `pkg:module`) is taken from each package's codegenConfig when its recipe is installed (step 2)
-and added then. Pager-view's npm name is `@react-native-community/viewpager` (recipe react-native-community-viewpager).
+The `pods` entries are bare package names. The codegen module name after the colon (`pkg:module`, as in the Paseo host) is
+taken from each package's codegenConfig when its recipe is installed. Pager-view's npm name is
+`@react-native-community/viewpager` (recipe `react-native-community-viewpager`).

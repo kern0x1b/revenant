@@ -97,9 +97,7 @@ the package takes only the image of the checksum it pins. The task installs it a
 set. Without it the toolchain is written all the same, and a build which compiles Metal fails, naming the variable.
 
 - The target is `air64-apple-ios12.0` for every application, whatever its `minimum_os_version`. No device runs the AIR:
-  it is only what `air2es` reads, so the toolchain chooses its form. ios12.0 is the earliest target whose sampler records
-  (MDSZ) `air2es` reads, the one its sampler table and its corpus were measured with; it refuses what ios6.0 and ios8.0
-  write. `-target` and `-m...-version-min` in `copts` are refused.
+  it is only what `air2es` reads, so the toolchain chooses its form. ios12.0 is the earliest target whose sampler records (MDSZ) `air2es` reads; it refuses what ios6.0 and ios8.0 write. `-target` and `-m...-version-min` in `copts` are refused.
 - The compiler takes `-ffast-math`, as rules_apple gives it for the resources of a bundle, or the `copts` of an
   `apple_metal_library`. Its module cache and temporary files stay inside the action.
 - A function which `air2es` refuses fails the build, which names each one and why: the port could not run it.
@@ -344,6 +342,6 @@ the `--scratch` sweep that run before it; the daily sweep that `./xmakew` runs s
 | `REVENANT_DEVICE_HOLDER` | `xmake device` | the holder the whole shell claims as |
 | `REVENANT_DEVICE_LEASES` | `xmake device`, `toolchain/modules/device.lua` | the folder with the claims of the phones, default `~/.revenant/devices`; it does not depend on `REVENANT_CACHE`, so sessions with private caches see each other's claims |
 | `REVENANT_SWIFT_MODULES` | the `swift` rule | folders of the Swift modules a package installs, set by the package with `package:setenv` |
-| `REVENANT_ASSETS_EXTRACT_CACHE` | `tools/assets_extract` | where the tool builds itself |
+| `REVENANT_ASSETS_EXTRACT_CACHE` | `toolchain/tools/assets_extract` | where the tool builds itself |
 | `LLVM_PREFIX` | the `ld64` package | the prefix of the `llvm` package, from which `llvm-config` finds `libLTO` |
 | `XMAKE_GLOBALDIR` | `./xmakew` | the package store, set by `./xmakew` to `xmake-global` in the cache |

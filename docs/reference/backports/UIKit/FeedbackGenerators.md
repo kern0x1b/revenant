@@ -4,20 +4,18 @@
 `UISelectionFeedbackGenerator`) are iOS 10 API. Their Swift members are lowered for an iOS 6 target
 (`frameworks/Backports/tools/lowered-members.txt` lists the classes), and their Objective-C implementations are in
 `frameworks/Backports/src/UIKit/`. iOS 6 has no Taptic Engine and no haptic engine: the shims vibrate through the
-vibrator the phone already has, and do nothing where it is absent. Everything here is read from the source; nothing has
-been run on a device.
+vibrator the phone already has, and do nothing where it is absent.
 
 ## Motor
 
-`revenant_feedback_motor_present` (`UIFeedbackGenerator.m`) loads `FigVibratorIsVibratorAvailable` from CoreMedia with
-`dlsym` and caches the answer. If the symbol is missing or reports no vibrator, no call plays. The iPhone 4S has the
-vibrator; the iPad 2 has none, so its feedback is silent.
+`revenant_feedback_motor_present` (`frameworks/Backports/src/UIKit/UIFeedbackGenerator.m`) loads `FigVibratorIsVibratorAvailable` from
+CoreMedia with `dlsym` and caches the answer. If the symbol is missing or reports no vibrator, no call plays.
 
 ## Playback
 
 A call that plays goes through `AudioServicesPlaySystemSoundWithVibration` (AudioToolbox, `dlsym`) with sound ID
 `0xFFF` (`kSystemSoundID_Vibrate`), a `VibePattern` array of millisecond durations that alternate on and off and start
-with on, and an `Intensity` value. Whether iOS 6 uses the `Intensity` key is not measured.
+with on, and an `Intensity` value.
 
 ## What each call does
 
@@ -44,7 +42,8 @@ location and call the plain method. An unknown impact style plays nothing.
 or notification vibrates and a selection does nothing. Its status and what it is missing are in
 [the React Native coverage table](../../react-native/coverage.md).
 
-## Not measured
+## Limits
 
-- Whether iOS 6 honours the `Intensity` key, so whether light and heavy feel different or only last for different times.
-- Whether each pattern is felt on the phone, and whether a vibration is cut short when another one starts.
+No test in the tree runs these shims on a device. Not covered there: whether iOS 6 honours the `Intensity` key (so whether light and
+heavy feel different or only last for different times), whether each pattern is felt on the phone, and whether a vibration is cut
+short when another one starts.

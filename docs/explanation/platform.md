@@ -20,18 +20,17 @@ hardware the device does not have.
 - Clean room: the generator emits facts only (signatures, types, availability, relations). Behaviour is written
   as specs in our own words, from Apple's documentation and measurements, in `docs/reference/backports/`.
   Implementers read the specs, not the SDK. No text of Apple's headers is copied.
-- Each framework's tests are `.m` files (the Swift frameworks' are `.swift`). One driver, `./xmakew test -P .`, runs them in parallel against the real macOS framework, in ten minutes or less.
+- Each framework's tests are `.m` files (the Swift frameworks' are `.swift`). One driver, `./xmakew test -P .`, runs them in parallel against the real macOS framework.
 
 ## Delivery
 
 The delivery is a Debian package per control file, installed through Cydia. The backports are one of them:
 `org.revenant.backports`, written by `./xmakew deb -P .` from every Backports library of the checkout, which a target that
 links one of them requires. An application outside the checkout that includes `frameworks/Backports` gets a package of its
-own: it writes its own packages, and its Backports package holds the libraries those packages link. The Swift runtime and libc++ are packages of their own, which it depends on. What exists
-today is the WebKit port (`space.kern0x1b.rev`), the SwiftUI showcase (`space.kern0x1b.swiftui`), the CallKit tweak
-and the test packages. The aim is that after the backports package is installed, any application works as on a newer
-iOS, including applications this toolchain did not build. That is not yet measured on a device, and the package has
-not yet been run end to end on a real build.
+own: it writes its own packages, and its Backports package holds the libraries those packages link. The Swift runtime and libc++ are packages of their own, which it depends on. The packages the checkout builds include the WebKit port (`space.kern0x1b.rev`), the SwiftUI showcase (`space.kern0x1b.swiftui`), the CallKit tweak
+and the test packages. The goal is that after the backports package is installed, any application works as on a newer
+iOS, including applications this toolchain did not build. This is not measured on a device yet, and the package is not
+yet run end to end on a real build.
 
 - An application built by today's Xcode is arm64 only, and these devices are 32-bit ARM. Such a binary runs
   there through the recompiler, which binds its imports to the backports libraries when it translates it.
@@ -43,7 +42,7 @@ not yet been run end to end on a real build.
 
 ## The test of an application
 
-The platform is proven on an application written for the current SDK and run on a device. Its source belongs to someone else and moves on its own schedule, so it does not enter this repository:
+The platform is proven on an application written for the current SDK and run on a device. The application's source is kept outside this repository:
 
 - The application's source is read-only. None of it is committed to the repository, and none of it is pushed.
 - Its build runs outside the repository: a driver there calls revenant's generic tools, such as the Bazel toolchain and the `device` task. The repository holds the tools, not the driver and not a checkout of the application.
@@ -55,10 +54,3 @@ The platform is proven on an application written for the current SDK and run on 
 
 The toolchain and the backports. The emulator, the recompiler, SwiftUI, Combine, WebKit and the agent skills are
 frozen: their code stays and builds, and only the shared layout is applied to them.
-
-The order:
-
-1. the generator and the report of what is implemented;
-2. the backports move to `frameworks/Backports`, and the registry is deleted;
-3. one test driver;
-4. implementing what the report shows missing.

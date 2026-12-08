@@ -30,10 +30,10 @@ carried into the program that ships to the device.
 | [zxing-cpp](https://github.com/zxing-cpp/zxing-cpp) — QR and PDF417 detection behind `VNDetectBarcodesRequest`, with the old QR/PDF417 writers enabled only for generated tests | `v3.1.1` (`287c85df6f961c8efbfb5ffd736cd9457b8b890e`) | Apache-2.0; the licence is installed with the package under `licenses/LICENSE` | `packages/z/zxing-cpp` |
 | [LZ4](https://github.com/lz4/lz4) — the block codec behind `COMPRESSION_LZ4_RAW` and the blocks of `COMPRESSION_LZ4` in the Compression backport, `lib/` only, unmodified, built with its symbols hidden | `v1.9.2` (`fdf2ef5809ca875c454510610764d9125ef2ebbd`) | BSD-2-Clause; the licence is installed with the package under `licenses/LICENSE` | `packages/l/lz4` |
 | [xz](https://github.com/tukaani-project/xz) — the liblzma subset behind `COMPRESSION_LZMA` in the Compression backport (the LZMA1 and LZMA2 coders, the xz container, the CRC32, CRC64 and SHA-256 checks), unmodified sources, built with its symbols hidden and a configuration header of this repository (`packages/x/xz/port/config.h`, derived from the upstream's `dos/config.h`) | `v5.8.4` (`d3e650e63c110e830fd5391e7f8b45df0b91d3da`) | 0BSD; the licence is installed with the package under `licenses/COPYING.0BSD` | `packages/x/xz` |
-| [mozjpeg](https://github.com/mozilla/mozjpeg) — the JPEG encoder Telegram writes its photos with, as static `libjpeg` and `libturbojpeg`, built for armv7 | `61e03cc6b25ea506085dce1ee93ddd1f4b6588e6` (master, 4.1.4 plus 22 commits: the snapshot Telegram's tree holds, every file identical) | BSD-3-Clause | `packages/m/mozjpeg` |
-| [libvpx](https://github.com/webmproject/libvpx) — the VP8 and VP9 codec, as static `libvpx`, built for armv7 with its NEON assembly (see below) | `e7bfd8b6c230a6824e7fd1efa2378a7322986128` (master, 1.13.0 plus 435 commits: the snapshot Telegram's tree holds, every file identical bar its `.git` file) | BSD-3-Clause | `packages/v/vpx` |
-| [dav1d](https://code.videolan.org/videolan/dav1d) — the AV1 decoder, as static `libdav1d`, built for armv7 with its ARM assembly (see below) | `330e20672e85f9de1678dccd6957845898ef57a1` (1.5.0 plus 23 commits: the snapshot Telegram's tree holds, every file identical bar its `.git` file) | BSD-2-Clause | `packages/d/dav1d` |
-| [TDLib](https://github.com/tdlib/td) — `tde2e` and `tdutils`, the end-to-end encryption and utilities of secret chats, as static libraries | `e894536b2f46caad93f997448d2daff9431b19dd` (v1.8.0 plus 7675 commits: the snapshot Telegram's tree holds, identical bar its `.git` file and the line endings of three Windows scripts) | BSL-1.0 | `packages/t/td` |
+| [mozjpeg](https://github.com/mozilla/mozjpeg) — the JPEG encoder Telegram writes its photos with, as static `libjpeg` and `libturbojpeg`, built for armv7 | `61e03cc6b25ea506085dce1ee93ddd1f4b6588e6` (master, 4.1.4 plus 22 commits) | BSD-3-Clause | `packages/m/mozjpeg` |
+| [libvpx](https://github.com/webmproject/libvpx) — the VP8 and VP9 codec, as static `libvpx`, built for armv7 with its NEON assembly (see below) | `e7bfd8b6c230a6824e7fd1efa2378a7322986128` (master, 1.13.0 plus 435 commits) | BSD-3-Clause | `packages/v/vpx` |
+| [dav1d](https://code.videolan.org/videolan/dav1d) — the AV1 decoder, as static `libdav1d`, built for armv7 with its ARM assembly (see below) | `330e20672e85f9de1678dccd6957845898ef57a1` (1.5.0 plus 23 commits) | BSD-2-Clause | `packages/d/dav1d` |
+| [TDLib](https://github.com/tdlib/td) — `tde2e` and `tdutils`, the end-to-end encryption and utilities of secret chats, as static libraries | `e894536b2f46caad93f997448d2daff9431b19dd` (v1.8.0 plus 7675 commits) | BSL-1.0 | `packages/t/td` |
 | [folly](https://github.com/facebook/folly) — the RCT-Folly subset React Native 0.86 builds (its Default and Fabric subspecs), with the flags it compiles them with, as static `libfolly`, built for armv7 | `0660ead5b610047a279cc291129e98e3f2a1fc37` (`v2024.11.18.00`, the tag React Native pins; the file `folly/detail/Demangle.cpp` that its podspec lists is not in the tag, so it is not compiled) | Apache-2.0; the licence is installed with the package under `licenses/LICENSE` | `packages/f/folly` |
 | [glog](https://github.com/google/glog) — the logging library folly writes its diagnostics with, as static `libglog`, built without gflags as React Native builds it | `a6a166db069520dbbd653c97c2e5b12e08a8bb26` (`v0.3.5`) | BSD-3-Clause; the licence is installed with the package under `licenses/COPYING` | `packages/g/glog` |
 | [fmt](https://github.com/fmtlib/fmt) — the formatting library folly and glog format with, as static `libfmt` | `407c905e45ad75fc29bf0f9bb7c5c2fd3475976f` (`12.1.0`) | MIT; the licence is installed with the package under `licenses/LICENSE` | `packages/f/fmt` |
@@ -58,8 +58,7 @@ carried into the program that ships to the device.
 | [SDWebImageWebPCoder](https://github.com/SDWebImage/SDWebImageWebPCoder) — the WebP coder of SDWebImage, its `Classes` and `Module` sources as static `libSDWebImageWebPCoder`, built with ARC for armv7 | `f534cfe830a7807ecc3d0332127a502426cfa067` (`0.14.6`) | MIT; the licence is installed with the package under `licenses/LICENSE` | `packages/s/sdwebimage-webp` |
 | [ZXingObjC](https://github.com/TheLevelUp/ZXingObjC) — the Objective-C port of ZXing, its Core, OneD and PDF417 subspecs as static `libZXingObjC`, built with ARC for armv7 | `cac61d5404b3ee75fca58433dd2ae825c631e4ee` (`3.6.4`) | Apache-2.0; the licence and notice are installed with the package under `licenses/COPYING` and `licenses/NOTICE` | `packages/z/zxingobjc` |
 
-The pins are the snapshots Telegram's tree holds, found by comparing every file's content against upstream history:
-each is a release plus master commits, not a release tag. Each armv7 build keeps its NEON or ARM assembly, which upstream's
+The pins are release plus master commits, not release tags. Each armv7 build keeps its NEON or ARM assembly, which upstream's
 own build tooling produces; revenant's clang assembles it at the 6.0 target, and the archives are checked for NEON objects
 and a 6.0 minimum in every member. mozjpeg's own `GNUInstallDirs` resolves a relative `CMAKE_INSTALL_LIBDIR` against the
 source tree, so the recipe passes an absolute one, or the archives land in the source directory. Its NEON code is the
@@ -69,7 +68,7 @@ default. Assembling the `.S` would need upstream's gas-preprocessor, which is no
 (upstream's perl), with Apple's bare `as`, which records iOS 5.0 whatever the target says; so its make runs with `AS` and
 `ASFLAGS` set to revenant's clang at the 6.0 target, and with `CC` and `CXX` set to revenant's clang too, since configure's
 own `xcrun` lookups would pick the command-line tools. dav1d needs no `gas-preprocessor.pl` for armv7 under clang: meson's
-gate for it applies to MSVC only. Neither build has run on a device here. TDLib's `tde2e` and `tdutils` need zlib, OpenSSL
+gate for it applies to MSVC only. Neither build is run on a device. TDLib's `tde2e` and `tdutils` need zlib, OpenSSL
 and libc++ at link time; xmake does not pass a package's own dependencies on to its consumers, so each consumer names them.
 
 ## The compiler, linker, signer and SDK
@@ -103,11 +102,8 @@ into the port binary that ships to a device.
 
 ## Vendored in the tree
 
-The Core ML model schema, which the `createml` package's Swift codec follows, is not held in
-this repository. Nothing from it is linked into a port.
+The Core ML model schema, which the Core ML codec follows, is vendored under `frameworks/Backports/src/CoreML/proto/`. Nothing from it is linked into a port.
 
-| Component | Version | License | Where |
-| --- | --- | --- | --- |
 
 ## First-party
 

@@ -6,7 +6,7 @@ of them is on a release this port builds for:
 * **the host** - the process and the surface that draws widgets: a Home Screen gallery, the Lock Screen,
   the Control Center, the Dynamic Island. iOS 6.1.3 has no widget host of any kind;
 * **the daemon** - the widget agent that keeps the installed widgets, hands out push tokens and asks
-  for timelines to be redrawn. There is no such image in the 6.1.3 dyld cache ladder;
+  for timelines to be redrawn. iOS 6.1.3 has no such daemon;
 * **the gallery** - the system's own place where a widget is added, previewed and configured, and the
   `WidgetConfigurationIntent` the system runs to ask the owner to configure a widget.
 

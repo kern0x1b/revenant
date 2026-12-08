@@ -15,7 +15,7 @@ component and every view of it would render as nothing.
 writes the copy the host builds instead. A component whose class is missing is left out of the dictionary, written to the log as
 `rn-host: MISSING COMPONENT <name>: the class <class> is not linked into this host`, and reported as a React Native error with the
 same words. Only the components named in `--optional`, the ones the application itself declares optional, are skipped without a
-word. On the Paseo application the tool turns 73 entries into `RNHOST_ADD` calls, the same file the spike's `sed` script made.
+word.
 
 ## Stubs
 

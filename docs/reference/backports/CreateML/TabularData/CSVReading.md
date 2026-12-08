@@ -1,15 +1,14 @@
-# CSV reading in TabularData: what is measured, and what is carried
+# CSV reading in TabularData: carried and not carried
 
-Source of every behaviour below: the host's own `TabularData` (macOS 27 SDK, Swift 6.4), run on the same
-bytes. The reader is `frameworks/Backports/src/TabularData/CSVReading.swift`. The declarations are the SDK's, as the spec rows give them
-(`the deleted registry package spec/TabularData/swift.tsv`).
+The behaviour below is the host's own `TabularData` (macOS 27 SDK, Swift 6.4), which the port's reader follows. The reader is
+`frameworks/Backports/src/TabularData/CSVReading.swift`. The declarations are the SDK's.
 
 ## Carried
 
 - `CSVType`, `CSVReadingOptions` (the initialiser and every property, with the framework's defaults),
   `CSVReadingError` (every case, `row`, `column`, `description`, `errorDescription`),
   `DataFrame(csvData:columns:rows:types:options:)` and `DataFrame(contentsOfCSVFile:columns:rows:types:options:)`.
-- The rules, each measured:
+- The rules:
   - An integer column is one whose every present cell parses as an `Int`; otherwise a double column
     (`floatingPointType` decides `.double` or `.float`) when every cell parses under `strtod`; otherwise a
     boolean column when every cell is a true or false encoding once surrounding spaces are removed; otherwise
@@ -29,8 +28,7 @@ bytes. The reader is `frameworks/Backports/src/TabularData/CSVReading.swift`. Th
   - `badEncoding`: a string column (forced) with a cell that is not UTF-8.
   - Dates: a column of date cells reads as a date column, and a forced date column reads each cell through the
     parsers. The rules, the calendar and the strategies are in `docs/reference/backports/CreateML/TabularData/DateParsing.md`.
-  - `failedToParse` carries the cell as it is in the file, with its quotes (measured on a quoted date cell and a
-    quoted integer); its text reads `Cell contents are '...'` when the cell is UTF-8,
+  - `failedToParse` carries the cell as it is in the file, with its quotes; its text reads `Cell contents are '...'` when the cell is UTF-8,
     `Cell contents bytes are [...]` when it is not.
   - UTF-16 with a byte-order mark is `unsupportedEncoding`, named `Unicode (UTF-16LE)` or `Unicode (UTF-16BE)`.
 
@@ -40,6 +38,5 @@ bytes. The reader is `frameworks/Backports/src/TabularData/CSVReading.swift`. Th
 - JSON: `JSONType`, `JSONReadingError`, `JSONReadingOptions`, `JSONWritingOptions`, the JSON initialisers
   and writers.
 - A line of spaces among the records: the host folds it into the header; with blank lines kept it reads the
-  line as a missing cell. Printed by the suite as OPEN, not counted.
-- Device verification: none yet. The module compiles for `armv7-apple-ios6.1.3` with the port's compiler; no
-  run on a device or in the emulator has been made for this reader.
+  line as a missing cell. The differential suite reports this case as open and does not count it.
+- No test runs this reader on a device or in the emulator. The module compiles for `armv7-apple-ios6.1.3` with the port's compiler.

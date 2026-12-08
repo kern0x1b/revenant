@@ -72,9 +72,3 @@ the package unconfigured.
   `deb` are not tasks there (`invalid task: device`). The package is written by `-P .`.
 - Do not configure with `--component=Backports` and then run `deb -P .`: the writer stops at `WebKitBackports` with "the project has no
   WebKitEngine target to hold it". A configure keeps the options of the one before it, so `-c` is what clears a stored `--component`.
-
-## What the sequence produces
-
-The whole configure above completes on this machine, and `./xmakew deb -P .` writes `org.revenant.backports` with the Swift runtime,
-libc++ and WebKit engine packages beside it. The probes of `frameworks/Backports/tests/device_probe` link (`BackportsDeviceProbe` and the
-others that compile `src/Metal` or `src/MetalPerformanceShaders` into their own executable), and the component configure and build run.

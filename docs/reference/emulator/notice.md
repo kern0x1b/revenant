@@ -1,7 +1,7 @@
 # Revenant emulator
 
 The emulator is Revenant's emulator for legacy iPhone OS and iOS userlands on macOS
-arm64 hosts. It is licensed under the Mozilla Public License 2.0; see LICENSE.
+arm64 hosts. It is licensed under the Mozilla Public License 2.0; see `LICENSES/MPL-2.0.txt`.
 
 The JIT core, Dynarmic (Copyright (c) MerryMage and its contributors), is
 licensed under the BSD Zero Clause License; see LICENSE.txt in its tree.

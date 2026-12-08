@@ -103,7 +103,7 @@ Combine is `revenant@combine`, the package of OpenCombine with our patches. It i
     target("example")
         add_packages("combine", "swift-runtime", "libcxx")
 
-SwiftUI is not a package of this repository: its recipes were pins of it, and the target `SwiftUI` of `frameworks/SwiftUI` is built inside the checkout. A port outside the checkout takes SwiftUI from the packages that `xmake package` writes for our targets, as [the architecture](../../explanation/architecture.md) describes; that route is not yet verified for iOS.
+SwiftUI is not a package of this repository: the target `SwiftUI` of `frameworks/SwiftUI` is built inside the checkout. A port outside the checkout takes SwiftUI from the packages that `xmake package` writes for our targets, as [the architecture](../../explanation/architecture.md) describes; that route is not yet verified for iOS.
 
 A SwiftUI port takes the three packages as they are: the runtime has no `backports` variant. Combine's own weak import is answered by the `frameworks/Backports` targets, which the port links by `add_deps` where it uses Core Data. The runtime's weak imports are checked against `modules/apple/runtime_guards.lua`.
 

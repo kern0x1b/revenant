@@ -2,9 +2,9 @@
 
 Deleting a file or a function is safe when nothing in the repository reaches it. A grep for its literal name does
 not show every way in. This repository builds paths at run time, loads modules by a variable, and finds files with
-globs. The swift-runtime recipe reads its `patches/simd` folder through a path built from the SDK's release, so a
-search for the patch files found no use, and the removal broke the swift-runtime prebuild. Check each way in below,
-and say in the commit message what was searched.
+globs. For example, the swift-runtime recipe reads its `patches/simd` folder through a path built from the SDK's release,
+so a search for the patch files alone finds no use. Check each way in below, and say in the commit message what was
+searched.
 
 ## The ways in
 

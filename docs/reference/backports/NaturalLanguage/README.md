@@ -5,7 +5,7 @@ The Objective-C side of NaturalLanguage is the backport's classes: `NLLanguageRe
 `Range`, a `Double` or an `NSNumber` with `NS_REFINED_FOR_SWIFT`, so the clang module imports them as `__`-prefixed names, and
 the SDK's own Swift overlay supplies the public forms. That overlay is shipped for arm64e only (`usr/lib/swift/NaturalLanguage.swiftmodule`
 holds `arm64e-apple-ios` alone), so an armv7 build sees the refined names and nothing else: Telegram's
-`languageRecognizer.languageHypotheses(withMaximum: 3)` has no member to call. `src/NaturalLanguage/NaturalLanguage.swift` is the
+`languageRecognizer.languageHypotheses(withMaximum: 3)` has no member to call. `frameworks/Backports/src/NaturalLanguage/NaturalLanguage.swift` is the
 backport's overlay, with the SDK's public surface and the SDK's signatures:
 
 - `NLLanguageRecognizer.languageHints` and `languageHypotheses(withMaximum:)` as `[NLLanguage: Double]`;
