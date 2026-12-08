@@ -322,12 +322,14 @@ function backports_deb(signer, targets)
         identities[leaf] = identity
     end
     local models = vision_text_installed(chosen)
-    if models then
-        table.insert(licenses, {component = "tessdata", file = models.license})
+    local notes = {}
+    if #linked > 0 then
+        table.insert(notes, "the FFmpeg HEVC decoder they link is the package it depends on")
     end
     return backports_package.ensure({targets = chosen, ldid = ldid(signer), packages = all, provided = identities,
                                      carried = backports_runtime(chosen), models = models and models.models or {},
-                                     licenses = licenses,
+                                     licenses = licenses, notices = table.join(static_notices(chosen), source_notices(chosen)),
+                                     notes = notes,
                                      depends = webkit_depends(signer, chosen),
                                      builddir = path.join(config.builddir(), ".revenant", "backports")})
 end
@@ -406,11 +408,52 @@ function linked_packages(targets)
     end
     local licenses = {}
     for _, package in ipairs(all) do
-        for _, file in ipairs(os.files(path.join(package.root, "usr", "share", "doc", package.name, "*"))) do
+        local files = os.files(path.join(package.root, "usr", "share", "doc", package.name, "*"))
+        if #files == 0 then
+            raise("the FFmpeg package %s installs no licence, and the Backports libraries link it", package.name)
+        end
+        for _, file in ipairs(files) do
             table.insert(licenses, {component = LINKED, file = file})
         end
     end
     return all, licenses, identities
+end
+
+-- packages whose code is not built into a Backports library: the shared runtime packages, which keep their own
+-- licences in their own packages, and the FFmpeg decoder, which linked_packages carries
+local NOT_BUILT_IN = {"swift-runtime", "swift-crypto", "cryptokit", "uniformtypeidentifiers", "backports", LINKED}
+
+-- the licences of the third-party packages built into the libraries: the packages the targets name and the ones
+-- those packages need, each with the files its recipe installs under its licenses folder
+function static_notices(targets)
+    local known = {}
+    for _, target in ipairs(targets) do
+        for _, package in pairs(target:pkgs() or {}) do
+            known[package:name()] = package
+        end
+    end
+    return backports_package.built_in_notices(known, NOT_BUILT_IN, function (name)
+        return project.required_packages()[name]
+    end)
+end
+
+-- the licence of a source the Backports libraries build in from frameworks/Backports/src, which no package holds
+local SOURCE_NOTICES = {{target = "CoreMLBackports", component = "coreml-proto", file = {"src", "CoreML", "proto", "LICENSE.txt"}}}
+
+function source_notices(targets)
+    local notices = {}
+    for _, target in ipairs(targets) do
+        for _, source in ipairs(SOURCE_NOTICES) do
+            if target:name() == source.target then
+                local file = path.join(target:scriptdir(), table.unpack(source.file))
+                if not os.isfile(file) then
+                    raise("%s builds in %s, and that licence is not there", source.target, file)
+                end
+                table.insert(notices, {component = source.component, files = {{file = file, name = path.filename(file)}}})
+            end
+        end
+    end
+    return notices
 end
 
 function backports_runtime(targets)

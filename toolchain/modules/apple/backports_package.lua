@@ -4,17 +4,34 @@ import("macho")
 import("signing")
 local debian = import("debian", {rootdir = path.join(os.scriptdir(), ".."), anonymous = true})
 import("byteorder", {rootdir = path.join(os.scriptdir(), "..")})
+local data = import("@addon.revenant.data", {anonymous = true})
 import("shared_runtime", {alias = "staged"})
 
 local NAME = "org.revenant.backports"
 local FOLDER = "/usr/lib/revenant/" .. NAME
+local MAINTAINER = "kern0x1b"
 local FIELDS = {
     "Package: " .. NAME,
     "Name: Revenant Backports",
     "Architecture: iphoneos-arm",
     "Section: System",
-    "Description: the Backports libraries of revenant, the iOS SDK's public APIs that the device's release lacks, in " .. FOLDER .. ", with the Vision text models in /var/lib/revenant/tessdata; the FFmpeg decoder they link is the package it depends on; an application that links one of them depends on this package, and only an application that links a library loads it",
+    "Maintainer: " .. MAINTAINER,
 }
+local VISION = "with the Vision text models in /var/lib/revenant/tessdata"
+local CLOSING = "an application that links one of them depends on this package, and only an application that links a library loads it"
+local REVENANT = "revenant"
+
+-- the Description names what the package holds: the Vision models only when they are carried, and the notes
+-- the caller adds for the rest (the FFmpeg decoder the package depends on, when a library links one)
+function description(models, notes)
+    local parts = {"the Backports libraries of revenant, the iOS SDK's public APIs that the device's release lacks, in " .. FOLDER}
+    if #models > 0 then
+        table.insert(parts, VISION)
+    end
+    table.join2(parts, notes or {})
+    table.insert(parts, CLOSING)
+    return "Description: " .. table.concat(parts, "; ")
+end
 
 local written
 
@@ -135,15 +152,68 @@ function place(root, models, licenses)
         os.vcp(model.source, destination)
     end
     for _, license in ipairs(licenses) do
-        local folder = path.join(root, "usr", "share", "doc", NAME, "licenses", license.component)
-        os.mkdir(folder)
-        os.vcp(license.file, path.join(folder, path.filename(license.file)))
+        local destination = path.join(root, "usr", "share", "doc", NAME, "licenses", license.component, license.name or path.filename(license.file))
+        os.mkdir(path.directory(destination))
+        os.vcp(license.file, destination)
     end
+end
+
+-- every third-party package built into a library keeps its licence; a package that installs none is a defect of its recipe
+function licensed(notices)
+    local found = {}
+    for _, notice in ipairs(notices or {}) do
+        if #notice.files == 0 then
+            raise("%s is built into the Backports libraries and installs no licence: its recipe must install its licence file under its licenses folder", notice.component)
+        end
+        for _, file in ipairs(notice.files) do
+            table.insert(found, {component = notice.component, file = file.file, name = file.name})
+        end
+    end
+    return found
+end
+
+-- the third-party packages built into the libraries: the ones the targets hold and the ones those need, transitively,
+-- each with the files its recipe installs under its licenses folder. A package names its dependencies by name (get
+-- "deps"), and lookup finds a dependency among the project's packages; one that cannot be found is refused by name, not dropped
+function built_in_notices(known, skipped, lookup)
+    local names = table.keys(known)
+    table.sort(names)
+    local seen, found = {}, {}
+    local function visit(name, needed_by)
+        if seen[name] or table.contains(skipped, name) then
+            return
+        end
+        local package = known[name] or lookup(name)
+        if not package then
+            raise("%s needs %s, which no package of the project holds, so its licence cannot be packaged", needed_by, name)
+        end
+        seen[name] = true
+        table.insert(found, package)
+        for _, dependency in ipairs(table.wrap(package:get("deps"))) do
+            visit(dependency, package:name())
+        end
+    end
+    for _, name in ipairs(names) do
+        visit(name, "the Backports libraries")
+    end
+    local notices = {}
+    for _, package in ipairs(found) do
+        local licenses = path.join(package:installdir(), "licenses")
+        local files = {}
+        for _, file in ipairs(os.files(path.join(licenses, "**"))) do
+            table.insert(files, {file = file, name = path.relative(file, licenses)})
+        end
+        table.insert(notices, {component = package:name(), files = files})
+    end
+    return notices
 end
 
 function write(opt)
     local libs = libraries(opt.targets, opt.carried)
-    local models, licenses = opt.models or {}, opt.licenses or {}
+    local models = opt.models or {}
+    local licenses = {{component = REVENANT, file = data.licence()}}
+    table.join2(licenses, licensed(opt.notices))
+    table.join2(licenses, opt.licenses or {})
     local root = path.join(opt.workdir, "root")
     os.tryrm(opt.workdir)
     local binaries = stage(libs, root, opt.provided)
@@ -155,7 +225,7 @@ function write(opt)
         signing.sign(opt.ldid, binary)
     end
     local control = path.join(opt.workdir, NAME .. ".control")
-    io.writefile(control, table.concat(FIELDS, "\n") .. "\n")
+    io.writefile(control, table.concat(FIELDS, "\n") .. "\n" .. description(models, opt.notes) .. "\n")
     local deb = debian.write({control = control, version = version, root = root, depends = depends, outputdir = opt.outputdir})
     local leaves = {}
     for _, library in ipairs(libs) do
@@ -175,7 +245,7 @@ function ensure(opt)
         table.insert(targets, target)
     end
     written = write({targets = targets, ldid = opt.ldid, packages = opt.packages, provided = opt.provided, carried = opt.carried,
-                     models = opt.models, licenses = opt.licenses, depends = opt.depends,
+                     models = opt.models, licenses = opt.licenses, notices = opt.notices, notes = opt.notes, depends = opt.depends,
                      workdir = path.join(opt.builddir, "work"), outputdir = opt.builddir})
     return written
 end

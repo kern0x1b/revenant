@@ -3,6 +3,7 @@ import("fixtures")
 local NAME = "org.revenant.backports"
 local FOLDER = "/usr/lib/revenant/" .. NAME
 local BASE = "org.example.base-11111111"
+local REVENANT = "usr/share/doc/" .. NAME .. "/licenses/revenant/LICENSE"
 
 local function members(deb)
     local content = io.readfile(deb, {encoding = "binary"})
@@ -90,7 +91,7 @@ function failures(opt)
     os.runv("tar", {"-xzf", path.join(extracted, "data.tar.gz"), "-C", extracted})
     local control = io.readfile(path.join(extracted, "control"))
     for _, expected in ipairs({"Package: " .. NAME, "Architecture: iphoneos-arm", "\nVersion: " .. written.version .. "\n",
-                               "\nDepends: " .. BASE .. " (= 1.0+11111111)\n", "\nInstalled-Size: "}) do
+                               "\nDepends: " .. BASE .. " (= 1.0+11111111)\n", "\nInstalled-Size: ", "\nMaintainer: kern0x1b\n"}) do
         if not control:find(expected, 1, true) then
             table.insert(found, "the control file carries " .. expected:gsub("\n", "") .. ": " .. control)
         end
@@ -101,9 +102,14 @@ function failures(opt)
         table.insert(files, path.relative(file, extracted))
     end
     table.sort(files)
-    local expected = {"usr/lib/revenant/" .. NAME .. "/libBarBackports.dylib", "usr/lib/revenant/" .. NAME .. "/libFooBackports.dylib"}
+    local expected = {"usr/lib/revenant/" .. NAME .. "/libBarBackports.dylib", "usr/lib/revenant/" .. NAME .. "/libFooBackports.dylib", REVENANT}
+    table.sort(expected)
     if table.concat(files, ",") ~= table.concat(expected, ",") then
-        table.insert(found, "the package holds the libraries and nothing else: " .. table.concat(files, ","))
+        table.insert(found, "the package holds the libraries, the revenant licence and nothing else: " .. table.concat(files, ","))
+    end
+    if not control:find("\nDescription: the Backports libraries of revenant", 1, true) or control:find("Vision", 1, true)
+            or control:find("FFmpeg", 1, true) then
+        table.insert(found, "a package that carries no Vision model and no FFmpeg decoder does not describe them: " .. control)
     end
 
     local foo = path.join(extracted, "usr", "lib", "revenant", NAME, "libFooBackports.dylib")
@@ -173,7 +179,7 @@ function failures(opt)
         table.insert(listed, path.relative(file, unpacked))
     end
     table.sort(listed)
-    local expected = {"usr/lib/revenant/" .. NAME .. "/libVisionFixture.dylib", "usr/lib/revenant/" .. NAME .. "/libc++.1.dylib", "usr/lib/revenant/" .. NAME .. "/libc++abi.1.dylib"}
+    local expected = {"usr/lib/revenant/" .. NAME .. "/libVisionFixture.dylib", "usr/lib/revenant/" .. NAME .. "/libc++.1.dylib", "usr/lib/revenant/" .. NAME .. "/libc++abi.1.dylib", REVENANT}
     table.sort(expected)
     if table.concat(listed, ",") ~= table.concat(expected, ",") then
         table.insert(found, "the package carries the runtime's pair beside the libraries, under the package's folder: " .. table.concat(listed, ","))
@@ -196,6 +202,55 @@ function failures(opt)
             table.insert(found, "the carried runtime is signed like the libraries: " .. file)
         end
     end
+    local unlicensed = fixtures.refusal(function ()
+        backports.write({targets = {target("VisionBackports", vision)}, ldid = opt.ldid, packages = {}, provided = {},
+                         notices = {{component = "fixture-static", files = {}}}, workdir = path.join(folder, "unlicensed"), outputdir = outputs})
+    end)
+    if not unlicensed or not unlicensed:find("fixture-static is built into the Backports libraries and installs no licence", 1, true) then
+        table.insert(found, "a third-party package built into a library that installs no licence must be refused by name: " .. tostring(unlicensed))
+    end
+    -- the third-party packages built in, with the dependencies orderdeps names by string
+    local recipes = path.join(folder, "recipes")
+    local function recipe(name, needs, licences)
+        local root = path.join(recipes, name)
+        os.mkdir(path.join(root, "lib"))
+        io.writefile(path.join(root, "lib", "lib" .. name .. ".a"), "archive, not a licence")
+        for _, relative in ipairs(licences) do
+            os.mkdir(path.directory(path.join(root, "licenses", relative)))
+            io.writefile(path.join(root, "licenses", relative), name .. " licence")
+        end
+        return {name = function () return name end, get = function (_, key) return key == "deps" and needs or nil end,
+                installdir = function () return root end}
+    end
+    local known = {app = recipe("app", {"lib", "ffmpeg-hevc", "extra"}, {"LICENSE"}), lib = recipe("lib", {}, {"nested/LICENSE"}),
+                   ["ffmpeg-hevc"] = recipe("ffmpeg-hevc", {"not-held"}, {})}
+    local project = {extra = recipe("extra", {}, {"LICENSE"})}
+    local function lookup(name)
+        return project[name]
+    end
+    local notices = backports.built_in_notices(known, {"ffmpeg-hevc"}, lookup)
+    local got = {}
+    for _, notice in ipairs(notices) do
+        local files = {}
+        for _, file in ipairs(notice.files) do
+            table.insert(files, file.name)
+        end
+        table.insert(got, notice.component .. "=" .. table.concat(files, "|"))
+    end
+    if table.concat(got, ",") ~= "app=LICENSE,lib=nested/LICENSE,extra=LICENSE" then
+        table.insert(found, "the packages built in are the ones named and needed, transitively, with their licences by their folders, and a skipped one is not visited: " .. table.concat(got, ","))
+    end
+    local unheld = fixtures.refusal(function ()
+        backports.built_in_notices({app = recipe("app", {"missing"}, {"LICENSE"})}, {}, lookup)
+    end)
+    if not unheld or not unheld:find("app needs missing, which no package of the project holds", 1, true) then
+        table.insert(found, "a dependency that no target holds must be refused by name: " .. tostring(unheld))
+    end
+    local bare = backports.built_in_notices({bare = recipe("bare", {}, {})}, {}, lookup)
+    if #bare[1].files ~= 0 then
+        table.insert(found, "a package with no licence folder has no licence files, so the write refuses it: " .. #bare[1].files)
+    end
+
     local collision = fixtures.refusal(function ()
         backports.write({targets = {target("VisionBackports", vision)}, ldid = opt.ldid, packages = {}, provided = {},
                          carried = {{leaf = "libVisionFixture.dylib", file = carried[1].file}}, workdir = path.join(folder, "collision"), outputdir = outputs})
@@ -219,6 +274,7 @@ function failures(opt)
                                      carried = {{leaf = "libavcodec.1.dylib", file = path.join(folder, "libavcodec.1.dylib")}},
                                      models = {{source = path.join(models, "best", "eng.traineddata"), destination = "var/lib/revenant/tessdata/best/eng.traineddata"}},
                                      licenses = {{component = "tessdata", file = path.join(models, "LICENSE")}},
+                                     notices = {{component = "fixture-static", files = {{file = path.join(models, "LICENSE"), name = "nested/LICENSE"}}}},
                                      workdir = path.join(folder, "data-work"), outputdir = path.join(folder, "data-debs")})
     local data = path.join(folder, "data-unpacked")
     unpack(decoded.deb, data)
@@ -231,12 +287,16 @@ function failures(opt)
     end
     table.sort(listed)
     local wanted = {"usr/lib/revenant/" .. NAME .. "/libDecoderBackports.dylib", "usr/lib/revenant/" .. NAME .. "/libavcodec.1.dylib",
-                    "usr/share/doc/" .. NAME .. "/licenses/tessdata/LICENSE", "var/lib/revenant/tessdata/best/eng.traineddata"}
+                    "usr/share/doc/" .. NAME .. "/licenses/tessdata/LICENSE", "var/lib/revenant/tessdata/best/eng.traineddata",
+                    REVENANT, "usr/share/doc/" .. NAME .. "/licenses/fixture-static/nested/LICENSE"}
     table.sort(wanted)
     if table.concat(listed, ",") ~= table.concat(wanted, ",") then
         table.insert(found, "the package carries the FFmpeg decoder, the Vision model and the tessdata license in its own folders: " .. table.concat(listed, ","))
     end
     local control_data = io.readfile(path.join(data, "control"))
+    if not control_data:find("with the Vision text models in /var/lib/revenant/tessdata", 1, true) or control_data:find("FFmpeg", 1, true) then
+        table.insert(found, "a package that carries the Vision models describes them, and no FFmpeg decoder it does not carry: " .. control_data)
+    end
     if control_data:find("\nDepends:", 1, true) then
         table.insert(found, "the package names no Depends for a library it carries: " .. control_data)
     end
