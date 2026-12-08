@@ -25,8 +25,9 @@ hardware the device does not have.
 ## Delivery
 
 The delivery is a Debian package per control file, installed through Cydia. The backports are one of them:
-`org.revenant.backports`, written by `./xmakew deb -P .` from every Backports library of the build, which a target that
-links one of them requires. The Swift runtime and libc++ are packages of their own, which it depends on. What exists
+`org.revenant.backports`, written by `./xmakew deb -P .` from every Backports library of the checkout, which a target that
+links one of them requires. An application outside the checkout that includes `frameworks/Backports` gets a package of its
+own: it writes its own packages, and its Backports package holds the libraries those packages link. The Swift runtime and libc++ are packages of their own, which it depends on. What exists
 today is the WebKit port (`space.kern0x1b.rev`), the SwiftUI showcase (`space.kern0x1b.swiftui`), the CallKit tweak
 and the test packages. The aim is that after the backports package is installed, any application works as on a newer
 iOS, including applications this toolchain did not build. That is not yet measured on a device, and the package has

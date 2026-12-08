@@ -82,6 +82,33 @@ function packages()
     return grouped
 end
 
+-- the control files a write takes, and the targets its Backports package is selected from. A checkout
+-- takes every package and selects from the whole project (nil). Another project takes the packages
+-- whose control lies under its own folder, and selects the libraries those packages' targets link.
+-- A named target takes its own package only.
+function selection(grouped, opt, whole, root)
+    import("apple.platform")
+    local wanted, applications = {}, {}
+    for _, control in ipairs(table.orderkeys(grouped)) do
+        local described = grouped[control]
+        local named = false
+        for _, target in ipairs(described.targets) do
+            named = named or target:name() == opt.target
+        end
+        local take
+        if opt.target then
+            take = named
+        else
+            take = whole or platform.under(control, root)
+        end
+        if take then
+            wanted[control] = true
+            table.join2(applications, described.targets)
+        end
+    end
+    return wanted, not whole and applications or nil
+end
+
 function write(opt)
     opt = opt or {}
     task.run("config", {}, {disable_dump = true})
@@ -104,17 +131,15 @@ function write(opt)
         table.insert(written, {deb = copied})
     end
     local grouped = packages()
+    local whole = platform.checkout(platform.project_backports())
+    local wanted, applications = selection(grouped, opt, whole, os.projectdir())
     for _, control in ipairs(table.orderkeys(grouped)) do
         local described = grouped[control]
-        local wanted = not opt.target
-        for _, target in ipairs(described.targets) do
-            wanted = wanted or target:name() == opt.target
-        end
         local version = described.version or project.version()
-        if wanted and not version then
+        if wanted[control] and not version then
             raise("%s has no revenant.version on its targets and the project no set_version(), and a Debian package cannot be written without one", control)
         end
-        if wanted then
+        if wanted[control] then
             import("apple.platform")
             os.setenv("REVENANT_RELEASE", "1")
             local stage = path.join(config.builddir(), ".revenant", "stage", path.basename(control))
@@ -123,7 +148,7 @@ function write(opt)
             for _, target in ipairs(described.targets) do
                 task.run("build", {target = target:name()})
                 local dependencies = {}
-                local backports, shared = platform.backport_package(target), platform.shared_runtime(target)
+                local backports, shared = platform.backport_package(target, applications), platform.shared_runtime(target)
                 if backports then
                     table.insert(dependencies, backports)
                 end
@@ -160,7 +185,7 @@ function write(opt)
             table.insert(written, {deb = output, stage = stage})
         end
     end
-    if not opt.target and #platform.project_backports() > 0 then
+    if not opt.target and #platform.selected_backports(applications) > 0 then
         local signer
         for _, target in ipairs(project.ordertargets()) do
             if target:pkg("ldid") then
@@ -171,12 +196,12 @@ function write(opt)
         if not signer then
             raise("the project builds Backports libraries, and no target carries ldid to sign their package with")
         end
-        local described = platform.backports_deb(signer)
+        local described = platform.backports_deb(signer, applications)
         carry(described, signer)
         for _, owned in ipairs(described.shared) do
             carry(owned, signer)
         end
-        if platform.project_links_webkit() then
+        if platform.links_webkit(platform.selected_backports(applications)) then
             local engine = platform.webkit_engine_deb(signer)
             carry(engine, signer)
             for _, owned in ipairs(engine.shared) do

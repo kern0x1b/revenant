@@ -5,9 +5,11 @@ local LINKED = {"libUIKitBackports.dylib", "libCoreDataBackports.dylib"}
 local RUNTIME = {["libc++.1.dylib"] = true, ["libc++abi.1.dylib"] = true}
 local FFMPEG = {"libavcodec.62.dylib", "libavutil.60.dylib"}
 local FFMPEG_PACKAGE = "org.revenant.ffmpeg-hevc-"
-local LICENSES = {
-    "./usr/share/doc/org.revenant.backports/licenses/tessdata/LICENSE",
-    "./usr/share/doc/org.revenant.backports/licenses/ffmpeg-hevc/LICENSE.md",
+local LICENSES = "./usr/share/doc/org.revenant.backports/licenses/"
+local REQUIRED = {
+    LICENSES .. "revenant/LICENSE",
+    LICENSES .. "tessdata/LICENSE",
+    LICENSES .. "ffmpeg-hevc/LICENSE.md",
 }
 local APPLICATION = {"./Applications/SwiftUIDemo.app/SwiftUIDemo", "./Applications/SwiftUIDemo.app/Info.plist"}
 
@@ -49,6 +51,11 @@ local function members(listing)
         end
     end
     return found
+end
+
+-- a licence is a file in a component's folder under the licences folder: licenses/<component>/<file>
+local function licence(entry)
+    return entry:startswith(LICENSES) and entry:sub(#LICENSES + 1):find("/", 1, true) ~= nil
 end
 
 local function models()
@@ -107,8 +114,13 @@ function main(dir, demo, platform)
         local name = entry:startswith(BACKPORTS) and entry:sub(#BACKPORTS + 1)
         if name and name:match("^lib%w+Backports%.dylib$") then
             count = count + 1
-        elseif not (name and RUNTIME[name]) and not vision[entry] and not table.contains(LICENSES, entry) then
-            raise("%s carries %s, and it may carry only the Backports libraries and the C++ runtime under %s, the Vision text models of vision_text.lua under ./var/lib/revenant/tessdata/, and their licences", platform, entry, BACKPORTS)
+        elseif not (name and RUNTIME[name]) and not vision[entry] and not licence(entry) then
+            raise("%s carries %s, and it may carry only the Backports libraries and the C++ runtime under %s, the Vision text models of vision_text.lua under ./var/lib/revenant/tessdata/, and the licences of their components under %s", platform, entry, BACKPORTS, LICENSES)
+        end
+    end
+    for _, required in ipairs(REQUIRED) do
+        if not files[required] then
+            raise("%s carries no %s, and the licence of each component the libraries build in is there", platform, required)
         end
     end
     if (files[BACKPORTS .. "libc++.1.dylib"] ~= nil) ~= (files[BACKPORTS .. "libc++abi.1.dylib"] ~= nil) then

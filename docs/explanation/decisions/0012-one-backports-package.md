@@ -12,12 +12,18 @@ repository had no package to require.
 
 ## Decision
 
-The Backports libraries of a build are one Debian package, `org.revenant.backports`, written by `./xmakew deb -P .`:
+The Backports libraries of a checkout are one Debian package, `org.revenant.backports`, written by `./xmakew deb -P .`.
+An application outside the checkout that includes `frameworks/Backports` writes its own package with the libraries it links:
 
-- it holds every Backports library built for the configured architecture, each at
+- in the checkout it holds every Backports library built for the configured architecture, each at
   `/usr/lib/revenant/org.revenant.backports/<library>`, with the FFmpeg HEVC libraries those libraries link, in the same
-  folder; and the Vision text models of the tessdata package, under `/var/lib/revenant/tessdata/{fast,best}`; and the
-  licences of the tessdata models and of the decoder, under `/usr/share/doc/org.revenant.backports/licenses/`;
+  folder; and the Vision text models of the tessdata package, under `/var/lib/revenant/tessdata/{fast,best}`, when a
+  Vision library is carried; and the licences, under `/usr/share/doc/org.revenant.backports/licenses/<component>/`: revenant's
+  own (`revenant/`), the licence files of every third-party package built into a library (`<package>/`, its files kept in
+  the folders its recipe installs), the tessdata models' and the FFmpeg decoder's, and the Core ML schema's
+  (`coreml-proto/`, from `frameworks/Backports/src/CoreML/proto/LICENSE.txt`, which no package holds);
+- its control file names `Maintainer: kern0x1b`, as the other packages of the platform do, and its `Description` names
+  what it holds: the Vision models only when they are carried, and the FFmpeg decoder only when a library links one;
 - its version is the addon's release and a hash of the libraries, the models and what they depend on, so a changed
   library or model is a new version, and an application that depends on it names that version exactly;
 - its `Depends` names the shared package of each library it names outside its own folder (the Swift runtime, libc++),
@@ -31,7 +37,7 @@ package holds, and when a library keeps a relative install name the package cann
 
 ## Consequences
 
-- `./xmakew deb -P .` builds every Backports library, not only the ones an application links: the package is one
+- In the checkout, `./xmakew deb -P .` builds every Backports library, not only the ones an application links: the package is one
   unit, and a library added to `frameworks/Backports/xmake.lua` joins it without another change.
 - The shared packages keep their own folders and their own packages; the Backports package depends on them and does
   not carry them.
@@ -47,12 +53,20 @@ from two libraries and a shared package, and checks its file list, its control f
 installed size), that its libraries are signed and name their shared library by its folder, and that a library
 naming an unheld package or an unresolved `@rpath` is refused. It also builds a library that names a carried FFmpeg
 decoder by another folder, with a model and a licence, and checks that the decoder is named in the package's folder,
-that the model and the licence sit in their folders, and that no `Depends` is written for them.
+that the model and the licence sit in their folders, and that no `Depends` is written for them. It checks that the
+`Maintainer` is named, that the revenant licence and each component's licence sit in their folders, that the
+`Description` names no Vision model or FFmpeg decoder the package does not carry, and that a third-party package built
+into a library which installs no licence is refused by name.
+`toolchain_light/backports_selection_test` (`toolchain/tests/addon/backports_selection_test.lua`) checks that a checkout is the
+project whose Backports libraries lie under it, that another project's plain write takes only the packages under its own folder,
+that its Backports package holds the libraries those packages link (transitively, WebKit only when reached), that a named
+target writes its own package, and that the Vision models are required only when a Vision library is carried.
 `toolchain_packages/vision_text_test` checks the model paths of the tessdata package, an unknown model, and a missing licence.
 The CI check of the built package, `toolchain/tools/deb_check.lua`, is enforced by `toolchain_light/deb_check_test`
-(`toolchain/tests/addon/deb_check_test.lua`): a package with exactly the files of the list above passes, and a package
-that adds a model the vision text list does not name, a model at another level, another FFmpeg library, another licence
-or any other file is refused by name; so is one without the FFmpeg decoder.
+(`toolchain/tests/addon/deb_check_test.lua`): a package with the files of the list above passes, and a package
+that adds a model the vision text list does not name, a model at another level, another FFmpeg library, a file in the
+documents that is not a component's licence, or any other file is refused by name; so are one without the FFmpeg decoder
+and one without the revenant licence.
 
 ## Not enforced
 
