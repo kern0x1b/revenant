@@ -256,9 +256,17 @@ function platform_libraries(target)
     return libraries
 end
 
+-- the images a target's binaries load from packages: the shared runtime, the C++ runtime the Backports package carries
+-- (backports_runtime, whose images keep their own install names), and the FFmpeg decoder the Backports libraries link,
+-- which the package the deb writes beside them provides (linked_packages), so the check sees each of them as provided
 function provided_libraries(target)
     local shared = shared_runtime(target)
-    return table.join(backport_libraries(target), platform_libraries(target), shared and shared.libraries or {})
+    local _, _, linked = shared_packages(target, {LINKED})
+    local carried = {}
+    for _, runtime in ipairs(backports_runtime(backport_targets(target))) do
+        table.insert(carried, runtime.file)
+    end
+    return table.join(backport_libraries(target), platform_libraries(target), shared and shared.libraries or {}, linked, carried)
 end
 
 function project_backports()
@@ -424,12 +432,20 @@ end
 local NOT_BUILT_IN = {"swift-runtime", "swift-crypto", "cryptokit", "uniformtypeidentifiers", "backports", LINKED}
 
 -- the licences of the third-party packages built into the libraries: the packages the targets name and the library
--- dependencies those packages resolve to, each with the files its recipe installs under its licenses folder
+-- dependencies those packages resolve to, each with the files its recipe installs under its licenses folder. A target
+-- holds the project's package by its name, which carries no dependency list; the instance xmake loads for the project
+-- (the one the install reads, with its plaindeps) is the package the walk starts from
 function static_notices(targets)
+    local loader = import("private.action.require.impl.package")
+    local requires, requires_extra = project.requires_str()
+    local loaded = {}
+    for _, instance in ipairs(loader.load_packages(requires, {requires_extra = requires_extra})) do
+        loaded[instance:name()] = instance
+    end
     local known = {}
     for _, target in ipairs(targets) do
-        for _, package in pairs(target:pkgs() or {}) do
-            known[package:name()] = package
+        for _, held in pairs(target:pkgs() or {}) do
+            known[held:name()] = loaded[held:name()] or raise("%s is held by %s, which xmake does not load", held:name(), target:name())
         end
     end
     return backports_package.built_in_notices(known, NOT_BUILT_IN)
