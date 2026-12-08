@@ -64,8 +64,8 @@ package to require: it cannot depend on these targets through `revenant@...` yet
 
 `./xmakew deb -P .` writes one package for the Backports libraries, `org.revenant.backports`, holding every
 library of the build under `/usr/lib/revenant/org.revenant.backports/`. A target that links one of them depends on
-that package in its own control file, so an application needs nothing else installed. The decision is
-`docs/explanation/decisions/0012-one-backports-package.md`; what is measured on a device is in
+that package in its own control file, so an application needs nothing else installed. The rule is in
+`docs/guides/backports/package.md`; what is measured on a device is in
 [the backports loading note](../../../docs/explanation/backports-loading.md).
 
 ## Traps

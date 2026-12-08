@@ -29,7 +29,7 @@ Rellume, farmdec and BlocksRuntime are packages of the package repository, pinne
 - Missing target-OS APIs are **reported, not stubbed** by the translator. They belong to the backports. When a target
   needs a backport that does not exist yet, route the request to the backports and do not improvise a stub in
   `src/runtime/`.
-- Scripts are Lua run by `./xmakew l -P .`; no shell or Python scripts of the repository's own (an upstream's build runs what it ships, ADR 0013).
+- Scripts are Lua run by `./xmakew l -P .`; no shell or Python scripts of the repository's own (an upstream's build runs what it ships).
 - Git is forward only, as the root `AGENTS.md` says.
 - **Git holds source only.** Run output (device crash logs and syslogs, screenshots, message traces, script output
   such as `report.txt`, `imports.txt` or `results.txt`, generated tables such as `*.absent.tsv`, survey dumps) goes to

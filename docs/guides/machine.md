@@ -52,44 +52,25 @@ fails raises.
 
 ## How to free disk
 
-Look first at what takes the room:
+Disk use is in the two folders of [What lives where](#what-lives-where). In this order:
 
-    du -sh ~/.revenant/store/* .cache/*
+1. Look at what takes the room:
 
-`du` counts an APFS clone at its full size although the clone takes no room, so the sum can be above what the disk holds.
+       du -sh ~/.revenant/store/* .cache/*
 
-The build outputs and the scratch of the checkouts go with `tools/clean.lua` (the next two sections), and so do the
-installs and build folders of the store that no project uses, after a term of grace
-([The package store](../reference/toolchain/store.md)). They are listed, with the reason and the size, by
+   `du` counts an APFS clone at its full size, so the sum can be above what the disk holds.
 
-    ./xmakew l -P . tools/clean.lua --dry-run
+2. List what the sweep would remove, with the reason and the size. It reads only:
 
-which reads only. To remove packages by hand, without the term, xmake's own clean names the installs no project refers to. See its list first; this answers every question with no
-and removes only empty version and package folders:
+       ./xmakew l -P . tools/clean.lua --dry-run
 
-    ./xmakew require -P . --clean --clean_modes=package </dev/null
+3. Remove it:
 
-xmake knows only of the projects whose targets link an install, so its list holds toolchains and installs which `roots/`
-names. Compare it with the report above before removing anything.
+       ./xmakew l -P . tools/clean.lua
 
-A store that an earlier xmake patch set wrote, or that a checkout on an older revenant pin still writes, holds installs as
-folders `<hash>.g<token>` with a link `<hash>` to each. A listed `<hash>.g<token>` is an install in use: xmake looks for
-the folder's own path in the references of a project, which record `<hash>`, so it calls the folder `unused`, and
-removing it leaves the link pointing at nothing. See whether the store has such folders:
+   This removes the build outputs and the scratch of the checkouts, and the installs and build folders of the store that have had no user for seven days. `--all` removes the whole cache as well, as the table in [One clean](#one-clean) says. The sweep is safe while builds run. The rules are in [The package store](../reference/toolchain/store.md#the-sweep).
 
-    find ~/.revenant/store/xmake-global/.xmake/packages -mindepth 4 -maxdepth 4 -type d -name '*.g*'
-
-While it prints any, do not run the clean with `-y`. Remove by hand only folders that the list names without a `.g`
-suffix, under `xmake-global/.xmake/packages/<letter>/<package>/<version>`. When it prints none, xmake removes the list:
-
-    ./xmakew require -P . --clean --clean_modes=package -y
-
-Either way, remove only when no build runs on this machine, in any checkout (a build may be using what the list names).
-At the question about an install on a terminal, Enter means yes.
-
-An install leaves no cache folder behind, and its downloads are kept once in `cache/downloads`
-([ADR 0026](../explanation/decisions/0026-the-store-keeps-what-a-project-uses.md)). What an earlier xmake left in
-`cache/packages` stays until someone removes it.
+Do not remove installs by hand with xmake's own clean (`require --clean`). It sees only the installs that a target links, so it can remove a toolchain or a binary package that a project uses.
 
 ## One clean
 
@@ -147,67 +128,13 @@ patch declares no build-output change and no package key moves.
 
 ## The shared store
 
-**There is one package store per machine, and a worktree needs no clone of it.** A store per worktree would build the
-same keys once in each, and put millions of files through the file-system event daemon. The store is one folder at a
-fixed path, so an install's absolute paths (a CMake cache, a manifest, a pkg-config file) are the same for every
-worktree and never need to be rewritten.
+All checkouts and worktrees of the machine share one package store: `~/.revenant/store`, or the absolute path in `REVENANT_STORE`. The mechanism is in [The package store](../reference/toolchain/store.md#one-store-per-machine). These are the rules for using it.
 
-`./xmakew` takes the store from `REVENANT_STORE` (an absolute path) or `~/.revenant/store`, builds the pinned xmake into
-`<store>/xmake/<key>` once for the machine (under a lock on `<store>/xmake/<key>.lock`, so launchers that ask at once wait for
-one build and use it), runs it with `XMAKE_GLOBALDIR=<store>/xmake-global`, and links `xmake` and
-`xmake-global` of the cache to those. The wait has no limit: before it takes the lock the launcher prints the path of the build
-log, and a hung build is found from it. A linked worktree takes `<worktree>/.cache` for its cache when `REVENANT_CACHE` is
-unset, and any folder `REVENANT_CACHE` names, empty or not, with no marker. What it holds is small: the
-scratch of its tasks, and (when a task needs them) `dyld` and `firmware`.
+**Start every build with the `xmakew` of the checkout whose recipes it builds** (`$REVENANT_PATH/xmakew`), not with one found on `PATH` or in another checkout. The recipes come from `REVENANT_PATH`, and the launcher and its xmake come from the checkout whose `xmakew` runs. `./xmakew` sets `GIT_CEILING_DIRECTORIES` to the cache and the store, so git never looks above them. `@addon/revenant/apple-ios` checks at load (`toolchain/modules/launch.lua`) that `REVENANT_STORE` is set and that the store's package sources do not lie inside a git work tree which a ceiling does not hide. Otherwise it prints the reason, names the `xmakew` to use, and stops before any package is installed.
 
-**The cache and the store are two folders, and the cache is never the store or inside it.** `tools/clean.lua --all`
-removes the whole cache, so with a cache that is the store it would delete the store. `./xmakew` refuses to start when
-`REVENANT_CACHE` is the store, a folder inside it, or a link into it (the paths are compared after resolving links, also
-for folders that do not exist yet), naming `REVENANT_CACHE`, the store and `REVENANT_STORE`. A store somewhere else than
-`~/.revenant/store` is `REVENANT_STORE`, never `REVENANT_CACHE`. `tools/clean.lua --all` also refuses, before it removes
-anything, a cache that is the store, lies inside it or contains it (`REVENANT_CACHE=~/.revenant` contains it).
+**The cache and the store are two folders.** `REVENANT_CACHE` may not be the store, a folder inside it, or a link into it. `./xmakew` refuses such a value, and `tools/clean.lua --all` would delete the store together with the cache. A cache that holds an `xmake` or `xmake-global` folder of its own is refused: remove those two folders, and the next `./xmakew` makes the links to the store. `tools/clean.lua --all` refuses a cache that contains the store, such as `~/.revenant`.
 
-**A cache that still holds an `xmake` or `xmake-global` folder of its own is refused, and `~/.revenant` itself can be such a
-cache.** A real `xmake-global` in a cache would be read by the tools that read it beside the store's, and it is not the
-store's, so `./xmakew` stops before it makes anything and says to remove `<cache>/xmake` and `<cache>/xmake-global`; the
-installs they hold are built again, once, and the next `./xmakew` makes the links to the store. `~/.revenant` is also the
-home of the device lease table `devices/<udid>.lease` (the table is `<REVENANT_CACHE>/devices`), so with
-`REVENANT_CACHE=~/.revenant` and those folders in it every `./xmakew` call is refused, and a window that claims the
-phone with that home stops at its first call ("phone does not answer"), with no other message.
-
-**Start every build with the `xmakew` of the checkout whose recipes it builds** (`$REVENANT_PATH/xmakew`), not with one found
-on `PATH` or in another checkout. The recipes come from `REVENANT_PATH`, the launcher and its xmake from the checkout
-whose `xmakew` runs. An older launcher puts the packages in a private store that can lie inside the application's git
-work tree, and there xmake's `git apply` of the recipe patches skips every patch without an error (`Skipped patch`,
-exit 0, "install ok"): glslang, spirv-cross and apple-compat then fail with `'absolute' is unavailable: introduced in
-iOS 13.0`, because the patch that removes `std::filesystem` is not applied, and the run builds what the shared store
-already holds. Two things keep that from looking like a platform defect.
-`./xmakew` sets `GIT_CEILING_DIRECTORIES` to the cache and the store, so git never looks above them. And
-`@addon/revenant/apple-ios` checks at load (`toolchain/modules/launch.lua`) that `REVENANT_STORE` is set, which only the
-launcher of the shared store does, and that the package sources under `XMAKE_GLOBALDIR` do not lie inside a git work tree
-that a ceiling does not hide (it walks up looking for `.git`, the way git does, without starting a process, because xmake's
-description scope has none); otherwise it prints the reason, naming the `xmakew` to use, and ends the load before any
-package is installed. xmake's description scope has no `raise`, so the load ends with an `unknown interface` error after
-the printed reason. An install that applied fewer patches than its recipe lists cannot be detected afterwards without
-patching xmake, which would move the xmake key of every checkout, so the check removes the condition instead.
-
-**A project's `xmake-requires.lock` names the revenant repository of the `xmakew` that builds it.** With
-`set_policy("package.requires_lock", true)` xmake takes the recipes of every `revenant@...` package from the repository and
-commit the lock records, not from `REVENANT_PATH`: a lock that names another checkout or commit mixes its recipes with
-this toolchain, which fails on a package the store does not hold (`apple-compat`: `the ld64 956.6 package is required
-but has no install folder`) or builds an old one from source for an hour.
-`./xmakew` reads the `xmake-requires.lock` of the project
-it is asked to build (`-P`, `--project`, else the checkout itself) and refuses, before anything starts, when a `revenant@`
-entry names a local repository other than this checkout (paths compared after resolving links) or any repository at a
-commit other than the checkout's `HEAD`; an entry that names the published repository by address is held to the commit
-only. The message names the lock's repository and commit and this checkout. The fix is the same each time the pin moves:
-delete the lock, run the build once so that xmake writes a new one with this checkout as the repository, commit it with
-the pin. A lock without `revenant@` entries is not read further, and `--patchset` and `--build-xmake` do not check it.
-
-Two builds of one package key never run at once, because the install is locked by its folder (`<installdir>.lock`). The
-long builds that patch their sources (llvm, libcxx, swift-runtime, swift) also unpack into a cache folder of their own
-for each recipe and configs, and every build has a folder of its own below that, named by its build hash, so builds of
-one version can run at once ([ADR 0026](../explanation/decisions/0026-the-store-keeps-what-a-project-uses.md)).
+**A project's `xmake-requires.lock` names the revenant repository of the `xmakew` that builds it.** With `set_policy("package.requires_lock", true)` xmake takes the recipes of every `revenant@...` package from the repository and commit the lock records, not from `REVENANT_PATH`. A lock that names another checkout or commit mixes its recipes with this toolchain. That fails on a package the store does not hold (`apple-compat`: `the ld64 956.6 package is required but has no install folder`), or builds an old one from source. `./xmakew` reads the `xmake-requires.lock` of the project it is asked to build (`-P`, `--project`, else the checkout itself) and refuses, before anything starts, when a `revenant@` entry names a local repository other than this checkout (paths compared after resolving links) or any repository at a commit other than the checkout's `HEAD`. An entry that names the published repository by address is held to the commit only. The message names the lock's repository and commit and this checkout. The fix is the same each time the pin moves: delete the lock, run the build once so that xmake writes a new one with this checkout as the repository, and commit it with the pin. A lock without `revenant@` entries is not read further, and `--patchset` and `--build-xmake` do not check it.
 
 ### What a new cache lacks
 
@@ -253,8 +180,7 @@ The Backports analysis is what a new worktree would compute from nothing althoug
 other checkout computes: the facts of each framework (`.cache/backports/<key>`: one TSV per framework, `constant_intros.tsv`,
 `install_names.tsv`). The folder is keyed by content: by the SDK, the compiler, the digester and the four tools that write
 them (`ast.lua`, `facts.lua`, `public.lua`, `sdk.lua` of `frameworks/Backports/tools`), so a file under a key is the file
-every checkout would write there. A cold
-`constant_intros.tsv` takes about 3 minutes and the facts of the frameworks about 100 s. `facts.lua` makes
+every checkout would write there. `facts.lua` makes
 `constant_intros.tsv` (one `clang -ast-dump` per umbrella header) in four shard processes (`facts.lua constant-intros`,
 one `runjobs` job per shard, all four at once whatever the load): each shard takes every fourth framework, keeps for each
 name its first introduction and its last kind, and the parent merges the shards in the order of the frameworks, so the
@@ -313,11 +239,8 @@ compile of another worktree miss.
 ./xmakew l -P . tools/analysis_cache.lua [sync | restore | publish]
 ```
 
-does the same by hand, for a test run on its own (`frameworks/Backports/tests/lowered_members_test.lua` in a new worktree
-takes about 13 minutes without it). A key that is removed is computed again by the next run; a key moves only when the SDK, the toolchain or one of the four tools changes, and
-the first checkout to run after that fills the store for the others. With the store holding the key, a full `prepush --fresh`
-in a new worktree takes about 7 minutes; the first run after a key moves computes the facts and `constant_intros.tsv`
-itself, about 5 minutes more, and publishes them when its heavy checks end.
+does the same by hand, for a test run on its own. A key that is removed is computed again by the next run; a key moves only when the SDK, the toolchain or one of the four tools changes, and
+the first checkout to run after that fills the store for the others. With the store holding the key, a full `prepush --fresh` in a new worktree needs no computation of the facts. The first run after a key moves computes the facts and `constant_intros.tsv` itself, and publishes them when its heavy checks end.
 
 The gate's copy (`build/backports-gate/tree`) is not shared in the same way: its `.xmake` records the paths of the checkout
 that configured it, and a clone would take the objects of another tree at face value. The compile cache (`ccache` of the
@@ -388,49 +311,9 @@ A change to documentation rebuilds nothing.
 `swift-runtime` takes `swift` as a host, private dependency (`packages/s/swift-runtime/xmake.lua`). Its recipe digest
 includes `swift`'s recipe and patches, so a changed compiler is a different runtime.
 
-The build hash has three more terms, one for the xmake that builds the packages, one for the addons a build runs
-under, and one for each package's own patches.
+The build hash has four terms beyond the platform, the architecture, the configs and the toolchain names. They are described in [the packages reference](../reference/toolchain/packages.md#the-build-hash): the byte order of its strings, the xmake patch set, the addons a project pins, and each package's own patches. The strict-dependency term is in [Strict dependencies](../reference/toolchain/packages.md#strict-dependencies).
 
-The first covers revenant's xmake patches. Each patch in `packages/x/xmake/patches` declares in its header whether it
-can change what a build produces, with `Changes-build-output: yes` or `no`; `xmakew` takes the xmake
-commit and the patches that say `yes` and writes the digest to `share/xmake/revenant-patch-set` beside the binary,
-and patch `0020` folds it into every variant of the hash. A patch marked `yes` moves every package's key once, so an
-unmarked patch moves none. A binary without the file refuses to compute a build hash. One patch is marked: `0025`, which sorts the strings of a
-build hash by byte instead of by the locale's collation ([decision 0017](../explanation/decisions/0017-build-hash-sorts-by-byte.md));
-it moved every key once. The others are not marked: the
-addon patches `0001` to `0003` and `0005` to `0007` change which addon version a build loads, which the second term
-keys; the others change locks, job counts, warnings, process waits, file copies, the Lua parser or the keys, and no
-build output.
-
-The second term, from patch `0022`, covers the addons a build runs under. A package's recipes run the code of the addon
-version the project pins: the installed addons which the process pins are in the hash, by name and version, for
-example `revenant@v0.8.10` for a project that locks that release. An addon from a folder of the project, as this
-repository's `xmake.lua` declares revenant (`add_addons("revenant", {sourcedir = "toolchain"})`), has no version and
-adds nothing, and a process which pins nothing keeps its keys. Two versions of one addon therefore build two installs.
-A project which locks an installed addon moves its keys once; a normal build of this repository loads the folder and
-moves none.
-
-The third term covers each package's own patches: the sha256 of every patch the package applies at its version, in
-order, from patch `0021`. A package with patches moves when one changes, and a package without patches does not.
-Without this term, two recipes at one version
-with different patches would share one install, and the second project would get the first one's patched files. The source
-directory plays no part: a git checkout is reset and its patches are applied again for each install.
-
-At the latest version the packages with patches are `boringssl`, `combine`, `dynarmic`, `farmdec`, `ffmpeg`, `ldid`,
-`openssl`, `rellume`, `swiftshader`, `webkit` and `xmake`. `iphoneos-sdk`'s patch applies to 16.4 only. `llvm`, `swift`,
-`swift-runtime` and `libcxx` declare no `add_patches`, so the term leaves their keys alone.
-`toolchain/tests/addon/patch_set_test.lua` checks the digest against the recipe's marked patches, the moves and the
-refusal, the per-package term, including a patch declared without a sha256, and the addon term: a pinned version moves
-the key, an installed addon which nothing pins and a folder of the project do not.
-
-Two requests for one package build it once: xmake locks each package's cache folder while it fetches or
-installs, and checks again after the lock whether the package is installed (patch `0009` does the same for a
-reinstall a changed dependency causes; patch `0010` waits for a lock without stopping the process's other jobs).
-An install is written into the package's folder `<hash>`. The hash covers the recipe and its patches, so a changed
-recipe installs beside the old one; only a forced or repeated install of one key replaces a folder, in place, and a
-reader of the store takes no lock. A store made by an earlier xmake patch set holds `<hash>` as a link to a folder
-`<hash>.g<token>`: a build reads such an install through the link, and xmake's clean does not see that it is in use
-([How to free disk](#how-to-free-disk)).
+Installs of one key are never built at once. The rule is in [How a package gets into the store](../reference/toolchain/store.md#how-a-package-gets-into-the-store).
 
 The emulator's golden images under `golden.noindex` are published by swapping a link to a generation folder
 (`toolchain/modules/generations.lua`): a new image is built beside the old one, the name is swapped to it in one rename,
@@ -538,7 +421,7 @@ change of the host's macOS or of any of those is the case for `--fresh`, which r
 The commit, the folder and the rest of the environment are not part of a key, so a rebase, an amend, another worktree or another
 shell with the same files takes the verdict from the store, and a file a check does not read does not run it again. A check that
 failed is never remembered, and one that left no verdict (the process that runs the in-process checks died)
-fails. A run prints where each verdict came from, `ok layout memo (ran 3 s in xl-source-lock at 4825472b6, 12 min ago)`
+fails. A run prints where each verdict came from, `ok layout memo`
 when it was remembered and `ok layout 3s` when it ran; `--fresh` runs every check regardless and records the verdicts.
 
 What a check reads is declared on the check in `tools/prepush.lua` (`reads`, a list of files, directories ending in `/`, and globs with
@@ -577,17 +460,17 @@ configure holds. The check builds `llvm`, `swift` and `ld64` from
 source when the store does not hold them. It reads
 the package store and the iOS 6.0 shared cache of `REVENANT_CACHE`, which are caches and not part of its key (the installs it builds against are). On
 a failure it prints the compiler's errors and the path of the whole log, `build/backports-gate/prepush.log`. The first run builds
-all libraries (about six minutes on a 12-core Mac), a later one only what changed, and a run on an unchanged tree is remembered like the
+all libraries, a later one only what changed, and a run on an unchanged tree is remembered like the
 others. To run the checks again, run `./xmakew l -P . tools/prepush.lua --fresh`, after `./xmakew f -P . -c -y` where a fresh configuration is wanted.
 
 Order and flags. The cheap checks run first and the heavy ones (`lowered members`, `lowered exports`, `light suites`,
 `backports build`, `backports exports`, `backports device imports`, `backports init order`, `backports device globals`) last, and the run stops at the first check that fails, so a two-second `layout` failure does not wait
-behind a build. `--keep-going` runs every check regardless (the old behaviour), `--list` prints the names with the heavy ones
+behind a build. `--keep-going` runs every check regardless, `--list` prints the names with the heavy ones
 marked, and `--only <check,...>` runs just those (names with a space are quoted: `--only "layout,light suites"`) for iterations;
 an unknown name is an error, and a run with `--only` says that a push needs all checks. The full run before a push stays
 without flags. `light suites` runs its suites in up to four processes, no more than xmake's number of jobs
 (`toolchain/tests/light_suites.lua` splits them into groups of about equal time by the recorded seconds of its slowest suites;
-a run with one job runs them one after another): about four minutes one after another, one in four. The suites and the
+a run with one job runs them one after another). The suites and the
 tools they start use no system temporary folder: each suite works in a folder of its own under the scratch of the checkout,
 a suite whose code, or a repository module it calls, calls `os.tmpdir()` or `os.tmpfile()` fails (`toolchain/modules/tmp_guard.lua`:
 it looks at the caller, so it is not an interception of every write; xmake's own calls pass), `tmp_use_test` scans the sources
@@ -595,19 +478,19 @@ of the suites and of the tests that prepush runs, and the orchestrator of `light
 line or not, in child processes, and `prepush` starts each `lua()` step, with `XMAKE_TMPDIR` and `TMPDIR` set to a folder of its
 own in that scratch (one folder per run of the suites, shared by its groups: xmake reads the variables once, so a process
 cannot move its own; the same folder holds the scratch of the children, `REVENANT_TASK` naming a task inside it, so the
-`tests.<hex>` folders that each suite made and left, 68 after a few runs, are removed at the end of the run), so the writes of
+`tests.<hex>` folders that each suite made and left, are removed at the end of the run), so the writes of
 xmake and of the compilers are there too and two prepush runs of two worktrees share no `/tmp` path (the folder path is
 about 125 characters in a worktree and 90 in the main checkout, a Unix socket path may not exceed 104 bytes, and no light
 suite opens a socket there). Keep the caches
 (`.cache`/`REVENANT_CACHE`, `build/backports-gate`) between runs: a cold `backports build`
-takes about an hour and a warm one about a minute (a new worktree starts with the facts of the store, "Which analysis to
+takes longer than a warm one (a new worktree starts with the facts of the store, "Which analysis to
 share"), and a deleted cache leaves references in the checkout's `.xmake`
 that make a later check fail, so remove `.xmake` together with a cache it names. The gate's copy stays per checkout: its
 own `.xmake` records the cache paths of the run that configured it, so a copy shared between checkouts would point at another
 checkout's cache.
 
 The compile cache. A fresh worktree has no `build` folder, so without a shared cache its first `backports build` compiles
-every source again (about 3000, from six to thirty minutes with the load) although another worktree compiled the same
+every source again although another worktree compiled the same
 files. xmake's builtin cache (the `cache compiling` lines of the log) cannot help: it lives in the tree's own
 `build/.build_cache`, and its key is the compiler's flags and the preprocessed text, both of which carry the absolute
 path of the tree (`-I<tree>/...`, `-ffile-prefix-map=<tree>=/port`, the `# 1 "<tree>/..."` line markers). So the Backports targets (the rule
@@ -628,8 +511,7 @@ Objects are the same bytes at any tree path and hold no path of the tree: xmake 
 project, so an object ccache makes equals one clang makes on its own (a source named by an absolute path would differ, because ccache hands clang
 the source relative to its working directory and `__FILE__` then reads differently). The compiles that pass `-ivfsoverlay` (about 5%, the generated `build/generated/backports/overlay-<triple>/vfs.yaml`) are not cached:
 ccache refuses them without the `ivfsoverlay` sloppiness, which would make it ignore the overlay's content; the overlay records a digest of its inputs
-(`input.digest`), so putting its digest into the key would let them be cached safely, which is not done. A first tree takes about 50 minutes on a loaded
-12-core Mac and a second tree, with the cache warm, about 6. With `REVENANT_CCACHE=off` (xmake's builtin cache) the objects differ in
+(`input.digest`), so putting its digest into the key would let them be cached safely, which is not done. With `REVENANT_CCACHE=off` (xmake's builtin cache) the objects differ in
 the `sdk` field of the version load command (`n/a` where ccache's reads the SDK version), and the linked dylibs are the same bytes.
 `REVENANT_CCACHE=off` compiles without ccache; without ccache installed nothing changes.
 

@@ -109,7 +109,7 @@ runtime and of any `-framework`, and of the Swift runtime the product must name 
 It then runs the product on the phone that `REVENANT_DEVICE_HOLDER` holds, and fails when no phone is claimed, naming
 the command that claims one (`./xmakew device -P . claim`). Before it copies anything, it checks that the phone has every
 `/usr/lib/revenant/` library the product links, and fails naming the library and the package to install. It packages the
-product as [decision 0023](../../explanation/decisions/0023-sdk-and-toolchain-delivery.md) says: every `@rpath/` library that
+product as [the delivery design](../../explanation/toolchain/delivery.md) says: every `@rpath/` library that
 `otool -L` names for the product, and for the libraries it copies, goes into one folder with the product. The Swift
 libraries come from the installed bundle's `resources/iphoneos`, and libc++ and libc++abi from the `libcxx` folder that
 the bundle's toolset links. The folder goes to
@@ -145,7 +145,7 @@ emulator store builds the emulator first, so they run by hand with the command a
 `light`: `emulator_source_test` checks the emulator's sources digest, its locale independence, and that the recipe and addon use it.
 
 `optimisation_test` compiles `tests/data/optimisation/codegen.c` with the packaged clang for armv7 and reads the assembly of
-each function. It pins the code-generation misses that [the optimisation explanation](../../explanation/toolchain/optimisation.md#codegen)
+each function. It pins the code-generation misses that [the optimisation explanation](../../explanation/toolchain/optimisation.md)
 names: a case that still shows its miss passes, and the day the miss is gone the suite fails and names the case, so the
 case moves to the controls with the patch that fixed it. The controls are the same code where the backend already does
 the job, which shows the miss is in the backend's choice and not in the code's shape.

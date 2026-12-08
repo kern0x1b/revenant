@@ -314,7 +314,7 @@ Each entry gives what it is, its cost, its odds, what it needs to start, and whe
   precomputed on the CPU. Bitwise and integer-heavy kernels, which are emulated in float and are exact only inside the
   mantissa, and slow. 64-bit integers and doubles. Float32 render targets. Several outputs in one pass. Counting passing
   fragments, since occlusion query gives only a boolean, and only on 543/554 [compute, landscape].
-- **Cost.** Low to medium: a library, plus a before-and-after measurement per kernel, which ADR 0014 requires. No driver
+- **Cost.** Low to medium: a library, plus a before-and-after measurement per kernel, which the design requires. No driver
   work.
 - **Odds.** High for map, gather and reduction. Medium for kernels bound by exactness. Low for scatter-heavy kernels.
   Performance is unmeasured on SGX5.
@@ -328,7 +328,7 @@ Each entry gives what it is, its cost, its odds, what it needs to start, and whe
 - **What.** Three steps. (1) Validate the GLSL that air2es and the fragment-GPGPU library emit, with glslang and with ANGLE's
   translator, both as independent checks of GLSL ES 1.00. (2) Estimate cost with the vendor's offline profiler, which
   gives per-line cycle counts for Series5 and Series5XT parts (PVRShaderEditor and PVRUniSCo). (3) Measure on the device,
-  as ADR 0014 requires [landscape, compute, sweep].
+  as the design requires ([the design](../../explanation/toolchain/design.md#speed-and-memory)) [landscape, compute, sweep].
 - **Cost.** Low for the validators. Medium for the profiler, which must first be obtained.
 - **Odds.** Medium. Open: whether a Series5XT-capable build is still downloadable and runs on macOS. The Imagination
   replies say the SDK compiler writes no device binaries, so the profiler gives estimates only [sweep].

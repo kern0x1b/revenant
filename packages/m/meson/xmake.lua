@@ -1,7 +1,7 @@
 package("meson")
     set_kind("binary")
     set_homepage("https://mesonbuild.com")
-    set_description("The meson build system, 1.6.0 as Telegram pins it, run by the python3 of the build machine, as ADR 0013 lets an upstream's own build run its interpreter")
+    set_description("The meson build system, 1.6.0 as Telegram pins it, run by the python3 of the build machine, as an upstream's own build runs its interpreter")
     set_license("Apache-2.0")
 
     add_urls("https://github.com/mesonbuild/meson/releases/download/$(version)/meson-$(version).tar.gz")

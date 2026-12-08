@@ -10,7 +10,7 @@ Swift component, which CI's `swift` job builds, is not part of these steps.
 ## What you need
 
 - An Apple silicon Mac with the Command Line Tools: `xcode-select --install`.- Network access to github.com, for the clone and the package sources.
-- Disk space: the verification run's package store and build folders took between 4 and 6 GB across two runs of the steps below, with LLVM, Swift and ld64 already in the store.
+- Free disk space for the package store and the build folders, which grow with each package built and each build.
 
 ## 1. Clone
 
@@ -20,8 +20,7 @@ Swift component, which CI's `swift` job builds, is not part of these steps.
 ## 2. Read the map
 
 [The README](../../README.md) says what the repository holds. [The architecture](../explanation/architecture.md)
-says what the three layers are, and [the decisions](../explanation/decisions/README.md) say which rules are
-enforced by a check and which are not. Neither is needed to run the commands below.
+says what the three layers are and which placement rules a check enforces. Neither is needed to run the commands below.
 
 ## 3. Configure
 

@@ -11,7 +11,7 @@ The rules are `AGENTS.md`. Work goes through issues and pull requests, checked f
 ## Direction
 
 1. Remove what standard tools already do: the cache layer over the xmake store, the xmake patches for locks and generations, the Lua port of `gyb`, the comment checker, the prebuilt-release path, fetching upstream on every build. Each pull request leaves less code than it found.
-2. Then revenant becomes an SDK and toolchain that an application's own build uses unchanged, as decided in `docs/explanation/decisions/0023-sdk-and-toolchain-delivery.md`, except its acceptance test inside revenant, which the next decision record replaces:
+2. Then revenant becomes an SDK and toolchain that an application's own build uses unchanged, as described in `docs/explanation/toolchain/delivery.md`:
    - an Xcode toolchain and SDK and a Swift SDK bundle for SwiftPM come first, then a Bazel toolchain for `rules_apple`, accepted by an open-source application's own Bazel build installing and running on a phone;
    - the mechanism names no application in its paths, names, code or documents: each part is named for what it does and lies where its kind belongs (the Bazel toolchain with Bazel, the runtime with the runtime);
    - an application's recipe lives outside revenant;

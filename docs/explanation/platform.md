@@ -41,6 +41,16 @@ not yet been run end to end on a real build.
 - Where the system has its own implementation it wins at run time: Objective-C through the class alias, which is built. The
   forwarder for C and Swift is not built yet. How, and what is still to measure: `backports-loading.md`.
 
+## The test of an application
+
+The platform is proven on an application written for the current SDK and run on a device. Its source belongs to someone else and moves on its own schedule, so it does not enter this repository:
+
+- The application's source is read-only. None of it is committed to the repository, and none of it is pushed.
+- Its build runs outside the repository: a driver there calls revenant's generic tools, such as the Bazel toolchain and the `device` task. The repository holds the tools, not the driver and not a checkout of the application.
+- A blocker the test hits is fixed in one of revenant's own layers (a component, a package or the addon), as a generic change that any application could use. It is never fixed by editing the application's source. A change that is needed only to build one application shows that the fix belongs in a layer, and the layer stays generic: the repository carries no code for one application.
+
+`repository/layout` (`tools/layout.lua`) refuses any tracked path that contains the application's name, so its sources cannot be committed under that name. The repository cannot check two things: that no copy of the source is committed under another name, and that the driver stays outside the repository.
+
 ## What is worked on
 
 The toolchain and the backports. The emulator, the recompiler, SwiftUI, Combine, WebKit and the agent skills are

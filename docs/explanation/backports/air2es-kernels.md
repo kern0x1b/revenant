@@ -101,7 +101,7 @@ These replace the refused constructs. The kernel's barrier becomes a pass bounda
   translated `k_ok`, `k_local` and `k_ult` over 4x4 textures through the GL route, with 2x2 grids and grouped dispatch
   too. All 10 checks pass, and the cube kernel `k_cube` is refused by name and leaves its texture as it was.
   The probe is built with `./xmakew build -P . MetalDispatchProbe` and copied to the phone with the device module.
-- Performance is measured per kernel on the iPhone 4S, before and after, as ADR 0014 requires. Not measured yet.
+- Performance is measured per kernel on the iPhone 4S, before and after. Not measured yet.
 
 ## Open items
 
