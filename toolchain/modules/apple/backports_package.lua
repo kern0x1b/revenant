@@ -176,8 +176,7 @@ end
 -- each with the files its recipe installs under its licenses folder. A package names its dependencies by name (get
 -- "deps"), and lookup finds a dependency among the project's packages; one that cannot be found is refused by name, not dropped
 function built_in_notices(known, skipped, lookup)
-    local names = table.keys(known)
-    table.sort(names)
+    local names = byteorder.keys(known)
     local seen, found = {}, {}
     local function visit(name, needed_by)
         if seen[name] or table.contains(skipped, name) then
