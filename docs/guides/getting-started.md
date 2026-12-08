@@ -26,7 +26,7 @@ says what the three layers are and which placement rules a check enforces. Neith
 
 The first run of `./xmakew` on a machine builds the pinned xmake into the shared store, `~/.revenant/store/xmake/`, which takes a few
 minutes; later runs and other checkouts reuse it. Packages are
-built on this machine and kept in the same store: the first configure on a machine builds LLVM, Swift and ld64 from
+built on the host and kept in the same store: the first configure on a machine builds LLVM, Swift and ld64 from
 source, which takes hours. `--emulator_vulkan=n` leaves the emulator's Vulkan
 backend off, as CI does.
 

@@ -20,22 +20,18 @@ figure is a guest count from the emulator, not a time on an A5.
 
 ## Profile-guided optimisation on zlib
 
-Not adopted. On the zlib benchmark (`packages/z/zlib`, built for armv7 iOS 6.0 with `-O2 -mcpu=cortex-a9 -mfpu=neon`,
-`compress2` at level 6 and `uncompress` over compressible data) the instrumented build executes more guest instructions
-than the plain `-O2` build (about 6% more) and is smaller in `__text` (about 16% less). A training profile is not
-evaluated on separate data, and no block profile of either build was obtained within the emulator's time budget. The
-instruction count is not a time, so the decision needs a device measurement.
+Not used. The zlib benchmark (`packages/z/zlib`, built for armv7 iOS 6.0 with `-O2 -mcpu=cortex-a9 -mfpu=neon`,
+`compress2` at level 6 and `uncompress` over compressible data) is the workload the profile would be checked on. No block
+profile of an instrumented build is produced within the emulator's time budget, and a training profile is not evaluated on
+separate data. The instruction count is not a time, so the decision needs a device measurement.
 
 ## Order file on libopus
 
 `toolchain/tools/order_file/order_file.lua` builds the order file from the block profile of an emulated run of `bench`
-(libopus 1.5.1, encode and decode of VoIP frames). Measured with that order:
+(libopus 1.5.1, encode and decode of VoIP frames). With that order the instruction count and the checksum are unchanged on the full `bench` run and on `startup` (one frame of
+the same path, with an order made from the full run). The text grows slightly, and the distinct text pages touched drop.
 
-- on the full `bench` run the instruction count and the checksum are unchanged, and the text is about 570 bytes larger;
-- on `startup` (one frame of the same path, with an order made from the full run), the instruction count and the checksum
-  are unchanged, and the run touches 8 fewer distinct text pages (59 to 51).
-
-No port ships an order file yet.
+No port ships an order file.
 
 ## Codegen reproducers
 
@@ -54,9 +50,9 @@ No port ships an order file yet.
 loop, and the SLP vectoriser emits nothing for it. With `-mllvm -unroll-full-max-count=0` the loop vectoriser versions the
 loop with an overlap check and emits NEON, so the miss is in the backend's unrolling choice.
 
-Two ARM backend patches (a known-zero check in `PerformUMLALCombine`, and a cap on full unrolling of single-block NEON
-loops) were built and measured. Neither was adopted: the first does not change `mul_add_words_carry64`, and the second
-changes `xor16_alias` but not the codec's speed. A refined cap is the candidate to measure next.
+Two ARM backend patches are not applied: a known-zero check in `PerformUMLALCombine`, and a cap on full unrolling of
+single-block NEON loops. The first does not change `mul_add_words_carry64`; the second changes `xor16_alias` but not the
+codec's speed. A refined cap is the next candidate.
 
 ## BoringSSL bignum baseline
 

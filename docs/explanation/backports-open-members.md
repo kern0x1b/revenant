@@ -256,7 +256,7 @@ a member stands on something weaker than a host oracle, or on an assumption that
   native class. Items stored with it are not refused when the device has no passcode, and they are not removed when a
   passcode is removed later. The SDK promises both, and the backport does neither. The refusal is not built, because the
   passcode predicate is not settled. On an iPad 2 with iOS 6.1.3 and no passcode, `MKBGetDeviceLockState(NULL)` returns 3 and
-  `MKBDeviceUnlockedSinceBoot()` returns 1 (measured on the device). The value for a set passcode is not measured.
+  `MKBDeviceUnlockedSinceBoot()` returns 1 on the device. The value for a set passcode is not measured.
   `MKBUnlockDevice` is exported on 6.1.3; its signature and entitlement are not known. Until the predicate is settled,
   this class is weaker than its name, and that is the decision to make before Telegram's passcode storage ships on iOS 6.
 - `kSecAttrAccessControl` and `SecAccessControlCreateWithFlags` build the object with macOS's rules. On iOS 6 the SecItem

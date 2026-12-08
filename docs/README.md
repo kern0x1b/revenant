@@ -20,11 +20,11 @@ The documents of revenant, by kind ([Diátaxis](https://diataxis.fr)): tutorials
 | [What iOS 6.1.3 can reach over TLS](explanation/backports/tls-reach-ios-6.md) | the firmware's SecureTransport versions and ciphers, the hosts it reaches, and the proposed BoringSSL fix |
 | [Metal on iOS 6](explanation/backports/metal-on-ios6.md) | the Metal render path and the fragment-pass compute that ship in v1 through air2es, the driver-level backlog for v2, the device findings, and the licence rules for both |
 | [Nested frameworks in the lowered overlay](explanation/backports/lowered-nested-frameworks.md) | why the overlay copies the headers of a framework nested in a mapped framework, such as MPSCore in MetalPerformanceShaders |
-| [The surfaces an app reaches at the iOS 6 floor](explanation/backports/floor-surfaces.md) | the names Telegram 13.0.0 reached after the first three (AVAudioPlayer with a file type hint, UIMenu with a subtitle, PHImageContentMode.default): what each does on iOS 6.1.3, the Swift overlays that carry them, and what is not drawn, measured or provided |
+| [The surfaces an app reaches at the iOS 6 floor](explanation/backports/floor-surfaces.md) | the names Telegram 13.0.0 reached after the first three (AVAudioPlayer with a file type hint, UIMenu with a subtitle, PHImageContentMode.default): what each does on iOS 6.1.3, the Swift overlays that carry them, and what is not drawn or provided |
 | [Shadowed classes: a system class that a proxy completes](explanation/backports/shadowed-classes.md) | the generated `shadowed-classes.txt` list: which iOS 6 system classes a proxy outruns (CASpringAnimation), the format, the criterion, and the rebind a consumer applies to their imports |
-| [Class re-exports: what an old image binds, and the export baseline](explanation/backports/class-reexports.md) | why a class symbol that leaves a Backports library stops an old app at launch, the re-export that keeps it loading (measured on the iOS 6.1.3 dyld), `reexported-classes.txt`, and the export baseline test that fails when a library loses a class |
+| [Class re-exports: what an old image binds, and the export baseline](explanation/backports/class-reexports.md) | why a class symbol that leaves a Backports library stops an old app at launch, the re-export that keeps it loading (on the iOS 6.1.3 dyld), `reexported-classes.txt`, and the export baseline test that fails when a library loses a class |
 | [What the lowering takes as implemented](explanation/backports/lowered-implemented-names.md) | how a name reaches the lowered member list through `BACKPORT_IMPL`, which definitions the line scan misses, the Swift overlay modules (`UniformTypeIdentifiers`, `IOSurface`, `SceneKit`, `Vision`, `CoreML`) that a consumer must put on its search path, and why a name the release exports is lowered and not backported |
-| [air2es kernels: the kernel lowering](explanation/backports/air2es-kernels.md) | how a Metal kernel becomes an ES 1.00 fragment pass, its named refusals, the measured Telegram kernel, and what is still open |
+| [air2es kernels: the kernel lowering](explanation/backports/air2es-kernels.md) | how a Metal kernel becomes an ES 1.00 fragment pass, its named refusals, the Telegram kernel, and what is still open |
 | [From a clean clone](guides/getting-started.md) | the steps from a clone to a green test run and a built Backports library |
 | [The machine: one cache, one clean](guides/machine.md) | where the build keeps its cache, and how to give it back |
 | [Proving code unused](guides/unused-code.md) | the ways code is reached besides its name, and how to check a removal for them |
@@ -53,7 +53,7 @@ The documents of revenant, by kind ([Diátaxis](https://diataxis.fr)): tutorials
 | [Optimisation measurements](reference/toolchain/optimisation.md) | the prototypes' numbers: emulator instructions, page misses and text size, and the codegen reproducers |
 | [Third-party code](reference/toolchain/third-party.md) | the third-party code, and where each piece stands |
 | [Guest memory](reference/toolchain/guest-memory.md) | the helper that reads a task's virtual, resident and peak size, and what the emulator answers for it |
-| [Device codegen](reference/toolchain/codegen.md) | what the toolchain sets for the device's code generation, what was measured on the bench workloads, and what is held |
+| [Device codegen](reference/toolchain/codegen.md) | what the toolchain sets for the device's code generation, the bench workloads, and what is held |
 | [Why the toolchain is built this way](explanation/toolchain/design.md) | the design and its decisions |
 | [How the toolchain reaches an app's own build](explanation/toolchain/delivery.md) | the Swift SDK bundle, the Xcode toolchain and the Bazel repository, and what each one needs |
 | [Runtimes and backports](explanation/toolchain/runtimes.md) | why the runtimes and backports are built as they are |
@@ -70,8 +70,8 @@ The documents of revenant, by kind ([Diátaxis](https://diataxis.fr)): tutorials
 | [Contributor guide](guides/emulator/contributing.md) | the layout, what bites, the conventions |
 | [How it works](explanation/emulator/how-it-works.md) | what is emulated and how the pieces fit |
 | [Where the time goes](explanation/emulator/performance.md) | why the emulator is as slow as it is, and why not another emulator |
-| [Snapshot and restore](explanation/emulator/snapshot.md) | the implemented save and restore of a booted machine, what it holds, and the measured costs |
-| [Performance measurements](reference/emulator/performance.md) | the measured runs and the counters of a boot |
+| [Snapshot and restore](explanation/emulator/snapshot.md) | the implemented save and restore of a booted machine, what it holds, and its costs |
+| [Performance measurements](reference/emulator/performance.md) | the runs and the counters of a boot |
 | [Shared translation](explanation/emulator/shared-translation.md) | the design for translating the shared cache once |
 | [Guest memory under parallel execution](explanation/emulator/memory-model.md) | the design for two-core guests to use the page tables, the exclusive monitor, and what is still open |
 | [Load average and interface records](explanation/emulator/load-average-and-link-sysctl.md) | the `vm.loadavg` and `net.link.generic` answers, and what is not modelled |
@@ -107,10 +107,10 @@ The documents of revenant, by kind ([Diátaxis](https://diataxis.fr)): tutorials
 | [How it works](explanation/swiftui/how-it-works.md) | why the module is built as it is, and its design |
 | [Guest bridge](explanation/swiftui/guest-bridge.md) | the sample app and the slot table of the guest build |
 | [Features](reference/swiftui/features.md) | the areas of the API that are implemented |
-| [Completeness](reference/swiftui/completeness.md) | how much of Apple's interface is present, measured two ways |
+| [Completeness](reference/swiftui/completeness.md) | how much of Apple's interface is present, counted two ways |
 | [Ledger](reference/swiftui/ledger.md) | what is implemented, ignored, simplified or missing |
 | [Surface](reference/swiftui/surface.md) | the interface walker and the surface files the gaps are read from |
-| [Host probes](reference/swiftui/host.md) | values measured from Apple's framework on the host |
+| [Host probes](reference/swiftui/host.md) | values read from Apple's framework on the host |
 | [Builder typechecks](reference/swiftui/typechecks.md) | the snippets the Table and TabContent builders must accept or refuse |
 | [Maps](reference/swiftui/maps.md) | the map types and modifiers `expo-maps` takes, and what each does on iOS 6 |
 | [Why MapKit](explanation/swiftui/maps.md) | why `Map` is an `MKMapView`, and how content, camera, style and selection reach it |
@@ -126,23 +126,23 @@ The documents of revenant, by kind ([Diátaxis](https://diataxis.fr)): tutorials
 | [Write and install the Backports package](guides/backports/package.md) | the commands that write `org.revenant.backports` and the Swift runtime, and install them on the phone |
 | [libSystem compatibility calls](reference/backports/libSystem/README.md) | the missing `clock_getres` and `*at` file operations, host comparisons, iOS 6 timestamp precision and path snapshot limitation |
 | [libSystem: memset_s](reference/backports/libSystem/memset_s.md) | the C11 `memset_s` that iOS 6 lacks, its Darwin answers, who gets it and what it costs |
-| [libSystem: os_unfair_lock_lock and os_unfair_lock_unlock](reference/backports/libSystem/os_unfair_lock.md) | the iOS 10 lock on iOS 6: the wait queue behind it, the owner checks, the priority inversion measured on the 4S, and the per-image queue |
+| [libSystem: os_unfair_lock_lock and os_unfair_lock_unlock](reference/backports/libSystem/os_unfair_lock.md) | the iOS 10 lock on iOS 6: the wait queue behind it, the owner checks, the priority inversion on the 4S, and the per-image queue |
 | [libSystem: clock_gettime_nsec_np](reference/backports/libSystem/clock_gettime_nsec_np.md) | the eight clocks on iOS 6.1.3 and the one that differs from macOS in its absolute value |
 | [libSystem: OS_dispatch_queue and OS_dispatch_source](reference/backports/libSystem/OS_dispatch_classes.md) | the two dispatch classes iOS 6 registers but does not export, the proxies that bind them, and the limit of a bound symbol |
 | [libSystem: DISPATCH_DATA_DESTRUCTOR_MUNMAP](reference/backports/libSystem/dispatch_data_destructor_munmap.md) | the munmap sentinel of iOS 7, the `dispatch_data_create` wrapper and its override marker, who reaches it and who keeps the release's function, why dyld cannot interpose it |
-| [Crutches](reference/backports/crutches.md) | the stand-ins the Backports lowering uses, what each measured, and what removes it |
-| [GLSL ES 3.00 to 1.00 translator](reference/react-native/glsl-translator.md) | the glslang and SPIRV-Cross prototype on three.js's ES 3.00 programs: what translates on the host, the armv7 build, and what is still unmeasured |
+| [Crutches](reference/backports/crutches.md) | the stand-ins the Backports lowering uses, what each is checked against, and what removes it |
+| [GLSL ES 3.00 to 1.00 translator](reference/react-native/glsl-translator.md) | the glslang and SPIRV-Cross prototype on three.js's ES 3.00 programs: what translates on the host, the armv7 build, and what is not checked |
 | [OpenGL ES 3 on iOS 6](reference/backports/opengles-es3.md) | the ES3 entry points on the ES2 driver: what is forwarded, emulated and refused, and why no ES3 EAGL context yet |
 | [NSURLComponents on iOS 6](reference/backports/Foundation/URLComponents.md) | the parser's grammar, which follows macOS, the setters, and the oracle test that checks them |
-| [AVFoundation: QR codes on iOS 6](reference/backports/AVFoundation/README.md) | the metadata output's QR path, what the iOS 6.0 cache shows, and what is still to measure on a device |
+| [AVFoundation: QR codes on iOS 6](reference/backports/AVFoundation/README.md) | the metadata output's QR path, what the iOS 6.0 cache shows, and what is not checked on a device |
 | [AVSampleBufferDisplayLayer: the pixel formats it draws](reference/backports/AVFoundation/SampleBufferDisplayLayerFormats.md) | the formats the display layer draws on iOS 6, the CPU conversion of 420v and 420f, the YCbCrMatrix values it accepts (601, 709, absent means 709 as VTPixelTransferSession measures) and refuses, and what the case checks |
-| [AVSampleBufferDisplayLayer: the class iOS 6 already has](reference/backports/AVFoundation/SampleBufferDisplayLayerSystemClass.md) | the system class's members and instance variables in the 6.0 and 6.1.3 inventories and the iOS 6.1 runtime headers, what the SDK has that it lacks, and what is still to measure |
+| [AVSampleBufferDisplayLayer: the class iOS 6 already has](reference/backports/AVFoundation/SampleBufferDisplayLayerSystemClass.md) | the system class's members and instance variables in the 6.0 and 6.1.3 inventories and the iOS 6.1 runtime headers, what the SDK has that it lacks, and what is not checked |
 | [Photos on iOS 6](reference/backports/Photos/README.md) | the AssetsLibrary-backed PhotoKit surface, cache bound, and unsupported operations |
-| [MediaPlayer on iOS 6: the remote command center](reference/backports/MediaPlayer/README.md) | which remote control events reach which command, what iOS 6 never sends, and what the iPhone 4S probe measured |
-| [StoreKit on iOS 6: manage subscriptions](reference/backports/StoreKit/README.md) | the overlay over the SDK's module, why the call opens the Settings pane, and what was not measured |
-| [Security on iOS 6](reference/backports/Security/README.md) | the access-control rules, Secure Enclave and shared-credential answers measured on macOS, and what the iOS 6 keychain did |
-| [UIKit feedback generators on iOS 6](reference/backports/UIKit/FeedbackGenerators.md) | the impact, notification and selection generators as vibration patterns through AudioServices, by motor presence, and what is not measured |
-| [CoreHaptics on iOS 6](reference/backports/CoreHaptics/README.md) | the Telegram continuous-haptic surface, its vibration-motor mapping, and what the iPhone 4S measurements could not establish |
+| [MediaPlayer on iOS 6: the remote command center](reference/backports/MediaPlayer/README.md) | which remote control events reach which command, what iOS 6 never sends, and what the iPhone 4S probe shows |
+| [StoreKit on iOS 6: manage subscriptions](reference/backports/StoreKit/README.md) | the overlay over the SDK's module, why the call opens the Settings pane, and what is not checked |
+| [Security on iOS 6](reference/backports/Security/README.md) | the access-control rules, Secure Enclave and shared-credential answers checked on macOS, and what the iOS 6 keychain did |
+| [UIKit feedback generators on iOS 6](reference/backports/UIKit/FeedbackGenerators.md) | the impact, notification and selection generators as vibration patterns through AudioServices, by motor presence, and what is not checked |
+| [CoreHaptics on iOS 6](reference/backports/CoreHaptics/README.md) | the Telegram continuous-haptic surface, its vibration-motor mapping, and what the iPhone 4S does not show |
 | [UserNotifications: attachments on iOS 6](reference/backports/UserNotifications/Attachments.md) | what `UNNotificationAttachment` validates and keeps, and what iOS 6 does not show |
 | [UserNotifications: delegate on iOS 6](reference/backports/UserNotifications/Delegate.md) | which delegate calls a local notification makes, what each presentation option does on iOS 6, and the default delegate that lowers the protocol |
 | [UserNotifications: authorization on iOS 6](reference/backports/UserNotifications/Authorization.md) | how the status is read from the enabled remote notification types, how a request waits for the prompt, and the limits |
@@ -157,22 +157,22 @@ The documents of revenant, by kind ([Diátaxis](https://diataxis.fr)): tutorials
 | [AppIntents: services](reference/backports/AppIntents/AppIntents/Services.md) | the seams where the system side of AppIntents is not on these releases |
 | [AppIntents: Spotlight](reference/backports/AppIntents/AppIntents/Spotlight.md) | the CoreSpotlight classes AppIntents extends |
 | [AppIntentsMacros](reference/backports/AppIntentsMacros/README.md) | the macro plugins of AppIntents and TipKit; the package that would ship them, `revenant@appintents-macros`, does not exist yet |
-| [AuthenticationServices: errors](reference/backports/AuthenticationServices/Errors.md) | the error structs, measured |
+| [AuthenticationServices: errors](reference/backports/AuthenticationServices/Errors.md) | the error structs |
 | [AuthenticationServices: ASCredentialUpdater](reference/backports/AuthenticationServices/CredentialUpdater.md) | the reporting methods on iOS 6, the error they throw, and the dylib a consumer takes |
-| [CloudKit: CKError](reference/backports/CloudKit/CKError.md) | `CKError`, measured |
+| [CloudKit: CKError](reference/backports/CloudKit/CKError.md) | `CKError` |
 | [CloudKit: CKRecord](reference/backports/CloudKit/CKRecord.md) | `CKRecord`, not yet visible to Swift on armv7 and iOS 6.1.3 |
 | [CoreImage: orientation](reference/backports/CoreImage/README.md) | the CGImagePropertyOrientation forms of CIImage on iOS 6, and the EXIF forms the release already has |
 | [CoreML](reference/backports/CoreML/README.md) | `MLModel` load and compile in Swift, and the module a consumer builds |
 | [CreateML](reference/backports/CreateML/README.md) | CreateML and CreateMLComponents on the port's armv7 releases: what is there, what is not, and the protobuf codec |
-| [CreateML: CSV reading](reference/backports/CreateML/TabularData/CSVReading.md) | CSV reading in TabularData, measured, and what is carried |
-| [CreateML: CSV writing](reference/backports/CreateML/TabularData/CSVWriting.md) | CSV writing in TabularData, measured, and what is carried |
-| [CreateML: date parsing](reference/backports/CreateML/TabularData/DateParsing.md) | date reading in TabularData, measured, and what is carried |
+| [CreateML: CSV reading](reference/backports/CreateML/TabularData/CSVReading.md) | CSV reading in TabularData, and what is carried |
+| [CreateML: CSV writing](reference/backports/CreateML/TabularData/CSVWriting.md) | CSV writing in TabularData, and what is carried |
+| [CreateML: date parsing](reference/backports/CreateML/TabularData/DateParsing.md) | date reading in TabularData, and what is carried |
 | [Foundation: FileHandle](reference/backports/Foundation/FileHandle.md) | the iOS 13 Swift file-handle surface on the iOS 6 refined Objective-C members, and the layers and tests that carry it |
 | [Foundation: NSData base64](reference/backports/Foundation/NSData-base64.md) | the four iOS 7 base64 members, what the iOS 6.1.3 release has instead, how far its two members agree with macOS, and when the category is reachable |
 | [Foundation: private selectors of the Swift overlay](reference/backports/Foundation/SwiftOverlaySelectors.md) | which private selectors the Swift Foundation overlay and standard library use, which of them iOS 6.1.3 has, who supplies each, and why the dictionary ones are a category of the Backports |
 | [Foundation: tagged ASCII string factory](reference/backports/Foundation/TaggedASCIIString.md) | the private `NSString` class method the Swift runtime sends for a short ASCII string, why iOS 6 lacks it, and why returning nil is the right answer |
-| [Foundation: URL](reference/backports/Foundation/URL.md) | the percent-encoded accessors and the file path initialiser of iOS 16 `URL`, and the host oracle they are measured against |
-| [Intents](reference/backports/Intents/README.md) | the responses, message and call intents and resolution results Telegram's extensions name, the Swift module for the key path forms, and what is measured on a device |
+| [Foundation: URL](reference/backports/Foundation/URL.md) | the percent-encoded accessors and the file path initialiser of iOS 16 `URL`, and the host oracle they are checked against |
+| [Intents](reference/backports/Intents/README.md) | the responses, message and call intents and resolution results Telegram's extensions name, the Swift module for the key path forms, and what is checked on a device |
 | [Metal: dispatchThreads](reference/backports/Metal/DispatchThreads.md) | compute dispatch by threads per grid, the edge group, and the pipeline limits |
 | [Metal: linear texture alignment](reference/backports/Metal/LinearTextureAlignment.md) | the row alignment a device reports per pixel format, the padded-row readback fix, and the slice forms of getBytes and replaceRegion |
 | [Metal: the background lifecycle](reference/backports/Metal/Lifecycle.md) | why an OpenGL ES context kills the app in the background, the variant table of the device probe, what is restored across the background, and the pixel check on the iPhone 4S |
@@ -180,12 +180,12 @@ The documents of revenant, by kind ([Diátaxis](https://diataxis.fr)): tutorials
 | [NaturalLanguage](reference/backports/NaturalLanguage/README.md) | the Swift forms of the recognizer, tokenizer, tagger, model and embedding members, and their refined Objective-C names |
 | [PassKit](reference/backports/PassKit/README.md) | the `capability3DS`, `capabilityEMV`, `capabilityCredit` and `capabilityDebit` aliases of `PKMerchantCapability` |
 | [RealityFoundation: SceneKit](reference/backports/RealityFoundation/SceneKit.md) | RealityFoundation and RealityKit below iOS 8.0 |
-| [SafariServices](reference/backports/SafariServices/README.md) | `SSReadingList` on top of Safari's Reading List, measured on an iPhone 4S |
+| [SafariServices](reference/backports/SafariServices/README.md) | `SSReadingList` on top of Safari's Reading List, checked on an iPhone 4S |
 | [SceneKit](reference/backports/SceneKit/README.md) | the particle system's data model, the Swift module, and what the renderer does not draw |
-| [Spatial](reference/backports/Spatial/README.md) | what is built here, and what is measured |
+| [Spatial](reference/backports/Spatial/README.md) | what is built here, and how it is checked |
 | [Spatial: sources](reference/backports/Spatial/Sources.md) | the files, the Float twin generated from the Double text, and the reasons behind the matrix and geometry code |
 | [SwiftData](reference/backports/SwiftData/README.md) | the package `revenant@swift-data` |
-| [SwiftData: substrate](reference/backports/SwiftData/Substrate.md) | what the port gives SwiftData, measured |
+| [SwiftData: substrate](reference/backports/SwiftData/Substrate.md) | what the port gives SwiftData |
 | [TipKit](reference/backports/TipKit/README.md) | the package `revenant@tipkit` |
 | [TipKit: rendering](reference/backports/TipKit/TipKit/Rendering.md) | the seam: the tip is drawn in the app |
 | [TipKit: reuse](reference/backports/TipKit/TipKit/Reuse.md) | what TipKit was compared against, and why |
@@ -202,13 +202,13 @@ The documents of revenant, by kind ([Diátaxis](https://diataxis.fr)): tutorials
 | [UIKit: UITextView typingAttributes](reference/backports/UIKit/UITextViewTypingAttributes.md) | the WebCore fault of `typingAttributes` on a text view with no selection on iOS 6.1.3, what a later UIKit answers, and the answer the backports give |
 | [UIKit: UICornerConfiguration](reference/backports/UIKit/CornerConfiguration.md) | per-corner radii, concentric corners and how a view is clipped to them on iOS 6 |
 | [CoreText: the font fallback cascade](reference/backports/CoreText/FontFallbackCascade.md) | the whole-database font walk on iOS 6.1.3 for a code point no font covers, the cascade ending in `LastResort` that every font gets, where it is attached (CoreText creators, UIFont), what is not done, and the runtime case |
-| [CoreText: the deleted glyph, the baseline offset and the underline](reference/backports/CoreText/DeletedGlyphs.md) | the 0xFFFF glyph a `morx` delete leaves in a run on iOS 6.1.3, the baseline offset the system's draw and metrics entry points ignore, the underline (single, thick, double, dotted, dashed) drawn by the system's rules measured on the 4S, the offset flag, what is not covered and the measurements |
+| [CoreText: the deleted glyph, the baseline offset and the underline](reference/backports/CoreText/DeletedGlyphs.md) | the 0xFFFF glyph a `morx` delete leaves in a run on iOS 6.1.3, the baseline offset the system's draw and metrics entry points ignore, the underline (single, thick, double, dotted, dashed) drawn by the system's rules on the 4S, the offset flag, what is not covered and the checks |
 | [CoreText: emoji clusters](reference/backports/CoreText/EmojiClusters.md) | the emoji sequences iOS 6 cuts at the joiner and the variation selectors, AppleColorEmoji put over each cluster before the layout, the four creation functions that do it, what is not covered and the cost |
 | [Vision](reference/backports/Vision/README.md) | the Swift forms of the landmark, recognised-text and contour accessors, and the missing landmark detector |
-| [WeatherKit: CompassDirection](reference/backports/WeatherKit/CompassDirection.md) | `Wind.CompassDirection`, measured |
-| [WeatherKit: WeatherCondition](reference/backports/WeatherKit/WeatherCondition.md) | `WeatherCondition`, measured |
+| [WeatherKit: CompassDirection](reference/backports/WeatherKit/CompassDirection.md) | `Wind.CompassDirection` |
+| [WeatherKit: WeatherCondition](reference/backports/WeatherKit/WeatherCondition.md) | `WeatherCondition` |
 | [WidgetKit](reference/backports/WidgetKit/README.md) | the package `revenant@widgetkit` |
-| [WidgetKit: values](reference/backports/WidgetKit/Values.md) | the value types, measured |
+| [WidgetKit: values](reference/backports/WidgetKit/Values.md) | the value types |
 | [WidgetKit: host](reference/backports/WidgetKit/WidgetKit/Host.md) | the seam: there is no widget host |
 | [WidgetKit: providers](reference/backports/WidgetKit/WidgetKit/Providers.md) | the two intent providers, and the spellings they do not share with the timeline provider |
 | [WidgetKit: reuse](reference/backports/WidgetKit/WidgetKit/Reuse.md) | what WidgetKit was compared against, and why |

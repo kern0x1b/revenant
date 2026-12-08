@@ -256,7 +256,7 @@ that are not text.
 - Behavior: unsupported requests and unsupported requested barcode symbologies complete with `VNErrorUnsupportedRequest` in `VNErrorDomain`.
 - Checked: generated QR and PDF417 fixtures test decoded payloads, symbology, normalized bounds, and corner coordinates. No accuracy comparison
   of barcodes against Apple's Vision is in the tree.
-- Removal: an iOS 6 implementation measured against the corresponding Vision requests.
+- Removal: an iOS 6 implementation checked against the corresponding Vision requests.
 
 ### C26. Tesseract's accurate models stand in for Vision's accurate text recognizer
 
@@ -266,7 +266,7 @@ that are not text.
   0.0323 (`uk.png`) against a tolerance of 0.04. The boxes are Tesseract's segmentation, so a region with another line structure may split or join
   lines differently from Vision.
 - Checked: `frameworks/Backports/tests/Vision/text_test.mm` compares each fixture with macOS Vision on the same image.
-- Removal: an iOS 6 implementation of Vision's own recognizer, measured against macOS Vision on the same fixtures.
+- Removal: an iOS 6 implementation of Vision's own recognizer, checked against macOS Vision on the same fixtures.
 
 ### C27. The fast models stand in for Vision's fast text recognizer, with misreads
 
@@ -276,7 +276,7 @@ that are not text.
 - Behavior: the fast models misread characters: `42` reads as `A2` in `de.png`. The fast check accepts an edit distance of up to 0.2 of the expected
   length; the accurate check is exact. Russian and Ukrainian are refused at this level, as on macOS.
 - Checked: `text_test.mm` runs the fast fixtures with that tolerance.
-- Removal: a fast engine measured against macOS Vision on the fixtures without the edit-distance allowance.
+- Removal: a fast engine checked against macOS Vision on the fixtures without the edit-distance allowance.
 
 ### C28. Word ranges, confidence, candidates and line text stand in for Vision's observations
 
@@ -288,7 +288,7 @@ that are not text.
   `topCandidates:` returns one candidate per line. The text of a line is Tesseract's own line text, so the spacing of Latin text is kept.
   `minimumTextHeight` is applied to the line boxes.
 - Checked: `text_test.mm` checks the expected lines, word ranges and boxes of each fixture. The confidence values are not compared with macOS Vision.
-- Removal: a character-level segmentation of the line, and a confidence mapping measured against Vision's values on the fixtures.
+- Removal: a character-level segmentation of the line, and a confidence mapping checked against Vision's values on the fixtures.
 
 ### C29. Dictionary toggles and a user-words file stand in for language correction and custom words
 
@@ -297,7 +297,7 @@ that are not text.
   `frameworks/Backports/src/Vision/VNTextRecognizerCore.cpp`). That approximates Vision's behaviour; it is not Vision's algorithm. `customWords`
   is written to a file in `NSTemporaryDirectory()`, named by a hash of the words, and read by Tesseract as `user_words_file`.
 - Checked: none against macOS Vision for either option.
-- Removal: a correction measured against macOS Vision on the fixtures with correction on and off, and a custom-word test against Vision's output.
+- Removal: a correction checked against macOS Vision on the fixtures with correction on and off, and a custom-word test against Vision's output.
 
 ### C30. Nearest models stand in for the identifiers Tesseract has no model for
 
@@ -306,7 +306,7 @@ that are not text.
   with `vie`. The vertical models `chi_sim_vert` and `jpn_vert` are not packaged, so Tesseract logs that it cannot find them and reads horizontal
   text.
 - Checked: none against macOS Vision for these identifiers; the fixtures contain no Cantonese, Najdi Arabic or vertical text.
-- Removal: a model for each identifier, or the vertical models packaged and measured on vertical fixtures.
+- Removal: a model for each identifier, or the vertical models packaged and checked on vertical fixtures.
 
 ### C31. The CJK spacing rule approximates the spacing of Tesseract's words
 
@@ -315,7 +315,7 @@ that are not text.
 - Behavior: the backport drops a space when both neighbours are ideographs or kana (U+3040 to U+30FF, U+3400 to U+9FFF, U+F900 to U+FAFF). Without it
   the Chinese fixture reads `你 好 世界`. Hangul is not covered.
 - Checked: `text_test.mm` on the Chinese and Japanese fixtures.
-- Removal: spacing taken from Vision's own rule, measured on the fixtures, or a Tesseract output without the extra spaces.
+- Removal: spacing taken from Vision's own rule, checked on the fixtures, or a Tesseract output without the extra spaces.
 
 ### C32. A cropped copy stands in for the region of interest
 
@@ -324,7 +324,7 @@ that are not text.
 - Behavior: the region is copied into its own buffer before recognition, and the boxes are shifted back by the region's origin. Each call copies the
   region once.
 - Checked: `text_test.mm` checks the region fixture (region {0, 0.6, 1, 0.4}).
-- Removal: a Tesseract region that reads a region starting at row 0, measured on the fixture.
+- Removal: a Tesseract region that reads a region starting at row 0, checked on the fixture.
 
 ### C33. A Core Image luma plane stands in for Vision's grayscale input
 
@@ -334,7 +334,7 @@ that are not text.
 - Behavior: the luma of a photograph may differ from Vision's. For each call the RGBA scratch is 4 bytes per pixel and the plane is 1 byte per
   pixel; both are released when the call returns, since `RevenantVisionTextLines` drains its own autorelease pool.
 - Checked: the fixtures pass. The luma is not compared with Vision's.
-- Removal: a plane measured against Vision's input on the fixtures, or a plane rendered without the RGBA scratch.
+- Removal: a plane checked against Vision's input on the fixtures, or a plane rendered without the RGBA scratch.
 
 ### C34. A recognition engine is kept for the life of the process
 
@@ -344,7 +344,7 @@ that are not text.
 - Behavior: after the first recognition the engine stays resident between calls. The host test prints `LEAK` lines at exit because the engine is
   still allocated when the leak checker runs. The engine is held as a raw pointer.
 - Checked: the device probe, three calls in one process (see the explanation page linked in the Vision section).
-- Removal: a load and unload per request, measured for time and memory on the device.
+- Removal: a load and unload per request, checked for time and memory on the device.
 
 ### C35. Tesseract and Leptonica are built for iOS with reduced features and a NEON patch
 

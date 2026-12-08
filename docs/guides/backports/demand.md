@@ -96,7 +96,7 @@ the true occurrence.
 - Types that are not classes, protocols, C functions, global variables, enum constants or members: typedefs, structs,
   enums as types, and macros.
 - Swift member resolution by type. A Swift call `x.frame` is a candidate, not a reference to `UIView.frame`.
-- Method presence on iOS 6.1.3 measured by the cache. It is taken from the SDK's annotation. The cache holds the
+- Method presence on iOS 6.1.3 is read from the cache. It is taken from the SDK's annotation. The cache holds the
   classes and the functions, not each class's method list.
 - Versions below the minor release: 6.1.3 and 6.1.4 are both `6.1`.
 - Products built for an architecture other than the one `nm` reads: a fat binary is read through all its slices.
@@ -107,7 +107,7 @@ the true occurrence.
 - A framework counts as present when the cache has a library under its own install name. A framework whose iOS 6.1.3
   code sits in another library is reported missing. A framework is provided by a component or the runtime only when the
   library is given with `--component` or `--runtime`.
-- A component that is not built or installed on the machine is not measured, and its items are reported missing. Combine
+- A component that is not built or installed on the machine is not checked, and its items are reported missing. Combine
   is one: its source is the upstream package `packages/c/combine`, which xmake fetches, so its items stay missing until a
   built library is given with `--component`.
 - Member gaps are reported only where the receiver's class is known: an Objective-C message to a class or to a variable
