@@ -9,7 +9,7 @@ What the toolchain is, and why it is built this way, is in [design](../../explan
   [run the tests](../../reference/toolchain/tests.md).
 - The facts: [rules and values](../../reference/toolchain/rules.md), [commands](../../reference/toolchain/commands.md),
   [packages](../../reference/toolchain/packages.md), [tools](../../reference/toolchain/tools.md).
-- Skills in the top `.agents/skills/`: `emulator-session` drives `xmake emulate`, `device-session` reaches a phone. The xmake reference skills come from the `xmake-skills` plugin pinned in
+- Skills in the top `.claude/skills/`: `emulator-session` drives `xmake emulate`, `device-session` reaches a phone. The xmake reference skills come from the `xmake-skills` plugin pinned in
   `.claude/settings.json`, never from a copy in this repository.
 
 ## Layout

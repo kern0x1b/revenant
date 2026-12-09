@@ -48,7 +48,7 @@ Rellume, farmdec and BlocksRuntime are packages of the package repository, pinne
 ## Devices and the emulator
 
 The test devices are an iPhone 4S and an iPad 2, both on iOS 6.1.3. A device session follows the skill `device-session`
-(`.agents/skills/device-session/SKILL.md`). The emulator is reached through the skill `emulator-session`
-(`.agents/skills/emulator-session/SKILL.md`).
+(`.claude/skills/device-session/SKILL.md`). The emulator is reached through the skill `emulator-session`
+(`.claude/skills/emulator-session/SKILL.md`).
 
 A test device may carry a personal account. Never read, log or forward its content, and close any app a check opened on it.
