@@ -1,7 +1,7 @@
 # Contributor guide
 
 Orientation for anyone working on this repository. Read it before making changes.
-The task playbooks are the skills under revenant's `.agents/skills/` (`webkit` and
+The task playbooks are the skills under revenant's `.claude/skills/` (`webkit` and
 `device-session`). This guide is the map.
 
 ## What this is
@@ -112,7 +112,7 @@ All paths in this table are relative to `frameworks/WebKit/`.
 - Documentation: the guides beside this file, the explanations in [`docs/explanation/webkit/`](../../explanation/webkit/),
   and the reference in [`docs/reference/webkit/`](../../reference/webkit/). The index is in
   [`docs/README.md`](../../README.md).
-- Playbooks: `.agents/skills/webkit/SKILL.md` and `.agents/skills/device-session/SKILL.md`.
+- Playbooks: `.claude/skills/webkit/SKILL.md` and `.claude/skills/device-session/SKILL.md`.
 
 ## Repository layout
 
