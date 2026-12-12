@@ -291,6 +291,21 @@ local function port_open(host, port)
     end }
 end
 
+local TUNNEL_WAIT = 15
+
+-- Waits until the tunnel accepts connections, polling the port until a deadline: the tunnel is
+-- ready when the port answers, not after a fixed time.
+local function tunnel_ready(host, port)
+    local deadline = os.time() + TUNNEL_WAIT
+    while not port_open(host, port) do
+        if os.time() >= deadline then
+            return false
+        end
+        os.sleep(200)
+    end
+    return true
+end
+
 function tunnel(settings)
     admitted(settings)
     if settings.host ~= "127.0.0.1" then
@@ -319,10 +334,13 @@ function tunnel(settings)
         return
     end
     if serving then
-        try { function () os.runv("pkill", {"-f", "iproxy " .. settings.port .. "[: ]"}) end }
+        raise("a tunnel on port %s is listed for %s but refuses connections; it is not this run's, so stop it by its pid (pgrep -fl iproxy lists it) and run again", settings.port, serving)
     end
-    os.execv("sh", {"-c", string.format("nohup %s %s 22 -u %s > /tmp/iproxy-%s.log 2>&1 &", iproxy.program, settings.port, udid, settings.port)})
-    os.sleep(3000)
+    local log = path.join(os.tmpdir(), "revenant-iproxy-" .. settings.port .. ".log")
+    local pid = os.iorunv("sh", {"-c", string.format("nohup %s %s 22 -u %s > %s 2>&1 & echo $!", iproxy.program, settings.port, udid, log)}):trim()
+    if not tunnel_ready(settings.host, settings.port) then
+        raise("iproxy (pid %s) did not open port %s within %d seconds; its log is %s", pid, settings.port, TUNNEL_WAIT, log)
+    end
 end
 
 local function askpass()
@@ -611,7 +629,7 @@ function uninstall_command(packages, opt)
         return removal
     end
     return removal .. [[ && while :; do
-state=$(dpkg-query -W -f='${Package}|${Status}|${Depends}\n' 2>/dev/null | grep '|install ok installed|')
+state=$(dpkg-query -W -f='${Package}|${Status}|${Depends}\n' | grep '|install ok installed|' || [ $? -eq 1 ])
 removed=
 for p in $(echo "$state" | sed 's/|.*//' | grep -e '^org\.revenant\.libcxx-' -e '^org\.revenant\.swift-runtime-'); do
 if ! echo "$state" | grep -q "$p ("; then dpkg -r $p && removed=1; fi
@@ -681,7 +699,7 @@ end
 
 function installed_packages(settings)
     local installed = {}
-    for line in run(settings, [[dpkg-query -W -f='${Package}|${Status}\n' 2>/dev/null; true]], {capture = true}):gmatch("[^\r\n]+") do
+    for line in run(settings, [[dpkg-query -W -f='${Package}|${Status}\n']], {capture = true}):gmatch("[^\r\n]+") do
         local name, status = line:match("^([^|]+)|(.*)$")
         if name and status:find("install ok installed", 1, true) then
             installed[name] = true
@@ -723,7 +741,7 @@ function runtime_scan(settings, roots)
         return revenant_links(listing)
     end
     if not roots then
-        for _, file in ipairs(files_of([[for d in /usr/lib/revenant/org.revenant.*-*; do case "$d" in */org.revenant.swift-runtime-[0-9a-f]*|*/org.revenant.libcxx-*) ;; *) grep -l 'org.revenant.swift-runtime-' "$d"/*.dylib 2>/dev/null;; esac; done; true]])) do
+        for _, file in ipairs(files_of([[for d in /usr/lib/revenant/org.revenant.*-*; do case "$d" in */org.revenant.swift-runtime-[0-9a-f]*|*/org.revenant.libcxx-*) ;; *) for f in "$d"/*.dylib; do if [ -e "$f" ]; then grep -l 'org.revenant.swift-runtime-' "$f" || [ $? -eq 1 ]; fi; done;; esac; done]])) do
             scan(file)
         end
         return scanned
@@ -737,7 +755,7 @@ function runtime_scan(settings, roots)
         index = index + 1
         if not seen[package] and followed(package) then
             seen[package] = true
-            for _, file in ipairs(files_of(string.format("ls /usr/lib/revenant/%s/*.dylib 2>/dev/null; true", package))) do
+            for _, file in ipairs(files_of(string.format("for f in /usr/lib/revenant/%s/*.dylib; do if [ -e \"$f\" ]; then echo \"$f\"; fi; done", package))) do
                 for _, link in ipairs(scan(file)) do
                     if link.package ~= package then
                         queue[#queue + 1] = link.package
@@ -789,6 +807,6 @@ function log(settings, seconds, text)
     if text and text ~= "" then
         table.join2(argv, {"-m", text})
     end
-    os.execv("sh", {"-c", string.format("%s %s <&0 & reader=$!; sleep %d; kill $reader 2>/dev/null; wait $reader 2>/dev/null; true",
+    os.execv("sh", {"-c", string.format("%s %s <&0 & reader=$!; sleep %d; kill $reader; wait $reader; s=$?; [ $s -eq 0 ] || [ $s -eq 143 ]",
                                        syslog.program, os.args(argv), seconds)})
 end
