@@ -98,8 +98,8 @@ All paths in this table are relative to `frameworks/WebKit/`.
   pane. `./xmakew deb -P frameworks/WebKit/src/platform/safari` writes the loader package, with the
   loader and the engine frameworks. The loader package depends on the root package. The two
   `control` files are in `frameworks/WebKit/src/packaging/` (`safari/control` for the loader). Both
-  packages declare `revenant.restart` for MobileSafari and Preferences, and the packaging tool writes
-  the `postinst` that kills them. The versions are `version` in `frameworks/WebKit/xmake.lua` and in
+  packages declare `revenant.restart` for the launchd labels `UIKitApplication:com.apple.mobilesafari` and
+  `UIKitApplication:com.apple.Preferences`, and the packaging tool writes the `postinst` that stops them through launchctl. The versions are `version` in `frameworks/WebKit/xmake.lua` and in
   the loader's `xmake.lua`.
 - Deploy: `./xmakew device install -P .`, then `./xmakew device install -P frameworks/WebKit/src/platform/safari`.
   Each builds its package, runs `dpkg -i` on the phone that `device.env` names, and refuses a `.deb`
