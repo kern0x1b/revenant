@@ -50,9 +50,7 @@ local function floor_cache(minimum)
     if os.isfile(own) then
         return own, minimum
     end
-    local cachefile, release = firmware.source(ARCHITECTURE, minimum)
-    assert(os.exists(cachefile), string.format("the iOS %s system libraries are under %s and in no other checkout of this repository: the deb writer fetches the same folder, and so does ./xmakew firmware -P . --arch=%s fetch %s", release, dyld.root(), ARCHITECTURE, minimum))
-    return cachefile, release
+    return firmware.ensure(ARCHITECTURE, minimum)
 end
 
 local function problems(cachefile, files, folder)
