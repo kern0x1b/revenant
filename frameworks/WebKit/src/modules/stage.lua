@@ -119,7 +119,7 @@ local function finish(package, binaries)
                 raise("%s declares compatibility version %s, and the system's clients of this framework recorded %s",
                       binary, tostring(found), framework.compatibility)
             end
-            os.vrunv("xcrun", {"strip", "-S", "-x", binary})
+            os.vrunv(toolchain_module("apple.located").strip_program(), {"-S", "-x", binary})
         end
         signing.sign(ldid, binary)
     end
