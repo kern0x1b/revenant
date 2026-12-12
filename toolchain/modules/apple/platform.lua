@@ -256,9 +256,17 @@ function platform_libraries(target)
     return libraries
 end
 
+-- the images a target's binaries load from packages: the shared runtime, the C++ runtime the Backports package carries
+-- (backports_runtime, whose images keep their own install names), and the FFmpeg decoder the Backports libraries link,
+-- which the package the deb writes beside them provides (linked_packages), so the check sees each of them as provided
 function provided_libraries(target)
     local shared = shared_runtime(target)
-    return table.join(backport_libraries(target), platform_libraries(target), shared and shared.libraries or {})
+    local _, _, linked = shared_packages(target, {LINKED})
+    local carried = {}
+    for _, runtime in ipairs(backports_runtime(backport_targets(target))) do
+        table.insert(carried, runtime.file)
+    end
+    return table.join(backport_libraries(target), platform_libraries(target), shared and shared.libraries or {}, linked, carried)
 end
 
 function project_backports()
@@ -271,30 +279,74 @@ function project_backports()
     return found
 end
 
-function backports_deb(signer)
+-- a directory is under a root when it is the root or lies inside it
+function under(directory, root)
+    return directory == root or directory:startswith(root .. path.sep())
+end
+
+-- the checkout is the project when the Backports libraries are its own: a project outside it that
+-- includes frameworks/Backports builds revenant's probes and tweaks too, and those are not its packages
+function checkout(targets)
+    for _, target in ipairs(targets) do
+        if not under(target:scriptdir(), os.projectdir()) then
+            return false
+        end
+    end
+    return true
+end
+
+-- the Backports libraries a set of targets links: the ones named directly and the ones those
+-- libraries link, transitively. Without a set the whole project takes everything it has.
+function selected_backports(targets)
+    if not targets then
+        return project_backports()
+    end
+    local found, pending = {}, table.copy(targets)
+    while #pending > 0 do
+        for _, dependency in ipairs(table.remove(pending, 1):orderdeps()) do
+            if dependency:name():endswith("Backports") and dependency:is_shared() and dependency:is_plat("iphoneos")
+                    and not found[dependency:name()] then
+                found[dependency:name()] = dependency
+                table.insert(pending, dependency)
+            end
+        end
+    end
+    local ordered = {}
+    for _, name in ipairs(table.orderkeys(found)) do
+        table.insert(ordered, found[name])
+    end
+    return ordered
+end
+
+function backports_deb(signer, targets)
     if not signer:pkg("ldid") then
         raise("target(%s) signs the Backports package, and carries no ldid to sign it with: add_packages(\"ldid\") to it, or a rule that adds it", signer:name())
     end
     local all, identities = shared_packages(signer)
-    local targets = project_backports()
-    local linked, licenses, linked_identities = linked_packages(targets)
+    local chosen = selected_backports(targets)
+    local linked, licenses, linked_identities = linked_packages(chosen)
     table.join2(all, linked)
     for leaf, identity in pairs(linked_identities) do
         identities[leaf] = identity
     end
-    local models = vision_text_installed(targets)
-    return backports_package.ensure({targets = targets, ldid = ldid(signer), packages = all, provided = identities,
-                                     carried = backports_runtime(targets), models = models.models,
-                                     licenses = table.join(licenses, {{component = "tessdata", file = models.license}}),
-                                     depends = webkit_depends(signer),
+    local models = vision_text_installed(chosen)
+    local notes = {}
+    if #linked > 0 then
+        table.insert(notes, "the FFmpeg HEVC decoder they link is the package it depends on")
+    end
+    return backports_package.ensure({targets = chosen, ldid = ldid(signer), packages = all, provided = identities,
+                                     carried = backports_runtime(chosen), models = models and models.models or {},
+                                     licenses = licenses, notices = table.join(static_notices(chosen), source_notices(chosen)),
+                                     notes = notes,
+                                     depends = webkit_depends(signer, chosen),
                                      builddir = path.join(config.builddir(), ".revenant", "backports")})
 end
 
 local WEBKIT_BACKPORTS = "WebKitBackports"
 local WEBKIT_ENGINE = "WebKitEngine"
 
-function project_links_webkit()
-    for _, target in ipairs(project_backports()) do
+function links_webkit(targets)
+    for _, target in ipairs(targets) do
         if target:name() == WEBKIT_BACKPORTS then
             return true
         end
@@ -302,8 +354,8 @@ function project_links_webkit()
     return false
 end
 
-function webkit_depends(signer)
-    if not project_links_webkit() then
+function webkit_depends(signer, targets)
+    if not links_webkit(targets) then
         return {}
     end
     local engine = webkit_engine_deb(signer)
@@ -328,6 +380,8 @@ function webkit_engine_deb(signer)
                                          outputdir = path.join(config.builddir(), ".revenant", "webkit-engine")})
 end
 
+local VISION_BACKPORTS = "VisionBackports"
+
 function vision_text_installed(targets)
     for _, target in ipairs(targets) do
         local models = target:pkg("tessdata")
@@ -335,7 +389,12 @@ function vision_text_installed(targets)
             return vision_text.installed(models:installdir())
         end
     end
-    raise("the Backports libraries name no tessdata package, so the Vision text models cannot be packaged; the Vision target must require tessdata")
+    for _, target in ipairs(targets) do
+        if target:name() == VISION_BACKPORTS then
+            raise("the Backports libraries name no tessdata package, so the Vision text models cannot be packaged; the Vision target must require tessdata")
+        end
+    end
+    return nil
 end
 
 function linked_packages(targets)
@@ -357,11 +416,58 @@ function linked_packages(targets)
     end
     local licenses = {}
     for _, package in ipairs(all) do
-        for _, file in ipairs(os.files(path.join(package.root, "usr", "share", "doc", package.name, "*"))) do
+        local files = os.files(path.join(package.root, "usr", "share", "doc", package.name, "*"))
+        if #files == 0 then
+            raise("the FFmpeg package %s installs no licence, and the Backports libraries link it", package.name)
+        end
+        for _, file in ipairs(files) do
             table.insert(licenses, {component = LINKED, file = file})
         end
     end
     return all, licenses, identities
+end
+
+-- packages whose code is not built into a Backports library: the shared runtime packages, which keep their own
+-- licences in their own packages, and the FFmpeg decoder, which linked_packages carries
+local NOT_BUILT_IN = {"swift-runtime", "swift-crypto", "cryptokit", "uniformtypeidentifiers", "backports", LINKED}
+
+-- the licences of the third-party packages built into the libraries: the packages the targets name and the library
+-- dependencies those packages resolve to, each with the files its recipe installs under its licenses folder. A target
+-- holds the project's package by its name, which carries no dependency list; the instance xmake loads for the project
+-- (the one the install reads, with its plaindeps) is the package the walk starts from
+function static_notices(targets)
+    local loader = import("private.action.require.impl.package")
+    local requires, requires_extra = project.requires_str()
+    local loaded = {}
+    for _, instance in ipairs(loader.load_packages(requires, {requires_extra = requires_extra})) do
+        loaded[instance:name()] = instance
+    end
+    local known = {}
+    for _, target in ipairs(targets) do
+        for _, held in pairs(target:pkgs() or {}) do
+            known[held:name()] = loaded[held:name()] or raise("%s is held by %s, which xmake does not load", held:name(), target:name())
+        end
+    end
+    return backports_package.built_in_notices(known, NOT_BUILT_IN)
+end
+
+-- the licence of a source the Backports libraries build in from frameworks/Backports/src, which no package holds
+local SOURCE_NOTICES = {{target = "CoreMLBackports", component = "coreml-proto", file = {"src", "CoreML", "proto", "LICENSE.txt"}}}
+
+function source_notices(targets)
+    local notices = {}
+    for _, target in ipairs(targets) do
+        for _, source in ipairs(SOURCE_NOTICES) do
+            if target:name() == source.target then
+                local file = path.join(target:scriptdir(), table.unpack(source.file))
+                if not os.isfile(file) then
+                    raise("%s builds in %s, and that licence is not there", source.target, file)
+                end
+                table.insert(notices, {component = source.component, files = {{file = file, name = path.filename(file)}}})
+            end
+        end
+    end
+    return notices
 end
 
 function backports_runtime(targets)
@@ -378,11 +484,11 @@ function backports_runtime(targets)
     return linked and backports_package.carried_runtime(linked) or {}
 end
 
-function backport_package(target)
+function backport_package(target, targets)
     if #backport_targets(target) == 0 then
         return nil
     end
-    return backports_deb(target)
+    return backports_deb(target, targets)
 end
 
 function guarded_selectors(target)

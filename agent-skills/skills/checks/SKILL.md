@@ -141,7 +141,7 @@ reports like a probe.
   `setvbuf(stdout, NULL, _IOLBF, 0)` — and print with `printf` + `fflush` as a probe does.
 - **The file is written by `mobile`.** An app runs as `mobile`, SSH as `root`; a directory made over
   SSH belongs to root and the app cannot write into it. Pick a path under `/var/mobile`, create it
-  as mobile and check it (skill `device`, "root and mobile").
+  as mobile and check it (skill `device`, section root and mobile).
 - **It ends itself.** After the last check it prints `checks=<N> failures=<M>` and a line `done`; the
   file without `done` means it stopped early (read the crash report, skill `device`).
 - It runs on the user's device: `xmake device -y install`, the user taps the stand's icon, then

@@ -10,6 +10,9 @@ lists every document.
 - **Tests:** `./xmakew test -P .` runs every test a host can run once the packages are
   installed. [AGENTS.md](AGENTS.md)
   says how the tests are declared, and which ones need a device.
+- **Comments:** a comment explains why the code is the way it is, when the reason is not visible in the code: a limit of the
+  platform, a behaviour of an upstream, a value that must match another file. A comment that restates what the next line does
+  is not written.
 - **No personal data.** No device addresses, host names, credentials or absolute `/Users/<name>/…` paths in tracked
   files. Use `$HOME`, placeholders and the git-ignored `device.env` and `local.env`.
 - **No Apple code or assets.** A reimplemented framework is written from its public shape; nothing from Apple's

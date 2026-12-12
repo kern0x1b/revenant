@@ -64,7 +64,7 @@ first warning). Selector warnings are the skills `build`'s and `backports`' conc
 does not refuse them, so read every one, do not skip them.
 
 When `xmake deb` stops with `these imports are not exported by the device's iOS:` and a symbol the
-binary "weakly imports": the app calls an API the release lacks with no backport carrying it. Go
+binary weakly imports: the app calls an API the release lacks with no backport carrying it. Go
 back to skill `backports` (a missing config, or an API that needs a version check); never waive it
 to get a package.
 
@@ -91,8 +91,7 @@ app's resources; nothing under `/usr/lib/revenant/org.revenant.backports/` (the 
 Apple's.
 
 There is no backports package to inspect yet: the one that would install the libraries under
-`/usr/lib/revenant/org.revenant.backports/` is not written, and the bands it used to carry are
-gone — the backports are one library per framework, built for one release.
+`/usr/lib/revenant/org.revenant.backports/` is not written. The backports are one library per framework, built for one release.
 
 ## 4. What travels together
 
@@ -123,9 +122,9 @@ Record in `PROJECT.md` `## Progress`: the `.deb` paths, and the `Package`, `Vers
   package; raise the version.
 - A `revenant.control` path that does not exist or lacks `Package`/`Architecture` → the build stops
   and names the file and the field.
-- Packaging without looking at `xmake-addons.lock` → xmake 3.1.1 writes into it the revenant addon
-  version *active on the machine*, not always the one `add_addons` pins, when another project on
-  the machine installed a different toolchain; check it names `version = "v0.8.10"` (the pin) before
-  packaging. If it does not, stop and tell the user: the package would be built by another the toolchain.
+- Packaging without checking `xmake-addons.lock` → xmake writes into it the revenant addon version
+  active on the machine, which may differ from the one `add_addons` pins; check it names
+  `version = "v0.8.10"` (the pin) before packaging. If it does not, stop and tell the user: the
+  package would be built by a different toolchain.
 - Changing the identity late (bundle identifier, package name) → `xmake device install` refuses an
   app over one with another bundle identifier; settle identity in the interview (skill `init`).

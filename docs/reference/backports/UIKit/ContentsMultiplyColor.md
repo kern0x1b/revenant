@@ -5,19 +5,17 @@ is not public: no SDK header declares it, and an application reaches it by key-v
 (`layer.setValue(color, forKey: "contentsMultiplyColor")`). QuartzCore of iOS 6.1.3 has no such property: the dyld cache holds
 no string of that name, `CALayer` stores the value under the key like any unknown key, and nothing is drawn differently.
 
-## Why it is here
+## Callers
 
-Telegram 13 tints its text and icons this way: `layerTintColor` in `Display/Source/UIKitUtils.swift` reads and writes the key,
-and `MultilineTextComponent`, `ASImageNode`, the navigation buttons, the chat action bubbles and about thirty other files set it.
-`Transition.setTintColor(layer:color:)` (ComponentFlow) and `ContainedViewLayoutTransition` also animate the key path. The text is
-drawn white and the tint gives it its colour, so without the property the text stays white: the "Edit" button of an alert on an
-iPhone 4S with iOS 6.1.3 was white on the alert's light panel (`#D9D9DA`, a contrast of about 1.4 to 1). One property in the
-backports fixes every caller, and any other application that uses the key.
+Telegram tints its text and icons this way: `layerTintColor` in `Display/Source/UIKitUtils.swift` reads and writes the key, and
+`MultilineTextComponent`, `ASImageNode`, the navigation buttons, the chat action bubbles and about thirty other files set it.
+The text is drawn white and the tint gives it its colour, so without the property the text stays white on a light panel. One
+property in the backports serves every caller, and any other application that uses the key.
 
 ## What iOS 13 and later do
 
-Measured on macOS 27 (the QuartzCore of iOS 13 and later has the same property), by rendering layers with `CARenderer` into a
-Metal texture and reading the pixels:
+On macOS 27 (whose QuartzCore has the same property as iOS 13 and later), rendering layers with `CARenderer` into a
+Metal texture and reading the pixels gives:
 
 - Each premultiplied pixel of the contents is multiplied by the premultiplied colour: white times `(0.4, 0.6, 1.0, 0.7)` gives
   `(71, 107, 179, 179)`, a pixel `(51, 204, 128, 255)` times opaque red gives `(51, 0, 0, 255)`.
@@ -31,7 +29,7 @@ Metal texture and reading the pixels:
 `frameworks/Backports/src/UIKit/CALayer+ContentsMultiplyColor.m`, in `libUIKitBackports.dylib`, adds the accessors
 `contentsMultiplyColor` and `setContentsMultiplyColor:` to `CALayer` as category methods. The library adds them only where
 `CALayer` lacks them, before any code of the application runs, so iOS 13 and later keep their own property. Key-value coding
-finds the setter: `setValue:forKey:` with this key calls it on iOS 6.1.3 (measured below). `CALayer` remembers per key whether it
+finds the setter: `setValue:forKey:` with this key calls it on iOS 6.1.3 (see "On iOS 6.1.3" below). `CALayer` remembers per key whether it
 has an accessor, so the methods have to exist before the key is first set; the library's constructor adds them at load.
 
 - The colour is kept with the layer (an associated object). The getter answers it, opaque white for a layer that never had it set,
@@ -46,38 +44,24 @@ has an accessor, so the methods have to exist before the key is first set; the l
   path `filters.revenantContentsMultiplyColor.inputColor`, and `UIColor` values in it are taken as their `CGColor`. The filter is put
   on the layer first if it has none, with the layer's colour or white.
 
-## Measured on the phone
+## On iOS 6.1.3
 
-iPhone 4S, iOS 6.1.3, with a probe library injected into Calculator: a window of test layers over the app, read back with
-`UIGetScreenImage`, on a white screen. The rows were the four pixels above, scaled up:
+On iPhone 4S with iOS 6.1.3, the filter tints the layer as iOS 13 does for the test layers, read back from the screen on a white background:
 
-| Layer | Pixels on white | iOS 13 composited on white |
-| ----- | --------------- | -------------------------- |
-| plain | `255,255,255` `255,255,255` `51,204,128` `195,175,165` | |
-| `multiplyColor` red | `255,0,0` `255,127,127` `51,0,0` `195,155,155` | the same |
-| `multiplyColor` `(0.4, 0.6, 1.0, 0.7)` | `148,184,255` `202,220,255` `91,163,166` `196,193,192` | `147.5,183.5,255` and the rest within one level |
-| drawn layer (`drawLayer:inContext:`, a backing store), red | `255,0,0` `255,127,127` `51,0,0` | the same |
-| layer at opacity 0.5, red | `255,127,127` `255,191,191` `153,127,127` | the same |
-
-The filter is drawn by the render server of iOS 6 for image contents and for the backing store of a drawn layer, which is what
-Telegram's text is (`TextView` draws in `draw(_:)`). `filters = nil` removes it. Setting
-`filters.<name>.inputColor` by key path changes it, and a `CABasicAnimation` on that key path is drawn. On iOS 6.1.3, `setValue:forKey:`
-with `contentsMultiplyColor` calls an accessor that was added with `class_addMethod`, and `valueForKey:` reads it back.
-`defaultValueForKey:` answers `nil` there, and the backports do not change it.
+- A red tint on image contents and on a drawn layer's backing store (what Telegram's text is: `TextView` draws in `draw(_:)`) gives the
+  same pixels as iOS 13.
+- A tint of `(0.4, 0.6, 1.0, 0.7)` matches iOS 13 to within one level per channel.
+- A layer at opacity 0.5 with a red tint matches iOS 13.
+- `filters = nil` removes the filter. Setting `filters.<name>.inputColor` by key path changes it, and a `CABasicAnimation` on that key path is drawn.
+- `setValue:forKey:` with `contentsMultiplyColor` calls an accessor that was added with `class_addMethod`, and `valueForKey:` reads it back.
+  `defaultValueForKey:` answers `nil` there, and the backports do not change it.
 
 ## Cost
 
-The filter is applied by the GPU when the layer is composited. No pixel is computed on the CPU and nothing is drawn again. Measured
-on the same phone with 80 text layers of 150 by 20 points, each moving all the time (a position animation), 9.6 s per case, two runs:
-
-| Case | GPU (`Device Utilization %`) | backboardd CPU | Frames |
-| ---- | ---------------------------- | -------------- | ------ |
-| white text, no tint | 12.7 %, 13.5 % | 24.4 %, 24.7 % | 60 |
-| white text with the filter | 16.9 %, 16.9 % | 25.8 %, 25.9 % | 60 |
-| text drawn in the colour | 13.4 %, 13.6 % | 24.7 %, 24.8 % | 60 |
-
-The application's CPU was 1.5 % in every case. Eighty moving tinted layers cost about 4 points of GPU and 1 point of render-server
-CPU, and no frame. A layer whose tint is `nil` or white costs nothing. Setting the property costs an associated-object store and,
+The filter is applied by the GPU when the layer is composited. No pixel is computed on the CPU and nothing is drawn again. On the
+iPhone 4S, eighty text layers each moving all the time keep the frame rate at 60 with the tint, and the cost is a few points of GPU
+and about one point of render-server CPU over the same layers without a tint. The application's CPU does not change. A layer whose
+tint is `nil` or white costs nothing. Setting the property costs an associated-object store and,
 when the filter is added or removed, one `filters` assignment.
 
 The two hooks are installed the first time any layer of the process sets the property, not before. Then every `setFilters:` of a
@@ -93,7 +77,7 @@ Revenant toolchain that links the Backports. Stock iOS 6 applications do not loa
 What an application sees that differs from iOS 13:
 
 - The filter tints the whole layer as it is composited, not only its contents: a background colour, a border and the sublayers of a
-  tinted layer are multiplied too. On the phone, a red tint on a layer with a green background and a blue sublayer turned the
+  tinted layer are multiplied too. On the phone, a red tint on a layer with a green background and a blue sublayer turns the
   background under a half-transparent pixel to `128,0,0` (iOS 13: `128,127,0`) and the sublayer to black. A tinted layer with
   only contents, which is how Telegram uses the property for text and icons, is drawn as on iOS 13.
 - `filters` lists the filter named `revenantContentsMultiplyColor` while a tint is set.
@@ -109,3 +93,5 @@ through the system's getter, because the host draws the system property as well 
 drawn contents times five colours (opaque, translucent, half, clear, a quarter white), the default and `nil` answers, the white tint
 that adds no filter, a new colour, the application's filters kept around the tint, and basic and keyframe animations of the key. 33
 checks, and the negative run fails.
+
+No test in the tree covers the property on a device.

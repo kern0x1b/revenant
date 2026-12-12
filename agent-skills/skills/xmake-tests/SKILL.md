@@ -95,7 +95,7 @@ user that on-target tests run as separate emulator or device commands, not as on
 
 - `add_tests` on the app target to "test the app" → host tests for the logic (§1) and a probe for
   the release (§3). Reason: `xmake test` runs the file on the Mac, which cannot run a device binary.
-- A host test that passes, reported as "works on iOS 6" → report it as a host result; the
+- A host test that passes, reported as proof that the app works on iOS 6 → report it as a host result; the
   on-target verdict is the evidence for the release.
 - The host-test target given a toolchain rule or the project's packages, or the app's target given
   `set_plat("macosx")` → keep them apart. Reason: Revenant's rules and packages build for the

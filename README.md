@@ -90,8 +90,7 @@ Stock xmake does not know `sourcedir` in `add_addons` and would fetch and instal
 so revenant is always built with `./xmakew`.
 
 `REVENANT_REPO` names another checkout of revenant for the packages (a released tree whose packages are installed already).
-`revenant@combine` is the package of OpenCombine with our patches, the one member that is third-party code. The SwiftUI
-recipes are gone: they were pins of this repository, and SwiftUI is the target `SwiftUI` of its component. Combine's
+`revenant@combine` is the package of OpenCombine with our patches, the one member that is third-party code. Combine's
 test targets take the upstream tree from the same package, in its `src/`.
 
 ## Publishing a member
@@ -99,17 +98,7 @@ test targets take the upstream tree from the same package, in its `src/`.
 Applications outside revenant take the toolchain with `add_repositories("revenant <url> <tag>")`, and xmake reads a package
 repository from the top of what it clones. `./xmakew l -P . tools/publish.lua toolchain` writes a mirror of the `toolchain/`
 folder as the branch `publish/toolchain` (`git subtree split`); that mirror has the addon, but not the `packages/` and
-`addons/` of the root, and `tools/publish.lua` cannot split the root yet.
-`git subtree split` follows the folder's path, and the folder had another name before the rename, so the mirror's
-history starts at the rename; the pins and tags of the earlier public repository stay valid there. Pushing it is a
-separate step.
-
-## History
-
-Each member's history was brought in with `git subtree add` and is kept whole, as the second parent of the commit
-that brought it in ("Bring <member> into revenant with its history"). Those commits name their files without the
-member's folder, so the history before the move is read from that parent: `git log <bring-commit>^2 -- <path in the
-member>`. Building and testing follow each member's own README.
+`addons/` of the root, and `tools/publish.lua` does not split the root. Pushing the branch is a separate step.
 
 ## Licences and policies
 

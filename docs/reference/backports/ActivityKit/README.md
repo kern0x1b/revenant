@@ -31,14 +31,15 @@ mints one.
 
 What *is* the app's own and is real: the attributes, the content state, the stale date, the relevance
 score (clipped to 0...1, as the framework's own initialiser does), the alert's two texts and its
-sound, the dismissal policy, and the errors' domain, codes and sentences. `docs/reference/backports/ActivityKit/ActivityKit/Availability.md`.
+sound, the dismissal policy, and the errors' domain, codes and sentences. The availability answer is described in
+[Availability](ActivityKit/Availability.md).
 
 ## The Foundation type it is written in
 
 `AlertConfiguration`'s `title` and `body` are `Foundation.LocalizedStringResource`. Where the runtime's
 Foundation has the type, the module uses the platform's; where it does not - it is the swift-5.4.3
 overlay, which predates it - the `revenant@appintents` package carries it and this one takes it from
-there. The Swift target measures which with a probe each time it configures the module.
+there. The Swift target probes for the type each time it configures the module.
 
 ## Licence
 

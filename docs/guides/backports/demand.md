@@ -82,13 +82,12 @@ Swift is not type checked. Its references are the names it spells: imported fram
 SDK's Swift and Objective-C class names, and member names as candidates. A message to a receiver of unknown type is a
 selector-level item: the selector exists in the SDK, but not on which class. Its status is an estimate.
 
-### Measured precision
+### Precision
 
-Precision is judged on a random sample of the items of the library map, 50 per tier, by reading one sampled occurrence
-per item against the source. The `syntax` tier has about 2% false items and the `text` tier fewer.
-With 50 items per tier, a rate of 0 or 1 out of 50 leaves a 95% interval that reaches about 10%. The `exact` tier is the
-product symbols and the framework imports, which are syntax facts, and it is not judged. Where a sampled item has both
-a true occurrence and a `super` call to an application class in its first lines, it is judged by the true occurrence.
+Precision is judged by sampling items per tier and reading one sampled occurrence per item against the source. The
+`exact` tier is the product symbols and the framework imports, which are syntax facts, and it is not judged. Where a
+sampled item has both a true occurrence and a `super` call to an application class in its first lines, it is judged by
+the true occurrence.
 
 ## What it cannot see yet
 
@@ -97,7 +96,7 @@ a true occurrence and a `super` call to an application class in its first lines,
 - Types that are not classes, protocols, C functions, global variables, enum constants or members: typedefs, structs,
   enums as types, and macros.
 - Swift member resolution by type. A Swift call `x.frame` is a candidate, not a reference to `UIView.frame`.
-- Method presence on iOS 6.1.3 measured by the cache. It is taken from the SDK's annotation. The cache holds the
+- Method presence on iOS 6.1.3 is read from the cache. It is taken from the SDK's annotation. The cache holds the
   classes and the functions, not each class's method list.
 - Versions below the minor release: 6.1.3 and 6.1.4 are both `6.1`.
 - Products built for an architecture other than the one `nm` reads: a fat binary is read through all its slices.
@@ -108,7 +107,7 @@ a true occurrence and a `super` call to an application class in its first lines,
 - A framework counts as present when the cache has a library under its own install name. A framework whose iOS 6.1.3
   code sits in another library is reported missing. A framework is provided by a component or the runtime only when the
   library is given with `--component` or `--runtime`.
-- A component that is not built or installed on the machine is not measured, and its items are reported missing. Combine
+- A component that is not built or installed on the machine is not checked, and its items are reported missing. Combine
   is one: its source is the upstream package `packages/c/combine`, which xmake fetches, so its items stay missing until a
   built library is given with `--component`.
 - Member gaps are reported only where the receiver's class is known: an Objective-C message to a class or to a variable
@@ -120,4 +119,4 @@ a true occurrence and a `super` call to an application class in its first lines,
 ## Cost
 
 The SDK facts are extracted once per SDK and cached under `build/generated/backports`. The source scan is linear in the
-bytes read, at roughly a megabyte a second. The classification reads the iOS 6.1.3 cache once, in a few seconds.
+bytes read. The classification reads the iOS 6.1.3 cache once, in a few seconds.

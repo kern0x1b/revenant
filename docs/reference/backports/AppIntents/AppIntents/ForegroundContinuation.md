@@ -1,62 +1,22 @@
-# `ForegroundContinuableIntent` — the two rows, and the shapes they are written to
+# `ForegroundContinuableIntent`: the two rows and their shapes
 
-The next family piece after the two builder families, by the order in `NextFamily.md`. The corpus
-ledger carries two rows, and this module declares both in `extension ForegroundContinuableIntent`
-(`frameworks/Backports/src/AppIntents/Remaining.swift:177`), with the second overload's
-`alwaysConfirm:` spelling beside them, so the check reads three declarations for the ledger's two
-rows.
+The module declares both rows in `extension ForegroundContinuableIntent` in `frameworks/Backports/src/AppIntents/Remaining.swift`,
+with the second overload of `needsToContinueInForegroundError` beside them.
 
-**What the framework declares**, quoted from the machine's `revenant@iphoneos-sdk` 26.2 install:
+The framework declares:
 
 | row | the framework's declaration |
 | --- | --- |
 | `requestToContinueInForeground(_:continuation:)` | `public func requestToContinueInForeground<ResultValue>(_ dialog: AppIntents.IntentDialog? = nil, continuation: @MainActor () async throws -> Result) -> Result` |
 | `needsToContinueInForegroundError(_:continuation:)` | `public func needsToContinueInForegroundError(_ dialog: AppIntents.IntentDialog? = nil, continuation: (@MainActor () async throws -> Void)? = nil) -> AppIntentError` |
 
-**The port's design, decided.** A service that needs a system is not hardware; it is ours to
-provide, and these are the decisions:
+Design:
 
-* **`requestToContinueInForeground` runs the continuation in place and carries the generic through.**
-  The framework's declaration is `requestToContinueInForeground<ResultValue>(_ dialog: IntentDialog? =
-  nil, continuation: @MainActor () async throws -> ResultValue = { () }) async throws -> ResultValue
-  where ResultValue: Sendable`, and this port declares exactly that shape: `ResultValue` is **not**
-  wrapped in a port-specific type, the closure's value is what comes back, and an error it throws is
-  thrown on. A lossy wrapper would be a second answer to a question the caller already answered.
-* **Both `needsToContinueInForegroundError` overloads exist** -- the `continuation:` one, which runs
-  the caller's continuation, and the `alwaysConfirm:` one, which is the framework's second overload
-  (`:1005` in the same interface) and not a subset chosen by which row the ledger carries.
-* **What a device does that this does not, named as the difference:** the system puts the intent's
-  window in front of the user and asks. There is no system dialog on these releases, and this port's
-  intent runs **inside the app's own process**, so there is nothing to move in front of and nothing to
-  keep alive. The call runs the continuation here, and `alwaysConfirm:` has no dialog to consult --
-  both return the framework's own empty `AppIntentError`, which is what its return type says. That is
-  the one thing this port cannot reproduce, and it is a *missing service*, not a missing declaration.
-
-**The check now holds all three shapes**, not the ledger's two: it matches the framework's **matching
-overload** per row (the label that identifies an overload is the second one -- a row's first label is
-`_`, the dialog), and it compares the generic parameter, the labels, `async` and `throws` against it.
-`3 of 3 rows declared, 0 shape failure(s)`.
-
-**What made this harder to check than the builder families**, and it is the same class of bug twice
-more: a parameter's own type contains `()` and `)`, so a `\([^)]*\)` match stops *inside* it; a
-declaration wraps onto the next line, so a per-line match never sees the label; and
-`requestToContinueInForeground<ResultValue>(` puts a generic list between the name and the `(`.
-
-**What the earlier version of this file said, and why it was wrong to say it.** Every earlier declaration was a shape the interface fully determined — a stored
-property, a `static var` of a named type, a `@resultBuilder` member. These two have a **generic
-parameter and a return type the interface fixes to the *caller's* `Result`**:
-
-* `requestToContinueInForeground` is generic in a `ResultValue` and returns it: it runs the
-  continuation and hands back the value the caller asked for. The port would have to carry that
-  generic parameter, and to decide what it does *with* the answer — which is a system's job (does the
-  run carry on, does it come back to the foreground), and there is no system here. The port's
-  `RevenantForeground.Continuation` is a value with `mayContinue`, which is the port's own answer to
-  "may it carry on", and wiring it to a generic `ResultValue` is a design decision, not a copy of a
-  signature.
-* `needsToContinueInForegroundError` has a **second overload** in the same interface taking
-  `alwaysConfirm: Bool` and returning `AppIntentError`; the ledger's row is the `continuation:` one. A
-  declaration that only had the overload the ledger names would be a subset, and a subset chosen by
-  which row happens to be in the ledger is a metric, not a shape.
-
-So the declarations are written, and the check reads their shapes against the interface rather than
-against memory of it. The check runs, exits 0, and prints `3 of 3 rows declared, 0 shape failure(s)`.
+* `requestToContinueInForeground` runs the continuation in place and carries the generic through. The port declares
+  `requestToContinueInForeground<ResultValue>(_ dialog: IntentDialog? = nil, continuation: @MainActor () async throws -> ResultValue = { () }) async throws -> ResultValue`
+  with `ResultValue: Sendable`. The closure's value comes back, and an error it throws is thrown on.
+* Both `needsToContinueInForegroundError` overloads exist: the `continuation:` one runs the caller's continuation, and the
+  `alwaysConfirm:` one, the framework's second overload, returns the empty `AppIntentError`.
+* On a device the system shows the intent's window and asks the user. This port has no system dialog, and the intent runs
+  inside the app's own process. The continuation runs in place, and `alwaysConfirm:` has no dialog to consult. This is a
+  missing service, not a missing declaration.

@@ -9,7 +9,7 @@ Derived from the `xmake-troubleshooting` skill of xmake-io/xmake-skills at `ef67
 
 Work from the cheapest look to the most invasive, and fix the cause where it is. Never a fix:
 forcing a package, deleting from the package store, a private store, or silencing or waiving a
-toolchain check to get a green build (the rules for every step, skill `agent-skills`). Read `PROJECT.md`
+toolchain check to get a green build (the rules for every step, skill `route`). Read `PROJECT.md`
 first, and log every command to a file under `.logs/` so the evidence stays.
 
 ## 1. See what it is doing
@@ -64,8 +64,8 @@ lsof .xmake/macosx/arm64/project.lock
   second install waits and says `package(<name>) is being accessed by other processes, please
   wait!`. Projects on other packages do not block.
 - **The toolchain is being built, or a prompt waits for `-y`, or a killed fetch left
-  `.git/index.lock`:** the skills `install` (step 6, traps) and `build` ("Two xmake processes",
-  "A prompt waiting for -y") say what each looks like and what to do.
+  `.git/index.lock`:** the skills `install` (step 6, traps) and `build` (its sections on two xmake processes and on a
+  prompt waiting for `-y`) say what each looks like and what to do.
 - **An emulator run waiting for the machine.** `xmake emulate run` first prints `waiting for the
   machine to quiet down before emulating (load <x> on <n> cores)` and waits up to two minutes,
   then says `the machine is still busy after <n> s; starting anyway`. Expected on a busy Mac.
@@ -83,8 +83,8 @@ still `not found!`, that install did not happen: read the configure log for its 
 failure, a tag that does not exist) and run `xmake f -y` again once it is fixed. Do not install
 the addon by hand with `xmake addon`: the project installs the version it pins.
 
-When the lock or `xmake addon --list` names another version than the pin: the skill `build` ("The
-addon in use is not the one pinned") and the first trap of the skill `install`. Stop and tell the
+When the lock or `xmake addon --list` names another version than the pin: the skill `build` (its section on
+the addon in use) and the first trap of the skill `install`. Stop and tell the
 user; do not edit the lock.
 
 ## 5. Reporting a problem to the toolchain
@@ -95,12 +95,12 @@ Tell the user where the problem is and what you collected; do not work around it
 
 ## Traps
 
-- `xmake require --force` or deleting under `~/.xmake/packages` because "something is cached" →
+- `xmake require --force` or deleting under `~/.xmake/packages` because something is cached →
   `xmake f -c` with every choice given (skill `xmake-basics`, step 3). Reason: a changed input is
   already a new install path, and the store is shared.
 - Waiting on a silent command without looking → `pgrep` and `lsof` on the lock. Reason: the
   project lock's wait message is printed only with `-D`.
-- Starting a second `xmake` in the same project to "see if it is still going" → `pgrep`. Reason:
+- Starting a second `xmake` in the same project to see whether it is still going → `pgrep`. Reason:
   it waits on the first one's lock and adds nothing.
 - Waiving a check (`revenant.waive.<check>`) or dropping `-fobjc-arc` to get past a refusal → fix
   what the check names (skill `build`). Reason: the check reports what fails on the device.

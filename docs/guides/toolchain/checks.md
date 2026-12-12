@@ -1,6 +1,7 @@
 # Checks and waivers
 
 The checks a port runs over its own files, the waivers a port states when a check cannot be met, and the release's libraries the import check reads. The port is built as the [tutorial](../../tutorials/toolchain/port.md) shows.
+
 ## Checks
 
 A check is a target of its own. It runs a script or a program over the files it names, when those are staged or changed:

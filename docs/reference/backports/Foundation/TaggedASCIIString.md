@@ -3,15 +3,13 @@
 The Swift runtime bridges a short ASCII `String` to Objective-C through a private class method of `NSString`,
 `+newTaggedNSStringWithASCIIBytes_:length_:`. It is not public API: no SDK header declares it and no availability is published.
 It is the factory of the tagged-pointer `NSString` that the Foundation of the systems this runtime was written for creates for
-a short ASCII string; the iOS 6.1.3 release has no such factory (measured on the iPhone 4S by `host_bare`, below), and a 32-bit
-process of that release has no tagged `NSString` to make. The Swift source this runtime is built from does not guard the call
-by a system version: it sends the message unconditionally and treats nil as "cannot form a tagged pointer". A Swift library
-translated for iOS 6 (the recompiler's guest `libswiftCore`) sends it whenever it hands a string of up to 15 ASCII bytes to code
-that wants an `NSString`, so a library that does that stopped at its first short string with
+a short ASCII string; the iOS 6.1.3 release has no such factory, and a 32-bit process of that release has no tagged `NSString` to make.
+The Swift source this runtime is built from does not guard the call by a system version: it sends the message unconditionally and treats nil as
+"cannot form a tagged pointer". A Swift library translated for iOS 6 (the recompiler's guest `libswiftCore`) sends it whenever it hands a string
+of up to 15 ASCII bytes to code that wants an `NSString`. Without the category, such a library stops with
 `+[XLG._TtCs15__StringStorage newTaggedNSStringWithASCIIBytes_:length_:]: unrecognized selector sent to class` (the shadow class
 of `__StringStorage` in the library's registry), after the runtime's own note `xlate: no bridge for ...`. That note names a
-selector that has no typed bridge and is printed with `XL_LOG=1` also when the category answers, so it does not mean a failure. The first release
-of Apple's Foundation that has the factory was not measured, and this page does not state one.
+selector that has no typed bridge and is printed with `XL_LOG=1` also when the category answers, so it does not mean a failure.
 
 ## What the runtime does with the answer
 
@@ -21,7 +19,7 @@ pointer to the bytes on its own stack and the length, and it tests the result. T
 (the disassembly of the arm64 image shows the flag tests before the message and `_allocateStringStorage` after a nil). A non-nil
 object is the bridged string; a nil goes on to `__StringStorage.create(initializingFrom:...)`, whose comment reads "we can't form
 a tagged pointer String, so make a non-small String, and bridge that instead". That heap storage is the path every string of
-16 bytes and more takes, and the libgenerics steps run it on the iPhone 4S.
+16 bytes and more takes; the libgenerics steps exercise it on iOS 6.1.3.
 
 ## What the library does
 

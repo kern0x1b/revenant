@@ -1,18 +1,14 @@
-# CSV writing in TabularData: what is measured, and what is carried
+# CSV writing in TabularData: carried and not carried
 
-Source of every behaviour below: the host's own `TabularData` (macOS 27 SDK, Swift 6.4), run on the same
-frames. The writer is `frameworks/Backports/src/TabularData/CSVWriting.swift`; the comparison that built
-each frame in both modules, wrote it with each module's options, and failed on any difference in the
-bytes, or in the error's case, row, column, cell bytes and text, is no longer in the repository. The
-declarations are the SDK's, as the spec rows give them
-(`the deleted registry package spec/TabularData/swift.tsv`).
+The behaviour below is the host's own `TabularData` (macOS 27 SDK, Swift 6.4), which the port's writer follows. The writer is
+`frameworks/Backports/src/TabularData/CSVWriting.swift`. The declarations are the SDK's.
 
 ## Carried
 
 - `CSVWritingOptions` (every initialiser and property, with the framework's defaults), `CSVWritingError`
   (`badEncoding`, `row`, `column`, `description`), `DataFrame.csvRepresentation(options:)` and
   `DataFrame.writeCSV(to:options:)`.
-- The rules, each measured:
+- The rules:
   - The header is the column names, written raw: a name with a comma or a quote is not quoted or escaped.
     It is not written for a frame with no columns, and a frame with no rows writes the header alone.
   - A cell is quoted when its text holds the delimiter, a quote, a line feed or a carriage return; a quote
@@ -27,7 +23,7 @@ declarations are the SDK's, as the spec rows give them
   - A `Data` cell is written as its UTF-8 text, quoted by the same rule. Bytes that are not UTF-8 make the
     write fail with `badEncoding`: `row` is the 0-based index of the data row, `column` is the column's
     name, and the description is `Bad UTF8 encoding at row R column 'C': [bytes].`
-  - A column of an element type the writer does not name (a `UUID`, measured) is written by the value's
+  - A column of an element type the writer does not name (a `UUID`) is written by the value's
     description.
   - `CSVWritingOptions(...)` stores a line feed whatever `newline` it is given, in both initialisers, with
     and without a date format. Assigning `newline` afterwards is honoured. The `delimiter` argument and
@@ -39,6 +35,6 @@ declarations are the SDK's, as the spec rows give them
 - `DataFrameProtocol`: the spec declares `csvRepresentation(options:)` and `writeCSV(to:options:)` on the
   protocol. The port's are on `DataFrame` itself, so a caller written against the protocol does not compile.
 - The JSON writer (`jsonRepresentation(options:)`, `writeJSON(to:options:)`, `JSONWritingOptions`).
-- Device verification: none yet. The TabularData sources compile for `armv7-apple-ios6.1.3` with the port's
+- No test runs this writer on a device or in the emulator. The TabularData sources compile for `armv7-apple-ios6.1.3` with the port's
   compiler, at the flags the package passes, and the four modules emit their Swift modules for
-  `armv7-apple-ios6.0` against the lowered SDK; no run on a device or in the emulator has been made.
+  `armv7-apple-ios6.0` against the lowered SDK.

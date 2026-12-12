@@ -86,8 +86,8 @@ checks those).
 
 ## 4. The class inventory (optional, for writing code)
 
-To answer "does this class exist on this release", write the release's Objective-C inventory
-somewhere you can read it:
+To check whether a class exists on a release, write the release's Objective-C inventory somewhere
+you can read it:
 
 ```
 xmake firmware -y --arch=armv7 --output=.logs/classes-6.0.json classes 6.0
@@ -110,15 +110,12 @@ Then follow the skill `project`.
 ## Traps
 
 - Copying a `dyld_shared_cache` from a jailbroken device into `.cache/dyld` → fetch it with
-  `xmake firmware`. Reason: a cache taken from a running device holds pointers the device slid;
-  The toolchain refuses it and says to fetch the release from the firmware.
+  `xmake firmware`; a cache from a running device holds slid pointers, and the toolchain refuses it.
 - Putting a cache, a root filesystem, an extracted library or an SDK header into the project, a
   commit or a package → never. They are Apple's; each user fetches them on their own machine.
 - Running `xmake firmware` outside the project → run it where `xmake.lua` has the pin and the
-  `apple-ios` include. Reason: the task comes from the addon the project pins, and it needs the
-  project's `revenant-firmware` tool (`the project requires no firmware-tools` otherwise).
-- Deleting `.cache` to "refresh" it → do not; a held release never changes. Every project on
-  the machine reads the same files, and the emulator keeps its booted images under
-  `.cache/emulator/`, which would be rebuilt from scratch.
-- Fetching every release "to be safe" → fetch the lowest release per architecture and the
+  `apple-ios` include; the task comes from the pinned addon.
+- Deleting `.cache` to refresh it → do not; a held release never changes, and every project on the
+  machine reads the same files.
+- Fetching every release as a precaution → fetch the lowest release per architecture and the
   device/release pairs to check. Each release is another download of up to a gigabyte.

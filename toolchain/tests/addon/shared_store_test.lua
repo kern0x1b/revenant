@@ -342,10 +342,10 @@ function failures(opt)
     local fresh = path.join(folder, "fresh-cache")
     status, output = launch(linked, envs(fresh), log)
     if status ~= 0 then
-        table.insert(found, "an empty folder with no marker is a cache of a linked worktree, whose packages are in the store: " .. output)
+        table.insert(found, "an empty folder the caller names as REVENANT_CACHE, with its store, starts: " .. output)
     end
-    if target(path.join(fresh, "xmake-global")) ~= path.join(store, "xmake-global") then
-        table.insert(found, "the empty cache links to the shared store")
+    if exists(path.join(fresh, "xmake")) or exists(path.join(fresh, "xmake-global")) then
+        table.insert(found, "the cache the caller names with its own store gets no link: " .. tostring(target(path.join(fresh, "xmake-global"))))
     end
 
     local legacy = path.join(folder, "legacy-cache")

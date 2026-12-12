@@ -270,7 +270,7 @@ end
 local MEMO_VERSION = "prepush memo 4"
 local MEMO_KEEP = 40
 local TOOLS = {"toolchain/modules/", "toolchain/addon.lua", "xmake.lua"}
-local UNBUILT = {"docs/**", "**/*.md", ".agents/**", "agent-skills/**"}
+local UNBUILT = {"docs/**", "**/*.md", ".claude/**", "agent-skills/**"}
 local CODE_READS = {"**/*.c", "**/*.cc", "**/*.cpp", "**/*.cxx", "**/*.h", "**/*.hh", "**/*.hpp", "**/*.inc",
                     "**/*.lua", "**/*.m", "**/*.mm", "**/*.sh", "**/*.swift", "**/*.yml", "**/*.yaml"}
 local GRAPH = {"xmake.lua", "xmakew", ".gitattributes", ".gitignore", "toolchain/**", "frameworks/**",

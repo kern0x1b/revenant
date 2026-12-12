@@ -34,7 +34,7 @@ settings app writes. iOS 6.1.3 runs no such service and has no TipKit at all, so
   its own controller — which is the in-app popover the framework would have drawn;
 * `Tips.configure(_:)` records the app's own display frequency and container in the store.
 
-`docs/reference/backports/TipKit/TipKit/Rendering.md`.
+The presentation split is described in `docs/reference/backports/TipKit/TipKit/Rendering.md`.
 
 ## The SwiftUI half
 
@@ -42,11 +42,7 @@ Ten of TipKit's rows are extensions on `SwiftUI.View` (`View.popoverTip(_:arrowE
 five siblings, `View.tipBackground(_:)`, `View.tipCornerRadius(_:antialiased:)` and the rest). There is
 no SwiftUI on a release this port builds for, so the module cannot declare them; `TipView` is the
 value the app's own modifier attaches, and the same modifier is what a port with SwiftUI writes
-against it. **Those ten rows belong to the SwiftUI band**, not to this one.
-
-## Licence
-
-MIT, the repository's.
+against it. Those ten rows belong to the SwiftUI band, not to this module.
 
 ## Building it on its own
 
@@ -56,9 +52,7 @@ The Backports build does not include this package; the `Swift` component does:
     ./xmakew require -P . -y revenant@tipkit
 
 `require` builds the package and the packages its recipe declares (here `revenant@swift-runtime` and
-`revenant@appintents`), so that one command is enough. The first run also builds swift-runtime and
-libcxx from source when the store does not hold
-them.
+`revenant@appintents`), so that one command is enough. The first run also builds swift-runtime and libcxx from source when the store does not hold them.
 
 If an `xmake` command waits with `package(...) is being accessed by other processes, please wait!`,
 another build is using the same package store, `$XMAKE_GLOBALDIR` (default

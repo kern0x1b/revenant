@@ -13,7 +13,7 @@ exactly what this project links against and under what terms.
 
 | Component | Where it comes from | License |
 | --- | --- | --- |
-| WebKit, `main` at 2026-09-14 | `packages/w/webkit`: upstream `https://github.com/WebKit/WebKit` at the commit the recipe names; this port's changes are the patches beside it, under WebKit's terms | LGPL-2.1-or-later and BSD-2-Clause, as WebKit ships them: `Source/WebCore/LICENSE-LGPL-2.1`, `Source/WebCore/LICENSE-APPLE`, `Source/JavaScriptCore/COPYING.LIB` |
+| WebKit, `main` at commit `c70a794b0341` | `packages/w/webkit`: upstream `https://github.com/WebKit/WebKit` at the commit the recipe names; this port's changes are the patches beside it, under WebKit's terms | LGPL-2.1-or-later and BSD-2-Clause, as WebKit ships them: `Source/WebCore/LICENSE-LGPL-2.1`, `Source/WebCore/LICENSE-APPLE`, `Source/JavaScriptCore/COPYING.LIB` |
 | ANGLE | inside the WebKit tree, `Source/ThirdParty/ANGLE`; the EAGL backend this port adds lives there under the same terms | BSD-3-Clause, `Source/ThirdParty/ANGLE/LICENSE` |
 
 ## Libraries this operating system cannot supply
@@ -31,7 +31,7 @@ and built for armv7. Each package carries its upstream license file under
 | libwebp | 1.6.0 | BSD-3-Clause | `packages/l/libwebp` |
 | libxml2 | 2.15.4 | MIT | `packages/l/libxml2` |
 | libxslt | 1.1.45 | MIT | `packages/l/libxslt` |
-| woff2 | its latest commit, 2026-06-29; the last tag is 1.0.2 from 2017 | MIT | `packages/w/woff2` |
+| woff2 | commit of 2026.06.29, as the recipe names | MIT | `packages/w/woff2` |
 | brotli | 1.2.0 | MIT | `packages/b/brotli` |
 | wasm3 | 0.9.1-beta.1 | MIT | `packages/w/wasm3` |
 
@@ -56,10 +56,7 @@ it is packaged.
 | --- | --- | --- |
 | `examples/webview-host/cacert.pem` | the CA certificate bundle the TLS backend verifies against: the public root certificates extracted from Mozilla's `certdata.txt` by the curl project's `mk-ca-bundle.pl` | The certificates are the certificate authorities' own, published to be distributed. Mozilla's `certdata.txt`, which they are extracted from, is MPL-2.0; the extract carries no license header of its own, only its provenance, date and SHA-256 |
 
-It is here rather than fetched, and deliberately so: a trust store is the one
-dependency that must not change without somebody reading the change. It is also
-the only third-party file whose absence would make the build depend on a network
-for something security-relevant.
+The file is kept in the repository, not fetched: a change to the trust store is read before it is committed.
 
 What it is for: the standalone application does HTTPS itself, through OpenSSL,
 because this system's CFNetwork cannot speak modern TLS. OpenSSL verifies chains
@@ -68,17 +65,15 @@ so the roots travel with the application. The Safari substitution does not use
 this file at all - there the chain is handed back as a `SecTrustRef` and the
 system evaluates it against its own store.
 
-`tools/check_cacert.lua` verifies the file against the SHA-256 this project
+`frameworks/WebKit/tools/check_cacert.lua` verifies the file against the SHA-256 this project
 reviewed - `f66dff1b…480bc9` - and with `--upstream` compares it against what
 <https://curl.se/ca/cacert.pem> serves today, printing what to do if they differ
 rather than replacing anything.
 
 ## Things this project deliberately does not carry
 
-- **No fonts, and nothing that moves one.** A font is not a browser engine's
-  business. Moving a current emoji font onto a 2013 device is a separate thing
-  and lives in its own project; four checks on `tests/device/text-and-emoji.html`
-  simply measure what the device can draw, and say so.
+- **No fonts.** The device's fonts are used as they are. `frameworks/WebKit/tests/device/text-and-emoji.html`
+  measures what the device can draw.
 - **No test corpus of other people's pages.** `tests/device/sweep.lua` ships with
   no site list: it loads only what the operator names on the command line or in
   a gitignored file of their own. Driving a browser at somebody's site from an

@@ -69,14 +69,14 @@ would fail at shader compile. It is not created until such a translator exists.
 The gap is the shader language, not the entry points. A GLSL ES 3.00 to GLSL ES 1.00 translator would be the missing step.
 Its candidate parts, both in xmake-repo:
 
-- glslang, the front end: GLSL ES 3.00 to SPIR-V. The emulator already uses it on the host (`emulator/src/glsl/glsl_to_spirv.cpp`,
-  a 104-line wrapper behind the `emulator_vulkan` option), so the host half exists. The iOS 6 half does not: glslang would
+- glslang, the front end: GLSL ES 3.00 to SPIR-V. The emulator already uses it in its host build (`emulator/src/glsl/glsl_to_spirv.cpp`,
+  behind the `emulator_vulkan` option), so the host half exists. The iOS 6 half does not: glslang would
   have to be built for armv7 as a package.
 - SPIRV-Cross, the back end: SPIR-V to GLSL with `version 100` and `es`. It is not in the tree. Its ES 1.00 output rejects
   integer bit operations, uniform blocks, and some dynamic indexing, so those shaders would be refused by name, not
   translated.
 
-The first measure is the shader corpus. The expo-gl package (57.0.2) has no ES 3.00 shader: its only shader text is the
+The next step is a shader corpus. The expo-gl package (57.0.2) has no ES 3.00 shader: its only shader text is the
 ES 1.00 camera shader in `android/src/main/java/expo/modules/gl/GLCameraObject.java`. A prototype therefore needs shaders
 chosen by someone who knows the apps that use expo-gl. Until that choice is made, no translation result is claimed.
 
@@ -85,12 +85,11 @@ the driver is an ES 2.0 driver with a GLSL ES 1.00 compiler.
 
 ## Extensions on the device
 
-The iPhone 4S driver's `GL_EXTENSIONS` list is not measured yet. The GLES2 probe did not record it (R8 in
-`docs/explanation/backports/metal-on-ios6.md`). The forwards above name the ES2 extensions the SDK headers declare; whether the
-device exposes each one is the open part, and a device run must record `GL_EXTENSIONS` before this page is final.
+The `GL_EXTENSIONS` list of the iPhone 4S driver is not recorded in the tree. The forwards above name the ES2 extensions the SDK headers declare;
+whether the device exposes each one is open. Recording `GL_EXTENSIONS` on the device is needed before this list is final.
 
 ## Tests
 
-No host test runs these paths. The emulator (`emulator/`) boots a whole iOS userland and is not a GL unit test, and macOS
-has no OpenGL ES. `ES3Functions.m` is checked by compiling it for `armv7-apple-ios6.0`
-(`clang -fsyntax-only -target armv7-apple-ios6.0 -isysroot <iPhoneOS 26.2 SDK>`). The device run is the test of these cases.
+No host test runs these paths: macOS has no OpenGL ES, and the emulator (`emulator/`) boots a whole iOS userland and is not a GL unit test.
+`ES3Functions.m` is checked by compiling it for `armv7-apple-ios6.0`
+(`clang -fsyntax-only -target armv7-apple-ios6.0 -isysroot <iPhoneOS 26.2 SDK>`). These paths are covered only by a device run.

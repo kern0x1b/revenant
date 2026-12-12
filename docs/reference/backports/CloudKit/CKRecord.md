@@ -1,63 +1,32 @@
-# CKRecord, not yet visible to Swift on armv7 / iOS 6.1.3
+# CKRecord: not visible to Swift on armv7 and iOS 6.1.3
 
-What blocks the three `CKError` record properties (`serverRecord`, `clientRecord`, `ancestorRecord`,
-type `CloudKit.CKRecord`) and the CKRecord group, measured on 2026-10-17 from the
-`v-impl-swift-apps-r3` worktree (fast-forwarded to `origin/main` `0ac862031b`).
+`CKRecord` is not visible to Swift on armv7 with the iOS 16.4 SDK headers. This blocks the three `CKError` record properties
+(`serverRecord`, `clientRecord`, `ancestorRecord`, type `CloudKit.CKRecord`, see [CKError](CKError.md)) and the CKRecord group.
 
-## The probe
+## The failure
 
-The probe, run as a scratch program:
-
-    import CloudKit
-    let r = CKRecord(recordType: "Note")
-    r["title"] = "hello" as NSString
-    print(r.recordType, r.recordID.recordName.count > 0)
-
-## Generator port headers, iOS 16.4 SDK
-
-The headers are `headers16/port/6.1.3/` (the generator's `headers` command with `--sdk 16.4`). The
-module map is there: `Frameworks/CloudKit.framework/Modules/module.modulemap` declares
-`framework module CloudKit` with the umbrella header `CloudKit.h` and every header of the framework.
-So the module exists and imports.
-
-Typecheck on armv7, with the vfs of those headers and the run folder's resource directory:
-
-    swiftc -target armv7-apple-ios6.1.3 -sdk iPhoneOS16.4.sdk -resource-dir <farm> \
-      -vfsoverlay headers16/port/6.1.3/vfs.yaml -typecheck probe.swift
-
-exits 1 with:
+The generator's port headers are `headers16/port/6.1.3/`. The module map `Frameworks/CloudKit.framework/Modules/module.modulemap`
+declares `framework module CloudKit` with the umbrella header `CloudKit.h`, so the module exists. A scratch program that
+imports CloudKit and creates a `CKRecord` fails to typecheck for armv7:
 
     Frameworks/CloudKit.framework/Headers/CKRecord.h:4:9: error: '_LocationEssentials/CLLocationEssentials.h' file not found
     probe.swift:1:8: error: could not build Objective-C module 'CloudKit'
 
 ## The cause
 
-`CKRecord.h` in the iOS 16.4 SDK's own CloudKit framework is line 4:
+Line 4 of `CKRecord.h` in the iOS 16.4 SDK imports `<_LocationEssentials/CLLocationEssentials.h>`. The 16.4 SDK has no such
+header or framework, so the import dangles in the SDK's own header. The iOS 26.2 SDK has the framework, and its `CKRecord.h`
+has no such import.
 
-    #import <_LocationEssentials/CLLocationEssentials.h>
+## Open decision
 
-The 16.4 SDK has no `CLLocationEssentials.h` anywhere (a `find` over the whole SDK finds nothing, and no
-`_LocationEssentials` framework or directory exists in it). So the import dangles in the SDK's own
-header, not in the generator's copy.
+The fix is not chosen. The options are:
 
-The iOS 26.2 SDK does ship `System/Library/Frameworks/_LocationEssentials.framework/Headers/CLLocationEssentials.h`,
-and its `CloudKit.framework/Headers/CKRecord.h` has no such import at all. A diff of the two
-`CKRecord.h` files shows the 16.4 copy is an older declaration set (no `CKRecordRecordIDKey` and
-its siblings, and `@property (nonatomic, readonly, ...)` where 26.2 has `@property (readonly, ...)`).
+1. Use the iOS 26.2 SDK's CloudKit headers for the port. The 16.4 SDK's swiftinterface still gives availability errors, so this
+   is a mixed header set.
+2. Make the generator drop an import the SDK does not resolve. This changes the generator's header copy.
+3. Build the CKRecord group against the 26.2 SDK end to end. This changes the SDK of the runtime.
 
-## What this means for the group
+## Limits
 
-- The module map is correct: it is the generator's output, and nothing in it needs a workaround.
-- The dangling import is in the SDK header the generator copies. Options, none taken here:
-  1. The 26.2 SDK's CloudKit headers as the port's CloudKit headers. A probe against them earlier
-     resolved the module, but the 16.4 SDK's own swiftinterface and headers still produced
-     availability errors (`initWithRecordType` unavailable, `8.0` marks), so this is a mixed set.
-  2. The generator drops a header import the SDK does not resolve. This is a change to the generator's
-     header copy, which the coordinator has ruled out as a workaround; it needs a ruling.
-  3. Build the CKRecord group against the 26.2 SDK's headers end to end, for a runtime whose release is
-     26.2. Changes the runtime's SDK.
-
-## Not measured
-
-- An object, a link, or a run of the CKRecord probe on armv7 or the emulator.
-- Whether the 26.2 headers with the 16.4 compiler resource directory give a clean typecheck.
+No test in the tree builds, links or runs the CKRecord probe for armv7 or the emulator.

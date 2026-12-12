@@ -5,7 +5,7 @@ The Objective-C side of NaturalLanguage is the backport's classes: `NLLanguageRe
 `Range`, a `Double` or an `NSNumber` with `NS_REFINED_FOR_SWIFT`, so the clang module imports them as `__`-prefixed names, and
 the SDK's own Swift overlay supplies the public forms. That overlay is shipped for arm64e only (`usr/lib/swift/NaturalLanguage.swiftmodule`
 holds `arm64e-apple-ios` alone), so an armv7 build sees the refined names and nothing else: Telegram's
-`languageRecognizer.languageHypotheses(withMaximum: 3)` has no member to call. `src/NaturalLanguage/NaturalLanguage.swift` is the
+`languageRecognizer.languageHypotheses(withMaximum: 3)` has no member to call. `frameworks/Backports/src/NaturalLanguage/NaturalLanguage.swift` is the
 backport's overlay, with the SDK's public surface and the SDK's signatures:
 
 - `NLLanguageRecognizer.languageHints` and `languageHypotheses(withMaximum:)` as `[NLLanguage: Double]`;
@@ -34,7 +34,7 @@ consumer builds the `NaturalLanguage` target of the `Swift` component, passes it
 
 ## Checked
 
-Measured: `frameworks/Backports/tests/natural_language_overlay_test.lua` compiles the overlay on the host as a module of the SDK's
+`frameworks/Backports/tests/natural_language_overlay_test.lua` compiles the overlay on the host as a module of the SDK's
 name, links a program to it (`otool -L` is checked to show the overlay library), runs the same program against the SDK's overlay and
 against ours, and requires identical output for the recognizer's hypotheses and hints, the three tokenizer units, the tagger's tags
 and hypotheses, and the model and embedding forms the host has data for.
@@ -42,5 +42,5 @@ and hypotheses, and the model and embedding forms the host has data for.
 `frameworks/Backports/tests/NaturalLanguage/overlay.swift`, which calls every member above and repeats the recognizer
 lines of Telegram's `Translate.swift`, and checks that the same file fails without it (`has no member 'languageHypotheses'`).
 
-Not measured: a run on an iOS 6 device or the emulator. The recognizer's word-share model is the backport's, not Apple's
+No test in the tree runs the recognizer on an iOS 6 device or the emulator. The recognizer's word-share model is the backport's, not Apple's
 (`NLLanguageRecognizer.m`), so its probabilities differ from the system's; the overlay only converts them.

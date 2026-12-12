@@ -5,8 +5,8 @@
 - macOS and the revenant checkout this folder is in, configured for iOS at its top (revenant's README, "One xmake
   project"): the module is the `SwiftUI` target, Combine is the package `combine`, and
   `swift-runtime`, `libcxx`, the iOS SDK and the tools are packages the project requires. The `frameworks/Backports`
-  targets are the project's own. An app outside revenant does not take SwiftUI from a recipe any more; see
-  [the architecture](../../explanation/architecture.md) for the packages `xmake package` writes for our targets.
+  targets are the project's own. An app outside revenant takes the packages that `xmake package` writes for our targets; see
+  [the architecture](../../explanation/architecture.md).
 - To run the tests and rendered scenarios: revenant's emulator, which `./xmakew emulate -P .` drives once the project is
   configured with `--emulate=y`. `frameworks/SwiftUI/tools/emulate.lua` does that configure itself; use the emulator the way the
   repository's skill `emulator-session` says.
@@ -60,8 +60,8 @@ and did not crash:
 ```
 
 It reconfigures the project with the emulator and the demo component, and restores its options afterwards. It is a tool
-rather than a test target: a launch started from inside a running test never began its boot in my runs, while
-the same launch from the command line does. The first configure
-builds the emulator packages, and the boot takes minutes of host time, so the tool is not part of `checks` in CI.
+rather than a test target: a launch started from inside a running test does not begin its boot, while the same launch from
+the command line does. The first configure builds the emulator packages, and the boot takes minutes, so the tool is not part
+of the CI checks.
 
 

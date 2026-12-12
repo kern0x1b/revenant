@@ -115,7 +115,7 @@ architecture, and `lipo -archs` on the executable inside the package prints `arm
   refused below the first release it runs.
 - `armv6` for a 3GS or later → armv7. Reason: armv6 runs only up to 4.2.1; every device from the
   3GS on runs armv7.
-- Uninstalling Homebrew's `llvm` because "Revenant brings its own clang" → keep it. Reason: whenever
+- Uninstalling Homebrew's `llvm` on the ground that Revenant brings its own clang → keep it. Reason: whenever
   `revenant@ld64` has to be built (a clean machine, a tag whose linker recipe changed) it needs
   `llvm-config`.
 - Silencing `-Wincompatible-sysroot` or trusting the SDK's availability annotations → rely on the

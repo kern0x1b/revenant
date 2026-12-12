@@ -11,7 +11,7 @@ REVENANT_CACHE=$PWD/.cache-private ./xmakew f -P . -p iphoneos -a armv7 --compon
 REVENANT_CACHE=$PWD/.cache-private ./xmakew require -P . -y revenant@hermes
 ```
 
-The install builds the host `hermesc` first, then the armv7 archives. It takes about ten minutes on a cold cache.
+The install builds the host `hermesc` first, then the armv7 archives.
 
 ## 2. Build the probe
 
@@ -64,4 +64,4 @@ SCRATCH=/var/root/revenant-scratch/$REVENANT_DEVICE_HOLDER/hermes-probe
 
 The output has one `PROBE` line with the sizes and the timings, and one with the benchmark result. A crash prints `PROBE signal`, the faulting address and the frames, which map to the probe's symbols through the image slide the line also prints.
 
-The probe ran as a command over ssh, not as an application. The phone locks about a minute after the last touch, and iOS suspends applications when it locks, so an application-based run needs the screen kept awake, as the RN host does with `idleTimerDisabled`.
+The probe runs as a command over ssh. iOS suspends applications when the phone locks, so an application-based run needs the screen kept awake, as the RN host does with `idleTimerDisabled`.

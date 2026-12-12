@@ -31,7 +31,7 @@ local function composition(extra)
                    FOLDER .. "libc++.1.dylib", FOLDER .. "libc++abi.1.dylib",
                    "var/lib/revenant/tessdata/best/eng.traineddata", "var/lib/revenant/tessdata/best/chi_sim.traineddata",
                    "var/lib/revenant/tessdata/fast/eng.traineddata",
-                   DOCS .. "tessdata/LICENSE", DOCS .. "ffmpeg-hevc/LICENSE.md"}
+                   DOCS .. "revenant/LICENSE", DOCS .. "tessdata/LICENSE", DOCS .. "ffmpeg-hevc/LICENSE.md", DOCS .. "apple-compat/LICENSE"}
     for _, file in ipairs(extra or {}) do
         table.insert(files, file)
     end
@@ -81,13 +81,24 @@ function failures(opt)
         {"an FFmpeg library other than avcodec and avutil", FOLDER .. "libavformat.61.dylib"},
         {"a library that is not a Backports library", FOLDER .. "libSomething.dylib"},
         {"a file beside the Backports libraries", FOLDER .. "README"},
-        {"a licence outside the two the package carries", DOCS .. "other/LICENSE"},
+        {"a file in the documents that is not a licence of a component", "usr/share/doc/" .. PLATFORM .. "/README"},
         {"a file under /usr that is not in the package's list", "usr/bin/tool"},
     }) do
         errors = check(tools, folder, composition({case[2]}))
         if not errors or not errors:find("carries ./" .. case[2] .. ",", 1, true) then
             table.insert(found, "refused: " .. case[1] .. " (" .. case[2] .. "): " .. tostring(errors))
         end
+    end
+
+    local without = {}
+    for _, file in ipairs(composition()) do
+        if file ~= DOCS .. "revenant/LICENSE" then
+            table.insert(without, file)
+        end
+    end
+    errors = check(tools, folder, without)
+    if not errors or not errors:find("carries no ./" .. DOCS .. "revenant/LICENSE", 1, true) then
+        table.insert(found, "a Backports package without the revenant licence is refused: " .. tostring(errors))
     end
 
     errors = check(tools, folder, composition(), ffmpeg(), {})

@@ -1,13 +1,13 @@
 # Carrying this port against a moving engine
 
-The engine under this port is not ours, and the platform it targets was deleted
-from it: upstream removed the ARMv7 JIT and, with it, the whole
-32-bit JSValue world — `main` today has no `LowLevelInterpreter32_64.asm`, no
-`ARMv7Assembler.h`, and no `USE(JSVALUE32_64)` left in `Source/JavaScriptCore/runtime`.
+The engine under this port is upstream WebKit's `main` at one commit. Upstream has
+removed the ARMv7 JIT and the 32-bit JSValue representation: `main` has no
+`LowLevelInterpreter32_64.asm`, no `ARMv7Assembler.h`, and no `USE(JSVALUE32_64)`
+in `Source/JavaScriptCore/runtime`. The port carries that code itself; see
+[armv7-jit.md](../../explanation/webkit/armv7-jit.md).
 
-Two consequences decide everything below. The port has to **own** that code
-rather than inherit it, and it has to **find out early** when an upstream change
-breaks it, because nothing upstream will ever tell us.
+The port has to **own** that code rather than inherit it, and it has to **detect
+early** when an upstream change breaks it, because upstream does not report it.
 
 ## The shape of the carry
 
@@ -17,32 +17,30 @@ breaks it, because nothing upstream will ever tell us.
 | `packages/w/webkit/patches/` | the product: this port as an ordered series of patches, one per concern, each explaining in its message what it changes and why |
 | the recipe's checksums | one sha256 per patch, so the series that builds is the series that was reviewed |
 
-There is no fork to keep in step and no merge commit to read: base plus series is the
-whole engine, and applying the series to its base reproduces, file for file, the tree
-the fork's `main` carried when the series was cut.
+Base plus series is the whole engine. Applying the series to its base reproduces the
+tree the port builds from. Split the series by concern, so that a conflict lands in one
+subject at a time.
 
-Two rules, both borrowed from projects that do this at scale:
+Two rules:
 
-- **Upstream first for anything generic.** A bug we fix in OpenSSL paths, in the
-  Cairo gamma handling, in ICU's grapheme iterator is not port-specific, and
-  every such fix we send upstream is one we stop carrying. Android's kernel team
-  and Asahi both converged on this for the same reason.
-- **Every carried change justifies itself in its commit message.** Electron's
-  rule for its Chromium patches, and it is the only thing that keeps a carry
-  reviewable years later.
+- **Upstream first for anything generic.** A fix that is not port-specific goes
+  upstream, and the port stops carrying it.
+- **Every carried change justifies itself in its commit message.**
+
+The build runs WebKit's own Python generators as WebKit ships them, through
+`-DPython_EXECUTABLE` that `frameworks/WebKit/src/modules/engine.lua` passes to CMake.
 
 ## What "owning" means: the carry manifest
 
-An upstream merge can break this port in three ways, and only one of them is
-loud:
+An upstream change can break this port in three ways, and only one of them is loud:
 
-1. **It stops compiling.** Loud, and the build catches it.
-2. **Something we carry silently disappears** — a file upstream deleted again, a
-   feature flag that flipped, a symbol that stopped being exported. Nothing
-   catches this until the device behaves strangely, or a page renders blank.
+1. **It stops compiling.** The build catches it.
+2. **Something the port carries disappears silently**: a file upstream deleted, a
+   feature flag that changed, a symbol that stopped being exported. Nothing catches
+   this until the device behaves strangely or a page renders blank.
 3. **Behaviour changes** under the same code. Only tests catch it.
 
-For (2) the answer is a declarative manifest, checked before anything is built:
+For (2) a declarative manifest is checked before anything is built:
 
 ```sh
 ./xmakew l -P . frameworks/WebKit/tools/carry_check.lua [--tree DIR]   # reads carry-manifest.txt, fails with a list
@@ -50,11 +48,7 @@ For (2) the answer is a declarative manifest, checked before anything is built:
 ```
 
 Every engine build runs the same check on the patched tree before it compiles anything.
-
-It found its first real problem on the day it was written - an assertion that
-named the wrong header for `-[WAKWindow _windowRef]`, the accessor UIKit uses to
-get its window and the last thing that had to be restored before the engine
-would load at all.
+The manifest is `frameworks/WebKit/tests/data/carry-manifest.txt`.
 
 What it asserts about a merged tree:
 
@@ -63,54 +57,51 @@ What it asserts about a merged tree:
   `MacroAssemblerARMv7.cpp`, `llint/LowLevelInterpreter32_64.asm`,
   `dfg/DFGSpeculativeJIT32_64.cpp`, `jit/JITOpcodes32_64.cpp`,
   `jit/CallFrameShuffler32_64.cpp`, `offlineasm/arm.rb`, the `bmalloc` iOS 6
-  variant, the WebKitLegacy tree, the ANGLE EAGL backend this port wrote.
+  variant, the WebKitLegacy tree, the ANGLE EAGL backend the port carries.
 - **Build facts that must hold**: `ENABLE_JIT` on and `ENABLE_C_LOOP` off for
   armv7, `USE(JSVALUE32_64)` reached by the armv7 configuration, the CMake
   entries that name the files above.
-- **The symbol surface**, in `carry-symbols.txt` and checked by
-  `src/modules/symbols.lua` as a step of every engine build: every symbol the three
-  frameworks leave undefined - 6109 of them - and every Objective-C class they
-  export by name. A *new* undefined symbol is the important one: it means an
-  upstream change reached for API this system may not have, and dyld kills the
-  process at load with no crash log. A lost exported class is the same death
-  from the other side, since UIKit and Safari link `WebView` and its siblings by
-  name.
+- **The symbol surface**, in `frameworks/WebKit/tests/data/carry-symbols.txt` and
+  checked by `frameworks/WebKit/src/modules/symbols.lua` as a step of every engine
+  build: every symbol the three frameworks leave undefined, and every Objective-C
+  class they export by name. A *new* undefined symbol means an upstream change reached
+  for API this system may not have, and dyld ends the process at load with no crash
+  log. A lost exported class is the same failure from the other side, since UIKit and
+  Safari link `WebView` and its siblings by name.
 - **The guard census**: how many files carry `WEBKIT_IOS6`, by area. A merge that
-  reverts one of our hunks usually shows up here first — the count drops in one
-  directory.
+  reverts a hunk of the port usually shows up here first, as a drop in one directory.
 
-The manifest is the cheapest tier by an order of magnitude: it reads the tree,
-needs no compiler and no phone, and it is the thing that answers "what did this
-merge quietly take away from us".
+The manifest needs no compiler and no phone, and it answers "what did this merge
+quietly take away".
 
 ### When the symbol gate fires
 
-It is a question, not a verdict. The gate prints every new undefined import, and
-judges each one against the iOS 6.0 armv7 cache (`xmake firmware --arch=armv7 fetch 6.0`
-fetches it): an import is accepted when the library its binary names for it, by the
-two-level ordinal, exports the symbol in that cache, and rejected with the reason otherwise.
-A flat-namespace import, an ordinal that names no library, or a library the cache does not
-hold is rejected too. Only a rejected import needs a decision: a device check that shows
-the device resolves it, then `tools/symbol_check.lua --pin` so the baseline records it.
-The judgement is `dyld.import_verdicts` in `toolchain/modules/apple/dyld.lua`, and
-`./xmakew l -P . frameworks/WebKit/tests/gate/symbols_test.lua` tests it on fixtures
-(it needs `REVENANT_LD64` set to the `bin/ld` of the `revenant@ld64` package).
+The gate is a question, not a verdict. It prints every new undefined import and judges
+each one against the iOS 6.0 armv7 cache (`xmake firmware --arch=armv7 fetch 6.0`
+fetches it). An import is accepted when the library its binary names for it, by the
+two-level ordinal, exports the symbol in that cache. It is rejected otherwise, with the
+reason. A flat-namespace import, an ordinal that names no library, or a library the
+cache does not hold is rejected too. Only a rejected import needs a decision: a device
+check that shows the device resolves it, then `frameworks/WebKit/tools/symbol_check.lua --pin`,
+so the baseline records it. The judgement is `import_verdicts` in
+`toolchain/modules/apple/dyld.lua`. `./xmakew l -P . frameworks/WebKit/tests/gate/symbols_test.lua`
+tests it on fixtures and needs `REVENANT_LD64` set to the `bin/ld` of the
+`revenant@ld64` package.
 
 ### The C++ library
 
-The engine binds its C++ library as `@rpath/libc++.1.dylib`, while the iOS 6.0 cache holds
-that library as `/usr/lib/libc++.1.dylib`. The gate therefore judges an import bound to the
-`@rpath` name against the cache's `libc++.1` (`LIBRARY_ALIASES` in `dyld.lua`). No other
-`@rpath` name is remapped, and an `@rpath` library the cache does not hold is still rejected.
-This is a judgment rule, not a device check. On the phone the name resolves to the carried
-`librev-c++` or to the system `libc++.1`; the cache's library and the `librev-c++` the port
-builds both export the `basic_string` members the engine imports, and the fixture test
-covers an exported, a missing and an unheld `@rpath` import. The rule holds while
-`librev-c++` exports what the cache's `libc++.1` does for the engine's imports. For a new
-C++ import, check it with `nm -gU` on the `librev-c++` build as well before pinning it.
+The engine binds its C++ library as `@rpath/libc++.1.dylib`, while the iOS 6.0 cache
+holds that library as `/usr/lib/libc++.1.dylib`. The gate therefore judges an import
+bound to the `@rpath` name against the cache's `libc++.1` (`LIBRARY_ALIASES` in
+`dyld.lua`). No other `@rpath` name is remapped, and an `@rpath` library the cache does
+not hold is rejected. On the phone the name resolves to the carried `librev-c++` or to
+the system `libc++.1`. The rule holds while `librev-c++` exports what the cache's
+`libc++.1` exports for the engine's imports. For a new C++ import, check it with
+`nm -gU` on the `librev-c++` build as well before pinning it.
 
-A new dependency of this kind (for example `crc32_z`, which zlib gained in 1.2.9 and this system's 1.2.5 does not have)
-is a refusal at load on the device, with no crash log and no output, and nothing in a build says so.
+A dependency on a library symbol newer than the system's version is refused at load
+on the device, with no crash log and no output, and no build reports it. For example,
+`crc32_z` comes from zlib 1.2.9, and the system's zlib is 1.2.5.
 
 ## The test pyramid, and what needs the phone
 
@@ -122,21 +113,18 @@ is a refusal at load on the device, with no crash log and no output, and nothing
 | 4. Device suite | the iPhone | minutes | UIKit, CoreText, CoreGraphics, the GPU, and whether pages actually paint |
 | 5. Device long runs | the iPhone | tens of minutes | WebGL conformance, memory bands over cold launches, a crash sweep |
 
-Tiers 1 to 3 are the answer to the question of testing without a phone. The
-32-bit JSValue representation and the ARMv7 JIT - this port's largest carry -
-have no host tier of their own: a JSCOnly build for 32-bit ARM Linux was tried
-and dropped, because the binary aborts during `JSGlobalObject::init` under
-emulation and a tier that cannot run its own suites is not coverage.
+Tiers 1 to 3 test without a phone. The 32-bit JSValue representation and the ARMv7 JIT
+have no host tier: a 32-bit ARM Linux JSCOnly build aborts during
+`JSGlobalObject::init` under emulation.
 
-What the phone remains irreplaceable for is everything the manifest cannot
-describe and a Linux container does not have: a 2012 UIKit, this CoreText, this
-CoreGraphics, the PowerVR driver, jetsam, and the question of whether a real
-page paints. That is what `tests/device/` measures, and why it reports numbers
-rather than screenshots.
+The phone is irreplaceable for what the manifest cannot describe and a Linux container
+does not have: iOS 6 UIKit, this CoreText, this CoreGraphics, the PowerVR driver,
+jetsam, and whether a real page paints. `tests/device/` measures that, and reports
+numbers rather than screenshots.
 
-## How an update actually runs
+## How an update runs
 
-Moving the base is work in a scratch clone of WebKit, never in the package cache:
+Moving the base happens in a scratch clone of WebKit, never in the package cache:
 
 ```sh
 git clone --filter=blob:none https://github.com/WebKit/WebKit.git webkit && cd webkit
@@ -151,56 +139,47 @@ In order, stopping at the first failure that matters:
    the concern its patch is about.
 2. Re-export the series, and put the new base commit and every patch's sha256 in the
    recipe.
-3. `tools/carry_check.lua` on the rebased tree — before a single file is compiled.
-4. `tools/port_delta.lua` and `tools/carry_audit.lua` against the old tree — the delta,
+3. `frameworks/WebKit/tools/carry_check.lua` on the rebased tree, before a single file is compiled.
+4. `frameworks/WebKit/tools/port_delta.lua` and `frameworks/WebKit/tools/carry_audit.lua` against the old tree: the delta,
    the guard census, and the files whose port markers thinned out in the move.
 5. The armv7 build, `./xmakew -P .`, which runs the carry check, the export check, the
    compat audit and the symbol check against the pin itself.
 6. Host tests.
-7. Deploy, then the device suite — if the phone answers. If it does not, the move is
-   unverified and must not be shipped.
+7. Deploy, then the device suite. If the phone does not answer, the move is unverified
+   and must not ship.
 
 Only a series that reached the end green replaces the one in the recipe. The scratch
-branch is allowed to be red for as long as it takes — that is what it is for.
+branch may stay red while the work is in progress.
+
+For triage during a merge, `port_delta.lua --unguarded` lists the changed files of an
+area that carry no `WEBKIT_IOS6` guard, largest diff first:
+
+```sh
+./xmakew l -P . frameworks/WebKit/tools/port_delta.lua --unguarded Source/WebCore/platform
+```
+
+`carry_audit.lua REFERENCE [PATH ...]` compares, per file, the number of port markers
+against a reference tree.
 
 ### Cadence
 
-- **Per upstream release or release candidate**: move the base, tiers 1 to 4. Frequent
-  small moves are cheaper than rare large ones, and the kernel's own guidance
-  for downstream trees says the same: move at release points, not continuously,
-  and keep each patch narrow so it moves independently.
-- **Weekly**: upstream's security fixes picked onto the series, then the full pyramid,
+- **Per upstream release or release candidate**: move the base, tiers 1 to 4. Move at
+  release points and keep each patch narrow, so that it moves independently.
+- **Weekly**: upstream security fixes picked onto the series, then the full pyramid,
   with the device.
 - **Before anything is published**: tier 5 as well.
 
-How far the series is from upstream can be measured without moving it: applying
-each patch in turn to a tree of the current `main`, with `git apply --3way`, counts the
-files each patch would conflict in. WebCore above the platform layer and the WebKit1 API iOS links conflict the most.
+How far the series is from upstream can be measured without moving it: apply each patch
+in turn to a tree of the current `main` with `git apply --3way`, and count the files
+each patch would conflict in.
 
-Nothing that moves the base may push on its own: a series nobody has read is not a
-release, and the only thing that makes it shippable is a person looking at the device.
+A change that moves the base does not push on its own. Nobody has read a series that
+has not been read, and only a device check makes it shippable.
 
-## What tracking `main` needs
+## Tracking `main`
 
-`git merge-tree` computes a merge without touching a working tree, so the cost of a merge can be read before anyone
-commits to it. `main` has no 32-bit JSValue; the 32-bit world is a set of files and build entries, which the series
-carries onto it without a 64-bit NaN-boxed JSValue on ARMv7. What a base change costs, and the bugs that only the device
-finds, are in [core-update.md](../../explanation/webkit/core-update.md). The base is one
-commit named in the recipe, fetched from upstream; every piece of the port, the 32-bit engine world included, is a patch
-in this repository.
-
-## Order of work
-
-1. **Ancestry.** A branch from the exact upstream commit this snapshot is based
-   on, with the port replayed on top, verified by an empty `git diff` against the
-   frozen graft. Then `main` is ours, `upstream` is a remote, and merges are
-   merges.
-2. **The manifest and its check.** Cheapest tier, largest return.
-3. **Topic patches.** The carry is split by concern, so a conflict lands in one subject at a time. The build runs
-   WebKit's own Python generators as WebKit ships them, through the `Python_EXECUTABLE` the engine passes to CMake.
-4. **32-bit JSC coverage on the host.** The container, the build, the suites.
-5. **The integration branch against `main`**, to measure the real cost and to
-   host the 64-bit JSValue work.
-6. **Guards.** Every changed file under `Source` that announces itself with
-   `WEBKIT_IOS6` makes every future merge cheaper; this is the work that decides
-   whether tracking `main` is sustainable.
+`git merge-tree` computes a merge without touching a working tree, so the cost of a
+merge can be read before it is committed to. The base is one commit named in the
+recipe, fetched from upstream. Every piece of the port, the 32-bit engine world
+included, is a patch in this repository. What a base change costs and the traps it
+hits are in [core-update.md](../../explanation/webkit/core-update.md).

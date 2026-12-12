@@ -17,9 +17,6 @@ curve.
 | `frameworks/Backports/src/UIKit/RevenantSpringKeyframes.h`, `.m` | value interpolation and the keyframe builder shared with `UIView` |
 | `frameworks/Backports/tests/QuartzCore/spring_animation_test.m` | the host comparison against the system class |
 
-The former `CASpringAnimation+InitialVelocity.m` category is gone; its declarations and maths are in the class and the
-solver.
-
 ## Surface and defaults
 
 | Member | Default | Meaning |
@@ -49,9 +46,9 @@ With `ω = √(k/m)`, `ζ = c/(2√(mk))` and `ω_d = ω√|1-ζ²|`, the positi
   `x(t) = 1 - ½[(1+B)e^{-r_s t} + (1-B)e^{-r_f t}]`,
   where `B = -(ζω+v)/ω_d`, `r_s = ζω-ω_d`, `r_f = ζω+ω_d`.
 
-The overdamped branch reproduces a measured property of the system class: its curve is not the physical solution for the
-value in `initialVelocity`. It is the physical solution for `v + 2ζω`, which is what `B` above encodes. The measured
-position agrees with the system class at the precision of `double`; the sign of the velocity does not change the rule.
+The overdamped branch matches the system class, whose curve for the value in `initialVelocity` is not the physical solution
+for that value. It is the physical solution for `v + 2ζω`, which is what `B` above encodes. The position agrees with the system
+class at the precision of `double`; the sign of the velocity does not change the rule.
 The exponential form is written with the two decaying exponentials rather than `cosh`/`sinh` so that it does not
 produce `inf * 0` for long times.
 
@@ -66,11 +63,9 @@ produce `inf * 0` for long times.
   after its single extremum, quantized to `0.1 s`.
 - `damping == 0`, or parameters that are not finite and positive, return `FLT_MAX`.
 
-The critical and overdamped branches quantize to `0.1 s`; the underdamped branch does not. Both are what the system
-class does, measured on macOS against the same parameter sets. The overdamped branch works on the signed sum rather
-than on an envelope: near a cancellation between the two exponentials the envelope is the wrong curve, and the system
-class follows the cancellation. A grid over masses, stiffnesses, damping ratios and velocities matched the system
-class to below `2e-13`.
+The critical and overdamped branches quantize to `0.1 s`; the underdamped branch does not, as in the system class. The
+overdamped branch works on the signed sum rather than on an envelope: near a cancellation between the two exponentials the
+envelope is the wrong curve, and the system class follows the cancellation.
 
 ## Perceptual parameters
 
@@ -126,7 +121,7 @@ binds the device's class and finds the added members on it.
 only. When the class does not implement a selector itself, `class_replaceMethod` adds the override to
 `CASpringAnimation` and the implementation it found, the inherited `CAAnimation` one, becomes the previous one that the
 replacement calls; the superclass is not touched. The replacements call that implementation and add `allowsOverdamping`. `CABasicAnimation`, `CAKeyframeAnimation` and `CAAnimationGroup` keep their own methods; the
-runtime case `caspring_animation_coding` copies and archives each of them and a spring and measures that.
+runtime case `caspring_animation_coding` copies and archives each of them and a spring, and checks that the spring parameters survive.
 
 The host build, which has no device class, compiles `RevenantCASpringAnimation` for the comparison test.
 
@@ -147,12 +142,11 @@ builder and the class with `REVENANT_HOST_BUILD`, and compares:
 - `settlingDuration` for 21 fixed parameter sets, over underdamped, critical and both overdamped branches, with
   tolerance `1e-6`, and for a 2,464-set grid over four masses, four stiffnesses, fourteen damping ratios and eleven
   velocities, with the same tolerance;
-- 101 position samples per fixed set against the system class's `_timeFunction:`, with tolerance `1e-9`; the probes
-  behind the solver measured errors around `1e-16`;
+- 101 position samples per fixed set against the system class's `_timeFunction:`, with tolerance `1e-9`;
 - the perceptual constants, `settlingDuration`, `perceptualDuration`, `bounce` and `duration` for 12 pace/bounce pairs,
   with relative tolerance `1e-9` for the constants and `1e-6` for settling;
 - defaults, copy, secure archiving and the keyframe builder's samples, `byValue` resolution and unsupported-value
   fallback.
 
-`_timeFunction:` is a private method of the system class. The test uses it only as the measurement oracle; the shipped
+`_timeFunction:` is a private method of the system class. The test uses it only as the reference oracle; the shipped
 code does not call it.

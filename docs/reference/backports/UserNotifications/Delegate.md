@@ -9,30 +9,28 @@ The calls are in `frameworks/Backports/src/UserNotifications/UNUserNotificationC
   The completion handler receives `UNNotificationPresentationOptions`, and the backport applies what iOS 6 can show.
 - A notification that is opened from the notification centre, or that launches the application, calls
   `userNotificationCenter:didReceiveNotificationResponse:withCompletionHandler:` with the default action identifier.
-- A remote notification that arrives while the application is active goes through the same path, with its payload as the request.
+- A remote notification that the application receives goes through the same path, with its payload as the request.
 
 ## What the options do on iOS 6
 
 | Option | iOS 6 behaviour |
 |---|---|
 | `UNNotificationPresentationOptionBadge` | sets the application icon's badge to the content's badge |
-| `UNNotificationPresentationOptionSound` | plays through AudioServices the named file of the main bundle when the content names one that loads. For the default sound it plays `/System/Library/Audio/UISounds/sms-received1.caf` where that file exists. Otherwise it only vibrates. Whether the system file exists on the device was not checked |
-| `UNNotificationPresentationOptionAlert` | accepted and nothing is drawn: iOS 6 has no banner for a notification while the application is in front. This is logged once |
+| `UNNotificationPresentationOptionSound` | plays through AudioServices the named file of the main bundle when the content names one that loads. Without a name it plays `/System/Library/Audio/UISounds/sms-received1.caf` where that file exists. Otherwise it only vibrates |
+| `UNNotificationPresentationOptionAlert` | accepted and nothing is drawn: iOS 6 has no banner for a notification while the application is in front. The backport logs this once |
 | `UNNotificationPresentationOptionNone` | nothing |
 
 The iOS 10 options `UNNotificationPresentationOptionList` and `UNNotificationPresentationOptionBanner` are not in iOS 6's
-SDK, and are ignored when a delegate passes them.
+SDK. The backport does not test for them, so a delegate that passes them gets no effect beyond the options above.
 
 ## Default delegate
 
 When the app sets no delegate, or its delegate does not implement the method, the backport uses
 `RevenantUserNotificationDefaultDelegate`, a class in the same file that adopts the protocol. Its
-`willPresent` completes with no options, so nothing is presented while the application is in front, as iOS 10 does
-with no delegate method. Its `didReceiveNotificationResponse` completes at once. Because the class adopts the protocol and
-implements those two methods, `toolchain/modules/apple/lowered.lua` (`protocol_status`) lowers the protocol's members for
-an iOS 6 target, and with them the `UNNotificationPresentationOptions` typedef.
+`willPresent` completes with no options, so nothing is presented while the application is in front. Its
+`didReceiveNotificationResponse` completes at once. The protocol's members are lowered for an iOS 6 target by
+`protocol_status` in `toolchain/modules/apple/lowered.lua`.
 
 ## Checks
 
-Nothing has been run on a device. The delegate calls and the sound path compile only with the iOS 6 lowered headers, and
-the macOS test does not compile this file, since it needs UIKit.
+No test in the tree calls the delegate methods. `UNUserNotificationCenter.m` imports UIKit and AudioToolbox.

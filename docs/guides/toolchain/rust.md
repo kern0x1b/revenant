@@ -32,7 +32,7 @@ The target names the folder, and the program that links it names the target:
 
 `rust.library` is the crate's `[lib]` name, which names the archive `lib<name>.a`; by default it is the target's name with `-` turned into `_`. The target publishes that name and its folder as public link settings, so `add_deps("wallet")` links the archive with no further value.
 
-Three values shape the build, and each follows what Telegram's own build passes to rules_rust:
+Three values shape the build, as in rules_rust:
 
 - `rust.package` names the workspace member to build, with `-p`, when the crate folder is a workspace.
 - `rust.features` names the exact feature set; the default features are off, as they are in rules_rust.
@@ -59,7 +59,7 @@ Two messages are expected and are not suppressed:
 - cargo prints `deployment target in IPHONEOS_DEPLOYMENT_TARGET was set to 6.0, but the minimum supported by rustc is 10.0`, once per crate. rustc uses 10.0 for the code it generates.
 - the linker prints `object file ... was built for newer iOS version (10.0) than being linked (6.0)` for each member of the archive. The binary itself records 6.0. The linker prints it twice per member.
 
-The explanation gives the measurement behind both, and why the linker's message is not hidden.
+The explanation of both is in [Rust on iOS 6](../../explanation/toolchain/rust.md#the-minimum-stamped-in-the-objects). Neither message is suppressed.
 
 ## Limits on this release
 

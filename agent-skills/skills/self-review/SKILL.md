@@ -58,7 +58,7 @@ grep -rnE 'TODO|FIXME|XXX|HACK|not implemented|disable-availability-checking|rev
    backport provides it, or the toolchain or the emulator cannot do what the step needs — stop and tell the
    user: what is missing, on which release or device, what you measured to know it, and what would
    remove the limit. Write the same under `## Limits` in `PROJECT.md`. Do not ship the crutch
-   without the user's decision. "It is hard" or "it takes long" is not a reason.
+   without the user's decision. Difficulty or duration is not a reason.
 
 ## 4. What you tell the user
 
@@ -73,5 +73,5 @@ When you report a step as done, say one of:
 - Reviewing only the last edit → review the whole step; a crutch added early survives otherwise.
 - A green build as proof → the build proves it links against the release. A probe's verdict in the
   emulator proves the code it exercises; only the device proves the app itself launches and draws
-  (skill `emulate`, "Checking an app").
+  (skill `emulate`, §5).
 - Recording evidence from memory → copy the line from the output of the command you ran.

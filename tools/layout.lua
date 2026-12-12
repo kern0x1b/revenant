@@ -3,7 +3,7 @@ local root = path.absolute(path.directory(os.scriptdir()))
 local layout = {
     top = {"AGENTS.md", "README.md", "CONTRIBUTING.md", "SECURITY.md", "LICENSES", "REUSE.toml",
            "xmake.lua", "xmakew", "tools", "docs", "toolchain", "packages", "addons", "emulator", "neon", "recompiler",
-           "agent-skills", "frameworks", ".agents", ".claude", ".claude-plugin",".editorconfig", ".gitattributes",
+           "agent-skills", "frameworks", ".claude", ".claude-plugin",".editorconfig", ".gitattributes",
            ".gitignore"},
     component = {"xmake.lua", "README.md", "LICENSE", "src", "include", "tests", "examples", "tools"},
     plugin = {"README.md", "tests", ".claude-plugin", "skills", "LICENSE", "THIRD-PARTY.md"},
@@ -191,12 +191,12 @@ function main()
                     end
                 end
             end
-            if parts[1] == "docs" and file ~= "docs/README.md" and not file:match("^docs/explanation/decisions/%d%d%d%d%-") and not indexed[file] then
+            if parts[1] == "docs" and file ~= "docs/README.md" and not indexed[file] then
                 wrong(file, "is missing from docs/README.md")
             end
         end
         if file:lower():find("telegram", 1, true) then
-            wrong(file, "the test app's source is not in the repository: see docs/explanation/decisions/0009-app-under-test.md")
+            wrong(file, "the test app's source is not in the repository: see docs/explanation/platform.md")
         end
         if file:endswith(".py") then
             wrong(file, "Lua only: the repository has no Python")
@@ -217,7 +217,7 @@ function main()
             local head = handle:read(2)
             handle:close()
             if head == "#!" and file ~= "xmakew" and not file:match("/DEBIAN/[%w_-]+$") then
-                wrong(file, "is a script: the one entry point is ./xmakew, and only the Debian maintainer scripts run beside it (ADR 0003)")
+                wrong(file, "is a script: the one entry point is ./xmakew, and only the Debian maintainer scripts run beside it (see AGENTS.md)")
             end
         end
         local component

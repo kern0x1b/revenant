@@ -165,7 +165,7 @@ as the site's root and add an empty `.nojekyll` file so every file is served unt
 before the first push or upload, and before each one after.
 
 The device fetches the source with its own network stack and trusts the certificates its release
-trusts. Today a `github.io` address presents a chain that ends at `ISRG Root X1` (Let's Encrypt,
+trusts. A `github.io` address presents a chain that ends at `ISRG Root X1` (Let's Encrypt,
 `openssl s_client -connect <host>:443 -servername <host>` shows it); whether an iOS 6 device accepts
 it is not something this skill can check from the host. Confirm on a device (step 9) before telling
 anyone the source works; if `https` is refused there, tell the user which host and address failed.

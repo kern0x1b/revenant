@@ -2,7 +2,7 @@
 
 The Objective-C side of Vision is the backport's classes under `frameworks/Backports/src/Vision`. The SDK's apinotes refine
 three members for Swift (`__boundingBox`, `__normalizedPoints`, `__pointsInImage(imageSize:)`), and the SDK's own Swift
-overlay supplies the forms that call them. At armv7 the SDK has no such interface, so `src/Vision/Vision.swift` is the
+overlay supplies the forms that call them. At armv7 the SDK has no such interface, so `frameworks/Backports/src/Vision/Vision.swift` is the
 backport's:
 
 - `VNFaceLandmarkRegion2D.normalizedPoints` and `pointsInImage(imageSize:)` as `[CGPoint]`, empty when the region has no
@@ -27,4 +27,4 @@ accessors return empty arrays, and `-[VNFaceLandmarkRegion2D pointsInImageOfSize
 `frameworks/Backports/tests/Vision/overlay.swift`, the lines of Telegram's `CameraPreviewView.swift` and
 `ImageContentAnalysis.swift`, and checks that the same file fails without the module.
 
-Not measured on a device: recognition itself.
+No device probe covers Vision recognition.

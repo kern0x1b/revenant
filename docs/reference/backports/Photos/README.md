@@ -1,6 +1,6 @@
 # Photos on iOS 6
 
-PhotosBackports maps the PhotoKit asset and image APIs used by Telegram 13.0.0 to AssetsLibrary.
+PhotosBackports maps the PhotoKit asset and image APIs used by Telegram to AssetsLibrary.
 
 Authorization uses ALAssetsLibrary.authorizationStatus; library changes use ALAssetsLibraryChangedNotification.
 Asset and collection fetches map saved photos, iTunes imports, albums, events, faces, and Photo Stream groups to
@@ -23,8 +23,11 @@ adjustment data and Live Photo pairings are unavailable.
 requestLivePhotoForAsset fails with PHPhotosErrorRequestNotSupportedForAsset: a Live Photo needs iOS 9.1. cancelImageRequest
 stops delivery of a request that has not yet been delivered, and the result carries PHImageCancelledKey.
 
+## Tests
+
 The host tests cover representation selection and the cache's byte limit, eviction order, oversized objects and recency
-on a hit. The iPhone 4S runtime test creates and fetches a photo, checks its local-availability result, requests a
-thumbnail, and verifies a change observer can refetch its result. It is not run by CI. On the emulator it fails at the
-first step: the guest never contacts assetsd, so AssetsLibrary grants no access and the test reports that. Its
-thumbnail timing is not measured until that is fixed.
+on a hit.
+
+The runtime test `frameworks/Backports/tests/runtime/cases/photos_assets.m` creates and fetches a photo, checks its
+local-availability result, requests a thumbnail, and verifies that a change observer can refetch its result. On the emulator
+it fails at its first step: the guest does not reach assetsd, so AssetsLibrary grants no access.

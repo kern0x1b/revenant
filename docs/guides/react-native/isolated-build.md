@@ -14,12 +14,11 @@ includes the host and which holds the application's manifest). `isolate.lua` mak
 
 The folder is new, and `isolate.lua` refuses a path that contains `test`, `Test` or `Example`. Some source filters of
 the host build match the whole path of a file (`/tests/` and `Test` in `src/core/xmake.lua`, `Tests` in
-`src/expo/xmake.lua`), so such a folder name would drop sources from the build. The command copies the hand-made inputs
-of `build/` with their absolute paths rewritten to the folder, links `build/ref` (the
+`src/expo/xmake.lua`), so such a folder name would drop sources from the build. The command copies the inputs
+of `build/` made by `inputs.lua make`, with their absolute paths rewritten to the folder, links `build/ref` (the
 application's `node_modules`, read only) and installs the `react-native` package with all its patches into the private cache.
 `build/rn-src` links to those patched sources and `build/rn-headers` is relinked to them, so nothing is read from another
-tree. The sources are the install the recipe reports for this build, not another recipe's install that happens to
-carry the same patches.
+tree. The sources are the install of the recipe for this build.
 
 The copy carries the requirements of the whole configuration, the one the root `xmake.lua` makes when no `--component` is given:
 `revenant@swift-runtime` shared, `revenant@libcxx` packaged, every libc++ dependency packaged too (`add_requireconfs("**.libcxx")`),
@@ -40,8 +39,7 @@ JavaScriptCore, so it does not require the engine package, and a build does not 
 
 The host declares `libcxx` in `app.frameworks`, so that a build without the shared package carries libc++. The copy adds an
 `after_load` rule to its `RNHost` target that removes `libcxx` from `app.frameworks`, because the shared `libcxx` package installs
-libc++ and libc++abi, and the host loads them from `/usr/lib/revenant/org.revenant.libcxx-<hash>`. It is `after_load`, not `on_load`:
-a second `on_load` replaces the host's own, which also holds its weak links.
+libc++ and libc++abi, and the host loads them from `/usr/lib/revenant/org.revenant.libcxx-<hash>`. It is `after_load`: a second `on_load` would replace the host's own, which also holds its weak links.
 
 The private cache is a folder of your own, empty at the start: `./xmakew` links its `xmake` and `xmake-global` to the shared
 store ([the machine guide](../machine.md#the-shared-store)).
@@ -108,8 +106,7 @@ id the build puts into `CFBundleIdentifier`.
 * Two copies with the same bundle id share one `.app` and one `/var/tmp/<last part of the id>/`. The default id comes from the
   folder's name, so give a second folder of that name its own `--bundle-id`.
 
-## What a build costs
+## Build time
 
-A cold build takes over an hour. A build with nothing changed takes about 10 minutes, and one after a one-file edit about
-8 to 12: the compile and the link are short, and the rest is the `xmake f -c` reconfigure, package resolution and the
-wrapper configures of cryptokit, uniformtypeidentifiers and Backports, which every run repeats.
+A build repeats the `xmake f -c` reconfigure, the package resolution and the wrapper configures of cryptokit,
+uniformtypeidentifiers and Backports on every run, so a rebuild after a one-file edit takes as long as a build with nothing changed.

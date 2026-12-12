@@ -19,9 +19,8 @@ Do not touch the device before the user says it is connected and you may.
 
 1. The device is jailbroken and Cydia opens. Ask the user; do not guess.
 2. In Cydia, search **OpenSSH** and install it. It starts an SSH server on port 22.
-3. On these releases the SSH login is `root` with the password `alpine`, the same for the `mobile`
-   user — known to everyone. Ask the user to change both now from their own Terminal, typing the new
-   passwords themselves:
+3. On these releases the SSH login is `root` with the default password `alpine`, the same for the `mobile`
+   user. Ask the user to change both now from their own Terminal, typing the new passwords themselves:
 
    ```
    ssh -o HostKeyAlgorithms=+ssh-rsa -o KexAlgorithms=+diffie-hellman-group14-sha1,diffie-hellman-group1-sha1 -o Ciphers=+aes128-cbc,3des-cbc root@DEVICE_ADDRESS
@@ -164,16 +163,14 @@ It never removes `org.revenant.backports`: other programs built with the toolcha
 xmake device runtimes                           # which Swift runtime each installed org.revenant.* package links
 ```
 
-After every `install` the same audit runs on its own. Every package loaded into one process has to link the same
-`org.revenant.swift-runtime-<key>`: two keys load two `libswiftCore`, libobjc registers the classes of the first only, and the
-first string of the second stops the app with `-[__SharedStringStorage _fastCharacterContents]: unrecognized selector` (libobjc
-printed `Class ... is implemented in both` before). The consumer packages (`swift-crypto`, `cryptokit`, `uniformtypeidentifiers`) keep
-their own key when the runtime key changes, so one left over from the old runtime is the usual cause. The audit reads the dylibs of
-the installed packages on the phone and names each file with the runtime it links and the images. It fails when a package links a
-runtime that is not installed, and prints a warning naming the files when the installed packages link more than one runtime key (the
-mix that only a program loading both turns into a crash). The key of the host is known to the program that deploys it, not to
-`xmake device`: `frameworks/ReactNative/tools/host_install.lua deploy` fails on a package that links another key than the host's. Fix
-either by installing the named packages from debs built against the host's runtime.
+After every `install` the same audit runs on its own. Every package loaded into one process must link the same
+`org.revenant.swift-runtime-<key>`; two keys load two `libswiftCore`, and the app stops at launch. The consumer packages
+(`swift-crypto`, `cryptokit`, `uniformtypeidentifiers`) keep their own key when the runtime key changes, so a package left
+over from the old runtime is the usual cause. The audit reads the dylibs of the installed packages on the phone and names
+each file with the runtime it links. It fails when a package links a runtime that is not installed, and warns, naming the
+files, when the installed packages link more than one runtime key. The key of the host is known to the program that
+deploys it, not to `xmake device`: `frameworks/ReactNative/tools/host_install.lua deploy` fails on a package that links
+another key than the host's. Fix either by installing the named packages from debs built against the host's runtime.
 
 ## 9. root and mobile
 
@@ -222,9 +219,7 @@ read or the user's own words on what they saw. Then, if the app is also publishe
 - Wi-Fi on a network the user does not control → `xmake device` does not verify the device's host key;
   use USB there.
 - An option after the action (`xmake device uninstall --keep <package>`, `xmake device log -s 30 <TEXT>`)
-  → put every option before the action. Reason: xmake hands what follows the action to it as its
-  arguments, so `--keep` reaches `dpkg -r` and fails there, and `-s 30 <TEXT>` as a whole becomes
-  the text the log filters on, which no line holds.
+  → put every option before the action; xmake passes what follows the action as arguments.
 - `-s` with `run` → it bounds `log` only; a `run` command that never ends blocks: end it yourself
   (`xmake device run "<command> & sleep N; kill \$!"`: the `\` keeps the Mac's shell from
   expanding `$!` before the command reaches the device).

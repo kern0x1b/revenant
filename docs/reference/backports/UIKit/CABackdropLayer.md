@@ -6,20 +6,16 @@ key for it and counts it nowhere. It is in the backports as an exception to the 
 beside `__NSConcreteUUID` (`frameworks/Backports/README.md`, "Public symbols"), because applications look it up by name and
 an iOS 6 target has no class of that name.
 
-## Why it is here
+## Callers
 
 Telegram's glass views create the layer with `NSClassFromString("CABackdropLayer")` and message it through method
-pointers, so no link-time symbol is involved and a missing class gives `nil` and a view that draws nothing: five components
-do it (`LegacyGlassView` for the alerts and glass buttons, `EdgeEffect`, `LiquidGlassShapes`, `SpaceWarpView`,
-`PeerInfoAvatarListNode`), and `UIViewController+Navigation.m` reads it by name too. A patch of each caller would
-repeat the same fallback five times; one class that answers to the name fixes all of them, and any other application that
-looks the class up the same way.
+pointers, so no link-time symbol is involved and a missing class gives `nil` and a view that draws nothing. Five components do
+it (`LegacyGlassView` for the alerts and glass buttons, `EdgeEffect`, `LiquidGlassShapes`, `SpaceWarpView`,
+`PeerInfoAvatarListNode`). The class answers to the name for all of them and for any other application that looks the class up
+the same way.
 
-Measured on an iPhone 4S, iOS 6.1.3, with an injected probe: `CABackdropLayer` is missing, `CAFilter` is present
-(`gaussianBlur`, `colorMatrix` and `variableBlur` answer `filterWithName:`), and `UIVisualEffectView` and `UIBlurEffect` come
-from `libUIKitBackports.dylib`. Without the class, Telegram's confirmation alert and Network-error alert are see-through
-panels: the text of the screen behind them reads straight through. With the class, the same alert is frosted and the text
-behind it is no longer legible.
+On iOS 6.1.3 `CABackdropLayer` is missing, `CAFilter` is present (`gaussianBlur`, `colorMatrix` and `variableBlur` answer
+`filterWithName:`), and `UIVisualEffectView` and `UIBlurEffect` come from `libUIKitBackports.dylib`.
 
 ## What it does
 
@@ -52,12 +48,8 @@ is injected and no application is patched.
 
 The effect view is the backport's `UIVisualEffectView`, so the cost is that of its capture and blur: it renders the window layer
 with the host view and everything above it hidden, and blurs the result at a quarter of the scale. The capture is the cost, not
-the blur: on the iPhone 4S `renderInContext:` of the window took 3 ms to 207 ms on average per view in a 170 s log of the entry
-screen, the country sheet and the alert (the views over the list rows and the panel over the entry screen were the slowest),
-and it runs on the main thread. A first version of the class (an effect view for every glass layer) captured each of them
-every half second even when nothing under it had changed, 1,493 captures in that log, 98 % of them unchanged. Besides the
-alert, the three screens carry seven such layers, all of them buttons and pills 40 to 50 points high, which a blur adds
-little to over a white screen.
+the blur. On the iPhone 4S `renderInContext:` of the window takes a noticeable time per view and runs on the main
+thread. Every capture that the rules below do not skip is taken again, so the rules are what keeps the cost down.
 
 Three rules keep it affordable (`CABackdropLayer.m`, `RevenantBackdrop.m`):
 
@@ -65,22 +57,11 @@ Three rules keep it affordable (`CABackdropLayer.m`, `RevenantBackdrop.m`):
   by 150 points, a glass button or pill 40 to 50 high.
 - A capture that matches the last delivered one is not blurred again, and the next capture waits longer: 0.5, 1, 2, then 4
   seconds, never less than three times what the last capture cost. "Matches" tolerates a change of up to 16 levels in a
-  channel, and of up to 1 % of the pixels: Telegram's blinking caret under the alert changed the capture every half second and
-  kept the first version at full price. The wait is dropped at once, to the cost floor, while the run loop is in
+  channel, and of up to 1 % of the pixels. The wait is dropped at once, to the cost floor, while the run loop is in
   `UITrackingRunLoopMode` (a finger on a scroll view, a deceleration), and when the host is laid out or its effect is set.
 - A change that is not a layout or a touch (an animation that starts by itself behind a panel that has been still) is seen at the
   next capture, up to 4 seconds later.
 
-Measured with an injected probe (process CPU of all threads, and display-link ticks on the main run loop), iPhone 4S, iOS 6.1.3,
-Telegram 13.0.0 on its "Your Phone" screen, windows of 12 to 16 s, one run each, so a few points are noise:
-
-| Screen                       | Without the class | First version | This version |
-| ---------------------------- | ----------------- | ------------- | ------------ |
-| Entry, idle                  | 8 %, 60.1 fps     | 22 %, 56.6    | 8 %, 60.0    |
-| Country sheet, idle          | 18 %, 58.4        | 61 %, 36.6    | 15 %, 59.0   |
-| Country sheet, list scrolled | 25 %, 52.1        | 68 %, 23.1    | 30 %, 50.4   |
-| Confirmation alert, open     | 10 %, 60.0        | 53 %, 38.1    | 21 %, 56.7   |
-
-The alert keeps its blur; the three other screens have no effect view at all, so they are back within a few points of the figures
-without the class. The 11 % the alert still costs over them are its captures, about 0.2 s each every 4 s, during which the main
-thread stops; the alert was measured three times in a row, 21 % and 56.7 to 56.8 fps each time.
+On the iPhone 4S, a panel on screen makes the class raise CPU use and lower the frame rate, and the confirmation alert is the
+case where the increase is largest. Screens without a panel have no effect view. The alert keeps its blur, and each of its
+captures stops the main thread while it runs.

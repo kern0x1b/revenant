@@ -57,9 +57,9 @@ Write these lines yourself, one decision each:
   ```
   (`add_mxflags` too for `.mm`). The link flag makes clang force-load Revenant's arclite, which
   carries what older releases lack (the ARC entry points below 5.0, collection subscripting
-  below 6.0). An iOS 6.0 app links green without it, which is why it is easy to lose; a lower
-  release then refuses the build (below 5.0) or lacks the collection subscripts (5.x). Keep both
-  from the start (the skill `objc` says what each release needs);
+  below 6.0). An iOS 6.0 app links green without the link flag; a lower release then refuses the
+  build (below 5.0) or lacks the collection subscripts (5.x). Keep both from the start (the skill
+  `objc` says what each release needs);
 - the property list: `set_values("app.plist-file", "Info.plist")`;
 - the resources: `set_values("app.resources", "resources")`. Each named folder's contents are
   copied flat into the bundle; a named file is copied as is;
@@ -151,17 +151,13 @@ Then write the code (skill `objc` for Objective-C, `swift` for Swift), and build
 
 ## Traps
 
-- `-fobjc-arc` only in `add_mflags` → also `add_ldflags`. Reason: arclite is force-loaded at the
-  link only when the link itself has the flag; at 6.0 nothing complains, below it the release
-  lacks what arclite would have carried.
+- `-fobjc-arc` only in `add_mflags` → also `add_ldflags`; arclite is force-loaded only when the link has the flag.
 - A storyboard, `.xib` or `Assets.xcassets` in the project → build the interface in code and ship
-  PNGs. Reason: nothing here compiles them; they would be copied raw and never read.
-- No `CFBundleIdentifier` because "the build passed" → write it. Reason: the toolchain does not check it.
-- `CFBundleExecutable` different from the target name → drop it or match it. Reason: the build
-  refuses a bundle whose plist names another executable.
+  PNGs; nothing here compiles them.
+- No `CFBundleIdentifier` → write it; the toolchain does not check it.
+- `CFBundleExecutable` different from the target name → drop it or match it; the build refuses a mismatch.
 - Copying an Xcode project's `Info.plist` with `$(PRODUCT_BUNDLE_IDENTIFIER)` or
-  `$(EXECUTABLE_NAME)` → write literal values. Reason: nothing expands Xcode's build variables.
+  `$(EXECUTABLE_NAME)` → write literal values; nothing expands Xcode's build variables.
 - `add_rules("@addon/revenant/app")` on a target whose project lacks the `apple-ios` include, or the
   include before `set_config("apple_minimum", …)` → keep the order the skill `install` wrote.
-- A project folder nested inside another checkout → run `xmake -P .` from it. Reason: the rules
-  refuse to build a checkout nested inside another xmake project, which would lock the outer one.
+- A project folder nested inside another checkout → run `xmake -P .` from it; the rules refuse a checkout nested in another xmake project.

@@ -26,13 +26,10 @@ it compiles the three as one `Combine` module and exposes the plain API**
 (`Timer.publish`, `NotificationCenter.publisher`, `DispatchQueue` / `RunLoop` /
 `OperationQueue` as `Scheduler`, `Timer.TimerPublisher`).
 
-The merge of the folders is the build's, not the patches': the recipe installs
-`Sources/OpenCombine` as `src/Combine`, `OpenCombineDispatch` as
-`src/Combine/Schedulers`, `OpenCombineFoundation` as `src/Combine/Foundation`
-less the helper files whose names the core's `Helpers` already has, and
-`COpenCombineHelpers` as `src/CombineHelpers`. A patch never renames a file to
-get there; it carries only the edits to the contents (the intra-module imports
-and the `OCombine` namespaces go, the module qualifier is `Combine.`).
+The folders are merged by the recipe, not by the patches; the layout is in
+[the package reference](../../reference/combine/package.md#how-the-tree-is-laid-out).
+A patch carries only the edits to the contents (the intra-module imports and the
+`OCombine` namespaces go, the module qualifier is `Combine.`) and never renames a file.
 
 Consequences to respect:
 
@@ -52,6 +49,8 @@ Consequences to respect:
 
 ## 2. Layout
 
+Paths in this table are relative to `frameworks/Combine/`.
+
 | Path | Holds |
 | --- | --- |
 | `xmake.lua` | `CombineXCTest` and `CombineTests`, upstream's tests as a daemon, with the module from the package `revenant@combine` and its tree; `CombineGenerated`, the gyb check; `CombineHelpersTests` and `CombineHelpers`, the helper's checks and the autolink check (configure with `--component=Combine` for these alone). The module and its C++ helper are built by the package, not by this component |
@@ -59,8 +58,8 @@ Consequences to respect:
 | `tests/data/skip.txt` | the tests left out of the iOS 6 run, one `Class` or `Class.test` per line followed by its reason, an entry without a reason is refused (see `docs/reference/combine/test-results.md`) |
 | `tests/control` | the Debian control of the test daemon |
 | `tests/helpers/main.swift` | the checks of the C helper's locks and identifier counter and of a Combine pipeline, one source for the host and the device (see `docs/guides/combine/build-and-test.md`) |
-| `tools/discover.lua` | finds upstream's tests and writes the `main.swift` that runs them |
-| `tools/helpers.lua` | the host side of `CombineHelpers/locks` and `CombineHelpers/autolink` |
+| `frameworks/Combine/tools/discover.lua` | finds upstream's tests and writes the `main.swift` that runs them |
+| `frameworks/Combine/tools/helpers.lua` | the host side of `CombineHelpers/locks` and `CombineHelpers/autolink` |
 | `../../docs/guides/combine/`, `../../docs/reference/combine/`, `../../docs/explanation/combine/` | this guide, build and test, and usage; features, test results and the third-party notice; how it works |
 | `../../packages/c/combine/` | the recipe: the pin of OpenCombine, and `patches/`, the series it applies, one patch per file (their `sha256` digests are in the recipe) |
 
@@ -92,8 +91,8 @@ message.
 - **No personal data** in tracked files: no device addresses, hostnames,
   credentials, or absolute `/Users/<name>/…` paths. Use `$HOME`, placeholders,
   and a gitignored `device.env`.
-- **Commits:** plain imperative subject, no type prefixes. Keep the
-  writing agent's own `Co-Authored-By:` trailer — the work is openly AI-built.
+- **Commits:** plain imperative subject, no type prefixes. An agent's commit ends
+  with its own `Co-Authored-By:` trailer.
 - **Build artifacts are never committed.**
 
 ## 5. Traps

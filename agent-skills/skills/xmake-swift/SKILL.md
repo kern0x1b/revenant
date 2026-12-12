@@ -71,7 +71,7 @@ architecture and `apple_minimum` applies as for any target (skill `xmake-toolcha
 has checked:
 
 - Embedded Swift: armv7 and armv7s at 6.0 and arm64 at 7.0, against the devices' own libraries.
-  Older releases are "not checked yet" (`README.md:497-498`, `tests/addon/swift_test.lua:97`).
+  Older releases are not checked yet (`README.md:497-498`, `tests/addon/swift_test.lua:97`).
 - The runtime: it is built for the target's architecture and oldest release, with the calls old
   releases lack taken from `revenant@apple-compat` (`README.md:522-538`). The pin's README names no
   release the whole runtime was checked on. Tell the user that their release and architecture are
@@ -141,7 +141,7 @@ How to know it worked: `xmake -y -v > .logs/build.log 2>&1` shows the `swiftc` c
   ignored.
 - `--toolchain=swift`, Xcode's or the Command Line Tools' `swiftc` for the app → the rule and the
   packages. Reason: the modules and runtime are built by `revenant@swift`, and only it loads them.
-- Requiring both `swift-runtime` and `swift-embedded` "to have both" → one. Reason: one program
+- Requiring both `swift-runtime` and `swift-embedded` to have both → one. Reason: one program
   takes one standard library; the rule refuses both.
 - `-Xfrontend -disable-availability-checking` to get newer API through → `#available`, or the
   backports config. Reason: the SDK's availability is still checked on purpose; the skill

@@ -17,10 +17,7 @@ the target's autogen folder, `<name>.log`.
 | `tabs-positive` | `frameworks/SwiftUI/tests/typechecks/tabs/positive.swift` | compiles |
 | `tabs-negative` | `frameworks/SwiftUI/tests/typechecks/tabs/negative.swift` | `conform to specified type 'TabContent'` |
 
-The two widget-bundle runs that guard the bundle were taken with the earlier table run and are **run
-output**, so they are not in this tree: the clean one (exit 0: the bare `if` in a bundle is refused, with a
-concrete widget type and with `any Widget`) and the mutant one (exit 1: the same two cases compile once an
-overload is added that takes what a bare `if` is).
+The widget-bundle tests guard the bundle against a bare `if`. To check that they catch a regression, add the mutant:
 
 The mutant is `static func buildOptional(_ widget: (any Widget)?) -> some Widget` in
 `frameworks/SwiftUI/src/Widgets.swift`, which 26.2 does not have. Add it, build the module, run the two widget-bundle tests,

@@ -41,9 +41,9 @@ nothing is rebuilt into a private store) and Revenant's firmware, caches and emu
 `run.lua` refuses to start unless `REVENANT_AGENT_SKILLS_ISOLATION_APPROVED=1` is set (the isolation is
 approved; the variable keeps an accidental run from starting it).
 
-Login. On macOS the agent's login lives in the login keychain, and a fresh `HOME` is not logged in
-(measured: `Not logged in`). `run.lua` therefore copies only the Claude login from the keychain into
-the scenario's `HOME` as `.claude/.credentials.json`, mode `600`. That `HOME` is removed as soon as
+Login. On macOS the agent's login lives in the login keychain, and a fresh `HOME` is not logged in. `run.lua`
+therefore copies only the Claude login from the keychain into the scenario's `HOME` as `<HOME>/.claude/.credentials.json`,
+mode `600`. That `HOME` is removed as soon as
 the scenario ends, when the run stops on an error, and on Ctrl-C. A `kill` with TERM or HUP skips
 that cleanup: xmake's Lua catches only SIGINT, so remove `home-*` in the scratch directory by hand
 after one. The evidence is scanned for the exact token before the `HOME` goes, and `check.lua`

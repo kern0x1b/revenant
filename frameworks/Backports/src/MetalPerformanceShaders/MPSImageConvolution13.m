@@ -89,7 +89,7 @@ static void RevenantMPSConvolveRegion(id<MTLCommandBuffer> commandBuffer, MPSIma
         return;
     }
     if (kernelWidth && kernelHeight)
-        NSLog(@"Metal: %@ runs on the CPU route, because the GPU route takes only single-slice 4-channel RGBA8 images and this destination is pixel format %lu, so this is known debt (docs/explanation/backports/metal-on-ios6.md section 3, item 10)",
+        NSLog(@"Metal: %@ runs on the CPU route, because the GPU route takes only single-slice 4-channel RGBA8 images and this destination is pixel format %lu, so this is known debt (docs/explanation/backports/metal-on-ios6.md#routes)",
               what, (unsigned long)destination.pixelFormat);
     RevenantMPSImageLayout in = RevenantMPSImageLayoutOf(source);
     RevenantMPSImageLayout out = RevenantMPSImageLayoutOf(destination);

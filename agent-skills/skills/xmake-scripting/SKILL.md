@@ -97,7 +97,7 @@ file and line if an import or a call fails (skill `xmake-troubleshooting`).
   `xmake build` holds the project lock from before it configures until every target is built
   (xmake 3.1.1 `actions/build/main.lua:196-222`). `config`, `test` and `clean` take the same lock.
   A child `xmake` of those tasks waits for the lock its own parent holds, while the parent waits
-  for the child, and the "please wait" line is printed only when the child has `-D`
+  for the child, and the wait message is printed only when the child has `-D`
   (`core/sandbox/modules/import/core/project/project.lua:224-227`). Measured: an `after_build`
   running `xmake f -y -D` hung after the parent's `imports:` line until it was killed, and the
   child's only output was `the current project is being accessed by other processes, please wait!`. In a task of your own, run
@@ -133,13 +133,13 @@ it, so options go before it. Call `task.run("config")` first if the task needs t
 - `xmake -P <dir> where <pkg>` from a script → `xmake where -P <dir> <pkg>`. Reason: the task is
   only ever the first argument; otherwise it is a build of a target named `where`.
 - `os.rm`/`os.tryrm` under `~/.xmake/packages` or `~/.xmake/cache`, or `xmake require --force`
-  from a script, to "rebuild clean" → never. Reason: the store is shared by every project on the
+  from a script, to rebuild clean → never. Reason: the store is shared by every project on the
   machine, and a changed package is already a new install path.
 - `os.setenv("XMAKE_GLOBALDIR", …)` in a hook → never. Reason: a private store starts empty and
   rebuilds the compiler from source.
 - `xmake emulate clean` in a script → never. Reason: it removes the shared caches of every project
   emulating on the machine.
-- `on_install` or `on_link` on an app, daemon or tweak target "to add a step" → `after_*`.
+- `on_install` or `on_link` on an app, daemon or tweak target to add a step → `after_*`.
   Reason: the target's own script replaces Revenant's.
 - Reading or editing `<Name>.app` in a target `after_build` → after `xmake` returns. Reason: the
   rule rewrites the bundle in the same stage, in no fixed order with yours.
