@@ -1,7 +1,6 @@
 import("byteorder")
 import("retention")
 
-local RETENTION_DAYS = 7
 local HASH = string.rep("%x", 32)
 
 local function places(store)
@@ -342,7 +341,7 @@ end
 
 local function examine(where, options, report)
     local now = options.now or os.time()
-    local term = (options.days or RETENTION_DAYS) * 24 * 60 * 60
+    local term = (options.days or retention.default_days()) * 24 * 60 * 60
     local paths, why = (options.open_paths or retention.open_paths)()
     if not paths then
         report.error = (why or "lsof did not list the open files") .. ", so nothing was removed"
