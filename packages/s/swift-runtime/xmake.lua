@@ -718,7 +718,7 @@ package("swift-runtime")
         toolchain:load()
 
         local minimum = toolchain:config("deployment")
-        local cachefile, release = import("@addon.revenant.apple.firmware", {anonymous = true}).source(package:arch(), minimum)
+        local cachefile, release = import("@addon.revenant.apple.firmware", {anonymous = true}).ensure(package:arch(), minimum)
         if not os.isfile(cachefile) then
             raise("the imports of this %s build are checked against the system of iOS %s, which is not held: run ./xmakew firmware -P . --arch=%s fetch %s",
                   package:arch(), release, package:arch(), minimum)
@@ -731,7 +731,7 @@ package("swift-runtime")
         assert(#differs == 0, "the runtime's imports and its guard table differ at " .. toolchain:config("deployment") ..
                ":\n  " .. table.concat(differs, "\n  "))
 
-        local placeable = import("@addon.revenant.apple.firmware", {anonymous = true}).source(package:arch(), toolchain:config("deployment"))
+        local placeable = import("@addon.revenant.apple.firmware", {anonymous = true}).ensure(package:arch(), toolchain:config("deployment"))
         dyld.check(placeable, table.join(installed, linked), package:installdir(),
                    {exempt = linked, runtime = installed, guards = import("@addon.revenant.apple.runtime_guards", {anonymous = true}).guards()})
 
