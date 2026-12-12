@@ -1,6 +1,7 @@
 import("bundle")
 import("signing")
 import("dyld")
+import("located")
 import("core.base.json")
 import("byteorder", {rootdir = path.join(os.scriptdir(), "..")})
 
@@ -89,7 +90,7 @@ function stage(opt)
         end
         bundle.retarget(entry.binaries, entry.identities, {home = entry.folder .. "/", provided = others})
         for _, library in ipairs(entry.binaries) do
-            os.vrunv("xcrun", table.join({"strip"}, opt.strip, {library}))
+            os.vrunv(located.strip_program(), table.join(opt.strip, {library}))
         end
         json.savefile(path.join(opt.metadata, entry.described.name .. ".json"),
                       {name = entry.described.name, version = entry.described.version, title = entry.described.title,

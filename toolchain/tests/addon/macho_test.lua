@@ -80,12 +80,12 @@ local function invariant_failures(macho, made, arm, thumb)
     return found
 end
 
-local function stripped_failures(macho, folder, ld64)
+local function stripped_failures(macho, folder, ld64, strip)
     local found = {}
     io.writefile(path.join(folder, "local.c"), LOCAL_MODES)
     fixtures.link(folder, ld64, "liblocal.dylib", "armv7-apple-ios6.0", "local.c", {"-dynamiclib"})
     os.cp(path.join(folder, "liblocal.dylib"), path.join(folder, "libstripped.dylib"))
-    fixtures.run(folder, "xcrun", {"strip", "-x", "libstripped.dylib"})
+    fixtures.run(folder, strip, {"-x", "libstripped.dylib"})
     io.writefile(path.join(folder, "libimports.tbd"), fixtures.system_stub("_first, _second", "/usr/lib/libimports.dylib"))
     io.writefile(path.join(folder, "daemon.c"), "extern int first(void); extern int second(void);\nint start(void) { return first() + second(); }\n")
     fixtures.link(folder, ld64, "daemon", "armv7-apple-ios6.0", "daemon.c", {"-Wl,-e,_start", "-limports"})
@@ -263,7 +263,7 @@ function failures(opt)
     local folder = fixtures.scratch()
     local made, arm, thumb = made_fixtures(folder, opt.ld64)
     local found = invariant_failures(macho, made, arm, thumb)
-    table.join2(found, stripped_failures(macho, folder, opt.ld64))
+    table.join2(found, stripped_failures(macho, folder, opt.ld64, opt.strip))
     table.join2(found, encryption_failures(macho, folder, opt.ld64, opt.sdk))
     table.join2(found, signing_failures(signing, folder, opt.ldid))
     table.join2(found, weak_import_failures(macho, compat, folder, opt.ld64))

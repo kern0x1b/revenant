@@ -9,6 +9,7 @@ import("firmware")
 import("objc")
 import("signing")
 import("bundle")
+import("located")
 import("runtime_guards")
 import("embedded", {alias = "carry"})
 import("shared_runtime", {alias = "staged"})
@@ -754,7 +755,7 @@ end
 
 function strip(target, binary)
     local arguments = (target:values("revenant.strip") or "-x"):split("%s+")
-    os.vrunv("xcrun", table.join({"strip"}, arguments, {binary}))
+    os.vrunv(located.strip_program(), table.join(arguments, {binary}))
 end
 
 function sign(target, binary, entitlements)
