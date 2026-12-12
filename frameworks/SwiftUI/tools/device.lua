@@ -14,45 +14,26 @@ local USAGE = [[usage: ./xmakew l frameworks/SwiftUI/tools/device.lua ACTION ...
   crash [REPORT]                    symbolicate REPORT, or the demo's latest crash report fetched from the phone]]
 
 local BUNDLE = "space.kern0x1b.swiftui.demo"
+local PROCESS = "SwiftUIDemo"
 local LOG = "/var/tmp/swiftui-demo.log"
 local LAUNCH_OUT = "/var/tmp/swiftui-demo.out"
 local LAUNCH_ERR = "/var/tmp/swiftui-demo.err"
-local SBLAUNCH = "/usr/libexec/revenant-sblaunch"
-local EMULATOR_CONDITIONS = "--arg -AppleLanguages --arg '(en)' --arg -AppleLocale --arg en_US --env TZ=America/Los_Angeles"
-local SHOT = "/usr/libexec/revenant-shot"
-local UNLOCK = "/usr/libexec/revenant-unlock"
-local SLIDE_POINTS = {
-    iPad = {knob = {287, 64}, finish = 553},
-    iPhone = {knob = {52.5, 48.5}, finish = 240},
-}
-local ROW_CENTRE_POINTS = 42
+-- Deliberate durations: the demo logs its ready line before the screen's animations have run, and it logs no line
+-- for them, so the picture waits this long after the ready line, and a gesture waits this long after the screen shows.
+local SCREEN_SETTLE = 8000
+local GESTURE_SETTLE = 1000
 local EXTERNAL_TOUCHES = {["swipe-real"] = {"drag 0.974 ROW 0.70 ROW", "tap 0.941 ROW"}}
 
 local function phone()
     local device = import("@addon.revenant.device", {anonymous = true})
-    local settings = device.bind(os.curdir())
-    local key = settings.udid ~= "" and settings.udid
-    if not key and settings.host ~= "127.0.0.1" then
-        key = (settings.host .. "-" .. settings.port):gsub("[^%w%-%.]", "_")
-    end
-    if not key then
-        raise("the phone has no DEVICE_UDID, so whether it is claimed cannot be told: set it in device.env")
-    end
-    local holder = device.holder_name()
-    local lease = device.lease(key)
-    if not holder or not lease or lease.holder ~= holder then
-        raise("the phone is not claimed by %s: claim it first (workspace skill device-session, xmake device claim) and export REVENANT_DEVICE_HOLDER",
-              holder or "anyone (REVENANT_DEVICE_HOLDER is unset)")
-    end
-    return device, settings
+    return device, device.claimed(os.curdir())
 end
 
 local function on_device(device, settings, command)
-    return try { function ()
-        return device.run(settings, command, {capture = true})
-    end }
+    return device.probe(settings, command)
 end
 
+-- Polls the demo's log until a line appears or the tries run out; each poll waits pause milliseconds.
 local function wait_for(device, settings, text, tries, pause)
     for _ = 1, tries do
         if on_device(device, settings, "grep -a '" .. text .. "' " .. LOG) then
@@ -63,36 +44,9 @@ local function wait_for(device, settings, text, tries, pause)
     return false
 end
 
-local function shot(device, settings, file)
-    if not on_device(device, settings, SHOT .. " /tmp/screenshot.png") then
-        raise("the phone took no screenshot")
-    end
-    if not device.fetch(settings, "/tmp/screenshot.png", file) then
-        raise("the screenshot could not be fetched to %s", file)
-    end
-end
-
 local function screen_height(device, settings)
-    local _, height = (on_device(device, settings, UNLOCK .. " screen") or ""):match("(%d+)%s+(%d+)")
-    if not height then
-        raise("revenant-unlock screen did not report the screen size")
-    end
-    return tonumber(height)
-end
-
-local function provision(device, settings, file, remote)
-    if not os.isfile(file) then
-        raise("%s was not built: it is a target of the SwiftUIDemo component", file)
-    end
-    local current = (on_device(device, settings, "sha256sum " .. remote .. " | cut -d' ' -f1") or ""):match("%x+")
-    if current ~= hash.sha256(file) then
-        local folder = device.staging()
-        local staged = folder .. "/" .. path.filename(remote)
-        device.run(settings, "mkdir -p " .. folder)
-        device.copy(settings, file, staged)
-        device.run(settings, "mv " .. staged .. " " .. remote)
-    end
-    device.run(settings, "chmod 755 " .. remote)
+    local _, height = device.screen_size(settings)
+    return height
 end
 
 local function guest_stamp()
@@ -108,6 +62,7 @@ local function guest_stamp()
     return hash.strhash128(table.concat(digests, ";"))
 end
 
+-- Builds the guest tools when their sources changed, then provisions them on the phone.
 local function tools(device, settings)
     local out = path.join(os.projectdir(), "build", "iphoneos", "armv7", "release")
     local signed = path.join(out, "install", "usr", "libexec")
@@ -121,24 +76,7 @@ local function tools(device, settings)
         os.vrunv(os.programfile(), {"install", "-P", os.projectdir(), "-o", path.join(out, "install"), "revenant-sblaunch", "revenant-shot", "revenant-unlock"})
         io.writefile(stamp, current)
     end
-    provision(device, settings, path.join(signed, "revenant-sblaunch"), SBLAUNCH)
-    provision(device, settings, path.join(signed, "revenant-shot"), SHOT)
-    provision(device, settings, path.join(signed, "revenant-unlock"), UNLOCK)
-    device.run(settings, "mkdir -p /var/revenant && chmod 777 /var/revenant")
-end
-
-local function platform(device, settings)
-    local missing = {}
-    for line in (os.iorun("otool -L " .. path.join(tree.demo(), "SwiftUIDemo")) or ""):gmatch("[^\n]+") do
-        local lib = line:match("^%s*(/usr/lib/revenant/%S+)")
-        if lib and not line:find(", weak)", 1, true) and not on_device(device, settings, "test -f " .. lib .. " && echo present") then
-            table.insert(missing, lib)
-        end
-    end
-    if #missing > 0 then
-        raise("the phone lacks %s, which SwiftUIDemo links: install the revenant platform package that provides it (org.revenant.backports) on this phone first",
-              table.concat(missing, ", "))
-    end
+    device.provision_tools(settings, signed)
 end
 
 local function install(device, settings)
@@ -147,83 +85,14 @@ local function install(device, settings)
         raise("%s does not exist: build it first, ./xmakew build -P . SwiftUIDemo", app)
     end
     tools(device, settings)
-    local scratch = tree.fresh("device-install")
-    local archive = path.join(scratch, "swiftui-demo.tgz")
-    device.app_archive(app, archive)
-    local folder = device.staging()
-    local staged = folder .. "/swiftui-demo.tgz"
-    device.run(settings, "mkdir -p " .. folder)
-    device.copy(settings, archive, staged)
-    os.tryrm(scratch)
     local name = path.filename(app)
-    device.run(settings, "cd /Applications && tar xzf " .. staged .. "; status=$?; rm -f " .. staged .. "; [ $status -eq 0 ] && chmod -R 755 " .. name
-               .. " && su mobile -c 'uicache -p /Applications/" .. name .. "'")
-end
-
-local function slide(device, settings)
-    local model = (on_device(device, settings, "sysctl -n hw.machine") or ""):match("^(%a+)")
-    local measured = SLIDE_POINTS[model]
-    if not measured then
-        raise("the phone is a %s, whose lock slide is not measured: add it to SLIDE_POINTS", model or "model nobody read")
-    end
-    local width, height = (on_device(device, settings, UNLOCK .. " screen") or ""):match("(%d+)%s+(%d+)")
-    if not width then
-        raise("revenant-unlock screen did not report the screen size")
-    end
-    width, height = tonumber(width), tonumber(height)
-    local y = (height - measured.knob[2]) / height
-    return {string.format("%.4f", measured.knob[1] / width), string.format("%.4f", y),
-            string.format("%.4f", measured.finish / width), string.format("%.4f", y)}
-end
-
-local slid = false
-
-local function lock(device, settings)
-    if not slid then
-        return
-    end
-    local state = (on_device(device, settings, UNLOCK .. " lock") or ""):match("%a+")
-    if state == "locked" then
-        slid = false
-    else
-        print("the phone did not lock again: revenant-unlock lock printed %s", state or "nothing")
-    end
-end
-
-local function unlock(device, settings)
-    local state = (on_device(device, settings, UNLOCK .. " status") or ""):match("%a+")
-    if state == "unlocked" then
-        return
-    end
-    if state ~= "locked" then
-        raise("the screen is %s: revenant-unlock slides only a lock screen without a passcode", state or "not readable")
-    end
-    device.run(settings, UNLOCK .. " wake; sleep 1; " .. UNLOCK .. " drag " .. table.concat(slide(device, settings), " "))
-    os.sleep(3000)
-    if (on_device(device, settings, UNLOCK .. " status") or ""):match("%a+") ~= "unlocked" then
-        raise("the screen is still locked after the slide to unlock")
-    end
-    slid = true
-end
-
-local function await_launch(device, settings)
-    for _ = 1, 10 do
-        if on_device(device, settings, "launchctl list | grep 'UIKitApplication:" .. BUNDLE .. "' && echo running") then
-            return
-        end
-        os.sleep(1000)
-    end
-    raise("the demo did not start on the phone, though the launcher returned; its stderr: %s",
-          on_device(device, settings, "cat " .. LAUNCH_ERR) or "nothing")
+    device.install_app(settings, app, {after = "su mobile -c 'uicache -p /Applications/" .. name .. "'"})
 end
 
 local function start(device, settings, setup)
-    unlock(device, settings)
-    on_device(device, settings, "killall SwiftUIDemo")
-    device.run(settings, "sleep 1; rm -rf /var/revenant/show /var/revenant/gesture /var/revenant/snapshots.on /var/revenant/snapshots.png "
-               .. "/var/revenant/snapshots.only /var/revenant/swiftui-snapshots " .. LOG .. " " .. LAUNCH_OUT .. " " .. LAUNCH_ERR .. "; " .. setup
-               .. "; " .. SBLAUNCH .. " --stdout " .. LAUNCH_OUT .. " --stderr " .. LAUNCH_ERR .. " " .. EMULATOR_CONDITIONS .. " " .. BUNDLE)
-    await_launch(device, settings)
+    device.launch(settings, {bundle = BUNDLE, stdout = LAUNCH_OUT, stderr = LAUNCH_ERR, setup = setup,
+        clear = {"/var/revenant/show", "/var/revenant/gesture", "/var/revenant/snapshots.on", "/var/revenant/snapshots.png",
+                 "/var/revenant/snapshots.only", "/var/revenant/swiftui-snapshots", LOG, LAUNCH_OUT, LAUNCH_ERR}})
 end
 
 local function run_shots(arguments)
@@ -245,7 +114,7 @@ local function run_shots(arguments)
         raise(USAGE)
     end
     local device, settings = phone()
-    platform(device, settings)
+    device.check_platform(settings, path.join(tree.demo(), PROCESS))
     install(device, settings)
     local model = (on_device(device, settings, "sysctl -n hw.machine") or ""):match("%S+")
         or raise("the phone named no model, so its pictures and trees cannot be told apart")
@@ -267,10 +136,10 @@ local function run_shots(arguments)
             local touches = EXTERNAL_TOUCHES[scenario] or {}
             if #touches > 0 then
                 wait_for(device, settings, "gesture: waiting", 60, 1000)
-                os.sleep(1000)
+                os.sleep(GESTURE_SETTLE)
                 local row = string.format("%.4f", ROW_CENTRE_POINTS / screen_height(device, settings))
                 for _, touch in ipairs(touches) do
-                    device.run(settings, UNLOCK .. " " .. (touch:gsub("ROW", row)))
+                    device.run(settings, device.guest_tool("unlock") .. " " .. (touch:gsub("ROW", row)))
                 end
                 wait_for(device, settings, "swipe: archive", 60, 1000)
             end
@@ -292,7 +161,7 @@ local function run_shots(arguments)
             for index = 1, math.max(calibrate, 1) do
                 start(device, settings, "printf %s " .. scenario .. " > /var/revenant/show; chmod 666 /var/revenant/show")
                 local ready = wait_for(device, settings, "live: " .. scenario .. " ready", 60, 1000)
-                os.sleep(8000)
+                os.sleep(SCREEN_SETTLE)
                 local passed, why = outcome.live_outcome(ready)
                 local file = path.join(out, "live-" .. scenario .. (calibrate > 0 and ("-" .. index) or "")
                                     .. (passed and "" or "-failed") .. ".png")
@@ -385,7 +254,7 @@ end
 local function shots(arguments)
     local ok, problem = pcall(run_shots, arguments)
     local device, settings = phone()
-    lock(device, settings)
+    device.relock(settings)
     if not ok then
         error(problem, 0)
     end
