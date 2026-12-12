@@ -7,15 +7,31 @@ CHOSEN = "REVENANT_DEVICE"
 
 local defaults = {host = "127.0.0.1", port = "2222", password = "", udid = ""}
 
-local ssh_options = {
+local ssh_base_options = {
     "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null",
     "-o", "LogLevel=ERROR", "-o", "ConnectTimeout=8",
     "-o", "HostKeyAlgorithms=+ssh-rsa", "-o", "PubkeyAcceptedKeyTypes=+ssh-rsa",
     "-o", "KexAlgorithms=+diffie-hellman-group1-sha1,diffie-hellman-group14-sha1",
     "-o", "Ciphers=+aes128-cbc,3des-cbc",
-    "-o", "ControlMaster=auto", "-o", "ControlPersist=60",
-    "-o", "ControlPath=/tmp/revenant-ssh-%h-%p"
+    "-o", "ControlMaster=auto", "-o", "ControlPersist=60"
 }
+
+-- The per-user folder of this module: the ssh control sockets, each tunnel's log and pid, and the askpass helper.
+-- It is under the user's home, not /tmp, so another user cannot take a socket or a helper that this one runs.
+local function state_folder()
+    local home = os.getenv("HOME")
+    if not home or home == "" then
+        raise("the device state lives in ~/.revenant/device-state; HOME is unset, so set it")
+    end
+    local folder = path.join(home, ".revenant", "device-state")
+    os.mkdir(folder)
+    return folder
+end
+
+-- Unix socket paths are short (104 bytes on macOS), so the control path is %h-%p under the state folder.
+local function ssh_options()
+    return table.join(ssh_base_options, {"-o", "ControlPath=" .. path.join(state_folder(), "ssh-%h-%p")})
+end
 
 local function read_env_file(file)
     local values = {}
@@ -336,15 +352,17 @@ function tunnel(settings)
     if serving then
         raise("a tunnel on port %s is listed for %s but refuses connections; it is not this run's, so stop it by its pid (pgrep -fl iproxy lists it) and run again", settings.port, serving)
     end
-    local log = path.join(os.tmpdir(), "revenant-iproxy-" .. settings.port .. ".log")
+    local folder = state_folder()
+    local log = path.join(folder, "iproxy-" .. settings.port .. ".log")
     local pid = os.iorunv("sh", {"-c", string.format("nohup %s %s 22 -u %s > %s 2>&1 & echo $!", iproxy.program, settings.port, udid, log)}):trim()
+    io.writefile(path.join(folder, "iproxy-" .. settings.port .. ".pid"), pid .. "\n")
     if not tunnel_ready(settings.host, settings.port) then
         raise("iproxy (pid %s) did not open port %s within %d seconds; its log is %s", pid, settings.port, TUNNEL_WAIT, log)
     end
 end
 
 local function askpass()
-    local helper = path.join(os.tmpdir(), "revenant-askpass")
+    local helper = path.join(state_folder(), "askpass")
     if not os.isfile(helper) then
         local staged = helper .. "." .. os.getpid()
         io.writefile(staged, "#!/bin/sh\nprintf '%s\\n' \"$REVENANT_DEVICE_SECRET\"\n")
@@ -502,7 +520,7 @@ function run(settings, command, opt)
         wprint("killing a VoIP application makes iOS 6 relaunch it and kill it again for holding a file lock (0xdead10cc); quit it from the switcher instead")
     end
     tunnel(settings)
-    local program, argv, envs = authenticated(settings, "ssh", table.join(ssh_options, {"-p", settings.port, "root@" .. settings.host, command}))
+    local program, argv, envs = authenticated(settings, "ssh", table.join(ssh_options(), {"-p", settings.port, "root@" .. settings.host, command}))
     if opt.capture then
         return os.iorunv(program, argv, {envs = envs})
     end
@@ -511,13 +529,13 @@ end
 
 function copy(settings, localfile, remote)
     tunnel(settings)
-    local program, argv, envs = authenticated(settings, "scp", table.join(ssh_options, {"-P", settings.port, localfile, "root@" .. settings.host .. ":" .. remote}))
+    local program, argv, envs = authenticated(settings, "scp", table.join(ssh_options(), {"-P", settings.port, localfile, "root@" .. settings.host .. ":" .. remote}))
     os.execv(program, argv, {envs = envs})
 end
 
 function fetch(settings, remote, localfile)
     tunnel(settings)
-    local program, argv, envs = authenticated(settings, "scp", table.join(ssh_options, {"-P", settings.port, "root@" .. settings.host .. ":" .. remote, localfile}))
+    local program, argv, envs = authenticated(settings, "scp", table.join(ssh_options(), {"-P", settings.port, "root@" .. settings.host .. ":" .. remote, localfile}))
     return try { function ()
         os.runv(program, argv, {envs = envs})
         return true
@@ -604,12 +622,15 @@ function install_app(settings, app, opt)
     for _, support in ipairs((opt and opt.support) or {}) do
         install_file(settings, support.from, support.to)
     end
+    if opt and opt.after then
+        run(settings, opt.after)
+    end
 end
 
 function reverse_tunnel(settings, port)
     tunnel(settings)
     local forwarded = {"-o", "ControlMaster=no", "-o", "ControlPath=none"}
-    local program, argv, extra = authenticated(settings, "ssh", table.join(forwarded, ssh_options,
+    local program, argv, extra = authenticated(settings, "ssh", table.join(forwarded, ssh_options(),
                                                {"-N", "-R", port .. ":127.0.0.1:" .. port, "-p", settings.port, "root@" .. settings.host}))
     local envs = {}
     for key, value in pairs(table.join(os.getenvs(), extra or {})) do
@@ -794,6 +815,8 @@ function identity_conflicts(settings, stage)
     return conflicts
 end
 
+-- seconds is the capture duration the caller asks for: the reader runs that long on purpose, then it is stopped.
+-- The reader is ours, so its status must be 0 or the SIGTERM sent to it (143).
 function log(settings, seconds, text)
     admitted(settings)
     local syslog = find_tool("idevicesyslog")
@@ -809,4 +832,189 @@ function log(settings, seconds, text)
     end
     os.execv("sh", {"-c", string.format("%s %s <&0 & reader=$!; sleep %d; kill $reader; wait $reader; s=$?; [ $s -eq 0 ] || [ $s -eq 143 ]",
                                        syslog.program, os.args(argv), seconds)})
+end
+
+-- The guest tools a revenant image carries on the phone. The toolchain builds them, so every component that drives a
+-- phone reaches them through this module.
+local GUEST_TOOLS = {sblaunch = "/usr/libexec/revenant-sblaunch", shot = "/usr/libexec/revenant-shot", unlock = "/usr/libexec/revenant-unlock"}
+SBLAUNCH = GUEST_TOOLS.sblaunch
+SHOT = GUEST_TOOLS.shot
+UNLOCK = GUEST_TOOLS.unlock
+
+function guest_tool(name)
+    return assert(GUEST_TOOLS[name], "no guest tool " .. tostring(name))
+end
+
+-- Copies the three guest tools from the install folder signed in dir to the phone.
+function provision_tools(settings, dir)
+    for _, name in ipairs({"sblaunch", "shot", "unlock"}) do
+        provision(settings, path.join(dir, "revenant-" .. name), GUEST_TOOLS[name])
+    end
+    run(settings, "mkdir -p /var/revenant && chmod 777 /var/revenant")
+end
+
+EMULATOR_CONDITIONS = "--arg -AppleLanguages --arg '(en)' --arg -AppleLocale --arg en_US --env TZ=America/Los_Angeles"
+SLIDE_POINTS = {
+    iPad = {knob = {287, 64}, finish = 553},
+    iPhone = {knob = {52.5, 48.5}, finish = 240},
+}
+
+-- Deliberate durations, each where the phone gives no reply to wait for: revenant-unlock prints nothing when the
+-- screen has woken, and a lock slide has no state the sliding process can read back in time.
+WAKE_SETTLE = 1000
+POLL = 200
+
+-- Polls a condition until it holds or the deadline passes; the condition is observed, never assumed.
+local function until_true(seconds, condition)
+    local deadline = os.time() + seconds
+    while not condition() do
+        if os.time() >= deadline then
+            return false
+        end
+        os.sleep(POLL)
+    end
+    return true
+end
+
+-- A probe is a command whose failure is an answer, not an error: it returns the output, or nil when the command
+-- failed (a missing file, a process not running). Only a probe may read a failure that way.
+function probe(settings, command)
+    local refused = refused_command(command)
+    if refused then
+        raise("%s", refused)
+    end
+    tunnel(settings)
+    local program, argv, envs = authenticated(settings, "ssh", table.join(ssh_options(), {"-p", settings.port, "root@" .. settings.host, command}))
+    return try { function ()
+        return os.iorunv(program, argv, {envs = envs})
+    end }
+end
+
+-- The phone of the current folder, when it is claimed by this holder; the claim is checked before anything runs.
+function claimed(root)
+    local settings = bind(root)
+    local key = settings.udid ~= "" and settings.udid
+    if not key and settings.host ~= "127.0.0.1" then
+        key = (settings.host .. "-" .. settings.port):gsub("[^%w%-%.]", "_")
+    end
+    if not key then
+        raise("the phone has no DEVICE_UDID, so whether it is claimed cannot be told: set it in device.env")
+    end
+    local holder = holder_name()
+    local current = lease(key)
+    if not holder or not current or current.holder ~= holder then
+        raise("the phone is not claimed by %s: claim it first (workspace skill device-session, xmake device claim) and export REVENANT_DEVICE_HOLDER",
+              holder or "anyone (REVENANT_DEVICE_HOLDER is unset)")
+    end
+    return settings
+end
+
+function screen_size(settings)
+    local width, height = (probe(settings, UNLOCK .. " screen") or ""):match("(%d+)%s+(%d+)")
+    if not height then
+        raise("revenant-unlock screen did not report the screen size")
+    end
+    return tonumber(width), tonumber(height)
+end
+
+function screenshot(settings, file)
+    if not probe(settings, SHOT .. " /tmp/screenshot.png") then
+        raise("the phone took no screenshot")
+    end
+    if not fetch(settings, "/tmp/screenshot.png", file) then
+        raise("the screenshot could not be fetched to %s", file)
+    end
+end
+
+-- Copies a guest tool to the phone when its content differs, and makes it executable.
+function provision(settings, file, remote)
+    if not os.isfile(file) then
+        raise("%s was not built: it is a target of the SwiftUIDemo component", file)
+    end
+    local current = (probe(settings, "sha256sum " .. remote .. " | cut -d' ' -f1") or ""):match("%x+")
+    if current ~= hash.sha256(file) then
+        local folder = staging()
+        local staged = folder .. "/" .. path.filename(remote)
+        run(settings, "mkdir -p " .. folder)
+        copy(settings, file, staged)
+        run(settings, "mv " .. staged .. " " .. remote)
+    end
+    run(settings, "chmod 755 " .. remote)
+end
+
+-- Raises when a library the binary links from the platform is not on the phone.
+function check_platform(settings, binary)
+    local missing = {}
+    for line in (os.iorun("otool -L " .. binary) or ""):gmatch("[^\n]+") do
+        local lib = line:match("^%s*(/usr/lib/revenant/%S+)")
+        if lib and not line:find(", weak)", 1, true) and not probe(settings, "test -f " .. lib .. " && echo present") then
+            table.insert(missing, lib)
+        end
+    end
+    if #missing > 0 then
+        raise("the phone lacks %s, which %s links: install the revenant platform package that provides it (org.revenant.backports) on this phone first",
+              table.concat(missing, ", "), path.filename(binary))
+    end
+end
+
+local slid = false
+
+-- Unlocks a screen that shows a lock without a passcode, by the slide the model's measured points give.
+function unlock(settings)
+    local state = (probe(settings, UNLOCK .. " status") or ""):match("%a+")
+    if state == "unlocked" then
+        return
+    end
+    if state ~= "locked" then
+        raise("the screen is %s: revenant-unlock slides only a lock screen without a passcode", state or "not readable")
+    end
+    local model = (probe(settings, "sysctl -n hw.machine") or ""):match("^(%a+)")
+    local measured = SLIDE_POINTS[model]
+    if not measured then
+        raise("the phone is a %s, whose lock slide is not measured: add it to SLIDE_POINTS", model or "model nobody read")
+    end
+    local width, height = screen_size(settings)
+    local y = (height - measured.knob[2]) / height
+    local slide = {string.format("%.4f", measured.knob[1] / width), string.format("%.4f", y),
+                   string.format("%.4f", measured.finish / width), string.format("%.4f", y)}
+    run(settings, UNLOCK .. " wake")
+    os.sleep(WAKE_SETTLE)
+    run(settings, UNLOCK .. " drag " .. table.concat(slide, " "))
+    if not until_true(15, function () return (probe(settings, UNLOCK .. " status") or ""):match("%a+") == "unlocked" end) then
+        raise("the screen is still locked after the slide to unlock")
+    end
+    slid = true
+end
+
+-- Locks the screen again when unlock slid it; the phone's own lock is the state it was in.
+function relock(settings)
+    if not slid then
+        return
+    end
+    local state = (probe(settings, UNLOCK .. " lock") or ""):match("%a+")
+    if state == "locked" then
+        slid = false
+    else
+        wprint("the phone did not lock again: revenant-unlock lock printed %s", state or "nothing")
+    end
+end
+
+-- Starts an app on the phone through sblaunch and waits until SpringBoard lists it as running.
+-- The app's jobs are stopped first, through launchctl, opt.clear is the paths to remove, opt.setup a command run before
+-- the launch, opt.stdout and opt.stderr the files the app writes, opt.bundle the bundle identifier.
+function launch(settings, opt)
+    unlock(settings)
+    local running = "launchctl list | awk '{print $3}' | grep -e '^UIKitApplication:" .. opt.bundle .. "'"
+    if probe(settings, running) then
+        probe(settings, "for job in $(" .. running .. "); do launchctl stop \"$job\"; done")
+        if not until_true(10, function () return not probe(settings, running) end) then
+            raise("the app %s did not stop on the phone when launchctl stopped its job", opt.bundle)
+        end
+    end
+    run(settings, "rm -rf " .. table.concat(opt.clear, " ") .. "; " .. (opt.setup or "true")
+        .. "; " .. SBLAUNCH .. " --stdout " .. opt.stdout .. " --stderr " .. opt.stderr .. " " .. EMULATOR_CONDITIONS .. " " .. opt.bundle)
+    if not until_true(10, function () return probe(settings, "launchctl list | grep 'UIKitApplication:" .. opt.bundle .. "' && echo running") end) then
+        raise("the app %s did not start on the phone, though the launcher returned; its stderr: %s",
+              opt.bundle, probe(settings, "cat " .. opt.stderr) or "nothing")
+    end
 end

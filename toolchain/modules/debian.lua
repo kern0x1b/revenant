@@ -157,11 +157,13 @@ function control_text(control, version, root, depends)
     return fields, text .. "\nVersion: " .. version .. "\nInstalled-Size: " .. installed_size(root) .. "\n"
 end
 
-local function restart_postinst(processes)
+-- Restarts the launchd jobs whose label starts with each prefix, by stopping them through launchctl, which is how
+-- launchd restarts a job it keeps alive. A job that cannot be stopped fails the install, so the failure is seen.
+local function restart_postinst(labels)
     local lines = {"#!/bin/sh"}
-    for _, process in ipairs(processes) do
-        assert(process:match("^[%w_-]+$"), "%q is not a process name", process)
-        table.insert(lines, string.format("killall %s 2>/dev/null || true", process))
+    for _, label in ipairs(labels) do
+        assert(label:match("^[%w_%-%.:]+$"), "%q is not a launchd label prefix", label)
+        table.insert(lines, string.format("for job in $(launchctl list | awk '{print $3}' | grep -e '^%s'); do launchctl stop \"$job\" || exit 1; done", label))
     end
     table.insert(lines, "exit 0")
     return table.concat(lines, "\n") .. "\n"

@@ -60,7 +60,7 @@ function failures(opt)
         end
     end
     local restarted = debian.write({control = control, version = "1.2.3", root = root,
-                                    restart = {"MobileSafari", "Preferences"},
+                                    restart = {"UIKitApplication:com.apple.mobilesafari", "UIKitApplication:com.apple.Preferences"},
                                     outputdir = path.join(folder, "restarted")})
     local restarted_parts = members(restarted)
     io.writefile(path.join(folder, "restarted.tar.gz"), restarted_parts["control.tar.gz"], {encoding = "binary"})
@@ -68,9 +68,9 @@ function failures(opt)
     os.mkdir(restarted_extracted)
     os.runv("tar", {"-xzf", path.join(folder, "restarted.tar.gz"), "-C", restarted_extracted})
     local postinst = io.readfile(path.join(restarted_extracted, "postinst"))
-    for _, line in ipairs({"killall MobileSafari 2>/dev/null || true", "killall Preferences 2>/dev/null || true", "exit 0"}) do
+    for _, line in ipairs({"grep -e '^UIKitApplication:com.apple.mobilesafari'); do launchctl stop \"$job\" || exit 1; done", "grep -e '^UIKitApplication:com.apple.Preferences'); do launchctl stop \"$job\" || exit 1; done", "exit 0"}) do
         if not postinst:find(line, 1, true) then
-            table.insert(found, "a restart package carries a postinst that kills the named processes: " .. tostring(postinst))
+            table.insert(found, "a restart package carries a postinst that stops the launchd jobs of the named labels: " .. tostring(postinst))
         end
     end
     local scripts = path.join(folder, "scripts")
