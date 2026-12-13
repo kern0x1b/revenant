@@ -149,7 +149,7 @@ the folder in the checkout after such a change.
 
 To run the same step by hand:
 
-    ./xmakew l -P . tools/analysis_cache.lua [sync | restore | publish]
+    ./xmakew l -P . tools/analysis.lua [sync | restore | publish]
 
 ### The skeleton's input key
 
