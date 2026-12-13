@@ -22,8 +22,11 @@ machine, and the absolute paths in an install do not move (see [The shared store
 | `memo`, `suite-memo` | the remembered verdicts of prepush |
 | `roots/*.txt` | the installs that other tools build against |
 
-The **cache** holds the rest. It is `.cache` in the main checkout and `.cache` in a linked worktree (git ignores both);
-`REVENANT_CACHE` names another folder. `toolchain/modules/cache.lua` finds the checkout from any worktree. `./xmakew`
+The **cache** holds the rest. Every worktree shares the `.cache` of the main checkout, which git ignores: a linked worktree
+has no `.cache` of its own, so the heavy files that are the same for every checkout are kept once. Scratch is not
+shared: each run writes its own folder under `.cache/scratch/<task>/`, made with `workspace.fresh`, and a shared file
+is written under a temporary name and moved over its target, so no run reads another's half-written file. Two runs
+never write the same scratch folder. `REVENANT_CACHE` names another folder. `toolchain/modules/cache.lua` finds the checkout from any worktree. `./xmakew`
 exports both folders it uses, and links `xmake` and `xmake-global` of the cache to the store, so a tool that reads
 `<cache>/xmake-global/.xmake/packages` reads the store's.
 
