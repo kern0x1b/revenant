@@ -31,7 +31,9 @@ local function pair(corpus, e, out, clang)
     local limit = (os.filesize(path.join(folders[1], "lifted.bc")) + 1) // 2
     local log = path.join(out, "pair.log")
     local started = os.mclock()
-    local status = os.execv(os.programfile(), table.join({"l", path.join(os.scriptdir(), "pair.lua"), e.llvmbin, e.sdk, tostring(limit)}, folders),
+    -- -P loads the revenant project, so the toolchain modules the child imports by name resolve
+    local root = path.absolute(path.join(os.scriptdir(), "..", "..", ".."))
+    local status = os.execv(os.programfile(), table.join({"l", "-P", root, path.join(os.scriptdir(), "pair.lua"), e.llvmbin, e.sdk, tostring(limit)}, folders),
                             {curdir = out, stdout = log, stderr = log, try = true, timeout = PAIR_SECONDS * 1000})
     local seconds = (os.mclock() - started) // 1000
     for _, folder in ipairs(folders) do
