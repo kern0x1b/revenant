@@ -40,10 +40,11 @@ package("swift-runtime")
         package:data_set("mark", "revenant_swift_runtime_" .. package:buildhash())
     end)
 
-    -- The linkdirs and links live on the components. xmake's installed-package lookup keeps a root linkdir only when
-    -- a library named in the root's links is found in it, so the UI folder, which holds no swiftCore, dropped out of
-    -- the link of every program that did not name it, and the UIKit overlay's symbols stayed undefined. A component
-    -- passes its own linkdirs and links through unfiltered. "ui" is not default: a program gets it only by naming it.
+    -- The linkdirs live on the components. xmake's installed-package lookup keeps a root linkdir only when a library
+    -- named in the root's links is found in it, so the shared runtime's UI folder, which holds no swiftCore, dropped
+    -- out of the link of every program, and the UIKit overlay's symbols stayed undefined. A component passes its own
+    -- linkdir through unfiltered. The ui component names no links: the compiler's autolink names the overlay libraries
+    -- a program imports. "ui" is not default; the swift rule asks for both components of every Swift target.
     add_components("core", {default = true})
     add_components("ui", {deps = "core"})
 
@@ -56,8 +57,8 @@ package("swift-runtime")
         else
             component:add("linkdirs", path.join("lib", "swift", "iphoneos"))
         end
-        for _, library in ipairs(ui and {"swiftUIKit", "swiftQuartzCore"} or {"swiftCore"}) do
-            component:add("links", library)
+        if not ui then
+            component:add("links", "swiftCore")
         end
     end)
 
