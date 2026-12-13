@@ -8,10 +8,6 @@ function workspace()
     return import("workspace", {anonymous = true})
 end
 
-function retention()
-    return import("retention", {anonymous = true})
-end
-
 function src_root()
     return path.join(root(), "frameworks", "Backports", "src")
 end
@@ -84,7 +80,7 @@ end
 
 local FACTS = {"ast.lua", "facts.lua", "public.lua", "sdk.lua"}
 
-local FACTS_EXTERNAL = {["async.runjobs"] = true, ["core.base.json"] = true, ["workspace"] = true, ["retention"] = true, ["analysis_cache"] = true}
+local FACTS_EXTERNAL = {["async.runjobs"] = true, ["core.base.json"] = true, ["workspace"] = true, ["analysis_cache"] = true}
 
 function facts_files()
     return table.clone(FACTS)
@@ -172,7 +168,7 @@ end
 local identity_memo = {}
 
 function sdk_identity(sdk)
-    local real = retention().real_path(sdk)
+    local real = os.realpath(sdk)
     if identity_memo[real] == nil then
         local lines = {}
         for _, file in ipairs(os.files(path.join(real, "**"))) do
@@ -229,7 +225,7 @@ end
 local key_memo = {}
 
 function cache_key(sdk)
-    local real = retention().real_path(sdk)
+    local real = os.realpath(sdk)
     if key_memo[real] == nil then
         local identity = table.join({sdk_identity(sdk), sdk_version(sdk), facts_digest()}, clang_identity(), digester_identity())
         key_memo[real] = sdk_version(sdk) .. "-" .. string.sub(hash.strhash128(table.concat(identity, "\n")), 1, 16)
