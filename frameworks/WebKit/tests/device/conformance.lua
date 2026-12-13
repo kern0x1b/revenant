@@ -25,6 +25,7 @@ function main(...)
     os.cp(path.join(harness.folder(), "conformance-runner.html"), runner)
     local phone = harness.phone()
     local ok, errors = true, nil
+    local finished, reports = false, {}
     try {
         function ()
             harness.with_server(port, {folder = suite}, function (server)
@@ -32,10 +33,8 @@ function main(...)
                 phone:restart_safari(5)
                 phone:open_url(string.format("http://%s:%d/conformance-runner.html?tests=%s&run=%d", host, port,
                                              table.concat(names, ","), harness.run_token()))
-                server:wait_for("RUNNER%%20DONE", 90, 5)
-                for _, report in ipairs(server:reports()) do
-                    print(report)
-                end
+                finished = server:wait_for("RUNNER%%20DONE", 90, 5)
+                reports = server:reports()
             end)
         end,
         catch {
@@ -47,5 +46,25 @@ function main(...)
     os.tryrm(runner)
     if not ok then
         raise(errors)
+    end
+    local failures, verdicts = {}, 0
+    if not finished then
+        table.insert(failures, "the runner did not finish")
+    end
+    for _, report in ipairs(reports) do
+        print(report)
+        if report:find(" :: ", 1, true) then
+            verdicts = verdicts + 1
+            local failed = tonumber(report:match("fail=(%d+)"))
+            if report:find("timeout", 1, true) or failed ~= 0 then
+                table.insert(failures, report)
+            end
+        end
+    end
+    if verdicts < #names then
+        table.insert(failures, string.format("%d of %d tests reported no verdict", #names - verdicts, #names))
+    end
+    if #failures > 0 then
+        raise("conformance failed:\n  " .. table.concat(failures, "\n  "))
     end
 end

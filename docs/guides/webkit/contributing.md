@@ -131,7 +131,7 @@ src/                    The port's code: its packages, modules, compat library, 
     device/     What is installed on the phone beside the engine
   LICENSE       The licence of the port's code, shipped in its packages
 tests/          The numeric device suite, host tests, and JS conformance checks
-  data/         Reference data the checks read: carry-manifest.txt, carry-symbols.txt, sdk-usage/, device.env.example
+  data/         Reference data the checks read: carry-manifest.txt, carry-symbols.txt, device.env.example
 tools/          Diagnostic instruments on the device, and the maintenance scripts on the host
 xmake.lua       The member: its packages, targets, checks and host tests
 ```

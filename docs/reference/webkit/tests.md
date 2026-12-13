@@ -20,8 +20,7 @@ decoded by WebKit itself (`TextCodecCJK`, `TextCodecSingleByte`,
 `TextCodecLatin1`, `TextCodecUTF8`) and needs nothing from ICU. Re-run it
 after updating WebKit.
 
-`frameworks/WebKit/tests/host/known-missing-encodings.txt` lists the encodings that the ICU build does not
-ship, so a real gap stays visible without failing the build.
+The encodings in `required-encodings.txt` that the ICU build does not ship fail this check; a gap is fixed in the build or the encoding is removed from the list, never waived.
 
 `icu-locales` formats a relative time and a grouped number in each of its languages and
 fails if any of them comes back in English, which is what a locale trimmed too
@@ -55,19 +54,3 @@ With the shim installed, Safari must refuse both of these. A page that loads mea
 
 `https://badssl.com` has a valid certificate and must load, so a refusal above means the shim
 and not a dead network.
-
-## In a browser, by hand
-
-These pages measure the engine under a generated feed. They are in `frameworks/WebKit/tests/device/`.
-
-    enginebench.html            four timings: building a feed, megamorphic property access,
-                                allocation churn, forced relayout
-    membench.html               a feed built in batches, printing posts and document height as it grows
-    scrollbench.html            scrolling: the gap distribution between animation frames
-    scrollbench-fixed-bars.html the same measurement under two position:fixed bars whose height
-                                changes while the feed grows during the run
-    fullscreentest.html         element.requestFullscreen() on a div, with a canvas that keeps drawing
-
-`scrollbench.html` has two query parameters: `?posts=N` sets the number of posts, and `?heap=N`
-retains N megabytes of live objects. Without them the collector stays in its cheap band.
-

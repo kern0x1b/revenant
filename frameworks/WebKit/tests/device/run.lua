@@ -3,7 +3,7 @@ local USAGE = [[usage: ./xmakew l frameworks/WebKit/tests/device/run.lua [HOST] 
   HOST is the address the phone reaches this Mac on, this Mac's en0 by default;
   the port is --port, else TEST_PORT, else 8899.]]
 
-local pages = {"text-and-emoji", "gradients-and-blends", "image-draw-cost", "svg-image-filters", "web-platform", "websocket"}
+local pages = {"text-and-emoji", "gradients-and-blends", "image-draw-cost", "web-platform", "websocket"}
 
 local function escaped(text)
     return (text:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0"))

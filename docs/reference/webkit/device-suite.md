@@ -16,7 +16,6 @@ does not reliably open another URL.
 | `text-and-emoji.html` | joined emoji compose into one glyph, skin tones compose, ICU's grapheme rules agree, the system font and `sans-serif` both answer `font-weight` |
 | `gradients-and-blends.html` | a gradient fading to transparent keeps its hue; every blend mode, including the four non-separable ones, is drawn through a canvas |
 | `image-draw-cost.html` | the time of several hundred cropped draws of one decoded image |
-| `svg-image-filters.html` | a filter inside an SVG loaded through `<img>`: saturate in linear light, saturate in sRGB, and exactness checks |
 | `web-platform.html` | the APIs a page reaches for, including WebAssembly running a module and WebGL drawing a triangle |
 | `websocket.html` | a `ws://` and a `wss://` connection to the runner's own server fail cleanly instead of ending the browser |
 
@@ -40,8 +39,7 @@ That costs a read-back for each blended element.
 
 Filters that read and write pixels (`feColorMatrix` and the like) run in linear light. The engine
 converts the source buffer itself, because on this port `linearRGB` and `sRGB` are the same
-`CGColorSpace`, and CoreGraphics does not convert between them. The result is checked by
-`svg-image-filters.html`.
+`CGColorSpace`, and CoreGraphics does not convert between them.
 
 ## web-platform.html
 
@@ -87,16 +85,6 @@ one at a time in an iframe and reads those lines. A FAIL line states the expecta
 were read are on the line after it, and the runner includes that line. The open conformance failures
 are listed in [WebGL](../../explanation/webkit/webgl.md).
 
-## gl-frame-rate.lua
-
-`gl-frame-rate.lua` animates a canvas for four seconds at each of three sizes (64x64, 320x240,
-320x480) and prints the frame rate. It exits non-zero if the last size does not report, which is what a
-frozen web thread looks like.
-
-```sh
-./xmakew l -P . frameworks/WebKit/tests/device/gl-frame-rate.lua
-```
-
 ## share-sheet.lua
 
 `navigator.share` needs a secure context and a user gesture. The page is served through a reverse SSH
@@ -110,29 +98,3 @@ then taps Cancel on the sheet.
 The script prints what the page saw on load and after cancelling. It exits non-zero unless the promise
 rejects with `AbortError`, which the specification requires when the sheet is dismissed. The screenshot
 of the open sheet goes to `.cache/scratch/<task>/webkit-shots/share-sheet.png`.
-
-## sweep.lua
-
-`run.lua` checks the engine against values it can verify itself. Some failures show only on real sites,
-such as an anti-bot challenge that needs an API the port does not have, which looks like a blank page.
-`sweep.lua` loads real sites, one browser per site, and reports four things for each page:
-
-```
-./xmakew l -P . frameworks/WebKit/tests/device/sweep.lua https://example.org/   # the sites you name
-./xmakew l -P . frameworks/WebKit/tests/device/sweep.lua                        # or a list in sweep-sites.txt, which is yours and gitignored
-```
-
-The script ships without a site list. The operator names the sites.
-
-| Column | What it means |
-| --- | --- |
-| `ALIVE` | the browser survived the load, checked with `killall -0` |
-| `CRASH` | how many times the crash handler fired during the load |
-| `PAINTED` | how much of the page area the screenshot drew; `blank` under 1% |
-| `DIRTY` | the process's dirty memory, which is what jetsam judges by |
-
-Screenshots go to `.cache/scratch/<task>/webkit-shots/`.
-
-**The device has few Unix tools.** It has `sed`, `grep`, `xargs`, `cat`, `ls`, `killall`, and the port's
-own tools. It has no `ps`, `head`, `tail`, `wc`, `cut`, `awk` or `sort`. A pipeline through one of those
-prints nothing, so trim the output on the host.

@@ -46,8 +46,7 @@ end
 function main()
     local ld = os.getenv("REVENANT_LD64")
     assert(ld and os.isfile(ld), "set REVENANT_LD64 to the bin/ld of the revenant@ld64 package, which ./xmakew require -P . revenant@ld64 installs")
-    local work = path.join(os.tmpdir(), "revenant-symbols-test")
-    os.tryrm(work)
+    local work = import("@addon.revenant.workspace", {anonymous = true}).fresh("webkit-symbols")
     for _, folder in ipairs({"sdk", "link", "probes", "build", path.join("cache", "libraries_armv7")}) do
         os.mkdir(path.join(work, folder))
     end

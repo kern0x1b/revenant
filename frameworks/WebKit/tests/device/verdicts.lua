@@ -19,8 +19,7 @@ local function query_of(line)
 end
 
 function count(lines)
-    local passed, failed = 0, 0
-    local seen = {}
+    local entries, order = {}, {}
     for _, line in ipairs(lines) do
         local query = query_of(line)
         if query then
@@ -30,17 +29,27 @@ function count(lines)
                     local verdict, rest = result:match("^([^|]*)|?(.*)$")
                     local check, detail = rest:match("^([^|]*)|?(.*)$")
                     local key = page .. "\0" .. check
-                    if not seen[key] then
-                        seen[key] = true
-                        print(string.format("%-7s %-22s %-34s %s", verdict, page, check, detail))
-                        if verdict == "PASS" then
-                            passed = passed + 1
-                        else
-                            failed = failed + 1
-                        end
+                    local entry = entries[key]
+                    if not entry then
+                        entry = {page = page, check = check, verdict = verdict, detail = detail}
+                        entries[key] = entry
+                        table.insert(order, key)
+                    elseif verdict ~= "PASS" and entry.verdict == "PASS" then
+                        -- a later failure of the same check counts: the check is not known to pass until it has passed every time
+                        entry.verdict, entry.detail = verdict, detail
                     end
                 end
             end
+        end
+    end
+    local passed, failed = 0, 0
+    for _, key in ipairs(order) do
+        local entry = entries[key]
+        print(string.format("%-7s %-22s %-34s %s", entry.verdict, entry.page, entry.check, entry.detail))
+        if entry.verdict == "PASS" then
+            passed = passed + 1
+        else
+            failed = failed + 1
         end
     end
     print("----")

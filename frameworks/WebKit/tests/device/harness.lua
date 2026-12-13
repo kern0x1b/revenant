@@ -26,7 +26,7 @@ function host_address()
     if found and found:trim() ~= "" then
         return found:trim()
     end
-    return "127.0.0.1"
+    raise("this Mac has no en0 address: name the address the phone reaches it on as HOST")
 end
 
 local function unquote(text)
