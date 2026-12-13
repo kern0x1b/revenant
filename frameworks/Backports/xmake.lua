@@ -242,6 +242,10 @@ if is_plat("iphoneos") then
                     target:add("includedirs", path.join(compat, "include"), path.join(compat, "share", "apple-compat", "process-wide"))
                 end
                 if not skeleton_generated then
+                    if get_config("plat") == "iphoneos" then
+                        -- generate.lua reads the iOS 6.1.3 inventory and dyld cache of this checkout: they are cloned in first
+                        import("@addon.revenant.apple.dyld_caches", {anonymous = true}).configure()
+                    end
                     local started = os.mclock()
                     os.execv(os.programfile(), {"l", "-P", ROOT, path.join(TOOLS, "generate.lua")})
                     print(string.format("timing: skeleton generation (generate.lua process): %.1f s", (os.mclock() - started) / 1000))

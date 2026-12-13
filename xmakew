@@ -270,6 +270,10 @@ fi
 
 XMAKE_GLOBALDIR=$store/xmake-global
 export XMAKE_GLOBALDIR
+# the official package repository by one url: left alone, xmake picks the faster of its github and gitlab mirrors for
+# each config folder, so a slice and the main configuration could lock xmake-repo under two urls
+XMAKE_MAIN_REPO=https://github.com/xmake-io/xmake-repo.git
+export XMAKE_MAIN_REPO
 
 scratch_stamp=$cache/.scratch-swept
 if [ -z "$(find "$scratch_stamp" -mmin -1440 2>/dev/null)" ]; then
