@@ -1,5 +1,5 @@
+local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
 function stub()
-    local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
     return {
         {
             library = "UIKitBackports",
