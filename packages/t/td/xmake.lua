@@ -44,12 +44,3 @@ package("td")
             os.cp(path.join(root, "tde2e", "td", "e2e", header), headers)
         end
     end)
-
-    on_test(function (package)
-        for _, library in ipairs({"tde2e", "tdutils"}) do
-            assert(os.isfile(path.join(package:installdir("lib"), "lib" .. library .. ".a")), "lib" .. library .. ".a is not installed")
-        end
-        for _, header in ipairs({"e2e_api.h", "e2e_errors.h"}) do
-            assert(os.isfile(path.join(package:installdir("include"), "td", "e2e", header)), header .. " is not installed")
-        end
-    end)

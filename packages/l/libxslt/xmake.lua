@@ -23,8 +23,5 @@ package("libxslt")
     end)
 
     on_test(function (package)
-        for _, library in ipairs({"xslt", "exslt"}) do
-            assert(os.isfile(path.join(package:installdir("lib"), "lib" .. library .. ".a")), library .. " is not installed")
-        end
-        assert(os.isfile(path.join(package:installdir("include"), "libxslt", "xslt.h")))
+        assert(package:has_cfuncs("xsltNewStylesheet", {includes = "libxslt/xsltInternals.h"}))
     end)

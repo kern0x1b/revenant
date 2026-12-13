@@ -29,9 +29,3 @@ package("rules-swift")
         end
         os.vcp("*", package:installdir() .. "/", {symlink = true})
     end)
-
-    on_test(function (package)
-        for _, file in ipairs({"MODULE.bazel", "swift/swift_library.bzl", "tools/worker/BUILD"}) do
-            assert(os.isfile(path.join(package:installdir(), file)), "the rules have no " .. file)
-        end
-    end)

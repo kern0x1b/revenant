@@ -19,7 +19,5 @@ package("opus")
     end)
 
     on_test(function (package)
-        assert(os.isfile(path.join(package:installdir("lib"), "libopus.a")), "libopus.a is not installed")
-        assert(os.isfile(path.join(package:installdir("include"), "opus", "opus.h")), "opus/opus.h is not installed")
-        assert(os.isfile(path.join(package:installdir("include"), "opus", "opus_multistream.h")), "opus/opus_multistream.h is not installed")
+        assert(package:has_cfuncs("opus_get_version_string", {includes = "opus/opus.h"}))
     end)

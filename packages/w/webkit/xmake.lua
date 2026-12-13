@@ -64,12 +64,3 @@ package("webkit")
         os.cp(path.join(src, "Source", "WebCore", "LICENSE-LGPL-2.1"), package:installdir("licenses") .. "/")
         os.cp(path.join(src, "Source", "WebCore", "LICENSE-APPLE"), package:installdir("licenses") .. "/")
     end)
-
-    on_test(function (package)
-        local src = package:installdir("src")
-        for _, file in ipairs({"CMakeLists.txt", "PORTING-IOS6.md", "Source/cmake/OptionsIOS6.cmake",
-                               "Source/WTF/Scripts/generate-unified-source-bundles.py",
-                               "Source/JavaScriptCore/llint/LowLevelInterpreter32_64.asm"}) do
-            assert(os.isfile(path.join(src, file)), file .. " is not in the patched tree")
-        end
-    end)

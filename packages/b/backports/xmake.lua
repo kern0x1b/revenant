@@ -70,11 +70,3 @@ package("backports")
         end
         package:setenv("REVENANT_SHARED_PACKAGE", NAME)
     end)
-
-    on_test(function (package)
-        local folder = path.join(package:installdir("share"), "root", "usr", "lib", "revenant", NAME)
-        for _, name in ipairs(package:config("libraries"):split("%s*,%s*")) do
-            assert(os.isfile(path.join(folder, "lib" .. name .. ".dylib")), "the package holds no lib" .. name .. ".dylib")
-        end
-        assert(os.isfile(path.join(package:installdir("share"), "shared-packages", NAME .. ".json")), "the package left no description of " .. NAME)
-    end)

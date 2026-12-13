@@ -60,6 +60,5 @@ package("tesseract")
     end)
 
     on_test(function (package)
-        assert(os.isfile(path.join(package:installdir("lib"), "libtesseract.a")))
-        assert(os.isfile(path.join(package:installdir("include"), "tesseract", "baseapi.h")))
+        assert(package:has_cfuncs("TessVersion", {includes = "tesseract/capi.h"}))
     end)

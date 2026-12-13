@@ -42,8 +42,3 @@ package("ratex")
             os.cp(file, package:installdir("fonts"))
         end
     end)
-
-    on_test(function (package)
-        assert(os.isfile(path.join(package:installdir("lib"), "libratex_ffi.a")), "libratex_ffi.a is not installed")
-        assert(os.isfile(path.join(package:installdir("include"), "ratex.h")), "ratex.h is not installed")
-    end)

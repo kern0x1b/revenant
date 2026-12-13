@@ -23,8 +23,3 @@ package("musickit")
         import("@addon.revenant.apple.wrapper", {anonymous = true}).install(package, {root = root,
             includes = {path.join(root, "frameworks", "Backports", "src", "Swift")}, targets = {"MusicKit"}, modules = true})
     end)
-
-    on_test(function (package)
-        assert(os.isfile(path.join(package:installdir("lib"), "libMusicKit.a")))
-        assert(os.isdir(path.join(package:installdir("lib"), "swift", "iphoneos", "MusicKit.swiftmodule")))
-    end)

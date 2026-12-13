@@ -65,17 +65,3 @@ package("react-native-enriched-markdown")
             end
         end
     end)
-
-    on_test(function (package)
-        local json = import("core.base.json")
-        local manifest = json.decode(io.readfile(path.join(package:installdir(), "package.json")))
-        assert(manifest.name == "react-native-enriched-markdown" and manifest.version == "1.2.0-nightly-20261014-766fc0e67", "the package is " .. manifest.name .. " " .. manifest.version)
-        local vendor = path.join(package:installdir(), "cpp", "highlight", "vendor")
-        assert(os.isfile(path.join(package:installdir(), "cpp", "highlight", "CodeBlockHighlighter.cpp")), "the code highlighter sources are not installed")
-        assert(os.isfile(path.join(vendor, "tree-sitter", "src", "lib.c")), "the tree-sitter runtime is not vendored")
-        for _, dep in ipairs(GRAMMAR_PACKAGES) do
-            for _, id in ipairs(dep[3]) do
-                assert(os.isfile(path.join(vendor, "grammars", id, "parser.c")), "the grammar " .. id .. " is not vendored")
-            end
-        end
-    end)

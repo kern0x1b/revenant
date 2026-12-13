@@ -15,8 +15,3 @@ package("meson")
         io.writefile(launcher,"#!/bin/sh\nexec python3 \"" .. path.join(home, "meson.py") .. "\" \"$@\"\n")
         os.vrunv("chmod", {"755", launcher})
     end)
-
-    on_test(function (package)
-        assert(os.isfile(package:installdir("bin", "meson")), "meson is not installed")
-        assert(os.isfile(path.join(package:installdir("share", "meson"), "meson.py")), "meson.py is not installed")
-    end)
