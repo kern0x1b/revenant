@@ -293,4 +293,21 @@ run_xmake() {
     esac
 }
 
+# a configure with no lock file must run the install step, which writes the lock (harmless without package.requires_lock).
+# xmake skips the install when the configure inputs are unchanged, and a missing lock is not an input: upstream draft item 5.
+case ${1:-} in
+    f | config)
+        # the clones of the locked repositories are pinned to this checkout's commit before resolving (issue #272)
+        if [ -f "$lock" ]; then
+            if ! (cd "$project" && "$prefix/bin/xmake" lua -P "$project" "$root/toolchain/tools/pin_repository.lua" "$root" "$lock"); then
+                echo "xmakew: the clones of the locked repositories could not be pinned to $root" >&2
+                exit 1
+            fi
+        fi
+        if [ ! -f "$lock" ]; then
+            set -- "$@" --require=y
+        fi
+        ;;
+esac
+
 run_xmake "$@"
