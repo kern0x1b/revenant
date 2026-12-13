@@ -239,6 +239,14 @@ GIT_HTTP_LOW_SPEED_LIMIT=1000
 GIT_HTTP_LOW_SPEED_TIME=60
 GIT_TERMINAL_PROMPT=0
 export GIT_HTTP_LOW_SPEED_LIMIT GIT_HTTP_LOW_SPEED_TIME GIT_TERMINAL_PROMPT
+# xmake takes its temporary folder from TMPDIR. A caller that clears the environment gets a relative one, so xmake
+# writes private/tmp into the checkout; and tests never use /tmp. Keep it under the cache's scratch when it is not absolute.
+case "${TMPDIR:-}" in
+    /*) ;;
+    *) TMPDIR=$cache/scratch/tmp ;;
+esac
+mkdir -p "$TMPDIR"
+export TMPDIR
 
 jobs=${XMAKE_MAX_JOBS:-$(getconf _NPROCESSORS_ONLN)}
 
