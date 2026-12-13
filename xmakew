@@ -266,9 +266,32 @@ run_xmake() {
             esac
             ;;
     esac
+    # A recipe's digest changed: configure clean, so the package is reinstalled (see toolchain/tools/recipe_stamp.sh).
+    # The record is written only after a configure that succeeded.
+    if [ "$command" = f ] || [ "$command" = config ]; then
+        stamp="$root/.xmake/revenant-recipe-digests"
+        case " $* " in
+            *" -c "*) ;;
+            *)
+                if ! sh "$root/toolchain/tools/recipe_stamp.sh" check "$root" "$stamp"; then
+                    set -- "$@" -c
+                fi
+                ;;
+        esac
+        rc=0
+        if command -v lockf >/dev/null 2>&1; then
+            lockf -k "$cache/xmakew.lock" "$prefix/bin/xmake" "$@" || rc=$?
+        else
+            "$prefix/bin/xmake" "$@" || rc=$?
+        fi
+        if [ "$rc" -eq 0 ]; then
+            sh "$root/toolchain/tools/recipe_stamp.sh" record "$root" "$stamp"
+        fi
+        exit "$rc"
+    fi
     # one run per checkout for the commands which build or install; test and prepush run without it
     case $command in
-        f | config | build | deb | require | install | package | uninstall | clean)
+        build | deb | require | install | package | uninstall | clean)
             if command -v lockf >/dev/null 2>&1; then
                 exec lockf -k "$cache/xmakew.lock" "$prefix/bin/xmake" "$@"
             fi
