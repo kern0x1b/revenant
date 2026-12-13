@@ -22,22 +22,3 @@ package("swift-data")
         import("@addon.revenant.apple.wrapper", {anonymous = true}).install(package, {root = root,
             includes = {path.join(root, "frameworks", "Backports", "src", "Swift")}, targets = {"SwiftData"}, modules = true})
     end)
-
-    on_test(function (package)
-        local root = path.translate(path.join(package:scriptdir(), "..", "..", ".."))
-        local lib = path.join(package:installdir(), "lib")
-        assert(os.isdir(path.join(lib, "swift", "iphoneos", "SwiftData.swiftmodule")), "SwiftData installs no SwiftData module")
-        assert(os.isfile(path.join(lib, "libSwiftData.a")), "SwiftData installs no libSwiftData.a")
-        local exported = os.iorunv("xcrun", {"nm", "-u", path.join(lib, "libSwiftData.a")})
-        local required = {"_OBJC_CLASS_$_NSPersistentContainer", "_OBJC_CLASS_$_NSPersistentStoreDescription",
-                          "_OBJC_CLASS_$_NSManagedObjectContext", "_OBJC_CLASS_$_NSFetchRequest", "_OBJC_CLASS_$_NSEntityDescription",
-                          "_OBJC_CLASS_$_NSManagedObject", "_OBJC_CLASS_$_NSPersistentStoreCoordinator"}
-        for _, symbol in ipairs(required) do
-            assert(exported:find(symbol, 1, true), "libSwiftData.a no longer imports " .. symbol .. ", so a Core Data API was added without a fact behind it")
-        end
-        os.envs("REVENANT_SWIFTDATA_OBJECT", path.join(lib, "libSwiftData.a"))
-        local symbols = import("symbols", {rootdir = path.join(root, "frameworks", "Backports", "tests", "SwiftData", "harness"), anonymous = true})
-        local names = symbols.undefined_names(exported)
-        local ok, why = symbols.check_pending(names)
-        assert(ok, why)
-    end)

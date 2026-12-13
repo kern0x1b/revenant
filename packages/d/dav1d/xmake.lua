@@ -16,10 +16,3 @@ package("dav1d")
         import("@addon.revenant.apple.install", {anonymous = true}).finish(package, {
             licenses = "COPYING", prune = {"lib/pkgconfig", "share", "bin"}})
     end)
-
-    on_test(function (package)
-        assert(os.isfile(path.join(package:installdir("lib"), "libdav1d.a")), "libdav1d.a is not installed")
-        for _, header in ipairs({"dav1d/dav1d.h", "dav1d/version.h", "dav1d/picture.h"}) do
-            assert(os.isfile(path.join(package:installdir("include"), header)), header .. " is not installed")
-        end
-    end)

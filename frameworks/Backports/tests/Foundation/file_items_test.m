@@ -11,7 +11,6 @@ static NSString *revenant_scratch(void)
 
 int main(int argc, char **argv)
 {
-    revenant_read_arguments(argc, argv);
     NSFileManager *manager = [NSFileManager defaultManager];
     NSString *folder = revenant_scratch();
     NSString *trash = [folder stringByAppendingPathComponent:@".Trash"];
@@ -25,7 +24,7 @@ int main(int argc, char **argv)
     [@"two" writeToFile:file atomically:YES encoding:NSUTF8StringEncoding error:NULL];
     NSURL *second = nil;
     revenant_trash_item(manager, [NSURL fileURLWithPath:file], trash, &second, &error);
-    revenant_expect_string("a collision renames the second item", second.lastPathComponent, revenant_negative ? @"note.txt" : @"note 2.txt");
+    revenant_expect_string("a collision renames the second item", second.lastPathComponent, @"note 2.txt");
     revenant_check(![manager fileExistsAtPath:[folder stringByAppendingPathComponent:@"missing"]] && !revenant_trash_item(manager, [NSURL fileURLWithPath:[folder stringByAppendingPathComponent:@"missing"]], trash, NULL, &error) && error.code == NSFileNoSuchFileError, "a missing item is an error", [NSString stringWithFormat:@"%@", error]);
 
     NSString *target = [folder stringByAppendingPathComponent:@"target.txt"];

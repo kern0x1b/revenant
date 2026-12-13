@@ -1,3 +1,4 @@
+local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
 local text = import("lib.text", {rootdir = os.scriptdir(), anonymous = true})
 local tree = import("lib.tree", {rootdir = os.scriptdir(), anonymous = true})
 local outcome = import("lib.outcome", {rootdir = os.scriptdir(), anonymous = true})
@@ -17,10 +18,10 @@ local BUNDLE = "space.kern0x1b.swiftui.demo"
 local LOG = "/var/tmp/swiftui-demo.log"
 local LAUNCH_OUT = "/var/tmp/swiftui-demo.out"
 local LAUNCH_ERR = "/var/tmp/swiftui-demo.err"
-local SBLAUNCH = "/usr/libexec/revenant-sblaunch"
+local SBLAUNCH = layout.libexec() .. "/revenant-sblaunch"
 local EMULATOR_CONDITIONS = "--arg -AppleLanguages --arg '(en)' --arg -AppleLocale --arg en_US --env TZ=America/Los_Angeles"
-local SHOT = "/usr/libexec/revenant-shot"
-local UNLOCK = "/usr/libexec/revenant-unlock"
+local SHOT = layout.libexec() .. "/revenant-shot"
+local UNLOCK = layout.libexec() .. "/revenant-unlock"
 local SLIDE_POINTS = {
     iPad = {knob = {287, 64}, finish = 553},
     iPhone = {knob = {52.5, 48.5}, finish = 240},
@@ -110,7 +111,7 @@ end
 
 local function tools(device, settings)
     local out = path.join(os.projectdir(), "build", "iphoneos", "armv7", "release")
-    local signed = path.join(out, "install", "usr", "libexec")
+    local signed = path.join(out, "install", layout.libexec():sub(2))
     local stamp = path.join(out, "guest-sources")
     local current = guest_stamp()
     local built = os.isfile(stamp) and io.readfile(stamp) == current
@@ -130,7 +131,7 @@ end
 local function platform(device, settings)
     local missing = {}
     for line in (os.iorun("otool -L " .. path.join(tree.demo(), "SwiftUIDemo")) or ""):gmatch("[^\n]+") do
-        local lib = line:match("^%s*(/usr/lib/revenant/%S+)")
+        local lib = line:match("^%s*(" .. layout.pattern_of(layout.lib_root()) .. "/%S+)")
         if lib and not line:find(", weak)", 1, true) and not on_device(device, settings, "test -f " .. lib .. " && echo present") then
             table.insert(missing, lib)
         end

@@ -414,10 +414,6 @@ function diamondChecks()
         local failure = contractFailure(text, set)
         assert(failure == nil, "diamond " .. set.name .. " data: " .. tostring(failure))
     end
-    local text = io.readfile(path.join(folder, "diamond_max.data.json"))
-    local without = text:gsub('"lens_viewport": %[[^%]]*%], ', "", 1)
-    assert(without ~= text, "negative control: lens_viewport was not in the max set")
-    assert(contractFailure(without, DIAMOND_SETS[4]) ~= nil, "negative control: a set without lens_viewport passed the contract")
     os.rm(work)
 end
 

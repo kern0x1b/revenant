@@ -18,29 +18,28 @@ static BOOL revenant_renders_red(CIContext *context)
 
 int main(int argc, char **argv)
 {
-    revenant_read_arguments(argc, argv);
 
     IMP system = class_getMethodImplementation([CIContext class], @selector(initWithOptions:));
     BOOL replaced = revenant_install_context_init([CIContext class], @selector(initWithOptions:));
     BOOL kept = class_getMethodImplementation([CIContext class], @selector(initWithOptions:)) == system;
-    revenant_check((!replaced && kept) != revenant_negative, "a system that has initWithOptions: keeps its own implementation", @"the backport replaced or added over the system method");
+    revenant_check((!replaced && kept), "a system that has initWithOptions: keeps its own implementation", @"the backport replaced or added over the system method");
 
     CIContext *plain = [[CIContext alloc] initWithRevenantOptions:nil];
-    revenant_check((plain != nil && [plain isKindOfClass:[CIContext class]]) != revenant_negative, "a context made without options is a CIContext", @"the initialiser returned nil or another class");
-    revenant_check(revenant_renders_red(plain) != revenant_negative, "a context made without options renders a red image to red pixels", @"the pixels were not red");
+    revenant_check((plain != nil && [plain isKindOfClass:[CIContext class]]), "a context made without options is a CIContext", @"the initialiser returned nil or another class");
+    revenant_check(revenant_renders_red(plain), "a context made without options renders a red image to red pixels", @"the pixels were not red");
 
     CIContext *software = [[CIContext alloc] initWithRevenantOptions:@{kCIContextUseSoftwareRenderer: @YES}];
-    revenant_check((software != nil && revenant_renders_red(software)) != revenant_negative, "a context made with the software renderer option renders", @"the option context did not render");
+    revenant_check((software != nil && revenant_renders_red(software)), "a context made with the software renderer option renders", @"the option context did not render");
 
     CIContext *again = [[CIContext alloc] initWithRevenantOptions:nil];
-    revenant_check((again != plain) != revenant_negative, "each call gives its own context", @"two calls returned one object");
+    revenant_check((again != plain), "each call gives its own context", @"two calls returned one object");
 
     __weak CIContext *weak = nil;
     @autoreleasepool {
         CIContext *scoped = [[CIContext alloc] initWithRevenantOptions:nil];
         weak = scoped;
     }
-    revenant_check((weak == nil) != revenant_negative, "the initialiser returns one owned reference: dropping it frees the context", @"the context outlived its only owner");
+    revenant_check((weak == nil), "the initialiser returns one owned reference: dropping it frees the context", @"the context outlived its only owner");
 
     return revenant_finish();
 }

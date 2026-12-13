@@ -36,6 +36,5 @@ package("lzfse")
     end)
 
     on_test(function (package)
-        assert(os.isfile(path.join(package:installdir("lib"), "liblzfse.a")))
-        assert(os.isfile(path.join(package:installdir("include"), "lzfse", "lzfse.h")))
+        assert(package:has_cfuncs("lzfse_encode_buffer", {includes = "lzfse/lzfse.h"}))
     end)

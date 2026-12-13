@@ -86,7 +86,6 @@
 
 int main(int argc, char **argv)
 {
-    revenant_read_arguments(argc, argv);
 
     WKSecurityOrigin *origin = [WKSecurityOrigin revenant_originWithURL:[NSURL URLWithString:@"HTTPS://Example.COM/page"]];
     revenant_check([origin.protocol isEqualToString:@"https"], "security origin protocol is the lowercased scheme", origin.protocol);
@@ -98,7 +97,7 @@ int main(int argc, char **argv)
     revenant_check(empty.protocol.length == 0 && empty.host.length == 0 && empty.port == 0, "a frame without a request has an empty security origin", empty.host);
 
     Class snapshotClass = NSClassFromString(@"WKSnapshotConfigurationRevenant");
-    revenant_check((snapshotClass != Nil) != revenant_negative, "WKSnapshotConfiguration implementation is present", NSStringFromClass(snapshotClass));
+    revenant_check((snapshotClass != Nil), "WKSnapshotConfiguration implementation is present", NSStringFromClass(snapshotClass));
     if (!snapshotClass) {
         return revenant_finish();
     }

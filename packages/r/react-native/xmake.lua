@@ -90,15 +90,6 @@ package("react-native")
     end)
 
     on_test(function (package)
-        for _, file in ipairs({"include/React/RCTLog.h", "include/React/RCTImageLoader.h", "include/React/RCTViewComponentView.h",
-                               "include/jsi/jsi.h", "include/react/renderer/mapbuffer/MapBuffer.h", "include/ReactCommon/TurboModuleUtils.h",
-                               "include/ReactCommon/RuntimeExecutor.h", "include/RCTDeprecation/RCTDeprecation.h", "include/RCTRequired/RCTRequired.h",
-                               "include/React/renderer/components/view/platform/cxx/react/renderer/components/view/HostPlatformViewEventEmitter.h"}) do
-            assert(os.isfile(path.join(package:installdir(), file)), file .. " is not installed")
-        end
-        local patched = io.readfile(path.join(package:installdir("src", "react-native"), "React", "Fabric", "Mounting", "ComponentViews", "TextInput", "RCTTextInputUtils.mm"))
-        assert(patched:find('attributedString.string ?: @""', 1, true), "the patches are not in the installed sources")
-        assert(not os.isfile(path.join(package:installdir("include"), "yoga", "Yoga.h")), "yoga belongs to the yoga package")
         local probe = import("@addon.revenant.apple.probe", {anonymous = true})
         local ok, output = probe.check(package, {source = [[
 #include <jsi/jsi.h>

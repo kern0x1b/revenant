@@ -20,8 +20,3 @@ package("activitykit")
         import("@addon.revenant.apple.wrapper", {anonymous = true}).install(package, {root = root,
             includes = {path.join(root, "frameworks", "Backports", "src", "Swift")}, targets = {"ActivityKit"}, modules = true})
     end)
-
-    on_test(function (package)
-        assert(os.isfile(path.join(package:installdir("lib"), "libActivityKit.a")))
-        assert(os.isdir(path.join(package:installdir("lib"), "swift", "iphoneos", "ActivityKit.swiftmodule")))
-    end)

@@ -4,7 +4,7 @@ local backports = path.absolute(path.join(os.scriptdir(), ".."))
 local src = path.join(backports, "src", "Network")
 local tls = path.join(backports, "src", "TLS")
 local fixture = path.join(backports, "tests", "Network", "tls", "main.swift")
-local identity = path.join(backports, "tests", "Network", "tls", "identity.p12")
+local identity_fixture = import("Network.tls.identity", {rootdir = path.join(backports, "tests"), anonymous = true})
 
 local OPTION_SOURCES = {"SecProtocolOptions13_0.m", "SecProtocolMetadata13_0.m", "SecObjectWrappers12_0.m", "SecObjectWrappersIdentity12_0.m"}
 
@@ -18,6 +18,7 @@ end
 
 function main()
     local out = workspace.run("backports-tests", "NetworkTLS")
+    local identity = identity_fixture.write(out)
     local boringssl = workspace.package_of("boringssl", true)
     assert(os.isfile(path.join(boringssl, "include", "openssl", "err.h")), "the macOS BoringSSL install has no headers: " .. boringssl)
     local host = path.join(out, "host")

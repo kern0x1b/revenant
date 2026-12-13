@@ -171,8 +171,7 @@ static void revenant_benchmark(void)
 
 int main(int argc, char **argv)
 {
-    revenant_read_arguments(argc, argv);
-    revenant_check((dlsym(RTLD_DEFAULT, "__revenant_fb_VTCreateCGImageFromCVPixelBuffer") != NULL) != revenant_negative, "VTCreateCGImageFromCVPixelBuffer implementation is present", @"__revenant_fb_VTCreateCGImageFromCVPixelBuffer");
+    revenant_check((dlsym(RTLD_DEFAULT, "__revenant_fb_VTCreateCGImageFromCVPixelBuffer") != NULL), "VTCreateCGImageFromCVPixelBuffer implementation is present", @"__revenant_fb_VTCreateCGImageFromCVPixelBuffer");
     if (dlsym(RTLD_DEFAULT, "__revenant_fb_VTCreateCGImageFromCVPixelBuffer") == NULL)
         return revenant_finish();
 

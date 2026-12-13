@@ -1,7 +1,8 @@
 import("fixtures")
+local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
 
 local NAME = "org.revenant.backports"
-local FOLDER = "/usr/lib/revenant/" .. NAME
+local FOLDER = layout.lib_root() .. "/" .. NAME
 local BASE = "org.example.base-11111111"
 local REVENANT = "usr/share/doc/" .. NAME .. "/licenses/revenant/LICENSE"
 
@@ -47,13 +48,13 @@ function failures(opt)
     shared.stage({packages = {{name = BASE, version = "1.0+11111111", title = "Base", description = "The base library",
                                libraries = {path.join(folder, "libbase.1.dylib")}}},
                   root = path.join(folder, "shared-root"), metadata = path.join(folder, "shared-packages"), strip = {"-x"}})
-    local base = path.join(folder, "shared-root", "usr", "lib", "revenant", BASE, "libbase.1.dylib")
+    local base = path.join(layout.within(path.join(folder, "shared-root"), layout.lib(BASE)), "libbase.1.dylib")
     fixtures.link(folder, opt.ld64, "libFooBackports.dylib", "armv7-apple-ios6.0", "foo.c",
                   {"-dynamiclib", "-install_name", "@rpath/libFooBackports.dylib", "-L.", "-lbase.1"})
     fixtures.link(folder, opt.ld64, "libBarBackports.dylib", "armv7-apple-ios6.0", "bar.c",
                   {"-dynamiclib", "-install_name", "@rpath/libBarBackports.dylib"})
 
-    local held = "/usr/lib/revenant/" .. BASE .. "/libbase.1.dylib"
+    local held = layout.lib_root() .. "/" .. BASE .. "/libbase.1.dylib"
     local packages = {{name = BASE, version = "1.0+11111111", held = {[held] = true}}}
     local provided = {["libbase.1.dylib"] = held}
     local targets = {target("FooBackports", path.join(folder, "libFooBackports.dylib")),
@@ -102,7 +103,7 @@ function failures(opt)
         table.insert(files, path.relative(file, extracted))
     end
     table.sort(files)
-    local expected = {"usr/lib/revenant/" .. NAME .. "/libBarBackports.dylib", "usr/lib/revenant/" .. NAME .. "/libFooBackports.dylib", REVENANT}
+    local expected = {layout.lib_root():sub(2) .. "/" .. NAME .. "/libBarBackports.dylib", layout.lib_root():sub(2) .. "/" .. NAME .. "/libFooBackports.dylib", REVENANT}
     table.sort(expected)
     if table.concat(files, ",") ~= table.concat(expected, ",") then
         table.insert(found, "the package holds the libraries, the revenant licence and nothing else: " .. table.concat(files, ","))
@@ -112,17 +113,17 @@ function failures(opt)
         table.insert(found, "a package that carries no Vision model and no FFmpeg decoder does not describe them: " .. control)
     end
 
-    local foo = path.join(extracted, "usr", "lib", "revenant", NAME, "libFooBackports.dylib")
+    local foo = path.join(layout.within(extracted, layout.lib(NAME)), "libFooBackports.dylib")
     local names = fixtures.run(folder, "xcrun", {"otool", "-L", foo}) .. fixtures.run(folder, "xcrun", {"otool", "-D", foo})
-    if not names:find("/usr/lib/revenant/" .. NAME .. "/libFooBackports.dylib", 1, true) or
-       not names:find("/usr/lib/revenant/" .. BASE .. "/libbase.1.dylib", 1, true) or names:find("@rpath", 1, true) then
+    if not names:find(layout.lib_root() .. "/" .. NAME .. "/libFooBackports.dylib", 1, true) or
+       not names:find(layout.lib_root() .. "/" .. BASE .. "/libbase.1.dylib", 1, true) or names:find("@rpath", 1, true) then
         table.insert(found, "a library of the package is named by its folder and names the shared library by its package's folder: " .. names)
     end
     if not fixtures.run(extracted, "xcrun", {"otool", "-l", foo}):find("LC_CODE_SIGNATURE", 1, true) then
         table.insert(found, "the libraries of a written package are signed")
     end
     local staged_names = fixtures.run(folder, "xcrun", {"otool", "-L", path.join(folder, "libFooBackports.dylib")})
-    if staged_names:find("LC_CODE_SIGNATURE", 1, true) or staged_names:find("/usr/lib/revenant/" .. NAME, 1, true) then
+    if staged_names:find("LC_CODE_SIGNATURE", 1, true) or staged_names:find(layout.lib_root() .. "/" .. NAME, 1, true) then
         table.insert(found, "the built library is left as the build made it: signing and naming are the package's")
     end
 
@@ -173,13 +174,13 @@ function failures(opt)
                                         carried = carried, workdir = path.join(folder, "runtime-work"), outputdir = path.join(folder, "runtime-debs")})
     local unpacked = path.join(folder, "runtime-unpacked")
     unpack(withRuntime.deb, unpacked)
-    local dir = path.join(unpacked, "usr", "lib", "revenant", NAME)
+    local dir = layout.within(unpacked, layout.lib(NAME))
     local listed = {}
     for _, file in ipairs(os.files(path.join(unpacked, "usr", "**"))) do
         table.insert(listed, path.relative(file, unpacked))
     end
     table.sort(listed)
-    local expected = {"usr/lib/revenant/" .. NAME .. "/libVisionFixture.dylib", "usr/lib/revenant/" .. NAME .. "/libc++.1.dylib", "usr/lib/revenant/" .. NAME .. "/libc++abi.1.dylib", REVENANT}
+    local expected = {layout.lib_root():sub(2) .. "/" .. NAME .. "/libVisionFixture.dylib", layout.lib_root():sub(2) .. "/" .. NAME .. "/libc++.1.dylib", layout.lib_root():sub(2) .. "/" .. NAME .. "/libc++abi.1.dylib", REVENANT}
     table.sort(expected)
     if table.concat(listed, ",") ~= table.concat(expected, ",") then
         table.insert(found, "the package carries the runtime's pair beside the libraries, under the package's folder: " .. table.concat(listed, ","))
@@ -287,7 +288,7 @@ function failures(opt)
 
     io.writefile(path.join(folder, "fake.c"), "int fake(void) { return 7; }\n")
     fixtures.link(folder, opt.ld64, "libavcodec.1.dylib", "armv7-apple-ios6.0", "fake.c",
-                  {"-dynamiclib", "-install_name", "/usr/lib/revenant/org.example.ffmpeg-22222222/libavcodec.1.dylib"})
+                  {"-dynamiclib", "-install_name", layout.lib("org.example.ffmpeg-22222222") .. "/libavcodec.1.dylib"})
     io.writefile(path.join(folder, "decoder.c"), "extern int fake(void);\nint decoder(void) { return fake() + 1; }\n")
     fixtures.link(folder, opt.ld64, "libDecoderBackports.dylib", "armv7-apple-ios6.0", "decoder.c",
                   {"-dynamiclib", "-install_name", "@rpath/libDecoderBackports.dylib", "-L.", "-lavcodec.1"})
@@ -312,7 +313,7 @@ function failures(opt)
         table.insert(listed, path.relative(file, data))
     end
     table.sort(listed)
-    local wanted = {"usr/lib/revenant/" .. NAME .. "/libDecoderBackports.dylib", "usr/lib/revenant/" .. NAME .. "/libavcodec.1.dylib",
+    local wanted = {layout.lib_root():sub(2) .. "/" .. NAME .. "/libDecoderBackports.dylib", layout.lib_root():sub(2) .. "/" .. NAME .. "/libavcodec.1.dylib",
                     "usr/share/doc/" .. NAME .. "/licenses/tessdata/LICENSE", "var/lib/revenant/tessdata/best/eng.traineddata",
                     REVENANT, "usr/share/doc/" .. NAME .. "/licenses/fixture-static/nested/LICENSE"}
     table.sort(wanted)
@@ -326,7 +327,7 @@ function failures(opt)
     if control_data:find("\nDepends:", 1, true) then
         table.insert(found, "the package names no Depends for a library it carries: " .. control_data)
     end
-    local decoder_names = fixtures.run(folder, "xcrun", {"otool", "-L", path.join(data, "usr", "lib", "revenant", NAME, "libDecoderBackports.dylib")})
+    local decoder_names = fixtures.run(folder, "xcrun", {"otool", "-L", path.join(layout.within(data, layout.lib(NAME)), "libDecoderBackports.dylib")})
     if not decoder_names:find(FOLDER .. "/libavcodec.1.dylib", 1, true) or decoder_names:find("org.example.ffmpeg", 1, true) then
         table.insert(found, "a Backports library names the FFmpeg decoder it carries in the package's folder: " .. decoder_names)
     end

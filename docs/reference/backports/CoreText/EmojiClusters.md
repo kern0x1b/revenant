@@ -56,9 +56,7 @@ joiner must not pay for. Every release from iOS 7 on is untouched.
 
 ## Tests
 
-The device comparison tool that links the library's CoreText sources is not in the repository. It runs the same lines through the system's
-functions and through the linked ones, as Telegram's `TextNode` draws (a text position per line, `CTRunDraw` per run), and compares FNV hashes of the
-bitmaps on iOS 6.1.3. No test in the tree covers cluster bitmaps on a device.
+No test in the tree covers cluster bitmaps on a device.
 
 - For the cluster cases (family, tone and profession, rainbow flag, blond man, keycap with and without VS16, tag flag, two regional indicators,
   thumb with a tone, a family inside Latin text, a family inside Cyrillic text), the bitmap of the backports equals, to the byte, the bitmap
@@ -75,7 +73,3 @@ bitmaps on iOS 6.1.3. No test in the tree covers cluster bitmaps on a device.
 - A lone pictographic of the default text style (U+2764 without VS16) and a sequence of two emoji with no joiner are left to the
   cascade, which already chooses AppleColorEmoji for them.
 - A string that a caller changes after making the typesetter is of course not re-clustered.
-
-Tests: `frameworks/Backports/tests/CoreText/emoji_clusters_test.m` (host). A coverage predicate stands in for the font's
-cmap and, like the font, covers the joiner, the selectors, the modifiers, the tags, the regional indicators and the keycap bases;
-`--negative` is the unfixed answer, which finds nothing.

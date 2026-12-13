@@ -1,1 +1,0 @@
-view platform fixture

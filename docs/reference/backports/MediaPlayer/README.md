@@ -43,28 +43,11 @@ MediaPlayer marks its declarations with `MP_API(...)`, which is `API_AVAILABLE` 
 macros from the SDK headers (`region_markers`, see [lowered-implemented-names](../../../explanation/backports/lowered-implemented-names.md)),
 so the lowered SDK does not carry the iOS 7.1 availability of the classes.
 
-## Device probe
-
-`RemoteCommandsProbe` (`frameworks/Backports/tests/device_probe/remote_commands_main.m`) runs on an armv7 iOS 6.1.3 device,
-launched through SpringBoard as user `mobile`. It checks:
-
-- All 19 classes exist and none comes from a system image.
-- The storage and identity checks above, and dispatch of every row of the table: each subtype reaches its own command and no
-  other, with the right event class and type, and a timestamp between the uptimes before and after the dispatch.
-- Several targets, `removeTarget:`, `removeTarget:action:`, the token, a released target, and a disabled command.
-- A real command, not a made-up event: `MRMediaRemoteSendCommand` from the private `MediaRemote` framework, sent while the app
-  plays a tone and publishes `MPNowPlayingInfoCenter` info, reaches a toggle target and a next track target within 5 seconds, and
-  the toggle also reaches the first responder's `remoteControlReceivedWithEvent:` once.
-
-The probe dispatches its events through `-revenant_dispatchRemoteControlEvent:`, the method the exchanged `sendEvent:`
-calls first, because the system's own `sendEvent:` faults on an event that has no `GSEvent` behind it.
+## Not covered on a device
 
 No test in the tree covers a headset button or the lock screen buttons (they need a person), seeking events (no automation
 here can make them), or a second app that also plays audio.
 
 ## Tests
 
-- `frameworks/Backports/tests/lowering_test.lua`: the remote command probe compiled at armv7 iOS 6.0 against the lowered SDK with
-  unguarded availability as an error, and the `MP_API` handling of the lowering.
-- `RemoteCommandsProbe`, the device probe above (`./xmakew build -P . RemoteCommandsProbe`, installed in `/Applications`, launched
-  with `revenant-sblaunch space.kern0x1b.backports.remotecommandsprobe`; the result is `/var/revenant/remote-commands-probe.txt`).
+- `frameworks/Backports/tests/lowering_test.lua`: the `MP_API` handling of the lowering.

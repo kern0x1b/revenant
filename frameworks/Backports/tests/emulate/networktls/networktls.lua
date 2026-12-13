@@ -1,3 +1,4 @@
+local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
 local runs = import("runs", {rootdir = path.join(os.scriptdir(), "..", "..", "..", "..", "..", "toolchain", "tests", "common"), anonymous = true})
 local backports = path.absolute(path.join(os.scriptdir(), "..", "..", ".."))
 local root = path.absolute(path.join(os.scriptdir(), "..", "..", "..", "..", ".."))
@@ -26,7 +27,7 @@ function main(device, release)
     for _, name in ipairs({"toolchain", "packages", "frameworks", "emulator", "recompiler", "addons", "tools"}) do
         os.ln(path.join(root, name), path.join(out, name))
     end
-    local identity = path.join(backports, "tests", "Network", "tls", "identity.p12")
+    local identity = import("Network.tls.identity", {rootdir = path.join(backports, "tests"), anonymous = true}).write(out)
     local bytes = io.readfile(identity, {encoding = "binary"})
     local values = {}
     for index = 1, #bytes do
@@ -43,7 +44,7 @@ function main(device, release)
     xmake({"emulate", "-d", device, "-r", release, "install"}, path.join(out, "install.log"))
 
     local run = path.join(out, "run.log")
-    local ran = xmake({"emulate", "-d", device, "-r", release, "-n", "host", "-s", "240", "-t", "1500", "run", path.join("/usr/libexec", PROGRAM)},
+    local ran = xmake({"emulate", "-d", device, "-r", release, "-n", "host", "-s", "240", "-t", "1500", "run", path.join(layout.libexec(), PROGRAM)},
                       run, {try = true})
     for _, line in ipairs(runs.lines(run)) do
         if line:startswith("reach ") then

@@ -17,5 +17,4 @@ standard height shows no difference.
 
 ## Tests
 
-`frameworks/Backports/tests/UIKit/text_field_alignment_test.m` (host, target `UIKitBackports_text_field_alignment_test`) checks that top
-becomes center and that center, bottom and fill stay. No test in the tree covers the initialiser swap on a device.
+No test in the tree covers the initialiser swap on a device.

@@ -16,7 +16,3 @@ Every process that loads the library on any release: a native application that l
 ## Cost
 
 Two classes, registered by the library's load: the proxies' metadata and the aliased method lists, a few kilobytes. No per-object cost: queues and sources are the system's.
-
-## Tests
-
-`frameworks/Backports/tests/libsystem_dispatch/classes.m`, run on the iPhone 4S by `libsystem_dispatch_device_test.lua`, linked against the built library so that the two class symbols bind to it: the system registers both classes, the bound symbol is the proxy and its `class` message answers the system's class, the class answers its own name, a queue and a source are kinds of their classes and not of each other's, the proxy's superclass is the system's class, and one retain and release count is shared by the object calls and the C calls and ends in one finalizer call. No host test covers this fixture, because macOS libdispatch exports the classes itself.

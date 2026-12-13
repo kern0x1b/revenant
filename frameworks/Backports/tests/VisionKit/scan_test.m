@@ -7,7 +7,7 @@
 
 static void expect(BOOL ok, const char *name, NSString *seen)
 {
-    revenant_check(ok != revenant_negative, name, seen);
+    revenant_check(ok, name, seen);
 }
 
 static const size_t SCENE_WIDTH = 1600;
@@ -144,7 +144,6 @@ static void checkPage(RevenantDocumentPage *page, const char *label)
 
 int main(int argc, char **argv)
 {
-    revenant_read_arguments(argc, argv);
     @autoreleasepool {
         CGImageRef withPage = makeScene(YES);
         CGImageRef empty = makeScene(NO);

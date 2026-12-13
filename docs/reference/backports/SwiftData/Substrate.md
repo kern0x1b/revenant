@@ -79,7 +79,7 @@ for the 6.0 and 6.1.3 bands and not for 4.3. Moving that floor is the Core Data 
 
 The port's headers are a VFS overlay keyed on the SDK's full path. An SDK picked by hand gives unlowered headers, and the backports' API reads as unavailable. A package's own build resolves the SDK from the toolchain, so a store whose SDK differs from the
 runtime's would compile the module against unlowered headers. `on_test` should assert that the overlay's root and the build's `sdkdir` are
-the same path; the package's `on_test` does not assert it yet.
+the same path; nothing asserts it yet.
 
 ## The model executor
 
@@ -123,7 +123,7 @@ _$s30FoundationInternationalization14SortDescriptorV7keyPaths...   FetchDescript
 _$s30FoundationInternationalization14SortDescriptorVMa / VMn
 ```
 
-The package's `on_test` names these, so a change to the list is a failure with a name.
+Nothing checks these names now.
 
 ## `DefaultHistoryTransaction` is a public name of Apple's
 

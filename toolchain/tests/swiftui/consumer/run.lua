@@ -98,7 +98,7 @@ local function consume(build)
 end
 
 function main()
-    local build = os.getenv("SWIFTUI_BUILD") or workspace.run("swiftui-consumer")
+    local build = os.getenv("SWIFTUI_BUILD") or workspace.fresh("swiftui-consumer")
     os.mkdir(build)
     local lock = path.join(build, "run.lock")
     if os.isdir(lock) then

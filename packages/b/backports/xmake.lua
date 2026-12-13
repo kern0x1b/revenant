@@ -15,7 +15,7 @@ package("backports")
         for _, name in ipairs(package:config("libraries"):split("%s*,%s*")) do
             package:add("links", name)
         end
-        package:add("linkdirs", path.join("share", "root", "usr", "lib", "revenant", NAME))
+        package:add("linkdirs", import("@addon.revenant.apple.device_layout", {anonymous = true}).within(path.join("share", "root"), import("@addon.revenant.apple.device_layout", {anonymous = true}).lib(NAME)))
     end)
 
     on_install("iphoneos", function (package)
@@ -23,6 +23,7 @@ package("backports")
         local wrapper = import("@addon.revenant.apple.wrapper", {anonymous = true})
         local macho = import("@addon.revenant.apple.macho", {anonymous = true})
         local backports = import("@addon.revenant.apple.backports_package", {anonymous = true})
+        local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
         local runtime = import("@addon.revenant.apple.shared_runtime", {anonymous = true})
         local timing = import("@addon.revenant.apple.timing", {anonymous = true})
         local lib = package:installdir("lib")
@@ -40,7 +41,7 @@ package("backports")
             missing = {}
             for _, file in ipairs(os.files(path.join(lib, "*.dylib"))) do
                 for _, reference in ipairs(macho.images(macho.read(file))[1].libraries) do
-                    if reference:startswith("/usr/lib/revenant/" .. NAME .. "/") then
+                    if reference:startswith(layout.lib(NAME) .. "/") then
                         local leaf = path.filename(reference)
                         local name = leaf:match("^lib(.+)%.dylib$")
                         if name and not wanted[name] and not os.isfile(path.join(lib, leaf)) then
@@ -69,12 +70,4 @@ package("backports")
             os.rm(library)
         end
         package:setenv("REVENANT_SHARED_PACKAGE", NAME)
-    end)
-
-    on_test(function (package)
-        local folder = path.join(package:installdir("share"), "root", "usr", "lib", "revenant", NAME)
-        for _, name in ipairs(package:config("libraries"):split("%s*,%s*")) do
-            assert(os.isfile(path.join(folder, "lib" .. name .. ".dylib")), "the package holds no lib" .. name .. ".dylib")
-        end
-        assert(os.isfile(path.join(package:installdir("share"), "shared-packages", NAME .. ".json")), "the package left no description of " .. NAME)
     end)

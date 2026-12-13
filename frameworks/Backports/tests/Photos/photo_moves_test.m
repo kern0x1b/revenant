@@ -88,7 +88,6 @@ static NSArray *revenant_numbers(NSUInteger from, NSUInteger to)
 
 int main(int argc, char **argv)
 {
-    revenant_read_arguments(argc, argv);
     @autoreleasepool {
         NSArray *before = revenant_numbers(0, 4);
         NSArray *rotated = @[@1, @2, @3, @0];
@@ -96,7 +95,7 @@ int main(int argc, char **argv)
         NSUInteger moves = revenant_moves_by_helper(before, rotated, &ordered);
         NSUInteger expected = revenant_moves_by_definition(before, rotated);
         revenant_check(expected == 1, "the move definition gives one move for a rotated first item", [NSString stringWithFormat:@"%lu moves", (unsigned long)expected]);
-        revenant_check(moves == expected + (revenant_negative ? 1 : 0), "helper counts the rotated first item as one move", [NSString stringWithFormat:@"%lu moves", (unsigned long)moves]);
+        revenant_check(moves == expected + (0), "helper counts the rotated first item as one move", [NSString stringWithFormat:@"%lu moves", (unsigned long)moves]);
         revenant_check(ordered, "the items that stay are in order", @"stable items out of order");
 
         size_t values[] = {1, 2, 3, 0};

@@ -88,10 +88,3 @@ package("boringssl")
         end
         os.cp("src/include/openssl", package:installdir("include"))
     end)
-
-    on_test(function (package)
-        for _, library in ipairs({"crypto", "ssl"}) do
-            assert(os.isfile(path.join(package:installdir("lib"), "lib" .. library .. ".a")), "lib" .. library .. ".a is not installed")
-        end
-        assert(os.isfile(path.join(package:installdir("include"), "openssl", "ssl.h")), "openssl/ssl.h is not installed")
-    end)

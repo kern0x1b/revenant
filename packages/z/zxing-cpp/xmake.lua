@@ -43,6 +43,5 @@ package("zxing-cpp")
     end)
 
     on_test(function (package)
-        assert(os.isfile(path.join(package:installdir("lib"), "libZXing.a")))
-        assert(os.isfile(path.join(package:installdir("include"), "ZXing", "ReadBarcode.h")))
+        assert(package:has_cfuncs("ZXing_Version", {includes = "ZXing/ZXingC.h"}))
     end)

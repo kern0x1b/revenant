@@ -15,9 +15,6 @@ targets. A member that the Backports do not provide yet is not stubbed with an e
   consumer project fails when it configures.
 - **Where the list is.** `frameworks/Backports/README.md` names each gap in backticks. The gaps that stop a build are under its
   "Lowering gaps" section. The members that are partly backported and build are under "Open gaps".
-- **Check.** `./xmakew test -P . repository/open_gaps` runs `tools/open_gaps.lua`. It reads every `open_gap` name in
-  `frameworks/Backports/src/Swift/xmake.lua` and fails when the README does not name that gap in backticks, or when the file declares no
-  gap. A name in the README that no `open_gap` declares is not reported, because the README also names partly backported members.
 
 Members that are implemented but do not do what the real API does are named in the "Limits" section of
 `frameworks/Backports/README.md`, which states what each one does instead.

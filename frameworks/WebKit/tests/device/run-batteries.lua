@@ -5,7 +5,7 @@ local USAGE = [[usage: ./xmakew l frameworks/WebKit/tests/device/run-batteries.l
   compared with the phone's copy by content and pushed when it differs, so a battery never runs
   against a stale engine. A battery that prints no verdict line died partway and fails.]]
 
-local remote = "/tmp/jscrun"
+local remote = "/var/root/revenant-scratch/webkit/jscrun"
 
 local function verdict_of(output)
     local body, status = output:match("^(.*)EXIT=(%d+)%s*$")

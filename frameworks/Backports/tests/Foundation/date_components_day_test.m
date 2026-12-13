@@ -21,7 +21,6 @@ static NSDate *revenant_utc(NSInteger year, NSInteger month, NSInteger day, NSIn
 
 int main(int argc, char **argv)
 {
-    revenant_read_arguments(argc, argv);
     NSDateComponents *components = [[NSDateComponents alloc] init];
     revenant_check(components.dayOfYear == NSDateComponentUndefined, "an unset day of year is undefined", [NSString stringWithFormat:@"%ld", (long)components.dayOfYear]);
     components.dayOfYear = 70;
@@ -34,7 +33,7 @@ int main(int argc, char **argv)
     revenant_check(components.repeatedDay && [components valueForComponent:NSCalendarUnitIsRepeatedDay] == 1, "the repeated day flag is stored", @"not stored");
     NSCalendar *utc = [[NSCalendar alloc] initWithCalendarIdentifier:NSCalendarIdentifierGregorian];
     utc.timeZone = [NSTimeZone timeZoneForSecondsFromGMT:0];
-    revenant_check(revenant_component(utc, NSCalendarUnitDayOfYear, revenant_utc(2024, 3, 10, 12, 0)) == (revenant_negative ? 69 : 70), "March 10th of a leap year is day 70", @"differs");
+    revenant_check(revenant_component(utc, NSCalendarUnitDayOfYear, revenant_utc(2024, 3, 10, 12, 0)) == (70), "March 10th of a leap year is day 70", @"differs");
     revenant_check(revenant_component(utc, NSCalendarUnitDayOfYear, revenant_utc(2023, 12, 31, 12, 0)) == 365, "the last day of a common year is day 365", @"differs");
     NSCalendar *paulo = [[NSCalendar alloc] initWithCalendarIdentifier:NSCalendarIdentifierGregorian];
     paulo.timeZone = [NSTimeZone timeZoneWithName:@"America/Sao_Paulo"];

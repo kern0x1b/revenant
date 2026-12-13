@@ -29,6 +29,5 @@ package("libxml2")
     end)
 
     on_test(function (package)
-        assert(os.isfile(path.join(package:installdir("lib"), "libxml2.a")))
-        assert(os.isfile(path.join(package:installdir("include"), "libxml2", "libxml", "parser.h")))
+        assert(package:has_cfuncs("xmlCheckVersion", {includes = "libxml2/libxml/xmlexports.h"}))
     end)

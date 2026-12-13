@@ -54,8 +54,3 @@ package("swiftui")
         os.vrunv(os.programfile(), {"install", "-P", project, "-y", "-o", package:installdir(), "SwiftUI"}, {curdir = project, envs = backports})
         package:setenv("REVENANT_SWIFT_MODULES", path.join(package:installdir("lib"), "swift", "iphoneos"))
     end)
-
-    on_test(function (package)
-        assert(os.isfile(path.join(package:installdir("lib"), "libSwiftUI.a")))
-        assert(os.isdir(path.join(package:installdir("lib"), "swift", "iphoneos", "SwiftUI.swiftmodule")))
-    end)

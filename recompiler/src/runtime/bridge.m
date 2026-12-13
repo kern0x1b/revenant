@@ -2,6 +2,7 @@
 
 #include "xl_bridge.h"
 #include "xl_diag.h"
+#include "shim_answers.h"
 #include "xl_guest_image.h"
 
 State *xl_current_state(void);
@@ -482,22 +483,23 @@ int xl_shim_clock_gettime(int clock_id, struct timespec *ts)
 
 int xl_shim_clock_getres(int clock_id, struct timespec *ts)
 {
-    if (clock_id != 0 && clock_id != 4 && clock_id != 5 && clock_id != 6 && clock_id != 8 && clock_id != 9 && clock_id != 12 && clock_id != 16) {
-        errno = EINVAL;
-        return -1;
-    }
-    if (ts) { ts->tv_sec = 0; ts->tv_nsec = 1000; }
-    return 0;
+    return xl_answer_clock_resolution(clock_id, ts);
 }
 
 #include <math.h>
 double xl_shim_exp10(double x) { return pow(10.0, x); }
 int xl_shim_sqlite3_prepare_v3(sqlite3 *db, const char *sql, int n, unsigned int flags, sqlite3_stmt **stmt, const char **tail)
 {
-    (void)flags;
+    /* The firmware's sqlite predates prepare_v3, so only the PERSISTENT hint can be taken as a no-op. */
+    if (xl_answer_prepare_flags(flags) != 0) {
+        if (stmt) *stmt = NULL;
+        if (tail) *tail = sql;
+        return SQLITE_ERROR;
+    }
     return sqlite3_prepare_v2(db, sql, n, stmt, tail);
 }
 const void *xl_shim_CGImageGetUTType(void *image) { (void)image; return NULL; }
+/* The decoded image cache belongs to the firmware's image source, which has no public way to free one index, so nothing is freed. */
 void xl_shim_CGImageSourceRemoveCacheAtIndex(void *source, size_t index) { (void)source; (void)index; }
 
 void *xl_shim_malloc_type_malloc(size_t size, unsigned long long type_id)

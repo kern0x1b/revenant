@@ -11,7 +11,7 @@ reference says what runs where.
 | `toolchain_light` | the suites of `tests/addon/` that need no package builds | the repository | always |
 | `toolchain_packages` | the suites of `tests/addon/` that compile with `ld64`, `ldid`, `iphoneos-sdk` and `llvm`, and `bazel_test`, which runs the `bazel` package | the installed packages | always |
 | `toolchain_asset_catalog` | `asset_catalog_test` | the packages `render-png` and `resvg`, and the host compiler | always |
-| `toolchain_device` | the suites `bazel_imports_test`, `bazel_metal_test`, `callkit_screen_test`, `compat_device_test`, `emulator_test`, `launchd_home_test`, `overlay_enums_test`, `port_test`, `swift_cxx_test`, `swift_cxx_thread_local_test`, `swift_sdk_test`, `swift_test`, `swift_underlying_module_test` and `tweak_test` | the packages, firmware data and device or emulator state each suite needs (`overlay_enums_test` needs the installed `swift-runtime` for iphoneos and compares each of its overlay modules with the SDK's enumerations) | only with `./xmakew f -P . --tests=device` |
+| `toolchain_device` | the suites `bazel_imports_test`, `bazel_metal_test`, `callkit_screen_test`, `emulator_test`, `launchd_home_test`, `overlay_enums_test`, `port_test`, `swift_cxx_test`, `swift_cxx_thread_local_test`, `swift_test`, `swift_underlying_module_test` and `tweak_test` | the packages, firmware data and device or emulator state each suite needs (`overlay_enums_test` needs the installed `swift-runtime` for iphoneos and compares each of its overlay modules with the SDK's enumerations) | only with `./xmakew f -P . --tests=device` |
 | `recompiler_corpus` | the host suites `jumptable`, `tsdscan`, `tsdguard`, `int128`, `weakimport`, `lse`, `llsc` and `crypto` | the installed packages | always |
 | `recompiler_firmware` | the host part of the corpus checks that translate with the iOS 6.0 dyld cache: `library`, `exceptions`, `libexceptions`, `hostbridges`, `libcxxexceptions`, `llscpair`, `switchtail`, `tailcalls` and `systemclasses` | the installed packages and the cache from `xmake firmware --arch=armv7 fetch 6.0`, which a missing cache names | only with `./xmakew f -P . --tests=device` |
 | `toolchain_firmware` | `flat_classes_test`, `dependency_images_test`, `bazel_toolchain_test` | the installed packages (the Backports package among them) and the dyld cache and class inventory of the firmware | only with `./xmakew f -P . --tests=device` |
@@ -31,7 +31,7 @@ it first, and folly's mobile defines with `-faligned-allocation`, as folly's own
 
 Each toolchain suite is a module of `tests/addon/` with `failures(options)`, which returns the failures it found. A test
 prints each failure and fails. Run one target with `./xmakew test -P . 'toolchain_light/*'`, or one suite with
-`./xmakew test -P . 'toolchain_light/descriptions_test'`.
+`./xmakew test -P . 'toolchain_light/compat_test'`.
 
 `toolchain_device` and `recompiler_device` are outside the default run by declaration: without `--tests=device` they
 are not in the project, so `./xmakew test -P .` does not see them. `swift_test` reads the system libraries of a firmware
@@ -97,36 +97,10 @@ on, and checks that the imports of the application and of the two binaries of `/
 checked and that the weak imports iOS 6.1.3 does not export are listed. It then links `//unresolved:app`, a C program which calls `SecAccessControlCreateWithFlags` of iOS 8, with
 `--norun_validations`, and builds it again with the check, which must fail naming the image and the symbol.
 
-`swift_sdk_test` writes the Swift SDK bundle, installs it in its scratch folder and builds the package of
-`tests/data/swift_sdk/` with it, then reads the architecture and the minimum release of the product. It removes the
-written bundle once it is installed, so the build reads the installed copy. The host is the swift.org toolchain of the
-`swift-bootstrap` package, in the compiler's version. The project that writes the bundle requires `backports` under
-another alias, and the package calls `NSString.localizedUppercase` (iOS 9), which only `libFoundationBackports` answers
-on iOS 6; the product must name that library by its install name. The toolset must name the Backports ahead of the
-runtime and of any `-framework`, and of the Swift runtime the product must name only `libswiftCore`,
-`libswiftFoundation` and `libswiftSwiftOnoneSupport`, although the toolset names every runtime library to the linker.
-
-It then runs the product on the phone that `REVENANT_DEVICE_HOLDER` holds, and fails when no phone is claimed, naming
-the command that claims one (`./xmakew device -P . claim`). Before it copies anything, it checks that the phone has every
-`/usr/lib/revenant/` library the product links, and fails naming the library and the package to install. It packages the
-product as [the delivery design](../../explanation/toolchain/delivery.md) says: every `@rpath/` library that
-`otool -L` names for the product, and for the libraries it copies, goes into one folder with the product. The Swift
-libraries come from the installed bundle's `resources/iphoneos`, and libc++ and libc++abi from the `libcxx` folder that
-the bundle's toolset links. The folder goes to
-`/var/root/revenant-scratch/<holder>/swift_sdk`, the product must print `5` and `REVENANT` there, and the folder is
-erased when the run ends, also when it fails. Nothing is signed: the jailbroken phone runs the unsigned product and libraries.
-
-The rpath that finds those libraries is `@loader_path/`, given by the bundle's toolset. SwiftPM also writes
-`@loader_path`, without the slash, and the dyld of iOS 6 does not expand that form, so a product with SwiftPM's rpath
-alone stops with `image not found`. The suite checks the rpath in the toolset and in the product.
-
 `macho_test` builds its encrypted armv7 image with the packaged ld64 and the packaged iPhone OS SDK, and adds the
 `LC_ENCRYPTION_INFO` command itself, in the header's padding, as the system linker of older Xcode versions writes it:
 the packaged ld64 writes no such command for armv7, and some Xcode linkers write none either. The reader and otool are
 checked against the image in the default run.
-
-The compat checks assert the values the SDK documents. Where the SDK says nothing fixed, or where only this host's
-libdispatch answers, the check is in the device group: `compat_device_test` and the probes in `compat/device/`.
 
 The suites that run only for the iPhone OS platform (`SwiftUITypeChecks`, `CombineGenerated`, and the WebKit host
 tests behind `webkit_host_tests`) are declared by the platform, not by the default run; they belong to the components
@@ -140,19 +114,11 @@ that hangs), `fontapp` (an app that UIApplicationMain launches through SpringBoa
 limit, and keeps working; the case runs the emulate command under a limit of 512 descriptors itself). Their scratch folders
 are `.cache/scratch/<task>/emulate-<case>/`, where `<task>` is the checkout's folder.
 
-The emulate cases are not in CI's light budget: each one boots a firmware image on the emulator for minutes, and a cold
-emulator store builds the emulator first, so they run by hand with the command above. What needs no emulator run is in
-`light`: `emulator_source_test` checks the emulator's sources digest, its locale independence, and that the recipe and addon use it.
-
-`optimisation_test` compiles `tests/data/optimisation/codegen.c` with the packaged clang for armv7 and reads the assembly of
-each function. It pins the code-generation misses that [the optimisation explanation](../../explanation/toolchain/optimisation.md)
-names: a case that still shows its miss passes, and the day the miss is gone the suite fails and names the case, so the
-case moves to the controls with the patch that fixed it. The controls are the same code where the backend already does
-the job, which shows the miss is in the backend's choice and not in the code's shape.
+The emulate cases run by hand: each one boots a firmware image on the emulator for minutes, and a cold
+emulator store builds the emulator first, so they run with the command above.
 
 ## Known gaps
 
 These are open, and a test for each does not yet exist:
 
 - `AXNameFromColor` is not carried. The host answers a curated vocabulary of named colours with the nearest match, not with the components of a colour, so it needs a fit rather than a lookup, and the fit has not been done.
-- The AppIntentsMacros expansion check asserts nothing. Its package does not exist yet ([AppIntentsMacros](../backports/AppIntentsMacros/README.md)). `frameworks/Backports/tests/AppIntentsMacros/Expansions.swift` is a hand-written reference expansion, and the harness that would assert it needs `SwiftSyntaxMacrosTestSupport`, which this machine's Command Line Tools do not have. Once the harness exists it must fail on a mutation of the accessor's setter: `set { _rating = self.init() }` in place of `set { _rating = newValue }`.

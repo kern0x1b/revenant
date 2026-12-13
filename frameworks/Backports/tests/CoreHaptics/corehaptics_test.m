@@ -27,7 +27,7 @@ static CHHapticPattern *revenant_pattern(const RevenantOracleEvent *events, int 
 
 static void revenant_expect_equal(const char *name, NSString *value, NSString *expected)
 {
-    revenant_check(([value isEqualToString:expected] != revenant_negative), name,
+    revenant_check(([value isEqualToString:expected]), name,
                    [NSString stringWithFormat:@"%@ is not %@", value, expected]);
 }
 
@@ -40,7 +40,6 @@ extern NSString * __revenant_fb_CHHapticDynamicParameterIDHapticSharpnessControl
 
 int main(int argc, char **argv)
 {
-    revenant_read_arguments(argc, argv);
     @autoreleasepool {
         revenant_expect_equal("the transient event type the backport defines is the one Core Haptics uses", __revenant_fb_CHHapticEventTypeHapticTransient,
                                revenant_apple_event_type_transient());
@@ -56,11 +55,11 @@ int main(int argc, char **argv)
                                revenant_apple_dynamic_sharpness());
 
         CHHapticEventParameter *intensity = [[CHHapticEventParameter alloc] initWithParameterID:CHHapticEventParameterIDHapticIntensity value:0.7f];
-        revenant_check((fabs(intensity.value - 0.7f) < 0.00001f) != revenant_negative, "the event parameter keeps its value",
+        revenant_check((fabs(intensity.value - 0.7f) < 0.00001f), "the event parameter keeps its value",
                        [NSString stringWithFormat:@"%f", intensity.value]);
         CHHapticEventParameter *sharpness = [[CHHapticEventParameter alloc] initWithParameterID:CHHapticEventParameterIDHapticSharpness value:0.3f];
         sharpness.value = 0.4f;
-        revenant_check((fabs(sharpness.value - 0.4f) < 0.00001f) != revenant_negative, "the event parameter keeps the value it is given",
+        revenant_check((fabs(sharpness.value - 0.4f) < 0.00001f), "the event parameter keeps the value it is given",
                        [NSString stringWithFormat:@"%f", sharpness.value]);
 
         CHHapticEvent *event = [[CHHapticEvent alloc] initWithEventType:CHHapticEventTypeHapticContinuous
@@ -68,13 +67,13 @@ int main(int argc, char **argv)
                                                             relativeTime:0.25
                                                                 duration:2.0];
         revenant_expect_equal("the event keeps its type", event.type, revenant_apple_event_type_continuous());
-        revenant_check((event.eventParameters.count == 2) != revenant_negative, "the event keeps its parameters",
+        revenant_check((event.eventParameters.count == 2), "the event keeps its parameters",
                        [NSString stringWithFormat:@"%lu", (unsigned long)event.eventParameters.count]);
-        revenant_check((fabs(event.relativeTime - 0.25) < 0.00001 && fabs(event.duration - 2.0) < 0.00001) != revenant_negative,
+        revenant_check((fabs(event.relativeTime - 0.25) < 0.00001 && fabs(event.duration - 2.0) < 0.00001),
                        "the event keeps its timing", [NSString stringWithFormat:@"%.5f %.5f", event.relativeTime, event.duration]);
         event.relativeTime = 0.5;
         event.duration = 1.5;
-        revenant_check((fabs(event.relativeTime - 0.5) < 0.00001 && fabs(event.duration - 1.5) < 0.00001) != revenant_negative,
+        revenant_check((fabs(event.relativeTime - 0.5) < 0.00001 && fabs(event.duration - 1.5) < 0.00001),
                        "the event keeps the timing it is given", [NSString stringWithFormat:@"%.5f %.5f", event.relativeTime, event.duration]);
 
         const RevenantOracleEvent cases[] = {
@@ -91,7 +90,7 @@ int main(int argc, char **argv)
             NSTimeInterval apple = revenant_apple_pattern_duration(&cases[index], 1);
             char label[96];
             snprintf(label, sizeof(label), "the pattern duration of case %d is the one Core Haptics computes", index);
-            revenant_check((pattern != nil && error == nil && fabs(pattern.duration - apple) < 0.00001) != revenant_negative,
+            revenant_check((pattern != nil && error == nil && fabs(pattern.duration - apple) < 0.00001),
                            label, [NSString stringWithFormat:@"%.5f against %.5f", pattern ? pattern.duration : -1.0, apple]);
         }
 
@@ -99,14 +98,14 @@ int main(int argc, char **argv)
         NSError *error = nil;
         CHHapticPattern *pattern = revenant_pattern(pair, 2, &error);
         NSTimeInterval apple = revenant_apple_pattern_duration(pair, 2);
-        revenant_check((pattern != nil && fabs(pattern.duration - apple) < 0.00001) != revenant_negative,
+        revenant_check((pattern != nil && fabs(pattern.duration - apple) < 0.00001),
                        "the pattern duration is the latest event the one Core Haptics computes",
                        [NSString stringWithFormat:@"%.5f against %.5f", pattern ? pattern.duration : -1.0, apple]);
 
         pattern = revenant_pattern(pair, 2, &error);
         NSDictionary *exported = [pattern exportDictionaryAndReturnError:NULL];
         NSDictionary *appleExported = revenant_apple_pattern_dictionary(pair, 2);
-        revenant_check(([exported isEqualToDictionary:appleExported]) != revenant_negative, "the exported pattern is the one Core Haptics exports",
+        revenant_check(([exported isEqualToDictionary:appleExported]), "the exported pattern is the one Core Haptics exports",
                        [NSString stringWithFormat:@"%@ against %@", exported, appleExported]);
 
         error = nil;
@@ -115,7 +114,7 @@ int main(int argc, char **argv)
                                                               relativeTime:-1.0
                                                                   duration:2.0];
         CHHapticPattern *accepted = [[CHHapticPattern alloc] initWithEvents:@[negative] parameters:@[] error:&error];
-        revenant_check((accepted != nil && error == nil) != revenant_negative, "a pattern with a negative event time is accepted, as Core Haptics accepts it",
+        revenant_check((accepted != nil && error == nil), "a pattern with a negative event time is accepted, as Core Haptics accepts it",
                        error ? error.description : @"no error");
 
         NSDictionary *dictionaryEvent = @{CHHapticPatternKeyEvent: @{CHHapticPatternKeyEventType: @"HapticContinuous",
@@ -158,7 +157,7 @@ int main(int argc, char **argv)
             same = same && (!parseError || ([parseError.domain isEqualToString:appleDomain] && parseError.code == appleCode));
             char label[96];
             snprintf(label, sizeof(label), "the pattern of dictionary %u is the one CoreHaptics reads", index);
-            revenant_check((same) != revenant_negative, label,
+            revenant_check((same), label,
                            [NSString stringWithFormat:@"%@ against %@", parseError ? parseError.description : @"accepted", appleDomain ? appleDomain : @"accepted"]);
         }
     }

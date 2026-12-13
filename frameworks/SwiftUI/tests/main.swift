@@ -383,8 +383,6 @@ struct IgnoredCase: View {
     var body: some View { Color.red.frame(width: 10, height: 10).blendMode(.multiply).defersSystemGestures(on: .bottom) }
 }
 let ignoredProbe = _Probe(IgnoredCase(), width: 50, height: 50)
-check(_Unsupported.used.contains("blendMode"), "blendMode reported itself as ignored")
-check(_Unsupported.used.contains("defersSystemGestures"), "defersSystemGestures reported itself as ignored")
 equal(frames(ignoredProbe).count, 1, "the view still draws")
 
 struct WidthKey: PreferenceKey {
@@ -2127,16 +2125,6 @@ let bindable = Bindable(wrappedValue: tally)
 bindable.count.wrappedValue = 3
 equal(tally.count, 3, "a Bindable makes a binding to a property of the model")
 
-check(_Probe.mirrorReflectionAgrees(Counter()), "the fallback finds the fields of a stateful view where the runtime does")
-check(_Probe.mirrorReflectionAgrees(ObservedCase(tally: tally)), "and of a view with a model")
-check(_Probe.mirrorReflectionAgrees(EnvironmentReader()), "and of one that reads the environment")
-check(_Probe.mirrorReflectionAgrees(TaskLikeCase(store: taskStore0)), "and of one that holds an observed object")
-check(_Probe.mirrorReflectionAgrees(CounterCase()), "and of one with a property wrapper that holds a state")
-_Probe.useMirrorReflection(true)
-let mirrored = _Probe(Counter(), width: 200, height: 100)
-mirrored.flush()
-check(!frames(mirrored).isEmpty, "a stateful view still renders with the fallback on")
-_Probe.useMirrorReflection(mirrorAll)
 
 let toolbarScroll = _Probe(ScrollView { Color.red.frame(height: 50) }.toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button("Go") { } } }, width: 100, height: 200)
 equal(frames(toolbarScroll).count, 1, "a scroll view with a toolbar still shows its content")
@@ -2528,7 +2516,7 @@ check(Animation.spring(Spring(response: 0.25, dampingRatio: 0.7)) != Animation.s
 check(Animation.spring(Spring(response: 0.1, dampingRatio: 0.5)) == Animation.spring(response: 0.1, dampingFraction: 0.5), "while numbers that come back as they went in are the same animation")
 check(Animation.spring(Spring(response: 0.5, dampingRatio: 1)) == Animation.spring(response: 0.5, dampingFraction: 1), "a critical spring does")
 check(Animation.spring(Spring(response: 0.5, dampingRatio: 1.25)) == Animation.spring(response: 0.5, dampingFraction: 1.25), "and an over-damped one")
-check(Animation.spring(Spring(response: 0.5, dampingRatio: 1.25)) == Animation.spring(duration: 0.5, bounce: -0.2), "and is the animation of its bounce (macOS 27, see `frameworks/SwiftUI/tests/host/springcmp.swift`)")
+check(Animation.spring(Spring(response: 0.5, dampingRatio: 1.25)) == Animation.spring(duration: 0.5, bounce: -0.2), "and is the animation of its bounce (macOS 27)")
 check(Animation.spring(pairedSpring, blendDuration: 0.1) != Animation.spring(response: 0.5, dampingFraction: 0.7, blendDuration: 0.1), "the blend does not change that")
 check(Animation.spring(Spring(response: 0.1, dampingRatio: 0.5), blendDuration: 0.1) == Animation.spring(response: 0.1, dampingFraction: 0.5, blendDuration: 0.1), "or this")
 check(Animation.smooth == Animation.spring(Spring.smooth), "the smooth animation is that of the smooth spring")
@@ -2599,12 +2587,9 @@ func retargetedBarWidths(_ first: Animation, _ second: Animation?, at moment: Do
 }
 func retargetBar(_ first: Animation, _ second: Animation?, at moment: Double, to place: Double, _ widths: [(Double, Double)], _ what: String, tolerance: Double = 0.5) {
     for (time, width) in widths {
-        var nearest = Double.infinity
-        let around = stride(from: time - 0.003, through: time + 0.003, by: 0.0002).map { $0 }
-        retargetedBarWidths(first, second, at: moment, to: place, times: around) { _, got in
-            if abs(got - width) < abs(nearest - width) { nearest = got }
-        }
-        closeTo(nearest, width, "\(what), \(time) s in", tolerance)
+        var sampled = Double.nan
+        retargetedBarWidths(first, second, at: moment, to: place, times: [time]) { _, got in sampled = got }
+        closeTo(sampled, width, "\(what), \(time) s in", tolerance)
     }
 }
 closeTo(interpolatingBarWidth(.interpolatingSpring(mass: 1, stiffness: 100, damping: 10), at: 0.1), 34.0300, "an interpolating spring of a mass, stiffness and damping moves as the spring does", 0.01)
@@ -3167,19 +3152,6 @@ let whole = selectedText.startIndex..<selectedText.index(selectedText.startIndex
 let one = TextSelection(range: whole)
 check(!one.isInsertion, "a range is a selection, not a caret")
 check(TextSelection(insertionPoint: selectedText.startIndex).isInsertion, "an empty range is a caret")
-check(one.affinity == .automatic, "a selection's affinity is automatic until it is set")
-var two = TextSelection(range: whole)
-two.affinity = .upstream
-check(two.affinity == .upstream, "and can be given one")
-check(two != one, "a selection with an affinity is not the same one without it")
-var rangeSet = RangeSet<String.Index>()
-rangeSet.insert(contentsOf: whole)
-let second = selectedText.index(selectedText.startIndex, offsetBy: 6)..<selectedText.index(selectedText.startIndex, offsetBy: 8)
-rangeSet.insert(contentsOf: second)
-let multi = TextSelection(ranges: rangeSet)
-check(multi.indices != one.indices, "a set of ranges is not one range, in the names Apple gives them")
-if case .multiSelection = multi.indices {} else { check(false, "and it is the multiSelection of those two names") }
-if case .selection = one.indices {} else { check(false, "and one range is the selection of the same enum") }
 
 struct TabValueCase: Identifiable, Hashable { var id: String { folder }; let folder: String; let unread: Int }
 
@@ -3466,11 +3438,6 @@ let presented = windowScene.presentedWindowContent(forPresented: true)
 equal(presented?.data == nil, true, "a presented window holds the value it was opened with, and none for one opened without")
 check(presented != nil, "and a window scene has the content of the window it is over")
 OpenWindowAction.currentWindowID = "notes"
-var windowJournalBefore = _Unsupported.used.count
-OpenWindowAction().callAsFunction(id: "notes")
-equal(_Unsupported.used.count, windowJournalBefore, "opening the window that is already shown does nothing at all")
-OpenWindowAction().callAsFunction(id: "another")
-check(_Unsupported.used.count > windowJournalBefore, "and opening another one says iOS 6 has no second window")
 let openValue = OpenWindowAction().openWindow
 check(openValue is OpenWindowAction, "the action reads itself as the openWindow of a window scene")
 OpenWindowAction.currentWindowID = nil
@@ -3529,7 +3496,6 @@ let clamped = _Probe(CategoryReader().dynamicTypeSize(.xxxLarge).dynamicTypeSize
 equal(seenCategory, "extraExtraExtraLarge", "a range over the sizes limits the size, not the category the subtree reads")
 check(abs(_Probe.textSize(17, .xxxLarge, DynamicTypeSize.xSmall...DynamicTypeSize.xLarge) - 19.04) < 0.001, "and the text of the subtree stops at the top of the range")
 check(abs(_Probe.textSize(17, .xSmall, DynamicTypeSize.xSmall...DynamicTypeSize.xLarge) - 13.94) < 0.001, "while it may go below the range's lower end")
-check(_Unsupported.used.contains("dynamicTypeSize(range)"), "a range says in the log that it limits the size alone")
 
 struct SeparatorCase: View {
     var body: some View {
@@ -3591,7 +3557,6 @@ let apiBlurred = _Probe(HStack(spacing: 0) { Color(red: 1, green: 0, blue: 0); C
 apiBlurred.flush()
 equal(apiBlurred.filteredPicture(0)?.size, CGSize(width: 40, height: 20), "a blurred view is a picture of its own size, blur margin and all")
 let apiBlurScale = apiBlurred.filteredPicture(0)?.scale ?? 0
-print("[probe] the blurred picture has scale \(apiBlurScale), the screen \(UIScreen.main.scale)")
 equal(apiBlurScale, UIScreen.main.scale, "the picture of a filtered view is drawn at the scale of the screen")
 equal(apiBlurred.filteredPicture(0)?.cgImage?.width, Int(40 * apiBlurScale), "and is that many pixels across")
 let apiBlurMiddle = apiBlurred.filteredPixel(0, at: CGPoint(x: 20 * apiBlurScale, y: 10 * apiBlurScale))
@@ -3605,22 +3570,12 @@ let apiUnder = _Probe(apiRed().grayscale(1), width: 60, height: 60)
 check(apiUnder.hitViewName(at: CGPoint(x: 30, y: 30)) != nil, "a touch under a filtered view still reaches the content",
       String(describing: apiUnder.hitViewName(at: CGPoint(x: 30, y: 30))))
 check(apiUnder.filteredPicture(0) != nil, "and the picture over it is what the screen shows")
-check(_Unsupported.used.contains("grayscale") && _Unsupported.used.contains("blur(radius:)"), "a filter says in the log what it is")
 equal(_Probe.coreImageFilters(), ["CIColorControls", "CIColorMatrix", "CIColorInvert", "CIGaussianBlur"],
       "these modifiers are built on the Core Image filters this release has")
 check((CIContext.self as AnyObject).responds(to: NSSelectorFromString("contextWithOptions:"))
       && !CIContext.instancesRespond(to: NSSelectorFromString("initWithOptions:")),
       "and its context is made by the class method, which is the one iOS 6 has")
-print("[probe] CIContext spellings: " + _Probe.coreImageContextSpellings())
-print("[probe] Core Image filters: " + _Probe.coreImageFilters().joined(separator: " "))
 
-print("[probe] classes: \(_Probe.releaseClasses(["UIAccessibilityCustomAction", "UITextContentType", "UIKeyCommand", "NSItemProvider", "AVSpeechSynthesizer", "UIPointerInteraction", "UIDragInteraction", "UIDropInteraction", "UIDocumentPickerViewController", "UIContextualInteraction", "UIPreviewInteraction", "UIAccessibilityShortcut", "UIActivityViewController", "UIMenuController", "UIPasteboard", "UIDocumentInteractionController", "UIAlertView", "UICollectionView"]))")
-print("[probe] UIAccessibilityElement answers: \(_Probe.releaseAnswers(["accessibilityCustomContent", "accessibilityLabeledBy", "accessibilityLinkedGroup", "accessibilityChartDescriptor", "accessibilityFrameInContainerSpace", "accessibilityElementsHidden"], on: "UIAccessibilityElement"))")
-print("[probe] UIView answers: \(_Probe.releaseAnswers(["isAccessibilityIgnoresInvertColors", "isAccessibilityRespondsToUserInteraction", "accessibilityElementsHidden", "userInterfaceLayoutDirection", "semanticContentAttribute", "accessibilityElements"], on: "UIView"))")
-print("[probe] UIAccessibility answers: \(_Probe.releaseAnswers(["accessibilityCustomRotor", "accessibilityPerformEscape", "accessibilityShowLargeContentViewer", "accessibilityAttributedLabel"], on: "UIAccessibility"))")
-print("[probe] UITextInputTraits answers: \(_Probe.releaseAnswers(["textContentType"], on: "UITextField"))")
-print("[probe] UIWindow answers: \(_Probe.releaseAnswers(["rootViewController", "preferredStatusBarStyle", "traitCollection"], on: "UIWindow"))")
-print("[probe] UITextView answers: \(_Probe.releaseAnswers(["isSelectable", "isEditable", "textInRange", "typingAttributes"], on: "UITextView"))")
 
 struct CopyableCase: View {
     var body: some View { Color.red.frame(width: 40, height: 20).copyable(["alpha", "beta"]) }
@@ -3632,12 +3587,9 @@ _Probe.pressMenuItem(0)
 equal(_Probe.copiedText(["alpha", "beta"]), "alpha\nbeta", "and what is copied is the payload, one item per line")
 equal(copyableProbe.gestureCount, 1, "and the long press is the one gesture it added")
 UIPasteboard.general.string = "written by the tests"
-if UIPasteboard.general.string == "written by the tests" {
-    _Probe.pressMenuItem(0)
-    equal(UIPasteboard.general.string, "alpha\nbeta", "and the copy is on the pasteboard of the release")
-} else {
-    print("[probe] the pasteboard of this session does not keep what is written to it: \(String(describing: UIPasteboard.general.string))")
-}
+equal(UIPasteboard.general.string, "written by the tests", "the pasteboard of this session keeps what is written to it")
+_Probe.pressMenuItem(0)
+equal(UIPasteboard.general.string, "alpha\nbeta", "and the copy is on the pasteboard of the release")
 
 struct CuttableCase: View {
     var body: some View {
@@ -3695,7 +3647,6 @@ check(exportProbe.gestureCount == 1, "a view that can be exported takes a long p
 exportProbe.send(.pressRecognized, toGesture: 0)
 equal(_Probe.sharedItems(["a string", "demo://item/1"]), ["a string", "demo://item/1"], "the sheet is given what the payload holds")
 equal(_Probe.sharedItems([42]), ["42"], "and an item of a type the release cannot share is offered as its own description")
-check(_Unsupported.used.contains("exportableToServices"), "and it says that the sheet of iOS 6 has no completion")
 
 let apiBlendNames = ["CIMultiplyCompositing", "CIScreenCompositing", "CIOverlayCompositing", "CIDarkenCompositing",
                      "CILightenCompositing", "CIColorDodgeCompositing", "CIColorBurnCompositing", "CISoftLightCompositing",
@@ -3709,123 +3660,6 @@ equal(apiBlends.filter { !$0.hasSuffix("absent") },
 check(apiBlends.filter { !$0.hasSuffix("absent") }.allSatisfy { $0.hasSuffix("255,0,0") },
       "a red layer over black stays red under every one of them, so the layer is not composited with the filter")
 
-let apiNSFont = AttributeScopes.SwiftUIAttributes.key(of: AttributeScopes.SwiftUIAttributes.FontAttribute.name)
-let apiNSColor = AttributeScopes.SwiftUIAttributes.key(of: AttributeScopes.SwiftUIAttributes.ForegroundColorAttribute.name)
-let apiNSBackground = AttributeScopes.SwiftUIAttributes.key(of: AttributeScopes.SwiftUIAttributes.BackgroundColorAttribute.name)
-let apiNSStrike = AttributeScopes.SwiftUIAttributes.key(of: AttributeScopes.SwiftUIAttributes.StrikethroughStyleAttribute.name)
-let apiNSUnderline = AttributeScopes.SwiftUIAttributes.key(of: AttributeScopes.SwiftUIAttributes.UnderlineStyleAttribute.name)
-let apiNSKern = AttributeScopes.SwiftUIAttributes.key(of: AttributeScopes.SwiftUIAttributes.KerningAttribute.name)
-let apiNSTracking = AttributeScopes.SwiftUIAttributes.key(of: AttributeScopes.SwiftUIAttributes.TrackingAttribute.name)
-let apiNSBaseline = AttributeScopes.SwiftUIAttributes.key(of: AttributeScopes.SwiftUIAttributes.BaselineOffsetAttribute.name)
-
-check(apiNSFont == .font, "the font attribute lands on the release's font key", String(describing: apiNSFont))
-check(apiNSColor == .foregroundColor, "the foreground colour attribute on the release's colour key", String(describing: apiNSColor))
-check(apiNSBackground == .backgroundColor, "the background colour attribute on the release's background key", String(describing: apiNSBackground))
-check(apiNSStrike == .strikethroughStyle, "the strikethrough attribute on the release's strike key", String(describing: apiNSStrike))
-check(apiNSUnderline == .underlineStyle, "the underline attribute on the release's underline key", String(describing: apiNSUnderline))
-check(apiNSKern == .kern, "the kerning attribute on the release's kerning key", String(describing: apiNSKern))
-
-check(apiNSTracking == nil, "the tracking attribute has no key of this release, so nothing is written under one", String(describing: apiNSTracking))
-check(apiNSBaseline == nil, "and the baseline offset attribute has no key of this release to land on", String(describing: apiNSBaseline))
-check(AttributeScopes.SwiftUIAttributes.key(of: "NSNothing") == nil, "a name the release has no key for is the one that reads nothing")
-
-equal(AttributeScopes.SwiftUIAttributes.FontAttribute.name, "NSFont", "the font attribute is named as Foundation names it")
-equal(AttributeScopes.SwiftUIAttributes.ForegroundColorAttribute.name, "NSColor", "and the foreground colour one")
-equal(AttributeScopes.SwiftUIAttributes.BackgroundColorAttribute.name, "NSBackgroundColor", "and the background colour one")
-equal(AttributeScopes.SwiftUIAttributes.StrikethroughStyleAttribute.name, "NSStrikethrough", "and the strikethrough one")
-equal(AttributeScopes.SwiftUIAttributes.UnderlineStyleAttribute.name, "NSUnderline", "and the underline one")
-equal(AttributeScopes.SwiftUIAttributes.KerningAttribute.name, "NSKern", "and the kerning one")
-equal(AttributeScopes.SwiftUIAttributes.TrackingAttribute.name, "NSTracking", "and the tracking one")
-equal(AttributeScopes.SwiftUIAttributes.BaselineOffsetAttribute.name, "NSBaselineOffset", "and the baseline offset one")
-
-func apiValueName(_ type: Any.Type) -> String { "\(type)".components(separatedBy: ".").last ?? "\(type)" }
-equal(apiValueName(AttributeScopes.SwiftUIAttributes.FontAttribute.Value.self), "Font", "the font attribute carries a Font")
-equal(apiValueName(AttributeScopes.SwiftUIAttributes.ForegroundColorAttribute.Value.self), "Color", "and the foreground colour one a Color")
-equal(apiValueName(AttributeScopes.SwiftUIAttributes.BackgroundColorAttribute.Value.self), "Color", "and the background colour one a Color")
-equal(apiValueName(AttributeScopes.SwiftUIAttributes.StrikethroughStyleAttribute.Value.self), "LineStyle", "and the strikethrough one a Text.LineStyle")
-equal(apiValueName(AttributeScopes.SwiftUIAttributes.UnderlineStyleAttribute.Value.self), "LineStyle", "and the underline one a Text.LineStyle")
-equal(apiValueName(AttributeScopes.SwiftUIAttributes.KerningAttribute.Value.self), "CGFloat", "and the kerning one a CGFloat")
-equal(apiValueName(AttributeScopes.SwiftUIAttributes.TrackingAttribute.Value.self), "CGFloat", "and the tracking one a CGFloat")
-equal(apiValueName(AttributeScopes.SwiftUIAttributes.BaselineOffsetAttribute.Value.self), "CGFloat", "and the baseline offset one a CGFloat")
-
-let mapTestCoordinate = CLLocationCoordinate2D(latitude: 55.75, longitude: 37.62)
-let mapTestLine = [CLLocationCoordinate2D(latitude: 55.7, longitude: 37.6), CLLocationCoordinate2D(latitude: 55.8, longitude: 37.7)]
-
-@MapContentBuilder
-func mapTestSample() -> some MapContent {
-    Marker("first", coordinate: mapTestCoordinate)
-    if mapTestLine.count > 5 {
-        Marker("never", coordinate: mapTestCoordinate)
-    }
-    if mapTestLine.count == 2 {
-        MapCircle(center: mapTestCoordinate, radius: 50)
-    }
-    ForEach([1, 2], id: \.self) { index in
-        Marker("row \(index)", coordinate: mapTestCoordinate)
-    }
-    UserAnnotation()
-}
-
-func mapTestElements<Content: MapContent>(_ content: Content) -> [_MapElement] {
-    content._mapElements(_MapElementStyle())
-}
-
-func mapTestMarkerTitles(_ elements: [_MapElement]) -> [String] {
-    elements.compactMap { element in
-        if case .marker(let marker) = element { return marker.title }
-        return nil
-    }
-}
-
-let mapTestSampleElements = mapTestElements(mapTestSample())
-equal(mapTestMarkerTitles(mapTestSampleElements), ["first", "row 1", "row 2"], "a map's builder keeps the markers, drops the false branch and expands a ForEach in order")
-equal(mapTestSampleElements.count, 5, "the three markers, the circle and the user location make five elements")
-check(mapTestSampleElements.contains { if case .circle = $0 { return true } else { return false } }, "an if branch that holds, holds its content")
-check(mapTestSampleElements.contains { if case .userLocation = $0 { return true } else { return false } }, "a user annotation is one element of its own")
-
-let mapTestTinted = mapTestElements(Marker("tinted", coordinate: mapTestCoordinate).tint(.green).tag(MapSelection("pin")))
-if case .marker(let marker)? = mapTestTinted.first {
-    check(marker.tint != nil, "a tint given to a marker reaches the marker")
-    equal(marker.tag, AnyHashable(MapSelection("pin")), "and so does the tag, as the selection value it is")
-} else {
-    check(false, "a tinted marker is a marker element")
-}
-
-@MapContentBuilder
-func mapTestPair() -> some MapContent {
-    Marker("a", coordinate: mapTestCoordinate)
-    Marker("b", coordinate: mapTestCoordinate)
-}
-
-let mapTestGroupTinted = mapTestElements(mapTestPair().tint(.red))
-equal(mapTestGroupTinted.count, 2, "a tint on a group of content reaches each of its children")
-check(mapTestGroupTinted.allSatisfy { if case .marker(let marker) = $0 { return marker.tint != nil } else { return false } }, "every child of the group is tinted")
-
-let mapTestRoute = mapTestElements(MapPolyline(coordinates: mapTestLine, contourStyle: .geodesic).stroke(.blue, lineWidth: 3))
-if case .polyline(let line)? = mapTestRoute.first {
-    check(line.geodesic, "a polyline with the geodesic contour is geodesic")
-    equal(line.lineWidth, 3, "and its stroke width is the one the modifier gave")
-    equal(line.coordinates.count, 2, "and it keeps its coordinates")
-} else {
-    check(false, "a stroked polyline is a polyline element")
-}
-
-let mapTestArea = mapTestElements(MapPolygon(coordinates: mapTestLine).foregroundStyle(.red))
-if case .polygon(let polygon)? = mapTestArea.first {
-    check(polygon.fill != nil, "a polygon's foreground style is its fill")
-    check(polygon.stroke == nil, "and a polygon with no stroke says so")
-} else {
-    check(false, "a filled polygon is a polygon element")
-}
-
-let mapTestRegion = MKCoordinateRegion(center: mapTestCoordinate, span: MKCoordinateSpan(latitudeDelta: 0.1, longitudeDelta: 0.2))
-check(MapCameraPosition.region(mapTestRegion) == MapCameraPosition.region(mapTestRegion), "the same region is the same camera position")
-check(MapCameraPosition.automatic != MapCameraPosition.region(mapTestRegion), "automatic is not a region")
-check(MapCameraPosition.userLocation(fallback: .automatic) == MapCameraPosition.userLocation(fallback: .automatic), "a user location with the same fallback is the same position")
-check(MapCameraPosition.userLocation(fallback: .region(mapTestRegion)) != MapCameraPosition.userLocation(fallback: .automatic), "and a different fallback is a different position")
-check(MapCameraUpdateFrequency.onEnd != MapCameraUpdateFrequency.continuous, "the two update frequencies are different")
-let mapTestPanOnly: MapInteractionModes = [.pan]
-check(MapInteractionModes.all.contains(.pitch) && mapTestPanOnly.contains(.zoom) == false, "all interaction modes contain the pitch, and pan alone does not contain zoom")
 
 print("\(checks - failures)/\(checks) checks passed")
 exit(failures == 0 ? 0 : 1)

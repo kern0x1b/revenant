@@ -1,9 +1,7 @@
--- A MEASUREMENT, not a gate. It builds each real React Native and Expo SDK row of
--- frameworks/ReactNative/src/coverage.json that is not core, for armv7 iOS 6, through the module's own
--- package, and prints every row as PASS or FAIL with its reason. The counter is computed from these
--- results and written to build/react-native/module-build.json; nothing here changes a status in
--- coverage.json. This check exits 0 when the measurement completes and its own integrity checks hold;
--- it does not exit non-zero because a row fails. A row's FAIL is the data, not a failure of the check.
+-- It builds each real React Native and Expo SDK row of frameworks/ReactNative/src/coverage.json that is not
+-- core, for armv7 iOS 6, through the module's own package, and prints every row as PASS or FAIL with its
+-- reason. The counter is written to build/react-native/module-build.json; nothing here changes a status in
+-- coverage.json. The run fails when any real row fails.
 -- The "stub", "os.rm" and "add_patches" searches below are HEURISTICS: text matches on a recipe, not a
 -- parse of it. Lua comments in a recipe (line and block) are not searched; a "--" inside a string is cut too.
 -- Each row is compiled as its package ships it: no header is forced into the sources, so a row that uses a
@@ -397,4 +395,5 @@ function main()
     os.mkdir(path.directory(RESULTS))
     io.writefile(RESULTS, json.encode(counted))
     print(string.format("module build measure: %d of %d real rows pass; %d fail, see %s", passing, #candidates, #candidates - passing, RESULTS))
+    expect("every real row builds for armv7 iOS 6", passing == #candidates, string.format("%d of %d rows fail, see %s", #candidates - passing, #candidates, RESULTS))
 end

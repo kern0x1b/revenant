@@ -48,7 +48,9 @@ package("swift-runtime")
         local kind = ui and "swift-runtime-ui" or "swift-runtime"
         if package:config("shared") then
             local runtime = import("@addon.revenant.apple.shared_runtime", {anonymous = true})
-            component:add("linkdirs", path.join(package:installdir(), "share", "root", "usr", "lib", "revenant", runtime.package_name(kind, runtime.identity(package))))
+            local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
+            local staged = layout.within(path.join("share", "root"), layout.lib(runtime.package_name(kind, runtime.identity(package))))
+            component:add("linkdirs", path.join(package:installdir(), staged))
         else
             component:add("linkdirs", path.join(package:installdir(), "lib", "swift", "iphoneos"))
         end

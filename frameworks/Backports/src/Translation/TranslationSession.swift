@@ -19,6 +19,9 @@ public class LanguageAvailability {
     }
 
     public func status(for text: String, to target: Locale.Language?) async throws -> Status {
+        if text.isEmpty {
+            throw TranslationError.nothingToTranslate
+        }
         return .unsupported
     }
 
@@ -201,8 +204,26 @@ public class TranslationSession {
         }
     }
 
+    /// The error Apple's translation service throws for a request it cannot serve. This release has no
+    /// service, so every request with text is refused, and the error names the first thing that is missing:
+    /// the text (empty), then the target language, then the source language, then the pair itself.
+    /// The source language is checked before the pair because a source that is nil leaves the language to be
+    /// identified from the text, which fails with unableToIdentifyLanguage.
+    static func refusal(for text: String, source: Locale.Language?, target: Locale.Language?) -> TranslationError {
+        if text.isEmpty {
+            return .nothingToTranslate
+        }
+        if target == nil {
+            return .unsupportedTargetLanguage
+        }
+        if source == nil {
+            return .unableToIdentifyLanguage
+        }
+        return .unsupportedLanguagePairing
+    }
+
     private func refusal(for text: String) -> TranslationError {
-        return text.isEmpty ? .nothingToTranslate : .unsupportedLanguagePairing
+        return Self.refusal(for: text, source: sourceLanguage, target: targetLanguage)
     }
 
     public func translate(_ string: String) async throws -> Response {
@@ -221,7 +242,7 @@ public class TranslationSession {
     }
 
     public func prepareTranslation() async throws {
-        throw TranslationError.unsupportedLanguagePairing
+        throw targetLanguage == nil ? TranslationError.unsupportedTargetLanguage : TranslationError.unsupportedLanguagePairing
     }
 
     @available(iOS 26.0, *)

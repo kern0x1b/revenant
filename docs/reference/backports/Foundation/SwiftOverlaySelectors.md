@@ -51,8 +51,5 @@ A source that implements a class takes the class out of the generated skeleton, 
 
 ## Tests
 
-`frameworks/Backports/tests/Foundation/swift_overlay_dictionary_test.m` runs the categories on the host (a mutable dictionary
-answers the setter, sixteen keys are set, a nil value removes a key, the getter answers for both classes, the initialiser copies a
-dictionary); with `--negative` it expects the wrong count after the removal and must fail.
 `frameworks/Backports/tests/alias_adoption_test.lua` checks that the built `libFoundationBackports.dylib` does not export
 `_OBJC_CLASS_$_NSMutableDictionary`, a class the device exports.

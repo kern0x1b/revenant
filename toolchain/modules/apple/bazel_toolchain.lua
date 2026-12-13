@@ -293,8 +293,7 @@ end
 local function write_import_check(repository, swift)
     copy_modules(IMPORT_CHECK, path.join(repository, "check", "tools"))
     local dyld = toolchain_module("apple.dyld")
-    local backports = path.join(project.required_package("backports"):installdir(), "share", "root", "usr", "lib",
-                                "revenant", "org.revenant.backports")
+    local backports = toolchain_module("apple.device_layout").within(path.join(project.required_package("backports"):installdir(), "share", "root"), toolchain_module("apple.device_layout").lib("org.revenant.backports"))
     local cache = path.join(dyld.root(), CHECKED_RELEASE, "dyld_shared_cache_armv7")
     write_paths(path.join(repository, "check"), "# Written by xmake bazel-toolchain: what the imports are checked with.",
                 {BACKPORTS = backports, CACHE = cache, LIBRARY_FOLDERS = library_folders(swift), XMAKE = os.programfile()})

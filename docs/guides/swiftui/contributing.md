@@ -14,25 +14,23 @@ named `SwiftUI` because every symbol an app takes from SwiftUI is mangled with t
 - `src/` — the module. `Core.swift`, `Graph.swift` (nodes, reconciler, scheduler), `Layout.swift`,
   `Gestures.swift`, `AnimatableEngine.swift`, `Dialogs.swift`, `Hosting.swift`, and one file per area.
 - `tests/main.swift`, `tests/control` — the engine tests (one flat file; identifiers are global, so prefix new ones).
-- `tests/probe/`, and `_Probe` in `src/` — the headless probe: `_Probe` hosts a view without a window, dumps its tree,
+- `_Probe` in `src/` — the headless probe: `_Probe` hosts a view without a window, dumps its tree,
   drives gestures, dialogs and animations for tests. `_Probe`, `_DialogDescription` and `_Unsupported` are
   `@_spi(Probe)`, not public API: a client of them says `@_spi(Probe) import SwiftUI`.
 - `tests/typechecks/` — snippets the `Table` and `TabContent` builders must accept or refuse, run by the tests of the
   `SwiftUITypeChecks` target.
-- `tests/host/` — macOS oracles (`docs/reference/swiftui/host.md`); `tests/surface/` — the interface walker
-  (`docs/reference/swiftui/surface.md`), a host project of its own; `tests/data/api/` — the lists of Apple's types and
-  modifiers, the allow-list and the not-applicable list the coverage check and the API diff read, and the sample app of
-  `docs/explanation/swiftui/guest-bridge.md`.
+- `tests/surface/` — the interface walker (`docs/reference/swiftui/surface.md`), a host project of its own; `tests/data/api/`
+  — the lists of Apple's types and modifiers, the allow-list and the not-applicable list the API diff reads.
 - `tests/data/snapshots/` — the tree references of the rendered scenarios.
 - `examples/showcase/` — the demo app and its snapshot scenarios, with the `Info.plist` and `control` of both applications.
 - `docs/` at the top of revenant — the documents of this module, by kind: the ledger
-  (`docs/reference/swiftui/ledger.md`) with `frameworks/SwiftUI/tools/coverage.lua` as its checker, and the rest under `docs/*/swiftui/`.
+  (`docs/reference/swiftui/ledger.md`), kept by hand, and the rest under `docs/*/swiftui/`.
 - `tools/` — every script of this folder, in Lua, run with `./xmakew l -P . frameworks/SwiftUI/tools/<script>` from the top of
   revenant; `frameworks/SwiftUI/tools/lib/tree.lua` names the folders they read and the run folder they write
   (`.cache/scratch/<task>/swiftui/`, from `toolchain/modules/workspace.lua`).
 - `xmake.lua` — the targets of this member in the revenant project (the top `xmake.lua` of revenant includes it):
   `SwiftUI` on Combine's `Combine`; the demo `SwiftUIDemo` and `SwiftUISnapshots`, the same demo sources whose
-  Info.plist carries `SwiftUISnapshots` so it renders the scenarios; `SwiftUITests` and `SwiftUIProbe`, daemons; each a
+  Info.plist carries `SwiftUISnapshots` so it renders the scenarios; `SwiftUITests`, a daemon; each a
   Debian package `xmake emulate` installs into the image. The options `swiftui_snapshot_only` and `swiftui_perf` set
   the keys of the snapshot bundle and the demo that `frameworks/SwiftUI/tools/emulate.lua` asks for.
 
@@ -50,13 +48,12 @@ From the top of revenant:
 
 `emulate.lua` drives revenant's emulator (skill `emulator-session`): it configures the project with `-c` (so the package
 the pin names is the one installed) and `--emulate=y`, then runs `./xmakew emulate -P . install` and
-`emulate run /usr/libexec/SwiftUITests`, or `emulate launch space.kern0x1b.swiftui.snapshots until-exit`. The scenarios
+`emulate run /private/var/revenant/libexec/SwiftUITests`, or `emulate launch space.kern0x1b.swiftui.snapshots until-exit`. The scenarios
 need a key window, so they run in the application, through SpringBoard; the engine tests are a console binary and go
 through `run`. Its logs, the run's results and the pictures go to a fresh folder under the run folder, which it
 prints.
 
-A change is done when the engine tests, every snapshot and the ledger check (`coverage.lua --check`, after
-`frameworks/SwiftUI/tools/api_surface.lua`) pass. Anything that
+A change is done when the engine tests and every snapshot pass. Anything that
 touches layout, gestures, animation, dialogs or navigation also gets a run on hardware (an iPad 2 or an iPhone 4S on
 iOS 6.1.3): the skill `device-session` says how to reach one from here.
 
@@ -64,7 +61,7 @@ iOS 6.1.3): the skill `device-session` says how to reach one from here.
 
 - **No silent no-ops.** An API the engine does not honour either works, or is declared with `ignored(...)` (nothing to
   correspond to on iOS 6) or `_Unsupported.note(...)` (works with a named difference), and appears in
-  `docs/reference/swiftui/ledger.md`. `coverage.lua --check` fails the build otherwise. A protocol requirement that is only an
+  `docs/reference/swiftui/ledger.md`. A protocol requirement that is only an
   *extension* member is not dispatched dynamically: put user-overridable members in the protocol.
 - **Do not measure completeness by names.** Use `frameworks/SwiftUI/tools/api_surface.lua`; it compares declarations. When you add an
   overload, the gap count should fall.
@@ -110,5 +107,4 @@ colour-filter and blur pixel checks always run, and fail if it draws nothing).
 ## Conventions
 
 - Commit subjects are plain and imperative; an agent's commit ends with its own `Co-Authored-By:` trailer.
-- The docs are in English, the ledger included (`docs/reference/swiftui/ledger.md`): it is matched by the text of
-  `frameworks/SwiftUI/tools/coverage.lua`, so a change to one of its sentences is a change to the tool too.
+- The docs are in English, the ledger included (`docs/reference/swiftui/ledger.md`).

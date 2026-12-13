@@ -2,6 +2,12 @@ import("core.base.option")
 import("core.base.process")
 import("lib.detect.find_tool")
 import("byteorder")
+import("workspace")
+local layout = import("apple.device_layout")
+
+-- The folder of the packages revenant installs and the pattern that names a file under it, as the rule gives them.
+local LIB = layout.lib_root()
+local LIB_PATTERN = layout.pattern_of(LIB)
 
 CHOSEN = "REVENANT_DEVICE"
 
@@ -14,6 +20,8 @@ local ssh_options = {
     "-o", "KexAlgorithms=+diffie-hellman-group1-sha1,diffie-hellman-group14-sha1",
     "-o", "Ciphers=+aes128-cbc,3des-cbc",
     "-o", "ControlMaster=auto", "-o", "ControlPersist=60",
+    -- ControlPath stays in /tmp: a unix socket path is at most 104 bytes, and one under the cache, with ssh's
+    -- bind suffix, is 98 bytes for this checkout and a 15-character host, so it would overflow on a longer one.
     "-o", "ControlPath=/tmp/revenant-ssh-%h-%p"
 }
 
@@ -321,19 +329,20 @@ function tunnel(settings)
     if serving then
         try { function () os.runv("pkill", {"-f", "iproxy " .. settings.port .. "[: ]"}) end }
     end
-    os.execv("sh", {"-c", string.format("nohup %s %s 22 -u %s > /tmp/iproxy-%s.log 2>&1 &", iproxy.program, settings.port, udid, settings.port)})
+    local log = path.join(workspace.fresh("iproxy"), "iproxy-" .. settings.port .. ".log")
+    os.execv("sh", {"-c", string.format("nohup %s %s 22 -u %s > %s 2>&1 &", iproxy.program, settings.port, udid, log)})
     os.sleep(3000)
 end
 
+-- The helper holds no secret: it prints the password that ssh passes it in the environment. One per process.
+local askpass_helper
 local function askpass()
-    local helper = path.join(os.tmpdir(), "revenant-askpass")
-    if not os.isfile(helper) then
-        local staged = helper .. "." .. os.getpid()
-        io.writefile(staged, "#!/bin/sh\nprintf '%s\\n' \"$REVENANT_DEVICE_SECRET\"\n")
-        os.runv("chmod", {"700", staged})
-        os.mv(staged, helper)
+    if not askpass_helper then
+        askpass_helper = path.join(workspace.fresh("askpass"), "askpass")
+        io.writefile(askpass_helper, "#!/bin/sh\nprintf '%s\\n' \"$REVENANT_DEVICE_SECRET\"\n")
+        os.runv("chmod", {"700", askpass_helper})
     end
-    return helper
+    return askpass_helper
 end
 
 local function authenticated(settings, program, argv)
@@ -560,7 +569,7 @@ local function install_file(settings, localfile, remote)
         raise("%s is not a file, so it cannot be installed at %s", localfile, remote)
     end
     if not plain_path(remote) then
-        raise("%s is not a plain destination for a support file: give its exact path, such as /usr/lib/revenant/org.revenant.backports/libName.dylib", remote)
+        raise("%s is not a plain destination for a support file: give its exact path, such as %s/libName.dylib", remote, layout.lib("org.revenant.backports"))
     end
     local folder = staging()
     run(settings, "mkdir -p " .. folder)
@@ -627,7 +636,7 @@ end
 function revenant_links(listing)
     local links = {}
     for line in listing:gmatch("[^\r\n]+") do
-        local package, image = line:match("^%s*/usr/lib/revenant/([^/%s]+)/([^/%s]+)")
+        local package, image = line:match("^%s*" .. LIB_PATTERN .. "/([^/%s]+)/([^/%s]+)")
         if package then
             table.insert(links, {package = package, image = image})
         end
@@ -711,7 +720,7 @@ function runtime_scan(settings, roots)
     local function files_of(command)
         local files = {}
         for line in run(settings, command, {capture = true}):gmatch("[^\r\n]+") do
-            if line:match("^/usr/lib/revenant/[^/]+/[^/]+%.dylib$") then
+            if line:match("^" .. LIB_PATTERN .. "/[^/]+/[^/]+%.dylib$") then
                 table.insert(files, line)
             end
         end
@@ -719,11 +728,12 @@ function runtime_scan(settings, roots)
     end
     local function scan(file)
         local listing = listing_of(settings, file)
-        table.insert(scanned, {file = file, package = file:match("^/usr/lib/revenant/([^/]+)/"), links = runtime_links(listing)})
+        table.insert(scanned, {file = file, package = file:match("^" .. LIB_PATTERN .. "/([^/]+)/"), links = runtime_links(listing)})
         return revenant_links(listing)
     end
     if not roots then
-        for _, file in ipairs(files_of([[for d in /usr/lib/revenant/org.revenant.*-*; do case "$d" in */org.revenant.swift-runtime-[0-9a-f]*|*/org.revenant.libcxx-*) ;; *) grep -l 'org.revenant.swift-runtime-' "$d"/*.dylib 2>/dev/null;; esac; done; true]])) do
+        local scan_command = "for d in " .. LIB .. [[/org.revenant.*-*; do case "$d" in */org.revenant.swift-runtime-[0-9a-f]*|*/org.revenant.libcxx-*) ;; *) grep -l 'org.revenant.swift-runtime-' "$d"/*.dylib 2>/dev/null;; esac; done; true]]
+        for _, file in ipairs(files_of(scan_command)) do
             scan(file)
         end
         return scanned
@@ -737,7 +747,7 @@ function runtime_scan(settings, roots)
         index = index + 1
         if not seen[package] and followed(package) then
             seen[package] = true
-            for _, file in ipairs(files_of(string.format("ls /usr/lib/revenant/%s/*.dylib 2>/dev/null; true", package))) do
+            for _, file in ipairs(files_of(string.format("ls %s/%s/*.dylib 2>/dev/null; true", LIB, package))) do
                 for _, link in ipairs(scan(file)) do
                     if link.package ~= package then
                         queue[#queue + 1] = link.package

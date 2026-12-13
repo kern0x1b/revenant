@@ -20,11 +20,10 @@ static NSString *revenant_host_error_domain(void)
 
 int main(int argc, char **argv)
 {
-    revenant_read_arguments(argc, argv);
     Class deviceClass = NSClassFromString(@"DCDeviceRevenant");
     Class attestClass = NSClassFromString(@"DCAppAttestServiceRevenant");
-    revenant_check((deviceClass != Nil) != revenant_negative, "DCDevice implementation is present", NSStringFromClass(deviceClass));
-    revenant_check((attestClass != Nil) != revenant_negative, "DCAppAttestService implementation is present", NSStringFromClass(attestClass));
+    revenant_check((deviceClass != Nil), "DCDevice implementation is present", NSStringFromClass(deviceClass));
+    revenant_check((attestClass != Nil), "DCAppAttestService implementation is present", NSStringFromClass(attestClass));
     if (!deviceClass || !attestClass) {
         return revenant_finish();
     }

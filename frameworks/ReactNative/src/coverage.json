@@ -956,7 +956,7 @@
    "native": true,
    "status": "partial",
    "verified": "phone",
-   "note": "Chat markdown. The 160 sources compiled for armv7 iOS 6.0 with five patches; the tree-sitter runtime and the 14 default grammars are vendored from their own packages and compile for armv7, and the highlighter's tree-sitter symbols all resolve against them. Seen on an iPhone 4S, iOS 6.1.3: the agent's text draws in the Paseo chat, and the markdown probe (frameworks/ReactNative/tests/apps/markdown) draws a heading, a paragraph with bold, italic and a link, a list, a code block and a table grid. Math is the part left out: $$ shows its LaTeX source as text, not a formula, because RaTeX is not vendored in the package and its prebuilt XCFramework has no armv7 slice. A large table (12 columns, 40 rows) is not yet checked on the phone: its tile drawing is patch 0005, not committed."
+   "note": "Chat markdown. The 160 sources compiled for armv7 iOS 6.0 with five patches; the tree-sitter runtime and the 14 default grammars are vendored from their own packages and compile for armv7, and the highlighter's tree-sitter symbols all resolve against them. Seen on an iPhone 4S, iOS 6.1.3: the agent's text draws in the Paseo chat, and the markdown probe draws a heading, a paragraph with bold, italic and a link, a list, a code block and a table grid. Math is the part left out: $$ shows its LaTeX source as text, not a formula, because RaTeX is not vendored in the package and its prebuilt XCFramework has no armv7 slice. A large table (12 columns, 40 rows) is not yet checked on the phone: its tile drawing is patch 0005, not committed."
   },
   {
    "id": "react-native-get-random-values",
@@ -1010,7 +1010,7 @@
    "native": true,
    "status": "real",
    "verified": "phone",
-   "note": "Built from the 4.5.5 recipe; the bottom sheets animate on it. The Reanimated probe (frameworks/ReactNative/tests/apps/reanimated, commit 626a8680d) ran on an iPhone 4S, iOS 6.1.3, with the stage20 host: a worklet ran on the UI runtime and called back on JS, a withTiming opacity finished in about 295 ms, and a useAnimatedStyle box moved 42 pt."
+   "note": "Built from the 4.5.5 recipe; the bottom sheets animate on it. The Reanimated probe (commit 626a8680d) ran on an iPhone 4S, iOS 6.1.3, with the stage20 host: a worklet ran on the UI runtime and called back on JS, a withTiming opacity finished in about 295 ms, and a useAnimatedStyle box moved 42 pt."
   },
   {
    "id": "react-native-screens",

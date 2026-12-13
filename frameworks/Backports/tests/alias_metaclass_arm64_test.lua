@@ -1,3 +1,4 @@
+local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
 -- The arm64 slice of an alias class, and of a class that subclasses it, must link with the pinned ld64.
 -- REVENANT_ALIAS_LINKAGE sets _OBJC_CLASS_$_X and _OBJC_METACLASS_$_X to the Revenant classes. A subclass names
 -- _OBJC_METACLASS_$_X as its metaclass's superclass, so without the metaclass alias it does not link; with it,
@@ -7,6 +8,13 @@
 -- and RevenantDispatchClasses.m, the object that asserted first, with the ld64 that the current recipe builds.
 local backports = path.absolute(path.join(os.scriptdir(), ".."))
 local repository = path.absolute(path.join(backports, "..", ".."))
+local workspace = import("@addon.revenant.workspace", {anonymous = true})
+
+-- The folder this run writes its objects into: a folder of its own, so two runs in one worktree never
+-- remove each other's objects. Made by workspace.fresh, which gives a new name on every call.
+function scratch_folder()
+    return workspace.fresh("backports-alias-metaclass")
+end
 local SOURCES = {"src/Foundation/NSUnit.m", "src/Foundation/NSDimension.m", "src/Foundation/NSUnitTemperature.m",
                  "src/libSystem/RevenantDispatchClasses.m"}
 local SUBCLASS_NEEDS = {"_OBJC_METACLASS_$_NSDimension", "_OBJC_METACLASS_$_NSUnit"}
@@ -46,9 +54,7 @@ function main()
     local sdk = os.dirs(path.join(packages, "i", "iphoneos-sdk", "26.2", "**", "Developer.app", "Contents", "Developer",
                                   "Platforms", "iPhoneOS.platform", "Developer", "SDKs", "iPhoneOS*.sdk"))[1]
                 or raise("the iphoneos-sdk 26.2 package has no iPhoneOS SDK")
-    local folder = path.join(repository, ".cache", "scratch", "backports-alias-metaclass")
-    os.tryrm(folder)
-    os.mkdir(folder)
+    local folder = scratch_folder()
 
     local objects, defined = {}, {}
     for _, source in ipairs(SOURCES) do
@@ -82,7 +88,7 @@ function main()
     local log = path.join(folder, "ld.log")
     local status = os.execv(ld64, table.join({"-dynamic", "-dylib", "-arch", "arm64", "-syslibroot", sdk,
                                               "-platform_version", "ios", "7.0.0", "26.2",
-                                              "-install_name", "/usr/lib/revenant/alias-metaclass.dylib",
+                                              "-install_name", layout.lib_root() .. "/alias-metaclass.dylib",
                                               "-lSystem", "-lobjc", "-framework", "Foundation"},
                                              undefined, {"-o", library}, objects), {try = true, stdout = log, stderr = log})
     assert(status == 0 and os.isfile(library), "ld64 did not link the arm64 alias classes and their subclass (exit " .. tostring(status) .. "):\n" .. (io.readfile(log) or ""))

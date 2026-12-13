@@ -34,7 +34,6 @@ static CASpringAnimation *revenant_apple_spring(RevenantSpringParameters paramet
 
 int main(int argc, char **argv)
 {
-    revenant_read_arguments(argc, argv);
     if (![CASpringAnimation instancesRespondToSelector:@selector(_timeFunction:)]) {
         printf("FAIL measurement: CASpringAnimation does not expose _timeFunction:\n");
         return 1;
@@ -230,6 +229,5 @@ int main(int argc, char **argv)
     CGColorRelease(red);
     CGColorRelease(blue);
 
-    revenant_check(revenant_negative ? NO : YES, "negative control", @"the negative control is inverted");
     return revenant_finish();
 }

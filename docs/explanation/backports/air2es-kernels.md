@@ -69,11 +69,6 @@ Refused by name, with the reason in the translator's message:
 - Accuracy against Metal is checked on macOS with `frameworks/Backports/tools/shader_harness`. The harness draws each
   shader with Metal and with its GLSL on ANGLE; the ANGLE libraries are named by `REVENANT_ANGLE_CEF`
   (`frameworks/Backports/xmake.lua`).
-- On the iPhone 4S (iPhone4,1, iOS 6.1.3), `frameworks/Backports/tests/device_probe/dispatch_main.m` loads a kernel library
-  built from `frameworks/Backports/tests/device_probe/dispatch/fixtures` and dispatches the translated kernels through the GL
-  route. The cube kernel is refused by name and leaves its texture as it was.
-- The intrinsic maps are checked on the device with `frameworks/Backports/tests/device_probe/intrinsics`, and the instance
-  and matrix path with `frameworks/Backports/tests/device_probe/instance_main.m`.
 ## Open items
 
 1. Indexed buffer reads with a non-constant index need a texture. Not implemented.

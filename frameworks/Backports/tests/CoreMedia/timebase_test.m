@@ -7,7 +7,6 @@ extern CMClockRef revenant_host_copy_master(CMTimebaseRef timebase) __asm("_CMTi
 
 int main(int argc, char **argv)
 {
-    revenant_read_arguments(argc, argv);
     CMClockRef clock = CMClockGetHostTimeClock();
     CMTimebaseRef timebase = NULL;
     OSStatus status = CMTimebaseCreateWithSourceClock(kCFAllocatorDefault, clock, &timebase);
@@ -16,7 +15,7 @@ int main(int argc, char **argv)
     OSStatus oracleStatus = revenant_host_create_master(kCFAllocatorDefault, clock, &oracle);
     revenant_check(oracleStatus == noErr && oracle != NULL, "the host creates the master-clock timebase", @"no oracle");
     Float64 rate = CMTimebaseGetRate(timebase);
-    revenant_check(revenant_negative ? rate == 1.0 : rate == CMTimebaseGetRate(oracle), "a new timebase has the host's rate", @"rate differs");
+    revenant_check(rate == CMTimebaseGetRate(oracle), "a new timebase has the host's rate", @"rate differs");
     CMTime time = CMTimebaseGetTime(timebase);
     revenant_check(CMTimeCompare(time, CMTimebaseGetTime(oracle)) == 0, "a new timebase has the host's time", @"time differs");
     CMClockOrTimebaseRef source = CMTimebaseCopySource(timebase);

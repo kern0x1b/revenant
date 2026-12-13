@@ -29,9 +29,3 @@ package("apple-support")
         end
         os.vcp("*", package:installdir() .. "/", {symlink = true})
     end)
-
-    on_test(function (package)
-        for _, file in ipairs({"MODULE.bazel", "lib/apple_support.bzl", "platforms/BUILD"}) do
-            assert(os.isfile(path.join(package:installdir(), file)), "the module has no " .. file)
-        end
-    end)

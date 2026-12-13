@@ -17,11 +17,10 @@ Its `initWithContentsOfURL:error:` takes the type from the file's extension, and
 - Data form: calls `initWithData:error:`, which uses no hint on iOS 6, so the hint has no effect.
 - Limits: a player made through the data path has no `url`. A hint that contradicts the content of a file whose extension
   AudioToolbox does not know is not honoured.
-- Device probe: `frameworks/Backports/tests/device_probe/audio_player_hint_main.m`. Its `--negative` run must fail every check.
 
 `AVAudioSession.setAllowHapticsAndSystemSoundsDuringRecording(_:)` and its getter are iOS 13. The session stores the flag and
 returns it. No behaviour follows, because iOS 6 never silences system sounds while recording
-(`frameworks/Backports/src/AVFoundation/AVAudioSession+RecordingSounds.m`; probe `audio_session_sounds_main.m`).
+(`frameworks/Backports/src/AVFoundation/AVAudioSession+RecordingSounds.m`).
 
 ## UIMenu with a subtitle, and the menu initializers
 
@@ -33,11 +32,11 @@ two values are stored, compared and copied, and not drawn.
 The Swift initializer families are in `toolchain/src/swift-runtime/overlay/UIKit/UIKitRevenant.swift`: the three `UIAction`
 forms, the three `UICommand` forms, the `UIKeyCommand` form with `propertyList` and `alternates`, and the three `UIMenu` forms.
 The older `UIMenu` overloads are `@_disfavoredOverload`. `UIKeyCommand` forwards `propertyList`, `alternates`, `attributes` and
-`state` to its superclass. Probe: `frameworks/Backports/tests/device_probe/menu_elements_main.m`.
+`state` to its superclass.
 
 `UIMenuBuilder` and `buildMenu(with:)` are iOS 13. `frameworks/Backports/src/UIKit/RevenantMenuBuilder.m` implements the whole
 protocol over a root `UIMenu` with the identifier `UIMenuRoot`: replace, insert and remove for menus, actions and commands, and
-the `withElements:` forms that iOS 26 adds. Probe: `menu_builder_main.m`.
+the `withElements:` forms that iOS 26 adds.
 
 - A menu or action that the builder is asked to change and cannot find is ignored. This is not checked against a real UIKit.
 - iOS 6 has no menu-building pass, so `buildMenu(with:)` is never called there. A builder change has no effect on iOS 6.
@@ -185,7 +184,7 @@ Not done: the write options `PDFDocumentBurnInAnnotationsOption`, `PDFDocumentSa
 written again after an edit. The writer sets no `Producer` of its own.
 
 Tests: `frameworks/Backports/tests/PDFKit/writer_test.m` reads the output back with Core Graphics and compares it with the host PDFKit.
-Its run with every expectation inverted must fail. The device probe is `frameworks/Backports/tests/device_probe/pdfwriter_main.m`.
+Its run with every expectation inverted must fail.
 
 A global whose type is a typedef of a qualified type (`PDFAnnotationKey` is `NSString *const`) is declared in the generated skeleton
 through a typedef and `__typeof_unqual__` of that typedef (`frameworks/Backports/tools/skeleton.lua`). So it is writable at load.
@@ -215,8 +214,7 @@ has no `documentCameraViewController:didFinishWithScan:`. A device without a cam
 with `NSFeatureUnsupportedError`. Any other start-up failure carries the AVFoundation error.
 
 Not provided: the review screen of the real framework (corner handles, rotate, crop, filters), localised strings, landscape, and the choice
-of camera. Device probes: `frameworks/Backports/tests/device_probe/visionkit_main.m` and `visionkit_load_main.m`. Detection is checked only on
-rendered pages and injected outlines. Whether it finds a real sheet in a lit room, and how the A5 autofocus works at arm's length,
+of camera. Detection is checked only on rendered pages and injected outlines. Whether it finds a real sheet in a lit room, and how the A5 autofocus works at arm's length,
 is not covered by any test in the tree, and neither is the iPad 2.
 
 ## Foundation, MapKit and CoreMotion: names the Swift sources call
@@ -242,9 +240,7 @@ is not covered by any test in the tree, and neither is the iPad 2.
   `frameworks/Backports/tests/markdown_parser_oracle_test.lua` checks the parser against the host's. The device probe is
   `frameworks/Backports/tests/device_probe/markdown_dump_main.m`; its output must equal `markdown_dump.expected`.
 - `MKDirectionsRequest.transportType`, with `requestsAlternateRoutes`, `departureDate` and `arrivalDate`, is kept per request.
-  Probe: `frameworks/Backports/tests/device_probe/map_request_main.m`.
-- `CMDeviceMotion.heading`. The geometry is checked on the host against poses built from known headings, tilts and rolls. Probe:
-  `frameworks/Backports/tests/device_probe/motion_heading_main.m`.
+- `CMDeviceMotion.heading`. The geometry is checked on the host against poses built from known headings, tilts and rolls.
 
 Enumerations and structures of the overlays that the SDK declares differently:
 
@@ -286,5 +282,4 @@ are the upstream code: the overlay has the `UICornerRadius` initializer (`toolch
 - The WebKit members compile and typecheck at armv7 against the lowered SDK, and the codec, the error mapping and the overlay have host tests.
   `callAsyncJavaScript` and `createWebArchiveData` have not run in a page. The engine's `webArchive`
   (`frameworks/Backports/src/WebKit/RevenantWebEngine.h`) is read from its header, not observed.
-- `PDFView` has a host test for its layout and compiles for armv7. No device run covers the tiles, scrolling, pinch and tap
-  handling; `frameworks/Backports/tests/device_probe/pdfview_main.m` is not built or run on a device.
+- `PDFView` has a host test for its layout and compiles for armv7. No device run covers the tiles, scrolling, pinch and tap handling.

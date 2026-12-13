@@ -137,7 +137,7 @@ end
 function failures(arguments)
     local found = cut_fixture_failures()
     table.join2(found, tbd_fixture_failures(arguments.sdk))
-    local output = workspace.run("flat-classes")
+    local output = workspace.fresh("flat-classes")
     os.rm(output)
     os.mkdir(output)
     local overlay = lowered.overlay(arguments.sdk, path.join(output, "overlay"))

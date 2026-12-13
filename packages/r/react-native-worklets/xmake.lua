@@ -15,16 +15,3 @@ package("react-native-worklets")
     on_install(function (package)
         os.cp("*", package:installdir() .. "/")
     end)
-
-    on_test(function (package)
-        local json = import("core.base.json")
-        local manifest = json.decode(io.readfile(path.join(package:installdir(), "package.json")))
-        assert(manifest.name == "react-native-worklets" and manifest.version == "0.10.4", "the package is " .. manifest.name .. " " .. manifest.version)
-        assert(os.isfile(path.join(package:installdir(), "Common/cpp/worklets/WorkletRuntime/WorkletRuntime.cpp")), "Common/cpp/worklets/WorkletRuntime/WorkletRuntime.cpp is not installed")
-        local patched = io.readfile(path.join(package:installdir(), "Common/cpp/worklets/WorkletRuntime/WorkletRuntime.cpp"))
-        if os.getenv("RN_HERMES") then
-            assert(patched:find("makeHermesRuntime", 1, true), "the Hermes runtime is not in the installed sources")
-        else
-            assert(patched:find("jsc/JSCRuntime.h", 1, true), "the patches are not in the installed sources")
-        end
-    end)

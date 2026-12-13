@@ -15,21 +15,6 @@ The backport of `NSURLComponents` is `frameworks/Backports/src/Foundation/NSURLC
 - `setPort:` raises for a negative number.
 - The other setters (`setUser:`, `setPassword:`, `setHost:`, `setPath:`, `setQuery:`, `setFragment:`) percent-encode their argument with the set of their component, and do not raise.
 
-## Testing
-
-`frameworks/Backports/tests/url_components_oracle_test.lua` compares the backport with macOS's `NSURLComponents`, built with `xcrun --sdk macosx`. It compares:
-
-- the URLs of `frameworks/Backports/tests/url_components/corpus.txt` and generated URLs (three seeds, from `tests/url_components/fuzz.lua`), for the components;
-- the same URLs for the `NSURL` form, `URLWithString:encodingInvalidCharacters:`.
-
-The test passes with an empty list of divergences. A negative control then changes the backport's URLs, and the comparison must report each change.
-
-Run it on the host:
-
-    ./xmakew l -P . frameworks/Backports/tests/url_components_oracle_test.lua
-
-The oracle does not cover the setters.
-
 ## SDK and grammar
 
 The backport has one grammar. It does not choose the parser by the SDK that an app was linked against. No test covers which grammar Apple's class gives to apps built against each SDK.

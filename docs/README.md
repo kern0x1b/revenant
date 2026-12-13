@@ -110,7 +110,6 @@ The documents of revenant, by kind ([Diátaxis](https://diataxis.fr)): tutorials
 | [Completeness](reference/swiftui/completeness.md) | how much of Apple's interface is present, counted two ways |
 | [Ledger](reference/swiftui/ledger.md) | what is implemented, ignored, simplified or missing |
 | [Surface](reference/swiftui/surface.md) | the interface walker and the surface files the gaps are read from |
-| [Host probes](reference/swiftui/host.md) | values read from Apple's framework on the host |
 | [Builder typechecks](reference/swiftui/typechecks.md) | the snippets the Table and TabContent builders must accept or refuse |
 | [Maps](reference/swiftui/maps.md) | the map types and modifiers `expo-maps` takes, and what each does on iOS 6 |
 | [Why MapKit](explanation/swiftui/maps.md) | why `Map` is an `MKMapView`, and how content, camera, style and selection reach it |
@@ -254,7 +253,6 @@ The documents of revenant, by kind ([Diátaxis](https://diataxis.fr)): tutorials
 | [Tests](reference/webkit/tests.md) | the host and device tests, and what each one covers |
 | [Device checks](reference/webkit/device-suite.md) | the checks run on the phone |
 | [Tools](reference/webkit/tools.md) | the probes, and what each one answers |
-| [SDK usage](reference/webkit/sdk-usage.md) | what this port reads from Apple's SDKs |
 | [Upstream](reference/webkit/upstream.md) | what belongs upstream, not here |
 | [Third-party](reference/webkit/third-party.md) | every dependency, its licence, and the screenshots' trademarks |
 

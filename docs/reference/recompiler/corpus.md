@@ -1,6 +1,6 @@
 # The corpus and the benchmark
 
-`recompiler/tests/` holds the translator's own regression programs and `recompiler/tests/perf/` its benchmark. Their sources are C,
+`recompiler/tests/` holds the translator's own regression programs and `recompiler/tools/perf/` its benchmark. Their sources are C,
 Objective-C, assembly and Swift. The steps that build, translate and check them are Lua run by xmakew: a `check.lua` or `build.lua`
 beside the sources, and the shared parts in `recompiler/tools/` (`env.lua`, `corpus.lua`, `translate.lua`, `macho.lua`).
 
@@ -10,12 +10,11 @@ From the revenant root, after `./xmakew f -P . -y` and `./xmakew build -P . xlat
 
 ```sh
 ./xmakew test -P . 'recompiler_corpus/*'
-./xmakew build -P . recompiler_cxxinit recompiler_refrepro recompiler_blockid recompiler_devtime
+./xmakew build -P . recompiler_devtime
 ```
 
 `recompiler_corpus` runs the host part of every check it declares: jumptable, tsdscan, tsdguard, int128, weakimport, lse, llsc,
-crypto, objectsplit, segmentlimit, absolutes, rebasetag, flagflow, checkapi, devicegate, proxytable, sharedtable, statsthreads,
-dropkey, recaptchahelper and sjljorder.
+crypto, objectsplit, segmentlimit, absolutes, rebasetag, flagflow, proxytable, sharedtable, statsthreads, recaptchahelper and sjljorder.
 
 With `--tests=device`, two more groups are declared (`recompiler/xmake.lua`):
 
@@ -36,17 +35,13 @@ A check that also has a device part is run by hand, with the output folder as it
 ./xmakew l -P . recompiler/tests/libcxxexceptions/check.lua <out>
 ./xmakew l -P . recompiler/tests/hostbridges/check.lua <out>
 ./xmakew l -P . recompiler/tests/systemclasses/check.lua <out>
-./xmakew l -P . recompiler/tests/swiftconformance/check.lua <out>
 ./xmakew l -P . recompiler/tests/swiftobjc/check.lua <out>
-./xmakew l -P . recompiler/tests/libgenerics/check.lua <out>
-./xmakew l -P . recompiler/tests/cryptodevice/check.lua <out>
-./xmakew l -P . recompiler/tests/cryptoboringssl/check.lua <out>
 ```
 
 A check translates with the `xlate` and `xlgen` that are in `build/`, and a script run with `./xmakew l -P .` does not build them
 (`./xmakew test -P .` does, they are dependencies of the targets). `env.lua` therefore stops a run whose `xlate` or `xlgen` is older
 than one of its sources (the files of the target, and for `xlate` the headers of `recompiler/src/xlate`), naming the command to run:
-`./xmakew build -P . xlate xlgen`. `toolchain/tests/addon/recompiler_fresh_test.lua` tests the comparison.
+`./xmakew build -P . xlate xlgen`.
 
 The checks that go to the phone need a claimed device (the skill `device-session`) and the claim held. They reach the device through
 Revenant's `device` module. Without an argument, output goes to `build/recompiler/corpus/<name>`.
@@ -146,18 +141,15 @@ The host part proves, in this order:
    check wants at least four million stored and at least one that failed.
 4. The monitor: a store-pair with no load before it, at another address than its load, after a single-word exclusive load, and the second
    of two after one load all answer 1 and store nothing; a single-word exclusive store after a load-pair does the same.
-5. Two controls, the same lifted code linked with another pair store (`control.c`): one that stores without comparing, and one that compares
-   and stores without the lock. Both must lose updates.
-6. The fault: `lifted --fault` calls the pair store on a page that cannot be written. The signal handler must find both words as they were and
+5. The fault: `lifted --fault` calls the pair store on a page that cannot be written. The signal handler must find both words as they were and
    print the line of the pair stores with `1 of 64 locks held now`.
-7. The lifted IR: each load-pair is two atomic 64-bit loads, each store-pair one call of `rellume_aarch64_stxp`, the 32-bit pair one 64-bit
+6. The lifted IR: each load-pair is two atomic 64-bit loads, each store-pair one call of `rellume_aarch64_stxp`, the 32-bit pair one 64-bit
    `cmpxchg`, and the state header exports `EXCL_VAL2`.
-8. For armv7 the lifted object calls `rellume_aarch64_stxp` and no atomic library function, and `pair.c` (`recompiler/src/runtime/pair.c`)
+7. For armv7 the lifted object calls `rellume_aarch64_stxp` and no atomic library function, and `pair.c` (`recompiler/src/runtime/pair.c`)
    takes its lock with `ldrex` and `strex`, imports `thread_switch`, `write` and `abort` and nothing else, and calls them where it may: the pair
    store calls `thread_switch` while it waits, and its refusal calls `write` and `abort`.
-9. Two pairs that share a word (`--overlap`: two threads add to a pair at 8 bytes and to one at 16). The program built for this Mac must die of
-   `SIGBUS`. The lifted run must stop at the first store with `xlate: a store-pair at 0x... is not aligned to 16 bytes` and `SIGABRT`. A third
-   control, the pair store with a lock for each 16 bytes and no look at the alignment, must lose updates of the shared word. Two 32-bit pairs
+8. Two pairs that share a word (`--overlap`: two threads add to a pair at 8 bytes and to one at 16). The program built for this Mac must die of
+   `SIGBUS`. The lifted run must stop at the first store with `xlate: a store-pair at 0x... is not aligned to 16 bytes` and `SIGABRT`. Two 32-bit pairs
    that share a word (`--overlap32`) must lose nothing or fault, in the native program and in the lifted one.
 
 The device part runs the translated `main.c` on the phone and prints `hw.ncpu` first; each line carries the time of its scenario. Then it
@@ -194,41 +186,6 @@ It is built for arm64 with `-march=armv8-a+crypto`. The check is run on an Apple
 
 `recompiler/tools/coverage.lua` measures the same thing on real images; [Lifted helpers](lifted-helpers.md#what-is-not-covered) lists what
 remains unlifted, and why.
-
-### cryptodevice (device part by hand)
-
-The Crypto extension run on a real armv7 phone. `recompiler/tests/cryptodevice/main.c` takes the vectors of the `crypto` check
-(`recompiler/tests/crypto/vectors.h`: FIPS 197 AES-128 and AES-256, and one block each of SHA-1 and SHA-256 from FIPS 180-4) with the hardware
-intrinsics in place of the helpers, adds known products of PMULL and PMULL2, and times a round of AESE and AESMC, a round of AESD and AESIMC, and
-the two PMULL forms. It prints `ok <name>` or `FAIL <name>` for each of its 51 checks, and `done`: the vectors above, SLI, SRI, UADDLV and SADDLV on
-known operands, the half-precision conversions at their boundaries, and the flags of `ADCS` and `SBCS` with an all-ones operand and of Poly1305's
-final reduction.
-
-`check.lua <out> --host-only` builds it for the Mac (where it must print all 51 `ok` itself), compiles it for arm64 with
-`-march=armv8-a+crypto`, and translates it. `check.lua <out> --device-only` copies the translated program to the claimed phone and requires all 51
-`ok` and exit 0.
-
-### cryptoboringssl (device part by hand)
-
-BoringSSL's own ARMv8 paths run on a real armv7 phone. `recompiler/tests/cryptoboringssl/main.c` links the `libswiftCryptoKit.dylib` of
-`revenant@swift-crypto` and calls the BoringSSL functions that library exports (`CCryptoBoringSSL_SHA256`, `CCryptoBoringSSL_SHA1` and the
-`EVP_AEAD` interface of AES-128-GCM, AES-256-GCM and ChaCha20-Poly1305). The library takes its Crypto extension paths on an Apple arm64 CPU without
-asking the CPU, which the program shows by printing `OPENSSL_get_armcap()`. It checks:
-
-- SHA-256 of `abc` and of 1000 bytes, and SHA-1 of `abc`, against known digests;
-- AES-128-GCM and AES-256-GCM seals of 16 zero bytes under a zero key and nonce (NIST's test cases), and AES-256-GCM of 1000 bytes, each for the
-  ciphertext, the tag, the open and the refusal of a tag with a flipped bit;
-- ChaCha20-Poly1305 of RFC 8439 section 2.8.2, and of 16 zero bytes and 1000 bytes under a zero key and nonce, each for the ciphertext, the tag,
-  the open and the refusal of a flipped tag; for the RFC vector also the refusal of changed associated data (CryptoKit's `ChaChaPoly` on the Mac is
-  the oracle for the 1000-byte values);
-- the throughput of SHA-256, AES-256-GCM and ChaCha20-Poly1305 over 256 KiB.
-
-The translated program imports `libswiftCryptoKit.dylib`, `libswiftCore.dylib` and the C++ runtime as guest images. The check wants all 28 names
-`ok`, `done failures=0`, and exit 0. It needs `XL_SWIFTCRYPTO_LIBS`, the folder with `libswiftCryptoKit.dylib`, `libswiftCore.dylib`,
-`libc++.1.dylib` and `libc++abi.1.dylib`, and `XL_BORINGSSL_INCLUDE`, the `Sources/CCryptoBoringSSL/include` folder of the swift-crypto sources.
-`check.lua <out> --host-only` stops after the translation, `--device-only` runs the result on the claimed phone.
-
-It runs the C interface of the library, not CryptoKit's Swift API.
 
 ### exceptions
 
@@ -361,17 +318,13 @@ shape, `+[NSException raise:format:arguments:]` and `+[NSPredicate predicateWith
 `xl_format_marshal` and stops the program with its message.
 
 - A C function pointer the guest passes to the host: forty distinct functions through `dispatch_once_f` (twice each), `dispatch_sync_f` and
-  `dispatch_async_f`. The host holds a trampoline per distinct guest function, 32 for each signature. The host part requires that the wrappers of the three
-  hold the slot with the life that fits them, and that the two that run the function during the call release it.
+  `dispatch_async_f`. The host holds a trampoline per distinct guest function, 32 for each signature.
 - A key built from a 64-bit constant: `objc_setAssociatedObject` and `objc_getAssociatedObject` with a 64-bit constant and a second constant that differs
   in the last byte, and `dispatch_queue_set_specific`, `dispatch_queue_get_specific` and `dispatch_get_specific` with the same constant. Two constants stay
-  two keys. The same step stores the plain words 1 and 3 with the policy assign and reads them back; the host part requires that the wrapper of the setter
-  takes its value with `xl_object_in_word` and that of the getter gives it back with `xl_object_out_word`.
+  two keys. The same step stores the plain words 1 and 3 with the policy assign and reads them back.
 - The opaque 64-bit words of `recompiler/src/xlate/opaque_words.h`, one check for each position class, with `WORD(n)` = `0x4d4e636572 + n` ("recNM"): the
   contexts of the `dispatch_*_f` functions, `dispatch_set_context` and `dispatch_get_context`, the values of the queue specifics and of the thread functions,
-  the thunk of `qsort_r`, the keys, values and contexts of the Foundation and Core Foundation tables, and the `info` of a `CFRunLoopTimer`. The host part
-  requires the wrapper of one function of each class to narrow with `xl_narrow_word`, and `report.txt` to hold no line "opaque word table" (a row that does
-  not match the SDK). The device part also runs the program with `word-overflow`, which passes 300000 distinct words to `dispatch_sync_f`, and requires that it
+  the thunk of `qsort_r`, the keys, values and contexts of the Foundation and Core Foundation tables, and the `info` of a `CFRunLoopTimer`. The device part also runs the program with `word-overflow`, which passes 300000 distinct words to `dispatch_sync_f`, and requires that it
   stops with "holds 262144 distinct words and is full" and a non-zero status instead of reusing a slot.
 
 The check builds the program for this Mac and compares its output with `recompiler/tests/data/hostbridges/expected.txt`, translates the arm64 build (which fails
@@ -422,9 +375,6 @@ scattered relocation addresses 24 bits of a section. The check compiles the modu
 keeps being too big. Then `compile_lifted` of `translate.lua` compiles it with its own piece size: at least three objects, each smaller than 16 MB, and every function
 defined once across them. The objects are compiled with `-O0` to keep the check short; the limit is on the size of an object.
 
-Its last step splits two small modules at once in one xmake process (`pair.lua`, started as a child with a time limit and killed at it), and requires both to return
-with their three objects. The pieces of a split run under a name with their output folder in it, so two runs that split at once do not share a waiter.
-
 ### tsdscan
 
 A control for xlate's build-time TSD offset scan (`recompiler/src/xlate/tsd_scan.cpp`). xlate refuses to lift an image that reads `TPIDRRO_EL0` at an offset nobody
@@ -442,13 +392,9 @@ The logs and binaries are removed before each run, so a failed build cannot leav
 Proves the page-protection scheme of `recompiler/src/runtime/xl_tsd_guard.h` on the build host. That header is the runtime half of the `TPIDRRO_EL0` workaround. mmap,
 mprotect and SIGSEGV are POSIX, so `main.c` is compiled for the host and run directly.
 
-It also checks the guest stack of a thread: `xl_stack_length` (the thread's own stack rounded up to a page, and a guard page) for five sizes, the sizes it refuses,
-`xl_stack_map` (the guard page faults and the first byte above it reads; a mapper that refuses everything gives no stack) and `xl_stack_used` (the depth of the
-lowest write after writes at five depths). It proves the arithmetic at this machine's page size, which `main.c` prints. Each check in `main.c` forks with its own
-`alarm()` and a bounded parent-side wait; the outer 60-second limit in `check.lua` is a second, independent bound.
-
-The lines the crash handler writes without `printf` (`recompiler/src/runtime/xl_budget_lines.h`: the guest stacks, the budget and the pair stores) are compared here
-with their `printf` text, a line cut short included.
+It also checks the guest stack of a thread: `xl_stack_map` (the guard page faults and the first byte above it reads; a mapper that refuses everything gives no stack)
+and `xl_stack_used` (the depth of the lowest write after writes at five depths). Each check in `main.c` forks with its own `alarm()` and a bounded parent-side wait;
+the outer 60-second limit in `check.lua` is a second, independent bound.
 
 ### int128
 
@@ -472,19 +418,6 @@ bind: the superclass pointer, a class reference and a call stub.
 - `recompiler/tools/translate.lua` takes the symbols that no host library supplies from xlate's own answers, not from what the images export.
 
 The image indices in xlate's JSON are 1-based in Lua.
-
-### devicegate
-
-No phone. It reads `--host-only`, `--device-only` and the two tables through `corpus.options` and checks six combinations, then points the lease folder at a
-temporary one and shows that `corpus.device()` refuses a holder that named nobody, a phone nobody claimed and a phone another holder claimed, and lets the holder of
-the claim through with `/var/root/revenant-scratch/<holder>` as its `scratch` folder. The module refuses a holder name that is empty, has a slash, starts with a dot
-or holds `..`, and does not erase the folder of a holder without a claim. Two checks (`hostbridges`, `libexceptions`) read only the table before this test.
-
-### checkapi
-
-The check scripts reach the tool modules (`corpus`, `translate`, `env`) through a local alias, and a call to a function the module no longer defines fails only when
-that script runs. `checkapi` reads every `tests/*/check.lua`, takes each `local <alias> = import("<module>", {rootdir = <tools>})`, and fails for every
-`<alias>.<name>(` that `tools/<module>.lua` does not define as a function. It needs no phone and no build, and fails when it finds no call at all.
 
 ### weakimport
 
@@ -513,24 +446,6 @@ Classes that the Swift runtime lays out, and the calls that hand them to libobjc
    and `XLPairBuilt`, `object_getClass` of an `NSObject` instance and `[NSObject class]` must all be `&OBJC_CLASS_$_NSObject`, as on macOS.
 
 The arm64 input is linked with Revenant's `ld64`. The linker of Xcode 15 and later drops `__objc_clsrolist`, which Swift binaries carry.
-
-### swiftconformance (device only)
-
-A control for the `_dyld_register_func_for_add_image` bridge in `recompiler/src/runtime/bridge.m`.
-
-In `fixture.swift`, `Widget`'s conformance to `Hashable` is a `__swift5_proto` record in the guest image itself. The Swift runtime can find that record only if the
-bridge tells it the image exists and feeds it the image's sections. At run time, `x is Hashable` prints `hashable` or `not-hashable`. The check translates the fixture
-twice: the normal build must print `hashable`; the control, built with `-DXL_TEST_NO_DYLD_IMAGE_BRIDGE=1`, must print `not-hashable`.
-
-The fixture is compiled with Revenant's from-source Swift toolchain (`revenant@swift`), not Xcode's Command Line Tools, which cannot cross-compile for
-`arm64-apple-ios` without the legacy layout file. Two flags close the gap: `-Xfrontend -read-legacy-type-info-path=<layouts-arm64.yaml>`, a file of the open-source
-Swift tree (`stdlib/toolchain/legacy_layouts/iphoneos/layouts-arm64.yaml`) that the install of `revenant@swift` keeps in its source cache, and
-`-runtime-compatibility-version none`. The check looks for such an install by what it contains and never takes the first match.
-
-The fixture links only libSystem and `@rpath/libswiftCore.dylib`. libswiftCore reaches into libc++ and libc++abi on the conformance path, so the fixture is translated
-with libswiftCore, libc++ and libc++abi from the folder in `XL_SWIFTCONFORMANCE_LIBS`, and with `XL_REPLACES` mapping `/usr/lib/libc++.1.dylib` to the guest libc++.
-`XL_SWIFTCONFORMANCE_ALSO_DEMO=1` adds a second confirmation, off by default, that translates the demo `XL_SWIFTCONFORMANCE_DEMO` normally and with the bridge
-compiled out: the control must crash with exit 139, and the normal build must not.
 
 ### swiftobjc (device only)
 
@@ -572,11 +487,7 @@ beside a writer or second writer. Four threads send messages while two threads r
 of tables. It requires that no reader met a writer, that two readers were inside together at least once, that a class was never seen both built and waiting or neither, that
 every thread of a race was told the value that is in the table, and that the table that leads back holds no value of a thread that lost.
 
-Four controls are the same file built with one part of the rule taken out, and each must fail at its own line: `-DCONTROL=1` (no lock, `FAIL shared.exclusion`),
-`-DCONTROL=2` (a thread that missed puts its value without looking again, `FAIL shared.claim`), `-DCONTROL=3` (the lookups of one class each in a read section of their own,
-`FAIL shared.atomic`), and `-DCONTROL=4` (the table that leads back behind another lock than its pair, which the module itself must refuse with `xlate: the two tables of a
-pair are behind different locks`). The check also reads the runtime files: `swift_classes.m` may call no `CFDictionary` function itself, `objc_bridge.m` may reach the variant
-cache only through the module, and `runtime.c` and `library.c`, where the crash handler lives, may not use the module at all. The tables are `static` in files that are
+The tables are `static` in files that are
 compiled one by one. It runs under `MallocScribble` and `MallocGuardEdges`.
 
 ### statsthreads
@@ -587,8 +498,7 @@ at short intervals. It requires the total of messages and of routing time to be 
 together to hold all messages but the ones each thread was counting when a window closed, and no pair to have more messages in the windows than were sent to it. Two threads
 then count messages with a time each large enough that the 32-bit counter of a thread passes its end more than once with nobody printing, and the total must still be exact.
 
-Three controls: `-DCONTROL=1` counts in one set of counters without a lock and must fail at `FAIL stats.total`; `-DXL_STATS_FOLD_TICKS=0xffffffffu` never lets a thread add its own
-time and must fail at `FAIL stats.wrap`; `-DCONTROL=2` counts one message in a thousand for another pair and must fail at the last requirement. It runs under `MallocScribble`
+It runs under `MallocScribble`
 and `MallocGuardEdges`.
 
 ### proxytable
@@ -605,8 +515,6 @@ A control for the proxies of guest objects ([how it works](../../explanation/rec
 - `proxy.weak.alive`, `proxy.weak.cleared`, `proxy.weak.recreated`, `proxy.weak.balanced`: a `__weak` reference to a proxy loads while it lives and is `nil` after it died.
 - `proxy.race.single`, `proxy.race.balanced`: four threads make, find and drop proxies of eight guest objects for many rounds each. In no round do two threads hold different
   proxies of one guest object at once, and every count taken is given back.
-
-A control with `XL_PROXY=0` must fail at `proxy.in`.
 
 ### systemclasses (device part by hand)
 
@@ -630,72 +538,11 @@ primitives of the class cluster, and `SCFixture`, whose `+run` reports `ok <name
 The host part needs no Backports build: it compiles stand-in libraries for the armv7 target from the check's own `alias.m` and `shadow.m`, under the install names of the real
 ones, and translates the fixture with `BACKPORTS_DIR` naming them. It requires that `_OBJC_CLASS_$_NSMutableDictionary` and `_OBJC_METACLASS_$_NSMutableDictionary` are imported
 from a library that is not a Backports library, in every bind entry; that `_OBJC_CLASS_$_NSURLQueryItem`, `_OBJC_CLASS_$_CASpringAnimation` and `_OBJC_CLASS_$_OS_dispatch_queue` stay on their
-Backports libraries, with the reason in `proxy-classes.txt`; and that `report.txt` gives the host methods `-[SCNative scNative:]` (`L12@0:4l8` for the guest encoding `Q24@0:8q16`)
-and `-[SCGuestWide scBig:]` (`q16@0:4q8` for `q24@0:8q16`).
-
-A translation with `XL_PROXY_CLASSES=1` keeps every class on the Backports and must report `FAIL superclass` on the device. A third translation leaves `BACKPORTS_DIR` out and
-checks `uncovered-classes.txt`: it must list exactly `NSURLQueryItem` and `OS_dispatch_queue`. The device part (`--device-only`) translates the fixture against the Backports build that
-`REVENANT_ALIAS_LIBRARIES` names, loads it in a small armv7 host with the loader, and requires `ok` for each name above.
+Backports libraries; .
 
 ```sh
 ./xmakew l -P . recompiler/tests/systemclasses/check.lua <out>
 ```
-
-### libgenerics (device part by hand)
-
-The generic classes that the guest Swift runtime instantiates at run time, in a library (`XL_LIBRARY=1`) with the guest `libswiftCore`. The runtime's own metadata is
-prespecialized only for the common element types, so `[() -> Int]` or `[String: String]` makes `swift_getGenericMetadata` build a `_ContiguousArrayStorage<T>` or
-`_DictionaryStorage<K, V>` class. A small armv7 host (`host.m`, with the loader) takes the class and the method to call, so each step runs in a process of its own. The device
-part runs them with `MallocScribble` and `MallocGuardEdges`, and a `malloc:` line from the host's allocator fails the step.
-
-`XL_SWIFTOBJC_LIBS` names the same folder as for swiftobjc:
-
-```sh
-XL_SWIFTOBJC_LIBS=<folder> ./xmakew l -P . recompiler/tests/libgenerics/check.lua <out>
-```
-
-The steps are `stepDictionary` (`[String: String]`), `stepDictionaryAny` (`[String: Any]`), `stepClosures` (`[() -> Int]`), `stepNested` (`[[Int]]`), `stepSubstring`
-(`[Substring]`) and `stepStress` (many appends under `MallocScribble`).
-
-- `stepClassesOfHost` is the control of the two things the guest runtime does with a class of the host ([how it works](../../explanation/recompiler/how-it-works.md)): it does
-  not read the class as Swift metadata, and it takes its superclass from the host. Host dictionaries and their immutable copies are cast to guest classes, and a host object is asked
-  for a protocol it may conform to; a host object is cast to a host superclass and to a host class it is not; and two generic Swift classes the runtime builds at run time are cast
-  and asked for their superclass, which needs the arena the runtime's metadata allocator takes them from.
-- `stepSwiftObjectHash` is the case of `-[_SwiftObject hash]`: an object of a Swift class without a superclass of its own is hashed by the Objective-C method of `_SwiftObject`,
-  which walks the chain of superclasses to `_SwiftObject`. `stepProxyHash` and `stepPlainHash` ask the host for `hash` of a proxied object and of a plain Swift class.
-- `stepVaListBuilder` calls `getVaList([Int32(7), Int32(8)])` of the standard library and reads the two words of the list. `getVaList` autoreleases its builder, an object of
-  the static class `__VaListBuilder`, and the host's pool drains after the step. With `XL_PROXY=0` the same library stops with signal 11 at the pool's pop; that is the control.
-- The proxy steps (`stepProxyCount`, `stepProxyKind`, `stepProxyDescription`, `stepProxyIdentity`, `stepProxyNested`, `stepProxyMutation`, `stepProxyAny`) bridge a
-  `[String: String]` or a `[AnyHashable: Any]` and have the host ask `count`, `isKind(of:)` and `description`. `stepProxyLifetime` and `stepProxyUnique` show the count of +1: an object the
-  host keeps is not destroyed when the guest drops it. `stepProxyWeak` and `stepProxyRace` (four host threads asking for the same guest object) end with the guest checking that
-  nobody holds the object but its own global.
-- `stepProxyObject`, `stepProxyKeys`, `stepProxyValues` and `stepProxyEnumerate` use the same dictionary from the guest's side.
-- The `stepHost` steps (`Count`, `Object`, `KeyEnumerator`, `AllKeys`, `AllValues`, `GetObjects`, `Fast`, `Enumerate`) are done by `host.m` itself, in armv7 code, with the
-  messages that the host's own code sends to such a dictionary. `stepHostSequence` checks the fast-enumeration path with a guest class that conforms to `NSFastEnumeration`.
-- `stepShortString` bridges `"abc"` and reads its length and a character. It runs on two hosts: one with `NSString+TaggedASCII.m` of the Backports compiled in, which must report
-  `ok short.string`, and one without it, which must stop with `unrecognized selector sent to class` (a control). The page
-  [the tagged ASCII string factory](../backports/Foundation/TaggedASCIIString.md) has the reasoning.
-- `stepDlsymFunction` calls two host CoreFoundation functions the way the Swift standard library does, through `dlsym(RTLD_DEFAULT, ...)`. `xlgen` maps `dlsym` to
-  `xl_shim_dlsym`, which answers a name that a guest image exports with the guest's address (`stepDlsymGuest`), four runtime names with slots of a table of the runtime,
-  and everything else with the host's answer. A call to a slot runs `xl_function_entry`, which narrows the arguments by the shape in `xl_host_functions`. A further host function
-  the guest may look up needs a line in that table. The control is a translation without the `dlsym` line of the shim map: the step then stops with the message naming the host symbol.
-- `stepDlsymGuest`: a name that a guest image exports is answered with the guest's address. `xlate` writes `xl_dlsym.h`, the exports of every guest image in the order of the
-  images, as a sorted pool of names with a table of offsets and addresses. `xl_shim_dlsym` searches it first when the handle is `RTLD_DEFAULT`. A handle that the guest got from a
-  host `dlopen` goes to the host. An address the host answers in a code section that has no slot of `xl_host_functions` is not given to the guest, and `dlsym` answers `NULL`; the
-  log `xl-dlsym.log` (with `xl-log`) names it. The same step checks the classes: `objc_getClass`, `objc_lookUpClass` and `objc_getMetaClass` answer the guest's class of a name
-  that exists in both images.
-- `stepExtraInhabitants`, `stepExtraInhabitantsStdlib` and `stepExtraInhabitantsBig` keep the contract of an extra inhabitant of a pointer
-  ([extra inhabitants](extra-inhabitants.md)). They round-trip store and get for a struct with a class field in an optional, an enumeration with a class payload and empty
-  cases, and an `Optional` of a class, once through code that knows the type and once through a generic function, and each of them consumes the values and counts the deinits.
-  `…Big` has 4095 empty cases and the `nil` of the optional as the 4096th, the last index inside the contract. `stepExtraInhabitantsTuple` keeps the count of an extra inhabitant
-  for the element of `Mirror.children`. `stepExtraInhabitantsControl` with `XL_XI_EXCEPT="Plain AnyHashable"` must fail (the lift negative control).
-- `check.lua` also requires `report.txt` to list the witnesses of `XiBox` and `AncestorRepresentation` as rewritten and `Plain`, `AnyHashable` and `SmallVectorBase` as not.
-
-The host part also reads `report.txt` of the translation. Swift declares the `NSRange` argument of the `NSString` methods that `__SharedStringStorage` overrides as `{?=qq}`,
-so the host IMP of `getCharacters:range:` must be built from the SDK declaration and read as `{_NSRange=II}`; the check requires the report to say so.
-
-Each fix has a step that fails without it (one fix taken out at a time): without the image range `stepDictionary` exits 139 (so do `stepClosures`, `stepNested`,
-`stepSubstring` and `stepStress`); without the reconciliation the `malloc:` checksum of a freed block fails `stepClosures`, `stepNested`, `stepSubstring` and `stepStress`.
 
 ### library (device part by hand)
 
@@ -718,7 +565,7 @@ The device part copies the dylib and the host to the claimed phone and runs the 
 `bundle.path`, `token` (a value that depends on a static of the library), `category` (a method that a category of the guest adds, found through the registry; the Objective-C variant
 only), `completion` and `completion.thread` (a block called on another thread), and the class lookup by name (`find.unloaded`, `find.exact`, `find.unknown`, `find.thread`, and in the
 Objective-C variant `find.before`, `hook.absent`, `hook.old`, `hook.guest`, `hook.exact`, `hook.unknown`, `find.hook`; in the Swift variant `find.swift`, `find.host` and `block.generic`).
-Four negative controls run first: a held range, a guest image format the loader does not read, a registry that is not next to the library, and an init without a reservation.
+Four launches that must be refused run first: a held range, a guest image format the loader does not read, a registry that is not next to the library, and an init without a reservation.
 Further launches check a host that keeps no reservation (`lazy.free`, then every name but `reserve`; `release.held`, `release.free`, then every name). `XL_LIBRARY_LAUNCHES` repeats the
 launch, and `XL_LIBRARY_INSTALL_NAME=executable` names the library by `@executable_path` and starts the host without `DYLD_FALLBACK_LIBRARY_PATH`. It prints
 `measure <step> resident=… virtual=… threads=…` after each step and the address map of the process. A watchdog `alarm` ends a hung host after 180 seconds.
@@ -731,37 +578,6 @@ class implemented twice. Its `block.generic` step sends a private `@objc` method
 Variables of the check's host, read by the device part: `XL_LIBRARY_HOST_RUNTIME` (a folder on the phone with the host's runtime and overlays; unset, the package's armv7
 `libswiftCore`, `libc++` and `libc++abi` are copied next to the host), `XL_LIBRARY_HOST_BRIDGING` (the host's Swift imports Foundation, so the `[Any]` and the `String` cross as
 `NSArray` and `NSString`), and `XL_LIBRARY_RESIDENT_MB` (the resident size the host grows to, 85 by default).
-
-### recaptchareal (device part by hand; needs the real SDK)
-
-The reCAPTCHA Enterprise SDK is not in the repository. The check runs it when the SDK is at hand and says `skip:` and ends without an error when it is not: `XL_RECAPTCHA_SDK`
-names the file; its sha256 is pinned in `recompiler/tools/recaptcha_build.lua` and another file is refused. `XL_SWIFTOBJC_LIBS` names the folder with the arm64 Swift runtime of
-`revenant@swift-runtime`, `libc++.1.dylib` and `libc++abi.1.dylib`.
-
-```sh
-./xmakew l -P . recompiler/tests/recaptchareal/check.lua <out> [--drop recaptcha-sdk.txt] [--execute] [--rounds N] [--seconds N] [--host-only]
-```
-
-The check translates the SDK in library mode (or takes the library of a drop's `recaptcha-sdk.txt`), builds `rcsdk`, a host program of the shape of an app that has its
-own armv7 Swift runtime, and runs it on the claimed phone: `xl_reserve`, `xl_load`, `xl_find_class` of `RecaptchaEnterprise.Recaptcha` and `RecaptchaAction`,
-`fetchClientWithSiteKey:completion:` with an empty key and no network (the answer is an error, not a crash), and with `--execute` `executeWithAction:completion:`,
-`--rounds` times. It prints a line for each step with the resident size. It fails when a step is missing, when the fetch does not answer in `--seconds`, or when the
-process does not end with exit 0.
-
-`./xmakew l -P . recompiler/tools/drop.lua NAME [--out DIR]` builds a drop in one command and stops at the first step that fails: it builds `xlate` and `xlgen`, translates the
-SDK with the same recipe as the check, and copies the library, its registry, the loader files and the reports to `build/recaptcha-drops/NAME` of the checkout (or DIR), with
-the two sources of the helper process, `helper.m` and `protocol.h` of `recompiler/tests/recaptchahelper`. `helper.txt` beside them has `protocol_version` and the sha256 of
-each, so that the app's build can show that what it compiled is what the drop carried. It writes `recaptcha-sdk.txt` with the two sha256 of the library, and needs
-`XL_RECAPTCHA_SDK`, `XL_SWIFTOBJC_LIBS` and `BACKPORTS_DIR` in the environment (and `REVENANT_CACHE` in a worktree).
-
-The guest Swift runtime of a drop is the install of the current recipe and nothing else. `drop.lua` resolves the real path of every runtime library in `XL_SWIFTOBJC_LIBS` and
-stops unless they all lie in one `swift-runtime` install whose `manifest.txt` carries the `recipe` of `packages/s/swift-runtime/port/digest.lua`, or whose build hash is the one
-`--runtime-key BUILDHASH` names. After the translation it reads the `revenant_swift_runtime_<hash>` mark the guest `libswiftCore` leaves in the library and stops unless that is the only
-mark and the key of the runtime it was given. The drop gets a `runtime.txt` (`runtime_key`, `runtime_recipe`, `libswiftcore_sha256`) and a `source.txt` (`commit`, and
-`uncommitted_changes`, `none` or `yes`). The check `dropkey` builds a store of two fake installs and runs every one of those refusals.
-
-The library link takes the runtime objects from the same loop that compiles them (`runtime_objects` in `recompiler/tools/translate.lua`), and a link that fails on an undefined `_xl_*`
-symbol is not retried with `-U`. `drop.lua` also reads `nm -u` of the library before it writes the drop and stops on any `_xl_*` import.
 
 ### recaptchahelper
 
@@ -796,26 +612,7 @@ host the state is a folder (`--state` with a path); on the phone it is a name. T
 the file `rcec/ovk`, which the fixture writes into the caches folder it finds with `NSSearchPathForDirectoriesInDomains`, is in `home/Library/Caches` of the helper's state and that
 nothing was made in the home the helper was given.
 
-Thirteen controls, each a build of the helper with one part taken away, must each fail at its own line: descriptor 1 left where the library prints (`noise`), no deadline of the helper's
-own (`errors`), an id that stays pending after its answer (`pending`), fields written without escapes (`errors`), the end of the request pipe ignored (`closed`), no idle exit (`idle`), a
-pending id taken a second time (`pending`), an answer pipe without `F_SETNOSIGPIPE` (`closed`), two threads free to leave at once (`quitclose`), the shared cookie store pointed at another
-store than the one the helper counts (`closed`), the home left where it was given (`closed`), the cookie store made on first use, inside the replacement of `sharedHTTPCookieStorage`
-(`ready`), and a line that is too long not counted as a request for the idle time (`idle`).
-
-Four refusals, each a build of the helper in which one system call is made to fail (`CONTROL` 14 to 17: the `dup2` that points descriptor 1 at the log, the `F_SETNOSIGPIPE` on the answer
-pipe, the `pthread_create` of the reader, the `setenv` of `CFFIXED_USER_HOME`), run against a scenario of their own (`stdout-refused`, `nosigpipe-refused`, `reader-refused`,
-`home-refused`). Each must end with one `failed` line (`STDOUT`, `NOSIGPIPE`, `NO_READER`, `NO_HOME`) as the first line, before any `ready`, and exit 3.
-
 Last, the check builds the helper for armv7 with the loader and requires that it imports none of `posix_spawn`, `fork`, `system` and `popen`.
-
-### cxxinit and refrepro
-
-These build targets each translate an app to an `.app`, for a device or the emulator.
-
-- `recompiler_cxxinit` covers C++ static initialisers in an Objective-C++ app.
-- `recompiler_blockid` is a console program that passes Objective-C blocks across the guest boundary: a block stored in an `NSArray` and read back and invoked from the guest, its
-  identity kept, a block used as a dictionary key, a block that survives the release of its array, and a block invoked from the host. It prints `PASS` or `FAIL`.
-- `recompiler_refrepro` is built with ARC, so ivar stores compile to `objc_storeStrong`. That is the release-of-old-ivar site.
 
 ## perf: devtime
 
@@ -828,25 +625,6 @@ These build targets each translate an app to an `.app`, for a device or the emul
 
 The ninth kernel, `tailchain`, is a pipeline of eight stages that each hand over to the next with a tail call. The other eight kernels have no jump to the start of another function,
 so a change in how the lift treats such jumps leaves their lifted code as it was and can only show in this one.
-
-### Lifted-code mode: Thumb-2 and the outliner
-
-The lifted code is compiled in the mode `XL_LIFTED_MODE` names: `thumb` (default) or `arm`; the benchmark's `./xmakew l -P . recompiler/tests/perf/build.lua <out>` takes the same
-variable. Thumb-2 is smaller than ARM mode for the lifted code, and the kernels produce the native results in both modes. The `hostbridges` and `libexceptions` checks pass on the device in both modes.
-
-LLVM's machine outliner (`-mllvm -enable-machine-outliner=always`, Thumb-2 only) makes the lifted code smaller still, but with the LLVM version this project pins it miscompiles the lifted code,
-and the translator does not offer it. What the compiler does: a call to an outlined function that needs `lr` saves it with `str lr, [sp, #-8]!` and restores it with `ldr lr, [sp], #4`,
-so `sp` is 4 bytes lower after every such call, and the body of the outlined function reads the stack at an offset that does not account for it, so it takes the neighbouring slot. There is no
-option that chooses another call construction.
-
-`recompiler/tests/outliner/repro.ll` is one lifted function in which the outliner makes two such calls. One command says whether the compiler still does it:
-
-```sh
-./xmakew l -P . recompiler/tests/outliner/check.lua <out>
-```
-
-It compiles `repro.ll` with the outliner, writes the assembly to `<out>/repro.s`, and compares the amount `lr` is saved and restored by at each call. It prints the compiler's version and either
-that the amounts still differ, or that they agree and the outliner can be tried again. It is not in the corpus's test list, because both of its answers are a pass.
 
 ## sjljorder
 

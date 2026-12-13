@@ -1,3 +1,4 @@
+local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
 local tree = import("lib.tree", {rootdir = os.scriptdir(), anonymous = true})
 local driver = import("driver", {rootdir = path.join(os.scriptdir(), "..", "tests", "package"), anonymous = true})
 
@@ -89,7 +90,7 @@ local function tests(arguments)
     if installed ~= 0 then
         raise("xmake emulate install failed with %s; its log is %s", installed, install_log)
     end
-    local status, folder, log = emulate(out, "run", chosen, "run", "/usr/libexec/SwiftUITests")
+    local status, folder, log = emulate(out, "run", chosen, "run", layout.libexec() .. "/SwiftUITests")
     print("the run itself exited %s", status)
     if not folder or not os.isdir(path.join(folder, "results")) then
         raise("this run named no results folder; its log is %s", log)
@@ -162,9 +163,12 @@ local function snapshots(arguments)
     local differs = 0
     for _, name in ipairs(table.orderkeys(got)) do
         local shot, reference = path.join(shots, name), tree.root("tests", "data", "snapshots", name)
-        if not os.isfile(reference) or chosen.accept then
+        if chosen.accept then
             os.cp(shot, reference)
             print("reference %s written", name)
+        elseif not os.isfile(reference) then
+            differs = differs + 1
+            print("NO REFERENCE %s (run with --accept to write it)", name)
         elseif io.readfile(shot, {encoding = "binary"}) == io.readfile(reference, {encoding = "binary"}) then
             print("match %s", name)
         else

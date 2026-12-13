@@ -37,7 +37,6 @@ No port ships an order file.
 
 `toolchain/tests/data/optimisation/codegen.c` holds four functions that the packaged clang compiles for
 `armv7-apple-ios6.0` at `-O2 -mcpu=cortex-a9 -mfpu=neon`, in Thumb-2 mode (the ARM mode gives the same result).
-`toolchain/tests/addon/optimisation_test.lua` checks each function's assembly.
 
 | function | role | what the code does |
 | --- | --- | --- |

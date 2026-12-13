@@ -18,7 +18,7 @@ applies.
 | `recompiler/src/loader/`, `recompiler/include/` | The loader that an app links to load a translated library, and the headers shared by the loader, the runtime and the translator. |
 | `recompiler/tools/` | `translate.lua` and `ipa.lua`, the pipeline; `env.lua` (tools and paths from the xmake configuration), `macho.lua` (the Mach-O edits), `corpus.lua` (shared by the corpus checks), `imports.lua` and `absent_on_target.lua`, and `coverage.lua`, which lists the instructions xlate leaves unlifted in an image. |
 | `recompiler/tests/` | Small self-contained test programs and apps: the translator's regression suite. [The corpus](../../reference/recompiler/corpus.md) says what each check proves. |
-| `recompiler/tests/perf/` | The on-device translated-versus-native benchmark. |
+| `recompiler/tools/perf/` | The on-device translated-versus-native benchmark. |
 | `targets/<app>/` | Not tracked. A real-world app's folder lives only on the disk that builds it. Everything under it (`*-out*`, `*-arm64`, `*.app`, `*.ipa`, `*.log`) is generated or investigative material. Never read it as source, never grep it wholesale, never move it. |
 
 Rellume, farmdec and BlocksRuntime are packages of the package repository, pinned by commit with our changes as patches.
