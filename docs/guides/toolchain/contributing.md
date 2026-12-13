@@ -37,6 +37,8 @@ What the toolchain is, and why it is built this way, is in [design](../../explan
 - Tracked files hold no personal data: no device address, hostname, credential or absolute `/Users/<name>/` path.
   Use `$HOME`, placeholders and the gitignored `device.env`, which names the phone in `DEVICE_HOST`, `DEVICE_PORT`,
   `DEVICE_UDID` and `DEVICE_PASSWORD`.
+- A host test or test tool makes no sound, speaks nothing, shows no window, posts no notification and starts no other program
+  on the machine, and a device test makes no sound and no vibration on the phone (issue #285).
 - Build output (`build/`, `.xmake/`) is gitignored, and comes back from the package definitions.
 - Comments explain why the code is the way it is; [the contributing guide](../../../CONTRIBUTING.md) says what counts.
 - A package takes a dependency by its own name, `package:dep("name")`. A host tool brings its own dependencies,

@@ -43,9 +43,9 @@ MediaPlayer marks its declarations with `MP_API(...)`, which is `API_AVAILABLE` 
 macros from the SDK headers (`region_markers`, see [lowered-implemented-names](../../../explanation/backports/lowered-implemented-names.md)),
 so the lowered SDK does not carry the iOS 7.1 availability of the classes.
 
-## Device probe
+## Device probe (removed in #285: it played sound or vibrated on the phone; the account below is historical)
 
-`RemoteCommandsProbe` (`frameworks/Backports/tests/device_probe/remote_commands_main.m`) runs on an armv7 iOS 6.1.3 device,
+`RemoteCommandsProbe` (`frameworks/Backports/tests/device_probe/remote_commands_main.m`, removed) ran on an armv7 iOS 6.1.3 device,
 launched through SpringBoard as user `mobile`. It checks:
 
 - All 19 classes exist and none comes from a system image.
@@ -66,5 +66,4 @@ here can make them), or a second app that also plays audio.
 
 - `frameworks/Backports/tests/lowering_test.lua`: the remote command probe compiled at armv7 iOS 6.0 against the lowered SDK with
   unguarded availability as an error, and the `MP_API` handling of the lowering.
-- `RemoteCommandsProbe`, the device probe above (`./xmakew build -P . RemoteCommandsProbe`, installed in `/Applications`, launched
-  with `revenant-sblaunch space.kern0x1b.backports.remotecommandsprobe`; the result is `/var/revenant/remote-commands-probe.txt`).
+- `RemoteCommandsProbe`, the device probe above, removed in #285 (it played sound on the phone).
