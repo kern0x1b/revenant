@@ -163,8 +163,8 @@ end
 
 local function computed_text(name)
     if name == "runtime_reads" then
-        local reads = import("@addon.revenant.apple.runtime_reads", {anonymous = true})
-        return reads.digest(import("@addon.revenant.workspace", {anonymous = true}).sdk())
+        local reads = import("apple.runtime_reads", {anonymous = true})
+        return reads.digest(import("workspace", {anonymous = true}).sdk())
     end
     raise("%s is not a computed digest input", name)
 end

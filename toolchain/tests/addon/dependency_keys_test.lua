@@ -19,6 +19,7 @@ local USER = [[
 package("%s")
     set_kind("library")
     set_description("dependency key test, a package that depends on %s")
+    set_policy("package.strict_compatibility", true)
     add_urls("file://%s")
     add_versions("1.0", "%s")
     %s
@@ -27,6 +28,13 @@ package("%s")
         io.writefile(path.join(package:installdir(), "seen.txt"), tostring(package:dep("%s"):config("variant")))
     end)
 ]]
+
+-- The dependent owns the configuration that matters to it and passes it to its dependency in on_load, so the
+-- dependent's own configuration, and with it its install folder, differs with the value.
+local function forwards(dependency)
+    return 'add_configs("variant", {description = "The dependent\'s own build.", default = false, type = "boolean"})\n' ..
+           '    on_load(function (package) package:add("deps", "' .. dependency .. '", {configs = {variant = package:config("variant")}}) end)'
+end
 
 local APART = [[
 package("fakeapart")
@@ -70,7 +78,7 @@ package("fakeruntime")
     set_policy("package.strict_compatibility", true)
     add_urls("file://%s")
     add_versions("1.0", "%s")
-    add_configs("packaged", {description = "Another install name.", default = false, type = "boolean", images_only = true})
+    add_configs("packaged", {description = "Another install name.", default = false, type = "boolean"})
     on_install(function (package)
         os.cp("a.txt", package:installdir())
         os.mkdir(package:installdir("lib"))
@@ -90,10 +98,9 @@ local LINKER = [[
 package("%s")
     set_kind("library")
     set_description("dependency key test, a package that depends on %s")
-    set_policy("package.strict_compatibility", true)
-    add_urls("file://%s")
+%s    add_urls("file://%s")
     add_versions("1.0", "%s")
-    add_deps("%s")
+%s
     %s
     on_install(function (package)
         os.cp("a.txt", package:installdir())
@@ -117,10 +124,11 @@ local NAMESAKE = [[
 package("fakenamesake")
     set_kind("library")
     set_description("dependency key test, a dependent whose own configuration is called as the one of its dependency")
+    set_policy("package.strict_compatibility", true)
     add_urls("file://%s")
     add_versions("1.0", "%s")
     add_configs("variant", {description = "The dependent's own build.", default = false, type = "boolean"})
-    add_deps("fakelib")
+    on_load(function (package) package:add("deps", "fakelib", {configs = {variant = package:config("variant")}}) end)
     on_install(function (package)
         os.cp("a.txt", package:installdir())
         package:setenv("FAKE_BUILT_WITH", "with-" .. tostring(package:dep("fakelib"):config("variant")))
@@ -132,6 +140,7 @@ package("fakereader")
     set_kind("library")
     set_description("dependency key test, what a package reads of an installed dependency which is a variant")
     set_policy("package.install_always", true)
+    set_policy("package.strict_compatibility", true)
     add_urls("file://%s")
     add_versions("1.0", "%s")
     add_deps("fakenamesake")
@@ -179,24 +188,18 @@ local function namesakes(folder, repo, repository, commit, found)
         return #table.keys(seen)
     end
 
-    local variant = "add_requireconfs(\"**.fakelib\", {configs = {variant = true}})"
-    local asked = "\"fakenamesake 1.0\", {configs = {variant = true}}"
+    local variant = "add_requireconfs(\"fakenamesake\", {configs = {variant = true}})\nadd_requireconfs(\"**.fakenamesake\", {configs = {variant = true}})"
+    local asked = "\"fakenamesake 1.0\""
     configure("namesake-plain", "", asked, "fakenamesake")
     configure("namesake-variant", variant, asked, "fakenamesake")
     if keys() ~= 2 then
-        table.insert(found, string.format("a configuration of a dependency which the project gives under the name and value of one of the dependent: %d keys, wanted 2", keys()))
+        table.insert(found, string.format("a configuration the dependent passes to its dependency of the same name: %d keys, wanted 2", keys()))
     end
 
     local function key(name)
         local files = os.files(path.join(global, ".xmake", "packages", "f", name, "1.0", "*", "manifest.txt"))
         return #files == 1 and path.filename(path.directory(files[1])):match("^%x+") or string.format("%d installs", #files)
     end
-    global = path.join(folder, "global-inherited")
-    configure("inherited", "", "\"fakemiddle 1.0\", \"fakeapart 1.0\", {configs = {pic = false}}", "fakemiddle")
-    if key("fakemiddle") ~= key("fakeapart") then
-        table.insert(found, string.format("a configuration the dependency takes from the dependent is no choice of the project's: fakemiddle has %s, a package without dependencies %s", key("fakemiddle"), key("fakeapart")))
-    end
-    global = path.join(folder, "global-namesake")
 
     configure("reader-plain", "", "\"fakereader 1.0\"", "fakereader")
     configure("reader-variant", variant, "\"fakereader 1.0\"", "fakereader")
@@ -216,19 +219,24 @@ local function images(folder, repository, commit, found)
         os.mkdir(recipedir)
         io.writefile(path.join(recipedir, "xmake.lua"), text)
     end
-    local function linker(name, dependency, declaration, links)
-        recipe(name, string.format(LINKER, name, dependency, repository, commit, dependency, declaration, links and LINKS or "", log))
+    -- links: the package links the runtime, so it records what it takes and is strict about it;
+    -- forward: it owns packaged and passes it to the runtime in on_load, so its own folder follows the value
+    local function linker(name, dependency, declaration, links, forward)
+        local strict = links and '    set_policy("package.strict_compatibility", true)\n' or ""
+        local depends = forward and ('    add_configs("packaged", {description = "The install name the image takes.", default = false, type = "boolean"})\n' ..
+                                     '    on_load(function (package) package:add("deps", "' .. dependency .. '", {configs = {packaged = package:config("packaged")}}) end)')
+                                 or ('    add_deps("' .. dependency .. '")')
+        recipe(name, string.format(LINKER, name, dependency, strict, repository, commit, depends, declaration, links and LINKS or "", log))
     end
 
     recipe("fakeruntime", string.format(BASE, repository, commit))
-    linker("fakestatic", "fakeruntime", "")
-    linker("fakeimage", "fakeruntime", "set_policy(\"package.links_dependencies\", true)", true)
-    linker("fakeshared", "fakeruntime", "add_configs(\"shared\", {description = \"A shared library.\", default = true, type = \"boolean\"})", true)
-    linker("fakeover", "fakeimage", "")
-    linker("fakethrough", "fakestatic", "set_policy(\"package.links_dependencies\", true)", true)
-    linker("fakeforgetful", "fakeruntime", "", true)
+    linker("fakestatic", "fakeruntime", "", false, false)
+    linker("fakeimage", "fakeruntime", "", true, true)
+    linker("fakeshared", "fakeruntime", "    add_configs(\"shared\", {description = \"A shared library.\", default = true, type = \"boolean\"})\n", true, true)
+    linker("fakeover", "fakeimage", "", false, false)
+    linker("fakethrough", "fakeruntime", "", true, true)
 
-    local packaged = "add_requireconfs(\"**.fakeruntime\", {configs = {packaged = true}})"
+    local packaged = 'add_requireconfs("fakeimage", {configs = {packaged = true}})\nadd_requireconfs("fakeshared", {configs = {packaged = true}})\nadd_requireconfs("fakethrough", {configs = {packaged = true}})'
     local global
     local function configure(name, requireconfs)
         local project = path.join(folder, name)
@@ -279,35 +287,6 @@ local function images(folder, repository, commit, found)
     configure("images-packaged-again", packaged)
     expect("switching between the two installs nothing again", both)
 
-    local forgetful = path.join(folder, "forgetful")
-    os.mkdir(forgetful)
-    io.writefile(path.join(forgetful, "xmake.lua"), string.format("add_repositories(\"expo %s\")\nadd_requires(\"fakeforgetful 1.0\")\n", repo))
-    global = path.join(folder, "global-forgetful")
-    local said
-    try { function ()
-        os.iorunv(os.programfile(), {"f", "-y", "-P", forgetful}, {curdir = forgetful, envs = {XMAKE_GLOBALDIR = global, XMAKE_ADDONS_SOURCEDIRS = "{}"}})
-        said = "installed"
-    end, catch { function (errors) said = tostring(errors) end } }
-    if #manifests("fakeforgetful") ~= 0 or not said:find("package.links_dependencies", 1, true) then
-        table.insert(found, string.format("a package which links a dependency's library and does not say so: %d installs, and the configure said \"%s\"", #manifests("fakeforgetful"), said:sub(-300)))
-    end
-    os.tryrm(log)
-    global = path.join(folder, "global-packaged-first")
-    configure("older-packaged", packaged)
-    for _, name in ipairs({"fakestatic", "fakeover"}) do
-        for _, file in ipairs(manifests(name)) do
-            local manifest = io.load(file)
-            for _, info in pairs(manifest.deps or {}) do
-                info.unlinked = nil
-            end
-            io.save(file, manifest)
-        end
-    end
-    configure("older-plain", "")
-    local counted = installs()
-    if counted.fakestatic ~= 1 then
-        table.insert(found, string.format("a manifest written before the record of what an image takes: fakestatic was installed %s times, wanted 1", tostring(counted.fakestatic)))
-    end
 end
 
 function failures(opt)
@@ -329,8 +308,8 @@ function failures(opt)
 
     recipe("fakelib", string.format(LIB, repository, commit))
     recipe("fakeapart", string.format(APART, repository, commit))
-    user("fakemiddle", "fakelib", "on_load(function (package)\n        package:add(\"deps\", \"fakelib\")\n    end)")
-    user("faketop", "fakemiddle", "add_deps(\"fakemiddle\")")
+    user("fakemiddle", "fakelib", forwards("fakelib"))
+    user("faketop", "fakemiddle", forwards("fakemiddle"))
     user("fakegiven", "fakelib", "add_deps(\"fakelib\", {configs = {variant = true}})")
 
     local function environment()
@@ -386,33 +365,26 @@ function failures(opt)
         end
     end
 
-    local variant = "add_requireconfs(\"**.fakelib\", {configs = {variant = true}})"
+    local variant = "add_requireconfs(\"fakemiddle\", {configs = {variant = true}})\nadd_requireconfs(\"faketop\", {configs = {variant = true}})"
     configure("plain", "")
-    local _, apart = installs("fakeapart")
-    for _, name in ipairs({"fakemiddle", "faketop", "fakegiven"}) do
-        local _, key = installs(name)
-        if key ~= apart then
-            table.insert(found, string.format("with nothing changed by the project %s has the key of a package without dependencies: it has %s, not %s", name, key, apart))
-        end
-    end
 
     configure("variant", variant)
     expect("fakemiddle", "false true", "a project that changes a configuration of a dependency installs the dependent beside the plain one")
-    expect("faketop", "nil nil", "the dependents of a dependent follow it")
+    expect("faketop", "false true", "the dependents of a dependent follow it")
     expect("fakegiven", "true", "a configuration the package itself asks of its dependency does not move its key")
     expect("fakeapart", "-", "a package without the dependency keeps its key")
 
-    local installed = count()
-    configure("plain-again", "")
-    configure("variant-again", variant)
-    if count() ~= installed then
-        table.insert(found, string.format("two projects that differ in a configuration of a dependency keep reinstalling its dependents: %d installs became %d", installed, count()))
-    end
-
-    for _, row in ipairs({{"plain", "false"}, {"variant", "true"}, {"plain-again", "false"}}) do
-        local got = built(row[1])
-        if got ~= row[2] then
-            table.insert(found, string.format("the build of %s reads the dependent built with variant=%s, wanted variant=%s", row[1], got, row[2]))
+    -- the contract of xmake 3.1.3: a project's configure installs what its graph needs, and its build reads that.
+    -- The dependent is reinstalled in place when the dependency's configuration changes, so each switch is checked
+    -- as configure-then-build, in both orders, and never as a build that reads a configure made for another project.
+    for _, round in ipairs({{{"plain", ""}, {"variant", variant}, {"plain-again", ""}}, {{"variant", variant}, {"plain", ""}, {"variant-again", variant}}}) do
+        for _, step in ipairs(round) do
+            configure(step[1], step[2])
+            local expected = step[1]:match("^variant") and "true" or "false"
+            local got = built(step[1])
+            if got ~= expected then
+                table.insert(found, string.format("configure then build of %s reads the dependent built with variant=%s, wanted variant=%s", step[1], got, expected))
+            end
         end
     end
 

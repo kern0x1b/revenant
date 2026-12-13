@@ -1,7 +1,9 @@
 import("fixtures")
 
 local ALLOWED = {
-    ["@addon.revenant.package_recipes"] = true, ["@addon.revenant.parallel"] = true,
+    ["package_recipes"] = true, ["parallel"] = true,
+    -- the iPhoneOS SDK's requirement key: packages/i/iphoneos-sdk/port/key.lua hashes the pins, patches and additions it reads
+    ["key"] = true,
     ["git"] = true, ["cmake"] = true,
     ["patches"] = true, ["libraries"] = true, ["iphoneos-sdk"] = true,
     ["build-clang"] = true, ["build-builtins"] = true,
@@ -127,6 +129,11 @@ local function problems(recipe, files)
             table.insert(found, string.format("llvm/xmake.lua names the module \"%s\": a flag or a step that comes from another file escapes the recipe digest; put it in packages/l/llvm/port/inputs.lua (or add the module to ALLOWED or MODULES in llvm_inputs_test.lua if it can change no output)", literal))
         end
     end
+    for module in before_test:gmatch('import%("([^"]+)"') do
+        if not ALLOWED[module] and not MODULES[module] then
+            table.insert(found, string.format("llvm/xmake.lua imports the module \"%s\" before its build: a module that is not in the allowed list escapes the recipe digest", module))
+        end
+    end
     for _, file in ipairs(files) do
         if file ~= "xmake.lua" and file ~= path.join("port", "inputs.lua") then
             table.insert(found, string.format("packages/l/llvm/%s is a file of the recipe that the digest does not read: put what the build reads in port/inputs.lua", file))
@@ -191,7 +198,7 @@ function failures(opt)
     reported("a flag read through a second module that the recipe includes",
              inserted(recipe, "port\", \"inputs.lua\"))", "\n    includes(path.join(os.scriptdir(), \"port\", \"extra.lua\"))"), files, "extra.lua")
     reported("a second file in the recipe's folder", recipe, table.join(files, {path.join("port", "extra.lua")}), path.join("port", "extra.lua"))
-    local helper = "@addon.revenant." .. "flags"
+    local helper = "" .. "flags"
     reported("an addon module imported at the top of the recipe", inserted(recipe, "local inputs = llvm_build_inputs", "\n    local extra = import(\"" .. helper .. "\", {anonymous = true})"),
              files, helper)
     reported("a literal after a nested block that closes at the indent of the build function's end",

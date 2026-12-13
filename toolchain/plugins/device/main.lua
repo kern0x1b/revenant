@@ -1,6 +1,6 @@
 import("core.base.option")
-import("@self.device")
-import("@self.packaging")
+import("device")
+import("packaging")
 
 local function report_runtimes(problems, warnings)
     for _, warning in ipairs(warnings) do

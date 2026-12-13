@@ -42,7 +42,7 @@ function main()
     end
     local installed = addon.addons()[addon.dirname("revenant")]
     if not revenant or not installed then
-        raise("the project needs add_repositories(\"revenant ...\") and add_addons(\"revenant\"), which the toolchain is built from")
+        raise("the project needs add_repositories(\"revenant ...\") and includes(\"<revenant>/toolchain/includes/revenant.lua\"), which the toolchain is built from")
     end
     local root = path.normalize(path.absolute(revenant:directory(), os.projectdir()))
     local modules = path.join(os.scriptdir(), "..", "..", "modules", "apple")
@@ -51,7 +51,7 @@ function main()
     local head = {
         -- xmake splits a repository line at spaces, so the folder goes in rootdir.
         string.format("add_repositories(\"revenant .\", {rootdir = %q})", root),
-        string.format("add_addons(\"revenant\", {sourcedir = %q})", path.join(root, "toolchain"))
+        string.format("includes(%q)", path.join(root, "toolchain", "includes", "revenant.lua"))
     }
     -- The rc file is written last, so a folder a failed run leaves behind builds nothing.
     os.tryrm(path.join(directory, "revenant.bazelrc"))
@@ -76,7 +76,7 @@ function main()
             -- Read for its flags only, which the swift rule adds when the target is configured.
             "target(\"swiftflags\")",
             "    set_kind(\"binary\")",
-            "    add_rules(\"@addon/revenant/swift\")",
+            "    add_rules(\"swift\")",
             "    add_packages(\"backports\")",
             "    add_files(\"flags.c\")",
             "target_end()"
@@ -117,7 +117,7 @@ function main()
     end
     run_in_project(project, table.join(head, {
         string.format("set_config(\"apple_minimum\", %q)", architectures.device_release(arch)),
-        "includes(\"@addon/revenant/apple-ios\")",
+        "includes(\"apple-ios\")",
         -- Emulated TLS is in the libc++abi of this runtime alone, so every image links it, Swift or not.
         "add_requires(\"revenant@libcxx\", {alias = \"libcxx\"})",
         -- The package reads the list as its config libraries, and refuses a name it does not build.
@@ -125,7 +125,7 @@ function main()
                       option.get("backports")),
         "target(\"flags\")",
         "    set_kind(\"binary\")",
-        "    add_rules(\"@addon/revenant/apple-ios\")",
+        "    add_rules(\"apple-ios\")",
         -- The Backports come first: the runtime exports symbols they provide too, and the linker takes the first.
         "    add_packages(\"backports\", \"libcxx\")",
         "    add_files(\"flags.c\", \"flags.cpp\", \"flags.m\", \"flags.mm\", \"flags.s\")",

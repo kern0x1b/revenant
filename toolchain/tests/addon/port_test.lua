@@ -14,16 +14,16 @@ local CONTROL = "Package: org.revenant.porttest\nName: Port test\nArchitecture: 
 
 local PROJECT = [[
 add_repositories("revenant %s")
-add_addons("revenant %s")
+includes("%s")
 set_config("apple_minimum", "6.0")
-includes("@addon/revenant/apple-ios")
+includes("../../includes/apple-ios")
 set_allowedplats("iphoneos")
 set_allowedarchs("iphoneos|armv7")
 set_defaultplat("iphoneos")
 set_defaultarchs("iphoneos|armv7")
 %s
 target("probe")
-    add_rules("@addon/revenant/daemon")
+    add_rules("daemon")
     add_files("main.c")
     set_values("revenant.control", "control")
 %s
@@ -34,7 +34,7 @@ local function port(folder, version, name, source, head, body)
     os.mkdir(at)
     io.writefile(path.join(at, "main.c"), source)
     io.writefile(path.join(at, "control"), CONTROL)
-    io.writefile(path.join(at, "xmake.lua"), string.format(PROJECT, folder .. "/revenant", version, head or "", body or ""))
+    io.writefile(path.join(at, "xmake.lua"), string.format(PROJECT, folder .. "/revenant", folder .. "/revenant/toolchain/includes/revenant.lua", head or "", body or ""))
     return at
 end
 
@@ -93,8 +93,6 @@ function failures(opt)
         table.insert(found, 'the refusal of a port that sets strip "all" must say it arrived stripped: ' .. told)
     end
 
-    addon.unregister("revenant", version)
-    os.tryrm(path.join(addon.installdir(), addon.dirname("revenant"), version))
     os.tryrm(folder)
     return found
 end

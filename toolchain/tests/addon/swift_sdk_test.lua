@@ -4,9 +4,9 @@ import("fixtures")
 -- The alias of backports differs from the one in the bundle's own project: the bundle finds the package by its name.
 local CONSUMER = [[
 add_repositories("revenant %s")
-add_addons("revenant", {sourcedir = "%s"})
+add_moduledirs("%s/modules")
 set_config("apple_minimum", "6.0")
-includes("@addon/revenant/apple-ios")
+includes("../../includes/apple-ios")
 add_requires("revenant@backports", {alias = "foundation"})
 set_defaultplat("iphoneos")
 set_defaultarchs("iphoneos|armv7")

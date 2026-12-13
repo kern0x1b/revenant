@@ -1,3 +1,4 @@
+includes("../../includes/revenant.lua")
 if not is_plat("iphoneos") or (get_config("component") ~= "" and get_config("component") ~= "packages") then
     return
 end
@@ -27,7 +28,7 @@ local names = {}
 for _, suite in ipairs(SUITES) do
     table.insert(names, suite.name)
     target(suite.name)
-        add_rules("@addon/revenant/apple-ios")
+        add_rules("apple-ios")
         set_kind("binary")
         set_default(false)
         add_files(path.join(here, suite.source))
@@ -66,7 +67,7 @@ target("packages")
     end
     on_test(function (target, opt)
         local name = path.filename(opt.name)
-        local probe = import("@addon.revenant.apple.probe", {anonymous = true})
+        local probe = import("apple.probe", {anonymous = true})
         local built = import("core.project.project").target(name):targetfile()
         if not os.isfile(built) then
             opt.errors = name .. " did not build against armv7 iOS 6"

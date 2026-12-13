@@ -58,7 +58,7 @@ function failures(opt)
             table.insert(found, message)
         end
     end
-    local located = import("@addon.revenant.apple.located", {anonymous = true})
+    local located = import("apple.located", {anonymous = true})
     local toolchain = configured({ld64 = "956.6", llvm = "23.1.3"})
 
     local tools, absent = located.load_tools(toolchain, {ld64 = installed("/store/ld64"), llvm = installed("/store/llvm")})

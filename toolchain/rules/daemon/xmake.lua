@@ -1,5 +1,5 @@
 rule("daemon")
-    add_deps("@self/apple-ios")
+    add_deps("apple-ios")
 
     on_load(function (target)
         target:set("kind", "binary")
@@ -7,14 +7,14 @@ rule("daemon")
     end)
 
     after_link(function (target)
-        import("@self.apple.platform")
+        import("apple.platform")
         platform.verify_packages(target)
         platform.verify_inputs(target)
         platform.verify_placed(target, (target:values("revenant.install") or "/usr/libexec") .. "/" .. target:filename())
     end)
 
     on_install(function (target)
-        import("@self.apple.platform")
+        import("apple.platform")
         platform.install_placed(target, (target:values("revenant.install") or "/usr/libexec") .. "/" .. target:filename())
         platform.install_files(target)
     end)

@@ -1,3 +1,4 @@
+includes("toolchain/includes/revenant.lua")
 set_project("revenant")
 set_xmakever("3.1.2")
 
@@ -15,7 +16,7 @@ local component = get_config("component")
 local whole = component == ""
 
 add_repositories("revenant " .. (os.getenv("REVENANT_REPO") or "."))
-add_addons("revenant", {sourcedir = "toolchain"})
+add_moduledirs("toolchain/modules")
 
 option("tests", {type = "string", default = "host", values = {"host", "device"}, showmenu = true,
                  description = "Which tests are declared: host, the default, is what a host can run once the packages are installed; device adds the tests that need a device, an emulator image or firmware."})
@@ -25,16 +26,16 @@ option("emulate", {default = false, showmenu = true,
 
 set_config("apple_minimum", "6.0")
 if is_plat("iphoneos") then
-    includes("@addon/revenant/apple-ios")
+    includes("toolchain/includes/apple-ios")
     includes("emulator/src/guest")
     includes("toolchain/src/guest-memory")
     if has_config("emulate") then
-        includes("@addon/revenant/emulate")
+        includes("toolchain/includes/emulate")
     end
     if whole then
-        add_requires("revenant@swift-runtime", {alias = "swift-runtime", configs = {shared = true}})
-        add_requires("revenant@libcxx", {alias = "libcxx", configs = {packaged = true}})
-        add_requireconfs("**.libcxx", {configs = {packaged = true}})
+        -- how swift-runtime and libc++ ship is the platform's decision: toolchain/includes/apple-ios sets it for every consumer
+        add_requires("revenant@swift-runtime", {alias = "swift-runtime"})
+        add_requires("revenant@libcxx", {alias = "libcxx"})
     end
     add_requires("revenant@apple-compat", {alias = "apple-compat"})
 end
@@ -42,7 +43,7 @@ end
 includes("frameworks/Backports")
 includes("frameworks/ReactNative")
 includes("emulator", "recompiler", "neon", "frameworks/Combine", "frameworks/SwiftUI", "frameworks/WebKit", "toolchain/src/firmware-tools", "toolchain/src/render-png", "toolchain/tests")
-on_config(function () import("@addon.revenant.binding", {anonymous = true}).check() end)
+on_config(function () import("binding", {anonymous = true}).check() end)
 
 if whole or component == "emulator" then
     target("repository")

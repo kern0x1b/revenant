@@ -60,8 +60,8 @@ The three layers (components, the package repository, the addon and toolchain), 
 built outside this checkout gets our libraries: [docs/explanation/architecture.md](docs/explanation/architecture.md).
 
 Third-party code is never a copy here: `dynarmic` is MC-XiaoXiao's dynarmic at a commit plus our arm64 backend as
-patches, `boost` the 1.81.0 release archive by its checksum, `xmake` the head of its dev branch after v3.1.2 plus our
-patches to its addon handling, among them `add_addons(<name>, {sourcedir = <folder>})`, and the module `Combine`
+patches, `boost` the 1.81.0 release archive by its checksum, `xmake` the official v3.1.3 release bundle, run as shipped with no patches (its sha256
+pinned in `packages/x/xmake/xmake.lua`), and the module `Combine`
 OpenCombine at a commit plus the patches of `revenant@combine`.
 
 ### The members for iOS
@@ -72,22 +72,19 @@ runtime, libc++, the SDK and the tools). The components' targets are described i
 `--emulate=y` also requires the emulator, so that `./xmakew emulate -P .` installs their packages into an emulated
 device and runs them there.
 
-The toolchain is the addon `revenant` (toolchain and rules) of those builds, from the `toolchain/` folder of this checkout,
-and the package repository of those builds is the checkout's root, with `packages/` and `addons/`. The top `xmake.lua`
-declares the addon with `add_addons("revenant", {sourcedir = "toolchain"})` and the repository with
-`add_repositories("revenant .")`:
-xmake takes the addon from that folder for this project, as it is in the checkout, and installs nothing in its global
-directory, so the machine's active revenant addon (the one other projects use) stays as it is. `@addon/revenant/...` rules, toolchains and
-includes, `@addon.revenant.<module>` imports, the global modules of `toolchain/addon.lua` and Revenant's plugins all resolve
-to `toolchain/`, also in the xmake processes a build starts. `./xmakew f -P . -p iphoneos -a armv7 -v` prints the folder it
-uses (`addon(revenant): <checkout>/toolchain`).
+The toolchain of those builds is the `toolchain/` folder of this checkout, and the package repository is the checkout's
+root, with `packages/`. The top `xmake.lua` includes `toolchain/includes/revenant.lua`, which sets the modules
+(`add_moduledirs("toolchain/modules")`), the toolchains and the rules of the toolchain; a project that uses them includes
+that same file with its own relative path. The repository is declared with `add_repositories("revenant .")`. Plain
+xmake imports the modules by name, `import("apple.located")`, and the rules and toolchains by name as well, with no
+addon, no `sourcedir` and no version pin: a checkout builds with its own toolchain and recipes.
 
 ```
 ./xmakew f -P . -p iphoneos -a armv7 -o .cache/scratch/<task>/build && ./xmakew
 ```
 
-Stock xmake does not know `sourcedir` in `add_addons` and would fetch and install the toolchain from the repository instead,
-so revenant is always built with `./xmakew`.
+Revenant is always built with `./xmakew`: the launcher fetches the pinned xmake release bundle, sets the download and git
+timeouts for every run, and serializes the heavy commands of one checkout with a lock.
 
 `REVENANT_REPO` names another checkout of revenant for the packages (a released tree whose packages are installed already).
 `revenant@combine` is the package of OpenCombine with our patches, the one member that is third-party code. Combine's

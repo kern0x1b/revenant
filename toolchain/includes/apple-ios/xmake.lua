@@ -33,6 +33,13 @@ if not compat_only then
     end
 end
 
+-- How the Swift runtime and libc++ ship is the platform's decision, as it is for libSystem: every iphoneos project that
+-- loads this include gets the same packages, so a dependent never sees two configurations of one of them in one store folder.
+add_requireconfs("swift-runtime", {configs = {shared = true}})
+add_requireconfs("**.swift-runtime", {configs = {shared = true}})
+add_requireconfs("libcxx", {configs = {packaged = true}})
+add_requireconfs("**.libcxx", {configs = {packaged = true}})
+
 add_requireconfs("**.m4", {system = false})
 add_requireconfs("**.pkgconf", {system = false})
 
@@ -54,6 +61,6 @@ if minimum then
     for _, file in ipairs({"toolchains/apple-ios/xmake.lua", "modules/apple/architectures.lua", "modules/apple/cmake.lua", "modules/apple/sources.lua", "modules/apple/deps.lua", "modules/apple/swift.lua"}) do
         table.insert(digests, file .. "=" .. hash.sha256(path.join(root, file)))
     end
-    local toolchain = string.format("@addon/revenant/apple-ios[minimum=%s,sdk=%s,ld64=%s,llvm=%s,optimize=packages,flags=%s]", minimum, sdk.version, ld64.version, llvm.version, hash.strhash128(table.concat(digests, ";")))
+    local toolchain = string.format("apple-ios[minimum=%s,sdk=%s,ld64=%s,llvm=%s,optimize=packages,flags=%s]", minimum, sdk.version, ld64.version, llvm.version, hash.strhash128(table.concat(digests, ";")))
     add_requireconfs("*|" .. sdk.name .. "|" .. ld64.name .. "|" .. ldid.name .. "|" .. llvm.name .. "|firmware-tools|emulator|swiftshader|libplist|openssl-host", {configs = {toolchains = toolchain}})
 end

@@ -1,5 +1,5 @@
 rule("tweak")
-    add_deps("@self/apple-ios")
+    add_deps("apple-ios")
 
     on_load(function (target)
         target:set("kind", "shared")
@@ -12,14 +12,14 @@ rule("tweak")
     end)
 
     after_link(function (target)
-        import("@self.apple.platform")
+        import("apple.platform")
         platform.verify_packages(target)
         platform.verify_inputs(target)
         platform.verify_placed(target, target:data("revenant.install") .. "/" .. target:filename())
     end)
 
     on_install(function (target)
-        import("@self.apple.platform")
+        import("apple.platform")
         local folder = path.join(target:installdir(), target:data("revenant.install"))
         platform.install_placed(target, target:data("revenant.install") .. "/" .. target:filename())
         local filter = target:values("tweak.filter")

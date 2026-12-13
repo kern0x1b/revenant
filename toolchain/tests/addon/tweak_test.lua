@@ -6,16 +6,16 @@ local FILTER = '{ Filter = { Bundles = ( "com.apple.Preferences" ); }; }\n'
 
 local PROJECT = [[
 add_repositories("revenant %s")
-add_addons("revenant %s")
+includes("%s")
 set_config("apple_minimum", "6.0")
-includes("@addon/revenant/apple-ios")
+includes("../../includes/apple-ios")
 set_allowedplats("iphoneos")
 set_allowedarchs("iphoneos|armv7")
 set_defaultplat("iphoneos")
 set_defaultarchs("iphoneos|armv7")
 
 target("safearea")
-    add_rules("@addon/revenant/tweak")
+    add_rules("tweak")
     add_files("safearea-tweak.m", "check.m")
     add_includedirs(".")
     add_frameworks("UIKit", "Foundation", "CoreGraphics")
@@ -31,7 +31,7 @@ local function tweak(folder, version, device)
     os.cp(path.join(device, "check.h"), path.join(at, "check.h"))
     io.writefile(path.join(at, "control"), CONTROL)
     io.writefile(path.join(at, "safearea.plist"), FILTER)
-    io.writefile(path.join(at, "xmake.lua"), string.format(PROJECT, folder .. "/revenant", version))
+    io.writefile(path.join(at, "xmake.lua"), string.format(PROJECT, folder .. "/revenant", folder .. "/revenant/toolchain/includes/revenant.lua"))
     return at
 end
 
@@ -64,8 +64,6 @@ function failures(opt)
         end
     end
 
-    addon.unregister("revenant", version)
-    os.tryrm(path.join(addon.installdir(), addon.dirname("revenant"), version))
     os.tryrm(folder)
     return found
 end

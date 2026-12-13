@@ -42,7 +42,7 @@ function main()
     end
     local installed = addon.addons()[addon.dirname("revenant")]
     if not revenant or not installed then
-        raise("the project needs add_repositories(\"revenant ...\") and add_addons(\"revenant\"), which the bundle is built from")
+        raise("the project needs add_repositories(\"revenant ...\") and includes(\"<revenant>/toolchain/includes/revenant.lua\"), which the bundle is built from")
     end
     local root = path.normalize(path.absolute(revenant:directory(), os.projectdir()))
 
@@ -63,14 +63,14 @@ function main()
     io.writefile(path.join(generated, "xmake.lua"), table.concat(table.join({
         -- xmake splits a repository line at spaces, so the folder goes in rootdir.
         string.format("add_repositories(\"revenant .\", {rootdir = %q})", root),
-        string.format("add_addons(\"revenant\", {sourcedir = %q})", path.join(root, "toolchain")),
+        string.format("includes(%q)", path.join(root, "toolchain", "includes", "revenant.lua")),
         string.format("set_config(\"apple_minimum\", %q)", architectures.device_release(arch)),
-        "includes(\"@addon/revenant/apple-ios\")",
+        "includes(\"apple-ios\")",
         "add_requires(\"revenant@swift-runtime\", {alias = \"swift-runtime\"})",
         "add_requires(\"revenant@libcxx\", {alias = \"libcxx\"})"}, requires, {
         "target(\"bundle\")",
         "    set_kind(\"binary\")",
-        "    add_rules(\"@addon/revenant/swift\")",
+        "    add_rules(\"swift\")",
         "    add_files(\"bundle.c\", \"bundle.cpp\", \"main.swift\")",
         string.format("    add_packages(\"%s\")", table.concat(packages, "\", \"")),
         "target_end()",

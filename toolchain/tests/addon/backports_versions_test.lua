@@ -1,6 +1,6 @@
 import("fixtures")
 
-local versions = import("@addon.revenant.apple.backports_versions", {anonymous = true})
+local versions = import("apple.backports_versions", {anonymous = true})
 
 local LIBRARY = versions.folder() .. "/libUIKitBackports.dylib"
 local SYSTEM = "/usr/lib/libSystem.B.dylib"

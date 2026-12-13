@@ -1,3 +1,4 @@
+includes("../../includes/revenant.lua")
 if get_config("component") ~= "" or not is_plat("iphoneos") then
     return
 end
@@ -7,11 +8,11 @@ local SRC = os.scriptdir()
 target("apple-compat")
     set_kind("static")
     set_default(false)
-    add_rules("@addon/revenant/apple-ios")
+    add_rules("apple-ios")
     add_cflags("-Os", "-fno-builtin", "-fvisibility=hidden")
     on_load(function (target)
-        local compat = import("@addon.revenant.apple.compat", {anonymous = true})
-        local platform = import("@addon.revenant.apple.platform", {anonymous = true})
+        local compat = import("apple.compat", {anonymous = true})
+        local platform = import("apple.platform", {anonymous = true})
         local symbols, sharing = compat.needed(platform.deployment(target))
         for _, symbol in ipairs(symbols) do
             target:add("files", path.join(SRC, "src", symbol .. ".c"))

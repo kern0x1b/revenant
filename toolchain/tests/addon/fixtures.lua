@@ -59,7 +59,7 @@ function edited(source, destination, position, value)
 end
 
 function scratch()
-    return import("@addon.revenant.workspace", {anonymous = true}).fresh("tests")
+    return import("workspace", {anonymous = true}).fresh("tests")
 end
 
 function owner_loop(pidfile, name)

@@ -122,8 +122,8 @@ local function one_runtime_step(platform, folder, found)
     if not refused:find("2 builds of libcxx", 1, true) or not refused:find("(combine)", 1, true) then
         table.insert(found, "two builds of libc++ in one link must be refused: " .. refused)
     end
-    if not refused:find("add_requireconfs(\"**.libcxx\", {configs = {packaged = true}})", 1, true) or not refused:find("add_requires(\"revenant@libcxx\"", 1, true) then
-        table.insert(found, "the refusal of two builds of libc++ must name the add_requireconfs line and the add_requires of the project that give them one build: " .. refused)
+    if not refused:find("toolchain/includes/apple-ios", 1, true) or not refused:find("add_requires(\"revenant@libcxx\"", 1, true) then
+        table.insert(found, "the refusal of two builds of libc++ must name the include that packages libc++ and the add_requires of the project that gives it one build: " .. refused)
     end
     refused = fixtures.refusal(function () platform.verify_one_runtime(target(package("swift-runtime", "revenant_swift_runtime_one", none), package("combine", "revenant_swift_runtime_two", none))) end) or ""
     if refused:find("libcxx", 1, true) then
@@ -136,7 +136,7 @@ local function wiring_step(root, found)
     local start = rule:find("    on_config(function (target)", 1, true)
     local finish = start and rule:find("\n    end)", start, true)
     local body = start and finish and rule:sub(start, finish) or ""
-    if not body:find("import(\"@self.apple.platform\").verify_one_runtime(target)", 1, true) then
+    if not body:find("import(\"apple.platform\").verify_one_runtime(target)", 1, true) then
         table.insert(found, "the apple-ios rule must refuse a target that links two builds of the C++ runtime when the target is configured, before any compile: its on_config calls platform.verify_one_runtime, and a target with no Swift sources, Objective-C and C only, never reaches the check in the swift rule")
     end
 end

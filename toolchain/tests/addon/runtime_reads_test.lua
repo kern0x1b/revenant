@@ -64,9 +64,9 @@ function failures(opt)
             table.insert(found, message)
         end
     end
-    local lowered = import("@addon.revenant.apple.lowered", {anonymous = true})
-    local reads = import("@addon.revenant.apple.runtime_reads", {anonymous = true})
-    local workspace = import("@addon.revenant.workspace", {anonymous = true})
+    local lowered = import("apple.lowered", {anonymous = true})
+    local reads = import("apple.runtime_reads", {anonymous = true})
+    local workspace = import("workspace", {anonymous = true})
     local byteorder = import("byteorder", {rootdir = opt.modules, anonymous = true})
     local sdk = workspace.sdk()
     local set = lowered.read_all_members()

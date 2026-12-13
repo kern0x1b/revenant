@@ -15,7 +15,7 @@ function failures(opt)
     end
     local search = io.readfile(path.join(opt.modules, "apple", "swift_search.lua"))
     local loop = search:match("for _, dependency in ipairs%(target:orderpkgs%(%)%) do(.-)\n    end") or ""
-    if not text:find('import("@self.apple.swift_search").search_flags(target)', 1, true) then
+    if not text:find('import("apple.swift_search").search_flags(target)', 1, true) then
         table.insert(found, "the rule must take the dependencies' Swift modules and plugins from apple/swift_search.lua, which the Swift SDK bundle reads too")
     end
     if not loop:find("REVENANT_SWIFT_MODULES", 1, true) then

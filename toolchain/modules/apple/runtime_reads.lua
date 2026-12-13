@@ -58,7 +58,7 @@ end
 
 local function cached(sdk, action)
     local key = lowered_key(sdk)
-    local file = path.join(import("@addon.revenant.cache", {anonymous = true}).root(), "runtime-reads", key)
+    local file = path.join(import("cache", {anonymous = true}).root(), "runtime-reads", key)
     if os.isfile(file) then
         return io.readfile(file)
     end

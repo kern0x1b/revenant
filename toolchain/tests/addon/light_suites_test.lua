@@ -88,7 +88,7 @@ function failures(opt)
     check("a recipe the child xmake loads moves the suite's key", light.key_for({tool = host_input.tool, host = host_input.host, files = loaded_changed}, "host_load_test") ~= host_key, true)
     check("an unchanged tree keeps the suite's key", light.key_for(host_input, "host_load_test"), host_key)
 
-    local workspace = import("@addon.revenant.workspace", {anonymous = true})
+    local workspace = import("workspace", {anonymous = true})
     local store = path.join(workspace.run(), "store-facts")
     local packages = path.join(store, "xmake-global", ".xmake", "packages")
     local llvm = path.join(packages, "l", "llvm", "23.1.3")

@@ -5,7 +5,7 @@ local CONFIG = "# Written by toolchain/modules/apple/ccache.lua. Every setting c
                .. "# so this file only keeps the user's own ccache.conf from being read.\n"
 
 local function cache()
-    return import("@addon.revenant.cache", {anonymous = true})
+    return import("cache", {anonymous = true})
 end
 
 function folder()

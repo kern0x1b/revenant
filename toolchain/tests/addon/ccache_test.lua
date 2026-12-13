@@ -1,6 +1,6 @@
 import("fixtures")
 
-local ccache = import("@addon.revenant.apple.ccache", {anonymous = true})
+local ccache = import("apple.ccache", {anonymous = true})
 
 local function raises(action)
     local message
@@ -151,7 +151,7 @@ function failures(opt)
             table.insert(found, "with CCACHE_IGNOREOPTIONS=-D* in the invoking shell, a compile with another -D was answered from the cache: the object for -DV=2 holds the code of -DV=1")
         end
 
-        local wrapper = import("@addon.revenant.apple.wrapper", {anonymous = true})
+        local wrapper = import("apple.wrapper", {anonymous = true})
         local checkouts, builds = path.join(root, "checkouts"), path.join(root, "builds")
         local shared = ccache.shim(host, {folder = path.join(root, "shared"), basedir = checkouts .. path.envsep() .. builds})
         local calls_of = path.join(root, "shared.log")
@@ -207,10 +207,10 @@ function failures(opt)
     os.mkdir(project)
     io.writefile(path.join(project, "a.c"), "int answer(void) { return 42; }\n")
     io.writefile(path.join(project, "xmake.lua"), table.concat({
-        "add_addons(\"revenant\", {sourcedir = \"" .. path.absolute(path.join(os.scriptdir(), "..", "..")) .. "\"})",
+        "includes(\"" .. path.absolute(path.join(os.scriptdir(), "..", "..")) .. "/includes/revenant.lua\")",
         "rule(\"cached\")",
         "    on_config(function (target)",
-        "        import(\"@addon.revenant.apple.ccache\", {anonymous = true}).enter(target, {program = \"" .. fake .. "\", folder = \"" .. store .. "\", basedir = \"" .. root .. "\"})",
+        "        import(\"apple.ccache\", {anonymous = true}).enter(target, {program = \"" .. fake .. "\", folder = \"" .. store .. "\", basedir = \"" .. root .. "\"})",
         "    end)",
         "rule_end()",
         "target(\"t\")",

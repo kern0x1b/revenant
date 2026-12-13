@@ -124,14 +124,14 @@ function failures(opt)
         table.insert(found, "a package that loads the toolchain before ld64 is installed must stop in the load of the checkout's toolchain naming the package, and not go on to a flag with nil in it: " .. told_late:gsub("\n", " | "):sub(1, 600))
     end
     local lenient_file = path.join(folder, "apple-ios-lenient-load.lua")
-    local strict_text = "import(\"@self.apple.located\").load_tools"
+    local strict_text = "import(\"apple.located\").load_tools"
     local text = io.readfile(current)
     local at = text:find(strict_text, 1, true)
     if not at then
         table.insert(found, "toolchains/apple-ios/xmake.lua no longer reads its tool paths through located.load_tools, which this test's control rewrites")
     else
         local modules = opt.modules:gsub("%%", "%%%%")
-        local lenient = (text:sub(1, at - 1) .. "import(\"@self.apple.located\").check_tools" .. text:sub(at + #strict_text))
+        local lenient = (text:sub(1, at - 1) .. "import(\"apple.located\").check_tools" .. text:sub(at + #strict_text))
             :gsub("import%(\"@self%.apple%.([%w_]+)\"%)", "import(\"apple.%1\", {rootdir = \"" .. modules .. "\"})")
         io.writefile(lenient_file, lenient)
         local _, _, told_lenient = resolve("lenient", folder, repo, lenient_file, true)

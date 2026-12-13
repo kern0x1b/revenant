@@ -1,3 +1,4 @@
+includes("../../includes/revenant.lua")
 if get_config("component") ~= "" or not is_plat("iphoneos") then
     return
 end
@@ -11,10 +12,10 @@ end
 target("swiftUnicodeDataTables")
     set_kind("static")
     set_default(false)
-    add_rules("@addon/revenant/apple-ios")
+    add_rules("apple-ios")
     add_packages("swift")
     on_load(function (target)
-        local swift = import("@addon.revenant.apple.swift", {anonymous = true})
+        local swift = import("apple.swift", {anonymous = true})
         local tables = swift.unicode_tables(source(target))
         target:add("files", path.join(tables.folder, "*.cpp"))
         target:add("includedirs", tables.includedirs)
@@ -22,13 +23,13 @@ target("swiftUnicodeDataTables")
         target:add("cxxflags", tables.cxxflags)
     end)
     on_config(function (target)
-        local swift = import("@addon.revenant.apple.swift", {anonymous = true})
+        local swift = import("apple.swift", {anonymous = true})
         local generated = path.join(target:autogendir(), "generated")
         io.writefile(path.join(generated, "swift", "Runtime", "CMakeConfig.h"), swift.runtime_config(target:pkg("swift"):version_str()))
         target:add("includedirs", generated)
     end)
     after_build(function (target)
-        local swift = import("@addon.revenant.apple.swift", {anonymous = true})
+        local swift = import("apple.swift", {anonymous = true})
         local found = target:toolchain("apple-ios")
         found:load()
         swift.build_module({

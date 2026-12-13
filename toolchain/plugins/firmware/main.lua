@@ -37,7 +37,7 @@ function main()
     task.run("config", {plat = "macosx", component = "firmware-tools"}, {disable_dump = true})
     local tool = project.required_package("firmware-tools")
     if not tool then
-        raise("the project requires no firmware-tools; includes(\"@addon/revenant/apple-ios\") provides it")
+        raise("the project requires no firmware-tools; includes(\"apple-ios\") provides it")
     end
     local revenant_firmware = path.join(tool:installdir(), "bin", "revenant-firmware")
     if action == "rootfs" then

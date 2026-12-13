@@ -100,7 +100,7 @@ function package_of(requirement, install)
     local lines = {string.format("add_repositories(%q)", "revenant " .. root()),
                    string.format("add_requires(%q, {system = false})", requirement)}
     if install then
-        table.insert(lines, string.format("add_addons(%q, {sourcedir = %q})", "revenant", path.join(root(), "toolchain")))
+        table.insert(lines, string.format("includes(%q)", path.join(root(), "toolchain", "includes", "revenant.lua")))
     end
     io.writefile(path.join(scratch, "xmake.lua"), table.concat(lines, "\n") .. "\n")
     local failure

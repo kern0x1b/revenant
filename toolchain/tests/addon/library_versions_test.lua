@@ -1,6 +1,6 @@
 import("fixtures")
 
-local check = import("@addon.revenant.apple.library_versions", {anonymous = true})
+local check = import("apple.library_versions", {anonymous = true})
 
 local ARMV7 = {12, 9}
 local ARMV7S = {12, 11}
