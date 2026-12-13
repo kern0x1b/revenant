@@ -198,7 +198,13 @@ function recipes(root)
     for _, recipe in ipairs(RECIPES) do
         explicit[recipe.folder] = true
     end
-    local all = table.clone(RECIPES)
+    -- an explicit entry is for a recipe that exists in this root: a checkout or fixture without it has nothing to digest
+    local all = {}
+    for _, recipe in ipairs(RECIPES) do
+        if os.isfile(path.join(root, recipe.folder, "xmake.lua")) then
+            table.insert(all, recipe)
+        end
+    end
     for _, recipe in ipairs(derived(root, explicit)) do
         table.insert(all, recipe)
     end
