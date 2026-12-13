@@ -43,9 +43,30 @@ static BOOL revenant_is_image(id contents)
     return contents && CFGetTypeID((__bridge CFTypeRef)contents) == CGImageGetTypeID();
 }
 
-static BOOL revenant_is_surface(id contents)
+static IOSurfaceRef revenant_half_surface(void)
 {
-    return contents && CFGetTypeID((__bridge CFTypeRef)contents) == IOSurfaceGetTypeID();
+    /* Two pixels of 16-bit floats, four channels each: (1, 0.5, 0, 1) and (NaN, -1, 2, 0.25). */
+    NSDictionary *properties = @{
+        (__bridge NSString *)kIOSurfaceWidth: @2,
+        (__bridge NSString *)kIOSurfaceHeight: @1,
+        (__bridge NSString *)kIOSurfaceBytesPerElement: @8,
+        (__bridge NSString *)kIOSurfacePixelFormat: @0x52476841
+    };
+    IOSurfaceRef surface = IOSurfaceCreate((__bridge CFDictionaryRef)properties);
+    IOSurfaceLock(surface, 0, NULL);
+    uint16_t *pixels = IOSurfaceGetBaseAddress(surface);
+    const uint16_t values[8] = {0x3C00, 0x3800, 0x0000, 0x3C00, 0x7E00, 0xBC00, 0x4000, 0x3400};
+    memcpy(pixels, values, sizeof values);
+    IOSurfaceUnlock(surface, 0, NULL);
+    return surface;
+}
+
+static BOOL revenant_has_bytes(id contents, const uint8_t *wanted, size_t length)
+{
+    CFDataRef data = CGDataProviderCopyData(CGImageGetDataProvider((__bridge CGImageRef)contents));
+    BOOL same = CFDataGetLength(data) >= (CFIndex)length && memcmp(CFDataGetBytePtr(data), wanted, length) == 0;
+    CFRelease(data);
+    return same;
 }
 
 int main(int argc, char **argv)
@@ -90,10 +111,20 @@ int main(int argc, char **argv)
 
         IOSurfaceRef gray = revenant_surface(4, 4, 0x4C303038, 1, 3);
         layer.contents = (__bridge id)gray;
-        revenant_check(revenant_is_surface(layer.contents), "an unsupported format is passed on unchanged", @"the surface was converted or dropped");
-
+        revenant_check(revenant_is_image(layer.contents) && CGImageGetBitsPerPixel((__bridge CGImageRef)layer.contents) == 8 && revenant_same_bytes(gray, (__bridge CGImageRef)layer.contents), "an L008 surface becomes an 8-bit gray CGImage with its bytes", @"the L008 surface was not converted");
         layer.contents = nil;
-        revenant_check(layer.contents == nil, "nil clears a passed-on surface", @"the contents are not nil");
+
+        IOSurfaceRef half = revenant_half_surface();
+        layer.contents = (__bridge id)half;
+        const uint8_t halfBytes[8] = {255, 128, 0, 255, 0, 0, 255, 64};
+        revenant_check(revenant_is_image(layer.contents) && revenant_has_bytes(layer.contents, halfBytes, sizeof halfBytes), "an RGhA surface becomes 8-bit RGBA: 1 and 0.5 are 255 and 128, NaN is 0, negatives are 0, and values above 1 are 255", @"the RGhA surface was not converted to the expected bytes");
+        layer.contents = nil;
+        CFRelease(half);
+
+        IOSurfaceRef unknown = revenant_surface(4, 4, 0x41524742, 4, 9);
+        layer.contents = (__bridge id)unknown;
+        revenant_check(layer.contents == nil, "a format the layer does not show clears the contents instead of passing the surface on", @"the surface was passed on");
+        CFRelease(unknown);
 
         CALayer *background = [CALayer layer];
         IOSurfaceRef threaded = revenant_surface(2, 2, 0x42475241, 4, 5);
