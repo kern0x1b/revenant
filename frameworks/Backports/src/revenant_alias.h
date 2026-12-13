@@ -39,6 +39,17 @@ struct revenant_alias {
     @implementation REVENANT_ALIAS_CLASS(Name) (RevenantProtocols) \
     @end \
     _Pragma("clang diagnostic pop")
+/* ld64 956.6 asserts (classROAtom != NULL, objc.cpp:877) in OptimizeCategories<arm64> when a metaclass name is
+   set to another metaclass's address, so an arm64 slice exports only the class alias; the metaclass alias stays on
+   the other slices, which link without the assertion. Reproduced by linking one object with the alias, which asserts
+   only with the metaclass .set (frameworks/Backports/tests/alias_metaclass_arm64_test.lua). */
+#if defined(__arm64__)
+#define REVENANT_ALIAS_LINKAGE(Name) \
+    __asm__(".globl _OBJC_CLASS_$_" #Name "\n"                                                                     \
+            ".set _OBJC_CLASS_$_" #Name ", _OBJC_CLASS_$_Revenant" #Name "\n");                                      \
+    __attribute__((used, section("__DATA,__port_alias"))) static const struct revenant_alias revenant_alias_##Name = { \
+        REVENANT_ALIAS_SELF(Name), #Name};
+#else
 #define REVENANT_ALIAS_LINKAGE(Name) \
     __asm__(".globl _OBJC_CLASS_$_" #Name "\n"                                                                     \
             ".set _OBJC_CLASS_$_" #Name ", _OBJC_CLASS_$_Revenant" #Name "\n"                                        \
@@ -46,6 +57,7 @@ struct revenant_alias {
             ".set _OBJC_METACLASS_$_" #Name ", _OBJC_METACLASS_$_Revenant" #Name "\n");                              \
     __attribute__((used, section("__DATA,__port_alias"))) static const struct revenant_alias revenant_alias_##Name = { \
         REVENANT_ALIAS_SELF(Name), #Name};
+#endif
 #endif
 
 

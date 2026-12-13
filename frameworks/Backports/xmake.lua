@@ -913,7 +913,7 @@ if is_plat("iphoneos") and not SELECTED then
 
     backports_tests("backports_uikit", {uikit = "uikit_test.lua"})
     backports_tests("backports_avfoundation", {avfoundation = "avfoundation_test.lua"})
-    backports_tests("backports_aliases", {alias_adoption = "alias_adoption_test.lua"})
+    backports_tests("backports_aliases", {alias_adoption = "alias_adoption_test.lua", alias_metaclass = "alias_metaclass_arm64_test.lua"})
 else
     backports_tests("backports", {alias_protocols = "alias_protocols_test.lua", generator = "backports_test.lua",forwarders = "forwarders_test.lua", markers = "markers_test.lua", srcimage = "skeleton_src_image_test.lua", device_probe = "device_probe_test.lua", libsystem = "libsystem_test.lua", libsystem_at = "libsystem_at_test.lua", libsystem_dispatch = "libsystem_dispatch_test.lua", libsystem_unfair = "libsystem_unfair_test.lua", foundation_base64 = "foundation_base64_test.lua", webauth = "webauth_test.lua", demand = "demand_test.lua",
                                   uti = "uti_test.lua", cryptokit = "cryptokit_test.lua", naturallanguage = "nl_test.lua", naturallanguageoverlay = "natural_language_overlay_test.lua", usernotifications = "user_notifications_test.lua",

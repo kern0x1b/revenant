@@ -3,6 +3,18 @@ local TOOLS = {
     llvm = {tool = {"bin", "clang"}, used = "the compiler of every target"}
 }
 
+import("core.project.project")
+
+-- The strip of the cctools-strip package, which strips linked images. Every strip of a build runs this one, so none
+-- comes from the host Xcode.
+function strip_program()
+    local package = project.required_package("strip")
+    if not package or not package:installdir() then
+        raise("the cctools-strip package is required but has no install folder in this configuration: configure again, so xmake installs it")
+    end
+    return path.join(package:installdir(), "bin", "strip")
+end
+
 local function explanation(name, version, used)
     return string.format("the %s %s package is required but has no install folder in this configuration, so the apple-ios toolchain has no path for %s "
                          .. "(a nil folder would become the text 'nil/...' in a flag, and the compiler would say 'invalid linker name'). "

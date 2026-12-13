@@ -17,6 +17,7 @@ add_requires("revenant@iphoneos-sdk 26.2", {alias = "iphoneos-sdk"})
 add_requires("revenant@llvm 23.1.3", {alias = "llvm", configs = {libraries = true}})
 add_requires("revenant@bazel 9.3.3", {alias = "bazel", system = false})
 add_requires("revenant@cctools-lipo 1030.6.3", {alias = "lipo", system = false})
+add_requires("revenant@cctools-strip 1030.6.3", {alias = "strip", system = false})
 add_requires("revenant@render-png", {alias = "render-png", system = false})
 add_requires("revenant@resvg 0.50.0", {alias = "resvg", system = false})
 
@@ -68,6 +69,7 @@ local function suites(name, list, packages, group, own)
                 table.join2(arguments, {
                     ld64 = path.join(target:pkg("ld64"):installdir(), "bin", "ld"),
                     ldid = path.join(target:pkg("ldid"):installdir(), "bin", "ldid"),
+                    strip = path.join(target:pkg("strip"):installdir(), "bin", "strip"),
                     clang = path.join(target:pkg("llvm"):installdir(), "bin", "clang"),
                     sdk = os.dirs(path.join(target:pkg("iphoneos-sdk"):installdir(), "Developer.app", "Contents", "Developer",
                                             "Platforms", "iPhoneOS.platform", "Developer", "SDKs", "iPhoneOS*.sdk"))[1]
@@ -110,7 +112,7 @@ local function suites(name, list, packages, group, own)
     target_end()
 end
 
-local packages = {"ld64", "ldid", "iphoneos-sdk", "llvm"}
+local packages = {"ld64", "ldid", "iphoneos-sdk", "llvm", "strip"}
 
 suites("toolchain_light", light, {})
 suites("toolchain_packages", packaged, packages)
