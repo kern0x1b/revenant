@@ -1,3 +1,4 @@
+local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
 local text = import("lib.text", {rootdir = os.scriptdir(), anonymous = true})
 local tree = import("lib.tree", {rootdir = os.scriptdir(), anonymous = true})
 local outcome = import("lib.outcome", {rootdir = os.scriptdir(), anonymous = true})
@@ -130,7 +131,7 @@ end
 local function platform(device, settings)
     local missing = {}
     for line in (os.iorun("otool -L " .. path.join(tree.demo(), "SwiftUIDemo")) or ""):gmatch("[^\n]+") do
-        local lib = line:match("^%s*(/usr/lib/revenant/%S+)")
+        local lib = line:match("^%s*(" .. layout.pattern_of(layout.lib_root()) .. "/%S+)")
         if lib and not line:find(", weak)", 1, true) and not on_device(device, settings, "test -f " .. lib .. " && echo present") then
             table.insert(missing, lib)
         end
