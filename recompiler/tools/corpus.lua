@@ -63,7 +63,7 @@ function ios(e, argv)
 end
 
 function armv7(e, argv)
-    os.execv("xcrun", table.join({"clang", "-target", "armv7-apple-ios6.0", "-isysroot", e.sdk, "-fuse-ld=" .. e.ld}, argv))
+    os.execv("xcrun", table.join({"clang", "-target", env.armv7_triple(), "-isysroot", e.sdk, "-fuse-ld=" .. e.ld}, argv))
 end
 
 function sign(e, file)

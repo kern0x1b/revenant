@@ -188,7 +188,7 @@ local function probe_system_libraries(e, out, symbols, flags)
         table.insert(referenced, "&" .. symbol:sub(2))
     end
     io.writefile(source, table.concat(declared, "\n") .. "\nvoid *const probe[] = {" .. table.concat(referenced, ", ") .. "};\n")
-    local linked = os.execv("xcrun", table.join({"clang", "-target", "armv7-apple-ios6.0", "-isysroot", e.sdk, "-fuse-ld=" .. e.ld, "-dynamiclib", source}, flags,
+    local linked = os.execv("xcrun", table.join({"clang", "-target", env.armv7_triple(), "-isysroot", e.sdk, "-fuse-ld=" .. e.ld, "-dynamiclib", source}, flags,
                                                 {"-o", binary}), {stderr = log, try = true}) == 0
     if linked then
         local installs = library_installs(binary)
@@ -449,7 +449,7 @@ function translate(input, includes, out, images, opt)
     end
     local base = getenv("XL_BASE") or "0x10000000"
     local guest = {"-target", "arm64-apple-ios12.0", "-isysroot", e.sdk, "-O2", "-fno-stack-protector", "-U_FORTIFY_SOURCE", "-D_FORTIFY_SOURCE=0", "-w"}
-    local host = {"-target", "armv7-apple-ios6.0", "-marm", "-isysroot", e.sdk, "-O2", "-w"}
+    local host = {"-target", env.armv7_triple(), "-marm", "-isysroot", e.sdk, "-O2", "-w"}
     if library then
         table.insert(host, "-fPIC")
     end
@@ -558,7 +558,9 @@ function translate(input, includes, out, images, opt)
     end
 
     local entitlements = o("entitlements.plist")
-    if os.execv("codesign", {"-d", "--entitlements", ":-", input}, {stdout = entitlements, stderr = os.nuldev(), try = true}) ~= 0 then
+    local signing = o("codesign.err")
+    if os.execv("codesign", {"-d", "--entitlements", ":-", input}, {stdout = entitlements, stderr = signing, try = true}) ~= 0 then
+        print("warning: no entitlements read from %s, the guest runs without them: %s", input, io.readfile(signing):trim())
         io.writefile(entitlements, "")
     end
     run(e.xlgen, table.join({"--entitlements", entitlements, "--sdk", e.sdk, "--resource-dir", e.resourcedir, "--includes", includes,
@@ -764,7 +766,7 @@ function translate(input, includes, out, images, opt)
         kind = {"-dynamiclib", "-install_name", getenv("XL_INSTALL_NAME") or "@rpath/" .. name .. ".dylib", "-Wl,-exported_symbols_list," .. o("exports.txt")}
     end
     local function link(more)
-        return os.execv("xcrun", table.join({"clang", "-target", "armv7-apple-ios6.0", "-isysroot", e.sdk, "-fuse-ld=" .. e.ld}, kind,
+        return os.execv("xcrun", table.join({"clang", "-target", env.armv7_triple(), "-isysroot", e.sdk, "-fuse-ld=" .. e.ld}, kind,
                                             backport_flags, {"-Wl,-no_objc_category_merging", "-Wl,-no_deduplicate"}, words(io.readfile(o("layout.txt"))),
                                             lifted_objs, runtime_objects,
                                             library and {o("library.o")} or {},
@@ -848,7 +850,7 @@ function translate(input, includes, out, images, opt)
     run(e.ldid, {"-S", binary})
     if library then
         local registry = o(name .. "-classes.dylib")
-        run("xcrun", {"clang", "-target", "armv7-apple-ios6.0", "-isysroot", e.sdk, "-fuse-ld=" .. e.ld, "-dynamiclib", "-install_name",
+        run("xcrun", {"clang", "-target", env.armv7_triple(), "-isysroot", e.sdk, "-fuse-ld=" .. e.ld, "-dynamiclib", "-install_name",
                       "@rpath/" .. name .. "-classes.dylib", o("registry.c"), binary, "-o", registry})
         print("registry: renamed %d sections", macho.rename_sections(registry, false))
         run(e.ldid, {"-S", registry})
