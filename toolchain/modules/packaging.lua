@@ -3,6 +3,55 @@ import("core.project.config")
 import("core.project.project")
 import("debian")
 
+local function copied(value)
+    if type(value) ~= "table" then
+        return value
+    end
+    local found = {}
+    for key, item in pairs(value) do
+        found[key] = copied(item)
+    end
+    return found
+end
+
+-- A project that locks its packages (package.requires_lock) has one section of xmake-requires.lock per plat|arch.
+-- A slice configures in a config folder of its own, where xmake finds no section for its architecture and loads the
+-- revenant recipes from the moving branch. So before any slice configures, the slice's section becomes a copy of the
+-- main architecture's section, every time: the repository, the commit and the entries, so that when the pin moves,
+-- the slices move with the main architecture. A project that locks its packages but has no section for the main
+-- architecture is refused here, before any slice is configured.
+function sync_slice_locks(opt)
+    local slices = {}
+    for _, architecture in ipairs(opt.architectures) do
+        if architecture ~= opt.arch then
+            table.insert(slices, architecture)
+        end
+    end
+    if #slices == 0 or not opt.requires_lock then
+        return
+    end
+    local main = opt.plat .. "|" .. opt.arch
+    local current = os.isfile(opt.lockfile) and io.readfile(opt.lockfile) or nil
+    local lock = current and io.load(opt.lockfile) or {}
+    local section = lock[main]
+    if not section then
+        raise("%s has no [\"%s\"] section, and the project locks its packages (package.requires_lock): the slices %s cannot be configured from the pinned recipes. Build the project for %s once so that xmake writes the section, then build again",
+              opt.lockfile, main, table.concat(slices, ", "), main)
+    end
+    for _, architecture in ipairs(slices) do
+        lock[opt.plat .. "|" .. architecture] = copied(section)
+    end
+    local content = string.serialize(lock, {orderkeys = true})
+    if content == current then
+        return
+    end
+    -- staged beside the lock, not in the system temporary folder: a test may not use that folder
+    local staged = opt.lockfile .. ".staged"
+    io.writefile(staged, content, {encoding = "binary"})
+    os.cp(staged, opt.lockfile, {copy_if_different = true})
+    os.rm(staged)
+end
+
 function universal(target, architectures, stage)
     import("apple.merge")
     import("apple.platform")
@@ -10,6 +59,8 @@ function universal(target, architectures, stage)
     import("apple.compat")
     import("apple.dyld")
     local bundles, slices = {}, {}
+    sync_slice_locks({lockfile = project.requireslock(), requires_lock = project.policy("package.requires_lock") and true or false,
+                      plat = config.plat(), arch = config.arch(), architectures = architectures})
     for _, architecture in ipairs(architectures) do
         local built
         if architecture == config.arch() then
