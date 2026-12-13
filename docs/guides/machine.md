@@ -22,12 +22,14 @@ machine, and the absolute paths in an install do not move (see [The shared store
 | `memo`, `suite-memo` | the remembered verdicts of prepush |
 | `roots/*.txt` | the installs that other tools build against |
 
-The **cache** holds the rest. Every worktree shares the `.cache` of the main checkout, which git ignores: a linked worktree
-has no `.cache` of its own, so the heavy files that are the same for every checkout are kept once. Scratch is not
-shared: each run writes its own folder under `.cache/scratch/<task>/`, made with `workspace.fresh`, and a shared file
-is written under a temporary name and moved over its target, so no run reads another's half-written file. Two runs
-never write the same scratch folder. `REVENANT_CACHE` names another folder. `toolchain/modules/cache.lua` finds the checkout from any worktree. `./xmakew`
-exports both folders it uses, and links `xmake` and `xmake-global` of the cache to the store, so a tool that reads
+The **cache** holds the rest. Each checkout has its own: `./xmakew` sets `REVENANT_CACHE` to the `.cache` of the working
+tree it runs in, so a linked worktree has its own `.cache` (git ignores it). `REVENANT_CACHE` names another folder. The
+heavy part that never changes, the device releases of `.cache/dyld`, is not downloaded again per worktree: a device
+configure clones it from another checkout (see [Which cache to clone](#which-cache-to-clone)). Scratch goes to
+`.cache/scratch/<task>/`, and each run writes into a folder of its own, made with `workspace.fresh`. A file several
+runs read or write is written under a temporary name and renamed over its target, so no run reads another's
+half-written file. `toolchain/modules/cache.lua` finds the main checkout from any worktree (for the list of
+checkouts). `./xmakew` links `xmake` and `xmake-global` of the cache to the store, so a tool that reads
 `<cache>/xmake-global/.xmake/packages` reads the store's.
 
 | Folder of the cache | What it is |
@@ -161,11 +163,27 @@ them with `cp -c -R -p` (an APFS clone). Two folders are needed by the checks:
 
 ### Which cache to clone
 
-`dyld` is the one part of a new cache that clones itself. `tools/dyld_caches.lua`, which the first step of every prepush
-run calls, gives the checkout each release folder it lacks: the first folder of `.cache/dyld` of the main checkout or of
-`.cache*/dyld` of another worktree (`git worktree list`) that holds a `dyld_shared_cache_<arch>` with its `.source` note,
-or a `libraries_<arch>` folder, is cloned into this checkout's `.cache/dyld` with an APFS clone. A release this checkout
-already holds is left as it is. The clone goes through a staging folder and a lock.
+`dyld` is the one part of a new cache that clones itself, at configure. The configure of an `iphoneos` build
+(`toolchain/modules/apple/dyld_caches.lua`, `configure`) gives the checkout each release folder it lacks: the release
+folder of `.cache/dyld` of the main checkout or of `.cache*/dyld` of another worktree (`git worktree list`) that holds a
+`dyld_shared_cache_<arch>` with its `.source` note, or a `libraries_<arch>` folder, is copied into this checkout's
+`.cache/dyld` with `cp -cR`, which makes APFS copy-on-write clones and takes no disk space. A release this checkout
+already holds is left as it is. The copy goes through a staging folder and a lock.
+
+A clone is refused, before any copy, unless its source is the cache of a checkout (a top that holds `xmakew`, with its
+`.cache` folder at the top and no cache inside another one), and unless the source and the target are on one APFS
+volume: `cp -c` would copy the bytes on any other volume, so the refusal names the volume instead. Volumes are compared by
+their mount point (`df -P`), not by device number.
+
+The firmware of the emulator and of `./xmakew firmware` (the root filesystem, the kernelcache and the catalog) is cloned
+the same way, but only when a command reads it, never at configure: a checkout takes the entry it needs from another
+checkout, and downloads it only when no checkout holds it.
+
+If no checkout holds the device release, configure stops and names the command that downloads it:
+
+    ./xmakew firmware --arch=armv7 fetch 6.1.3
+
+`tools/dyld_caches.lua` runs the same step by hand and reports what it cloned.
 
     ./xmakew l -P . tools/dyld_caches.lua
 
