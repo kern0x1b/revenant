@@ -1238,6 +1238,7 @@ local EXTRA = {
         "toolchain/tests/xmake.lua",
         "toolchain/tests/addon/fixtures.lua",
         "toolchain/tests/addon/source_lock_test.lua",
+        "toolchain/tools/install_once.lua",
     },
     swift_flags_test = {
         "toolchain/modules/byteorder.lua",

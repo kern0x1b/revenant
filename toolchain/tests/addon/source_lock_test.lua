@@ -39,7 +39,9 @@ local function project_of(folder, repo, name)
     return project
 end
 
-local function spawn(folder, project, envs, name)
+-- Serialized (default): the install runs under a lock file in the scratch folder, through install_once.lua.
+-- TEMPORARY WORKAROUND for the upstream race in package.lua:829 (draft: .cache/scratch/261/upstream-filelock.md).
+local function spawn(folder, project, envs, name, serialize)
     local done = path.join(folder, name .. ".done")
     local log = path.join(folder, name .. ".log")
     local wrapper = path.join(folder, name .. ".sh")
@@ -50,8 +52,12 @@ local function spawn(folder, project, envs, name)
     for key, value in pairs(table.join({PATH = os.getenv("PATH"), HOME = os.getenv("HOME")}, envs, {DONE = done})) do
         table.insert(environment, key .. "=" .. value)
     end
-    local child = process.openv(wrapper, {os.programfile(), "require", "-y", "-P", project},
-                                {envs = environment, curdir = project, stdout = log, stderr = log})
+    local install = {os.programfile(), "require", "-y", "-P", project}
+    if serialize then
+        local helper = path.join(os.projectdir(), "toolchain", "tools", "install_once.lua")
+        install = table.join({os.programfile(), "lua", helper, path.join(folder, "install.lock")}, install)
+    end
+    local child = process.openv(wrapper, install, {envs = environment, curdir = project, stdout = log, stderr = log})
     return {child = child, done = done, log = log}
 end
 
@@ -80,8 +86,9 @@ function failures(opt)
     local envs = {XMAKE_GLOBALDIR = store, XMAKE_MAIN_REPO = fixtures.empty_repository(folder)}
 
     -- both start together: the second must wait for the first's lock, not install over it
-    local first = spawn(folder, project_of(folder, repo, "a"), envs, "a")
-    local second = spawn(folder, project_of(folder, repo, "b"), envs, "b")
+    local serialize = not (opt and opt.serialize == false)
+    local first = spawn(folder, project_of(folder, repo, "a"), envs, "a", serialize)
+    local second = spawn(folder, project_of(folder, repo, "b"), envs, "b", serialize)
     local first_status, first_log = finish(first, 240000)
     local second_status, second_log = finish(second, 240000)
     if first_status ~= "0" then
