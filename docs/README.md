@@ -42,6 +42,7 @@ The documents of revenant, by kind ([Diátaxis](https://diataxis.fr)): tutorials
 | [Build libsql for iOS 6](guides/toolchain/libsql.md) | the libsql package for armv7 iOS 6.0: its Rust build with the pinned nightly, the link checks and the test |
 | [Write a package](guides/toolchain/packages.md) | a package in the repository's package store |
 | [Swift C++ interoperability on iOS 6](guides/toolchain/swift-cxx-interop.md) | the armv7 iOS 6.0 interop mode against the bundled libc++, and the thread-local and std checks |
+| [Move an application from the addon to a checkout](guides/toolchain/migrate-from-addon.md) | the lines an application changes when revenant is a checkout included by path instead of the fork's addon |
 | [Working on the toolchain](guides/toolchain/contributing.md) | the contributor guide |
 | [The toolchain's tests](reference/toolchain/tests.md) | the suites, and what runs where |
 | [Rules, values and checks](reference/toolchain/rules.md) | the target rules and the values each one reads |
