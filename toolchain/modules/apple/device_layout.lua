@@ -1,7 +1,6 @@
 -- Where revenant's own files live on the device. The system partition is small and the data partition is not, so every
 -- library, engine and app revenant installs sits under one root on the data partition. This module is the only place
--- that writes the root: each install name, runtime path, package folder and check reads it from here, and a literal
--- of the old system folders anywhere else fails the host tests (device_layout_test).
+-- that writes the root: each install name, runtime path, package folder and check reads it from here.
 local byteorder = import("byteorder", {rootdir = path.join(os.scriptdir(), "..")})
 
 local ROOT = "/private/var/revenant"
