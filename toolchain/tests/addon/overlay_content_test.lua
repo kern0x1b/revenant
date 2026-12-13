@@ -27,7 +27,7 @@ end
 
 function failures(arguments)
     local found = {}
-    local output = workspace.run("overlay-content")
+    local output = workspace.fresh("overlay-content")
     os.rm(output)
     local sdk, elsewhere = path.join(output, "Fixture.sdk"), path.join(output, "moved", "Fixture.sdk")
     local named = fixture(arguments.sdk, sdk)

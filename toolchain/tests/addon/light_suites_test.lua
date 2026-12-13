@@ -89,7 +89,10 @@ function failures(opt)
     check("an unchanged tree keeps the suite's key", light.key_for(host_input, "host_load_test"), host_key)
 
     local workspace = import("@addon.revenant.workspace", {anonymous = true})
-    local store = path.join(workspace.run(), "store-facts")
+    -- A folder of this run alone: the orchestrator's folders are counted below, and another run of this
+    -- worktree must not add to that count or write the probe files of this one.
+    local base = workspace.fresh("light-suites-test")
+    local store = path.join(base, "store-facts")
     local packages = path.join(store, "xmake-global", ".xmake", "packages")
     local llvm = path.join(packages, "l", "llvm", "23.1.3")
     os.mkdir(llvm)
@@ -99,7 +102,7 @@ function failures(opt)
     check("a changed manifest moves the store facts", memo.store_installs(packages) ~= before, true)
     os.rm(store)
 
-    local guard_script = path.join(workspace.run(), "guard-probe.lua")
+    local guard_script = path.join(base, "guard-probe.lua")
     io.writefile(guard_script, table.concat({
         "local guard = import(\"suite_guard\", {rootdir = \"" .. (opt.modules:gsub("\\", "\\\\")) .. "\", anonymous = true})",
         "local root = path.normalize(path.absolute(path.join(\"" .. (opt.modules:gsub("\\", "\\\\")) .. "\", \"..\", \"..\")))",
@@ -123,20 +126,20 @@ function failures(opt)
     end
     os.rm(guard_script)
 
-    local logs = path.join(workspace.run(), "light-suites.abcdef")
+    local logs = path.join(base, "light-suites.abcdef")
     local task = light.children_task(logs)
     check("the scratch of the children lies inside the folder of the run", task, path.join(workspace.task(), "light-suites.abcdef", "scratch"))
     check("the scratch of the children is a task name under the scratch, not an absolute path", path.is_absolute(task), false)
 
     local leaked = {}
-    for _, folder in ipairs(os.dirs(path.join(workspace.run(), "light-suites.*"))) do
+    for _, folder in ipairs(os.dirs(path.join(base, "light-suites.*"))) do
         leaked[folder] = true
     end
     local root = path.absolute(path.join(opt.modules, "..", ".."))
     local nested = os.iorunv(os.programfile(), {"l", "-P", root, path.join(root, "toolchain", "tests", "light_suites.lua"), "tmp_use_test"},
                              {envs = {REVENANT_LIGHT_CHILD = ""}})
     check("a run of the orchestrator reports its suites", nested:find("light suites: 1 passed", 1, true) ~= nil, true)
-    for _, folder in ipairs(os.dirs(path.join(workspace.run(), "light-suites.*"))) do
+    for _, folder in ipairs(os.dirs(path.join(base, "light-suites.*"))) do
         check("the orchestrator removes its folder and the scratch of its children " .. path.filename(folder), leaked[folder], true)
     end
 

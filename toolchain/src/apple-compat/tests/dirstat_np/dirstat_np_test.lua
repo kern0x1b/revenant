@@ -5,7 +5,7 @@ function main()
     local compat = path.absolute(path.join(dir, "..", ".."))
     local test = path.join(dir, "dirstat_np_test.c")
     local header = path.join(compat, "include", "revenant", "dirstat_np.h")
-    local out = workspace.run("apple-compat-dirstat")
+    local out = workspace.fresh("apple-compat-dirstat")
     local apple, ours = path.join(out, "apple"), path.join(out, "ours")
     local objects = {}
     for _, name in ipairs({"dirstat_np", "openat", "fstatat"}) do

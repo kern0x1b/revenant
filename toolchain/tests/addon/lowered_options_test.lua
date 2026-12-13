@@ -46,7 +46,7 @@ function failures(arguments)
         end
     end
 
-    local output = workspace.run("lowered-options")
+    local output = workspace.fresh("lowered-options")
     os.rm(output)
     os.mkdir(output)
     local vfs = lowered.overlay(arguments.sdk, path.join(output, "overlay"))

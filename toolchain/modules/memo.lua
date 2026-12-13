@@ -214,7 +214,9 @@ function cached_value(folder, key, compute)
     local folder = path.directory(file)
     local kept = {}
     for _, entry in ipairs(os.files(path.join(folder, "*"))) do
-        table.insert(kept, string.format("%d %s", os.mtime(entry), entry))
+        if not entry:find(".tmp.", 1, true) then
+            table.insert(kept, string.format("%d %s", os.mtime(entry), entry))
+        end
     end
     byteorder.sort(kept)
     for index = 1, #kept - 40 do

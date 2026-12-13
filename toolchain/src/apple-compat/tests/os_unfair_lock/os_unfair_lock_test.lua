@@ -17,7 +17,7 @@ function main()
         table.insert(sources, path.join(compat, "src", "os_unfair_lock_" .. name .. ".c"))
     end
     local test = path.join(dir, "os_unfair_lock_test.c")
-    local out = workspace.run("apple-compat-dispatch")
+    local out = workspace.fresh("apple-compat-dispatch")
     local apple, ours = path.join(out, "apple"), path.join(out, "ours")
     os.vrunv("xcrun", {"clang", "-O1", "-o", apple, test, "-lpthread"})
     os.vrunv("xcrun", table.join({"clang", "-O1", "-I", path.join(compat, "include"), "-o", ours, test}, sources, {"-lpthread"}))

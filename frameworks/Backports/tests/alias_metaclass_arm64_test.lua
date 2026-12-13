@@ -7,6 +7,13 @@
 -- and RevenantDispatchClasses.m, the object that asserted first, with the ld64 that the current recipe builds.
 local backports = path.absolute(path.join(os.scriptdir(), ".."))
 local repository = path.absolute(path.join(backports, "..", ".."))
+local workspace = import("@addon.revenant.workspace", {anonymous = true})
+
+-- The folder this run writes its objects into: a folder of its own, so two runs in one worktree never
+-- remove each other's objects. Made by workspace.fresh, which gives a new name on every call.
+function scratch_folder()
+    return workspace.fresh("backports-alias-metaclass")
+end
 local SOURCES = {"src/Foundation/NSUnit.m", "src/Foundation/NSDimension.m", "src/Foundation/NSUnitTemperature.m",
                  "src/libSystem/RevenantDispatchClasses.m"}
 local SUBCLASS_NEEDS = {"_OBJC_METACLASS_$_NSDimension", "_OBJC_METACLASS_$_NSUnit"}
@@ -46,9 +53,7 @@ function main()
     local sdk = os.dirs(path.join(packages, "i", "iphoneos-sdk", "26.2", "**", "Developer.app", "Contents", "Developer",
                                   "Platforms", "iPhoneOS.platform", "Developer", "SDKs", "iPhoneOS*.sdk"))[1]
                 or raise("the iphoneos-sdk 26.2 package has no iPhoneOS SDK")
-    local folder = path.join(repository, ".cache", "scratch", "backports-alias-metaclass")
-    os.tryrm(folder)
-    os.mkdir(folder)
+    local folder = scratch_folder()
 
     local objects, defined = {}, {}
     for _, source in ipairs(SOURCES) do
