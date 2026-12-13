@@ -27,7 +27,7 @@ local ALWAYS = {"xmake.lua", ".gitignore", "xmakew", "toolchain/addon.lua", "too
                 "toolchain/src/**/xmake.lua", "frameworks/**/xmake.lua", "frameworks/Backports/tools/**", "packages/**/xmake.lua", "packages/**/patches/**", "packages/*/*/port/digest.lua", "addons/**/xmake.lua",
                 "emulator/**", "recompiler/**", "neon/**", "toolchain/tests/**/xmake.lua",
                 "toolchain/tests/light_suites.lua", "toolchain/tests/suite_reads.lua", "toolchain/modules/byteorder.lua", "toolchain/modules/workspace.lua",
-                "toolchain/modules/tmp_guard.lua", "toolchain/modules/cache.lua", "toolchain/modules/retention.lua", "toolchain/modules/generations.lua",
+                "toolchain/modules/tmp_guard.lua", "toolchain/modules/cache.lua", "toolchain/modules/generations.lua",
                 "toolchain/modules/exclusive.lua", "toolchain/modules/apple/lowered.lua", "toolchain/modules/apple/runtime_guards.lua", "toolchain/modules/apple/compat.lua", "toolchain/modules/apple/flat_classes.lua", "toolchain/modules/apple/overlay_stubs.lua", "toolchain/modules/apple/sdkstubs.lua", "toolchain/modules/apple/macho.lua", "toolchain/modules/apple/architectures.lua",
                 "toolchain/modules/memo.lua", "toolchain/modules/suite_guard.lua", "toolchain/modules/parallel.lua"}
 local AMBIENT_SKIPS = {REVENANT_CACHE = true, REVENANT_TASK = true, REVENANT_SUITE_TRACE = true, REVENANT_SUITE_ROOT = true, REVENANT_SUITE_SANDBOX = true}
@@ -35,8 +35,8 @@ local ENV_NAMES = {"DEVELOPER_DIR", "DEVICE_HOST", "DEVICE_UDID", "GIT_CEILING_D
 local WORKERS = 4
 
 local WEIGHTS = {
-    digest_test = 44, golden_generation_test = 35, shared_store_test = 31, compat_test = 18,
-    source_lock_test = 18, install_failure_test = 2, store_install_test = 8, store_retention_test = 8, requires_sources_test = 10, cache_test = 10,
+    digest_test = 44, golden_generation_test = 35, compat_test = 18,
+    source_lock_test = 18, install_failure_test = 2, store_install_test = 8, requires_sources_test = 10, cache_test = 10,
 }
 
 local function declared()

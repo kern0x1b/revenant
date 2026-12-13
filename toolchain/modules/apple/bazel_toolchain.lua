@@ -25,7 +25,7 @@ local RUNTIME_COPY = {"apple/runtime_copy.lua", "apple/macho.lua", "byteorder.lu
 -- The check of the imports and what it imports, copied alike. dyld.lua is the check of `xmake build`.
 local IMPORT_CHECK = {"apple/check_imports.lua", "apple/runtime_copy.lua", "apple/runtime_guards.lua", "apple/dyld.lua",
                       "apple/macho.lua", "apple/compat.lua", "apple/flat_classes.lua", "byteorder.lua", "workspace.lua",
-                      "cache.lua", "retention.lua"}
+                      "cache.lua"}
 -- The script which signs a bundle with ldid and what it imports, copied alike. signing.lua signs for `xmake build`.
 local BUNDLE_SIGNING = {"apple/sign_bundle.lua", "apple/signing.lua"}
 -- The script which compiles asset catalogs into loose files and what it imports, copied alike.

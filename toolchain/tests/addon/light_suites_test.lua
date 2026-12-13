@@ -16,9 +16,9 @@ function failures(opt)
         return table.concat(lines, " | ")
     end
 
-    local slow = {"digest_test", "golden_generation_test", "shared_store_test", "compat_test", "requires_sources_test", "cache_test", "a_test", "b_test"}
+    local slow = {"digest_test", "golden_generation_test", "compat_test", "requires_sources_test", "cache_test", "a_test", "b_test"}
     local groups = light.partition(slow, 4)
-    check("the four slowest suites each start a group of their own", shape(groups), "digest_test | golden_generation_test | shared_store_test,a_test,b_test | compat_test,cache_test,requires_sources_test")
+    check("the four slowest suites each start a group of their own", shape(groups), "digest_test | golden_generation_test | compat_test,a_test,b_test | cache_test,requires_sources_test")
 
     local seen, count = {}, 0
     for _, group in ipairs(groups) do

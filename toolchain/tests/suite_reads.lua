@@ -47,7 +47,6 @@ local EXTRA = {
         "toolchain/tests/xmake.lua",
         "toolchain/tests/addon/cache_test.lua",
         "toolchain/tests/addon/fixtures.lua",
-        "tools/clean.lua",
     },
     ccache_test = {
         "toolchain/modules/**",
@@ -1159,15 +1158,6 @@ local EXTRA = {
         "toolchain/tests/addon/fixtures.lua",
         "toolchain/tests/addon/sdk_store_test.lua",
     },
-    shared_store_test = {
-        "xmakew",
-        "toolchain/modules/**",
-        "toolchain/modules/apple/sdk.lua",
-        "toolchain/tests/light_suites.lua",
-        "toolchain/tests/xmake.lua",
-        "toolchain/tests/addon/fixtures.lua",
-        "toolchain/tests/addon/shared_store_test.lua",
-    },
     sdkstubs_test = {
         "toolchain/modules/**",
         "toolchain/modules/apple/sdk.lua",
@@ -1237,24 +1227,6 @@ local EXTRA = {
         "toolchain/tests/addon/fixtures.lua",
         "toolchain/tests/addon/isolate_test.lua",
     },
-    clean_busy_test = {
-        ".xmake",
-        "tools/clean.lua",
-        "toolchain/modules/**",
-        "toolchain/modules/apple/sdk.lua",
-        "toolchain/tests/light_suites.lua",
-        "toolchain/tests/xmake.lua",
-        "toolchain/tests/addon/fixtures.lua",
-        "toolchain/tests/addon/clean_busy_test.lua",
-    },
-    retention_test = {
-        "toolchain/modules/**",
-        "toolchain/modules/apple/sdk.lua",
-        "toolchain/tests/light_suites.lua",
-        "toolchain/tests/xmake.lua",
-        "toolchain/tests/addon/fixtures.lua",
-        "toolchain/tests/addon/retention_test.lua",
-    },
     source_lock_test = {
         "toolchain/modules/**",
         "toolchain/modules/apple/sdk.lua",
@@ -1262,14 +1234,6 @@ local EXTRA = {
         "toolchain/tests/xmake.lua",
         "toolchain/tests/addon/fixtures.lua",
         "toolchain/tests/addon/source_lock_test.lua",
-    },
-    store_retention_test = {
-        "toolchain/modules/**",
-        "toolchain/modules/apple/sdk.lua",
-        "toolchain/tests/light_suites.lua",
-        "toolchain/tests/xmake.lua",
-        "toolchain/tests/addon/fixtures.lua",
-        "toolchain/tests/addon/store_retention_test.lua",
     },
     store_install_test = {
         "toolchain/modules/**",
