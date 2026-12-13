@@ -1,3 +1,4 @@
+includes("../../../toolchain/includes/revenant.lua")
 package("firmware-tools")
     set_kind("binary")
     set_homepage("https://github.com/kern0x1b/revenant/tree/main/toolchain")
@@ -13,7 +14,7 @@ package("firmware-tools")
 
     on_install("@macosx", function (package)
         local root = path.translate(path.join(os.scriptdir(), "..", "..", ".."))
-        local recipes = import("@addon.revenant.package_recipes", {anonymous = true})
+        local recipes = import("package_recipes", {anonymous = true})
         local project = path.join(recipes.build_folder(package), "project")
         os.mkdir(project)
         io.writefile(path.join(project, "xmake.lua"), table.concat({
@@ -22,12 +23,12 @@ package("firmware-tools")
             "add_rules(\"mode.release\", \"mode.debug\")",
             "set_defaultmode(\"release\")",
             "option(\"component\", {type = \"string\", default = \"\"})",
-            "includes(\"" .. import("@addon.revenant.data", {anonymous = true}).src("firmware-tools") .. "\")",
+            "includes(\"" .. import("data", {anonymous = true}).src("firmware-tools") .. "\")",
             ""}, "\n"))
         os.vrunv(os.programfile(), {"f", "-P", project, "-p", "macosx", "-a", "arm64", "-m", "release", "-y"}, {curdir = project})
         os.vrunv(os.programfile(), {"build", "-P", project, "-y", "revenant-firmware"}, {curdir = project})
         os.vrunv(os.programfile(), {"install", "-P", project, "-y", "-o", package:installdir(), "revenant-firmware"}, {curdir = project})
-        os.vcp(import("@addon.revenant.data", {anonymous = true}).licence(), package:installdir("licenses"))
+        os.vcp(import("data", {anonymous = true}).licence(), package:installdir("licenses"))
     end)
 
     on_test(function (package)

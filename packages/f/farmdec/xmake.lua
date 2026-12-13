@@ -1,3 +1,4 @@
+includes("../../../toolchain/includes/revenant.lua")
 package("farmdec")
     set_homepage("https://github.com/okitec/farmdec")
     set_description("farmdec, the AArch64 decoder rellume lifts with: okitec's tree at a commit, with our decoding fix as a patch")

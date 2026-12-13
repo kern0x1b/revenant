@@ -18,7 +18,7 @@ package("glog")
     end)
 
     on_install("iphoneos", function (package)
-        local cmake = import("@addon.revenant.apple.cmake", {anonymous = true})
+        local cmake = import("apple.cmake", {anonymous = true})
         cmake.install(package, {"-DCMAKE_POLICY_VERSION_MINIMUM=3.5", "-DWITH_GFLAGS=OFF","-DWITH_THREADS=ON", "-DBUILD_TESTING=OFF"},
                       {deps = {"libcxx"}, licenses = "COPYING", prune = {"lib/cmake", "lib/pkgconfig", "share"}})
     end)
@@ -26,7 +26,7 @@ package("glog")
     on_test(function (package)
         assert(os.isfile(path.join(package:installdir("lib"), "libglog.a")), "libglog.a is not installed")
         assert(os.isfile(path.join(package:installdir("include"), "glog", "logging.h")), "glog/logging.h is not installed")
-        local probe = import("@addon.revenant.apple.probe", {anonymous = true})
+        local probe = import("apple.probe", {anonymous = true})
         local ok, output = probe.check(package, {source = [[
 #include <glog/logging.h>
 int main(int argc, char **argv) {

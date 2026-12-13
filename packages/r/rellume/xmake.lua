@@ -1,3 +1,4 @@
+includes("../../../toolchain/includes/revenant.lua")
 package("rellume")
     set_homepage("https://github.com/aengelke/rellume")
     set_description("Rellume, the machine code to LLVM IR lifter xlate is built on: aengelke's tree at a commit, its AArch64 front end only, with our fixes as patches")

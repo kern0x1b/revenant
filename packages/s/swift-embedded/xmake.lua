@@ -16,13 +16,13 @@ package("swift-embedded")
 
     on_install("iphoneos", function (package)
         local root = path.translate(path.join(package:scriptdir(), "..", "..", ".."))
-        import("@addon.revenant.apple.wrapper", {anonymous = true}).install(package, {root = root,
+        import("apple.wrapper", {anonymous = true}).install(package, {root = root,
             includes = {path.join(root, "toolchain", "src", "swift-embedded")}, targets = {"swiftUnicodeDataTables"}})
         package:setenv("SWIFT_EXEC", path.join(package:dep("swift"):installdir("bin"), "swiftc"))
     end)
 
     on_test(function (package)
-        local swift = import("@addon.revenant.apple.swift", {anonymous = true})
+        local swift = import("apple.swift", {anonymous = true})
         local module = path.join(package:installdir("lib"), "swift", "embedded", "Swift.swiftmodule", swift.module_name(package:arch()) .. ".swiftmodule")
         assert(os.isfile(module), "swift-embedded has no " .. module)
         assert(os.isfile(path.join(package:installdir("lib"), "libswiftUnicodeDataTables.a")))

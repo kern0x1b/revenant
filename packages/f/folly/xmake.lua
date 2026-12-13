@@ -175,9 +175,9 @@ int main(int argc, char **argv) {
     end
 
     on_install("iphoneos", function (package)
-        local probe = import("@addon.revenant.apple.probe", {anonymous = true})
-        local compat = import("@addon.revenant.apple.compat", {anonymous = true})
-        local sources = import("@addon.revenant.apple.sources", {anonymous = true})
+        local probe = import("apple.probe", {anonymous = true})
+        local compat = import("apple.compat", {anonymous = true})
+        local sources = import("apple.sources", {anonymous = true})
         local shim_flags = compat.force_includes(package:dep("apple-compat"), {"clock_gettime"})
         local measured = measure(package, probe, shim_flags)
         local config = {"#pragma once", "", "#define FOLLY_MOBILE 1", "#define FOLLY_USE_LIBCPP 1",
@@ -203,7 +203,7 @@ int main(int argc, char **argv) {
         for _, file in ipairs({"lib/libfolly.a", "include/folly/Conv.h", "include/folly/folly-config.h", "include/folly/json/dynamic.h"}) do
             assert(os.isfile(path.join(package:installdir(), file)), file .. " is not installed")
         end
-        local probe = import("@addon.revenant.apple.probe", {anonymous = true})
+        local probe = import("apple.probe", {anonymous = true})
         local ok, output = probe.check(package, {source = [[
 #include <folly/Conv.h>
 #include <folly/Format.h>
@@ -222,7 +222,7 @@ int main(int argc, char **argv) {
         assert(ok, "folly does not compile and link against armv7 libc++: " .. output)
         probe.require_architecture(path.join(package:installdir("lib"), "libfolly.a"), "armv7")
         local libcxx = package:dep("libcxx")
-        local shared = import("@addon.revenant.apple.shared_runtime", {anonymous = true})
+        local shared = import("apple.shared_runtime", {anonymous = true})
         local runtime = libcxx:config("packaged") and shared.folder_of(shared.package_name("libcxx", libcxx:buildhash())) .. "/libc++.1.dylib" or "@rpath/libc++.1.dylib"
         local aligned, output_aligned = probe.check(package, {source = [[
 #include <new>

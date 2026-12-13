@@ -42,7 +42,7 @@ package("boringssl")
         end
         local configs = {"-DCMAKE_POLICY_VERSION_MINIMUM=3.5", "-DBUILD_TESTING=OFF", "-DBUILD_SHARED_LIBS=OFF"}
         if package:is_plat("iphoneos") then
-            local cmake = import("@addon.revenant.apple.cmake", {anonymous = true})
+            local cmake = import("apple.cmake", {anonymous = true})
             local builddir = cmake.install(package, configs,
                 {deps = {"libcxx"}, targets = {"crypto", "ssl"}, install = false, licenses = "LICENSE"})
             os.cp(path.join(builddir, "libcrypto.a"), package:installdir("lib"))

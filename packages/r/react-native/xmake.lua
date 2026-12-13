@@ -99,7 +99,7 @@ package("react-native")
         local patched = io.readfile(path.join(package:installdir("src", "react-native"), "React", "Fabric", "Mounting", "ComponentViews", "TextInput", "RCTTextInputUtils.mm"))
         assert(patched:find('attributedString.string ?: @""', 1, true), "the patches are not in the installed sources")
         assert(not os.isfile(path.join(package:installdir("include"), "yoga", "Yoga.h")), "yoga belongs to the yoga package")
-        local probe = import("@addon.revenant.apple.probe", {anonymous = true})
+        local probe = import("apple.probe", {anonymous = true})
         local ok, output = probe.check(package, {source = [[
 #include <jsi/jsi.h>
 int main(int argc, char **argv) {

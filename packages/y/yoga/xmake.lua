@@ -14,7 +14,7 @@ package("yoga")
     end)
 
     on_install("iphoneos", function (package)
-        local sources = import("@addon.revenant.apple.sources", {anonymous = true})
+        local sources = import("apple.sources", {anonymous = true})
         os.mkdir(package:installdir("lib"))
         sources.static(package, {
             sourcedir = "ReactCommon/yoga",
@@ -32,7 +32,7 @@ package("yoga")
         for _, file in ipairs({"lib/libyoga.a", "include/yoga/Yoga.h", "include/yoga/YGNodeLayout.h"}) do
             assert(os.isfile(path.join(package:installdir(), file)), file .. " is not installed")
         end
-        local probe = import("@addon.revenant.apple.probe", {anonymous = true})
+        local probe = import("apple.probe", {anonymous = true})
         local ok, output = probe.check(package, {source = [[
 #include <yoga/Yoga.h>
 int main(int argc, char **argv) {

@@ -16,7 +16,7 @@ package("sdwebimage")
     local PUBLIC_HEADERS = {"SDWebImage/Core/*.h", "SDWebImage/Private/*.h", "WebImage/SDWebImage.h"}
 
     on_install("iphoneos", function (package)
-        local sources = import("@addon.revenant.apple.sources", {anonymous = true})
+        local sources = import("apple.sources", {anonymous = true})
         local staged = path.absolute(path.join(package:builddir(), "staged", "SDWebImage"))
         local installed = path.join(package:installdir("include"), "SDWebImage")
         os.mkdir(staged)
@@ -44,6 +44,6 @@ package("sdwebimage")
         for _, file in ipairs({"lib/libSDWebImage.a", "include/SDWebImage/SDWebImage.h", "include/SDWebImage/NSData+ImageContentType.h"}) do
             assert(os.isfile(path.join(package:installdir(), file)), file .. " is not installed")
         end
-        local probe = import("@addon.revenant.apple.probe", {anonymous = true})
+        local probe = import("apple.probe", {anonymous = true})
         probe.require_architecture(path.join(package:installdir("lib"), "libSDWebImage.a"), "armv7")
     end)

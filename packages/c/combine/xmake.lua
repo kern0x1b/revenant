@@ -35,8 +35,8 @@ package("combine")
         if package:config("sources") then
             return
         end
-        package:add("deps", "revenant@swift-runtime", {alias = "swift-runtime", configs = {shared = package:config("shared") or nil}})
-        package:add("deps", "revenant@libcxx", {alias = "libcxx", configs = {packaged = package:config("shared") or nil}})
+        package:add("deps", "revenant@swift-runtime", {alias = "swift-runtime"})
+        package:add("deps", "revenant@libcxx", {alias = "libcxx"})
         for _, library in ipairs(libraries) do
             package:add("links", library)
         end
@@ -63,7 +63,7 @@ package("combine")
             return
         end
 
-        local swift = import("@addon.revenant.apple.swift", {anonymous = true})
+        local swift = import("apple.swift", {anonymous = true})
         local toolchain = assert(package:toolchains(), "Combine is built with the apple-ios toolchain")[1]
         toolchain:load()
         local runtime = assert(package:dep("swift-runtime"), "Combine is compiled against revenant@swift-runtime")

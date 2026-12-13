@@ -18,14 +18,14 @@ package("double-conversion")
     end)
 
     on_install("iphoneos", function (package)
-        local cmake = import("@addon.revenant.apple.cmake", {anonymous = true})
+        local cmake = import("apple.cmake", {anonymous = true})
         cmake.install(package, {"-DCMAKE_POLICY_VERSION_MINIMUM=3.5", "-DBUILD_TESTING=OFF"}, {deps = {"libcxx"}, licenses = "LICENSE", prune = {"lib/cmake", "lib/pkgconfig", "share"}})
     end)
 
     on_test(function (package)
         assert(os.isfile(path.join(package:installdir("lib"), "libdouble-conversion.a")), "libdouble-conversion.a is not installed")
         assert(os.isfile(path.join(package:installdir("include"), "double-conversion", "double-conversion.h")), "double-conversion/double-conversion.h is not installed")
-        local probe = import("@addon.revenant.apple.probe", {anonymous = true})
+        local probe = import("apple.probe", {anonymous = true})
         local ok, output = probe.check(package, {source = [[
 #include <double-conversion/double-conversion.h>
 int main() {

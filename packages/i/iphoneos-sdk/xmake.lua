@@ -4,18 +4,21 @@ package("iphoneos-sdk")
     set_description("The iPhoneOS SDK a build compiles and links against, fetched and verified on the machine that uses it, laid out as an Xcode developer folder with what Xcode once shipped and dropped: Csu's startup objects and libgcc_s.1 in usr/lib, and libarclite in the toolchain")
     set_license("LicenseRef-Apple-SDK")
 
+    local pins = import("pins", {rootdir = path.join(os.scriptdir(), "port"), anonymous = true}).data()
     add_urls("https://github.com/$(version)", {version = function (version)
-        return ({["16.4"] = "theos/sdks/releases/download/master-146e41f/iPhoneOS16.5.sdk.tar.xz",
-                 ["26.2"] = "xybp888/iOS-SDKs/releases/download/iOS26.2-SDKs/iPhoneOS26.2.sdk.zip"})[tostring(version)]
+        return pins.urls[tostring(version)]
     end})
-    add_versions("16.4", "5e0fd3f01266cce4ce012d4a99b38eb56578fca40d09edc81cd83dee958202fb")
-    add_versions("26.2", "581b16f4f8902355364bd20f84cd46eb055b131c9b8cc2c7d6d229e36fd5067f")
-    add_patches("16.4", "patches/16.4-driverkit-22-availability.patch")
-    add_resources("26.2", "markers", "https://github.com/theos/sdks/releases/download/master-146e41f/iPhoneOS16.5.sdk.tar.xz",
-                  "5e0fd3f01266cce4ce012d4a99b38eb56578fca40d09edc81cd83dee958202fb")
+    for version, sha in pairs(pins.versions) do
+        add_versions(version, sha)
+    end
+    for version, files in pairs(pins.patches) do
+        for _, file in ipairs(files) do
+            add_patches(version, "patches/" .. file)
+        end
+    end
+    add_resources("26.2", "markers", pins.markers.url, pins.markers.sha256)
     for _, version in ipairs({"16.4", "26.2"}) do
-        add_resources(version, "csu", "https://github.com/apple-oss-distributions/Csu/archive/de2a331398a7d13a132a630bbf4d27c12b2466ec.tar.gz",
-                      "dc8ae0c469a73c70313b13b0c5d0f7691c4627d7b1ca77adaa0a87364a961ee8")
+        add_resources(version, "csu", pins.csu.url, pins.csu.sha256)
     end
     add_deps("revenant@ld64", {alias = "ld64"})
 
@@ -26,7 +29,7 @@ package("iphoneos-sdk")
 
     on_install("@macosx", function (package)
         import("core.base.json")
-        local additions = import("@addon.revenant.data", {anonymous = true}).src("iphoneos-sdk")
+        local additions = import("data", {anonymous = true}).src("iphoneos-sdk")
         if not os.isfile("SDKSettings.json") then
             local roots = os.dirs(path.join(os.curdir(), "iPhoneOS*.sdk"))
             if #roots ~= 1 then
@@ -39,7 +42,7 @@ package("iphoneos-sdk")
         if settings.CanonicalName ~= wanted then
             raise("the archive describes itself as %s, not %s", tostring(settings.CanonicalName), wanted)
         end
-        local sdk = import("@addon.revenant.apple.sdk", {anonymous = true})
+        local sdk = import("apple.sdk", {anonymous = true})
         local developer = sdk.developer(package:installdir())
         local folder = sdk.folder(package:installdir(), package:version_str())
         os.mkdir(folder)
@@ -61,8 +64,8 @@ package("iphoneos-sdk")
         end
         local libraries = path.join(folder, "usr", "lib")
 
-        local stubs = import("@addon.revenant.apple.sdkstubs", {anonymous = true})
-        local recipes = import("@addon.revenant.package_recipes", {anonymous = true})
+        local stubs = import("apple.sdkstubs", {anonymous = true})
+        local recipes = import("package_recipes", {anonymous = true})
         local markers = package:resourcedir("markers") and recipes.take_resource(package, "markers")
         if markers then
             local older = os.isfile(path.join(markers, "SDKSettings.json")) and markers or assert(os.dirs(path.join(markers, "iPhoneOS*.sdk"))[1], "the older SDK's archive holds no SDK")
@@ -287,14 +290,14 @@ package("iphoneos-sdk")
     end)
 
     on_fetch(function (package)
-        local stubs = import("@addon.revenant.apple.sdkstubs", {anonymous = true})
+        local stubs = import("apple.sdkstubs", {anonymous = true})
         if stubs.installed(package:installdir(), package:version_str()) then
             return {}
         end
     end)
 
     on_test(function (package)
-        local sdk = import("@addon.revenant.apple.sdk", {anonymous = true})
+        local sdk = import("apple.sdk", {anonymous = true})
         local developer = sdk.developer(package:installdir())
         local folder = sdk.folder(package:installdir(), package:version_str())
         assert(os.isfile(path.join(developer, "Toolchains", "XcodeDefault.xctoolchain", "usr", "lib", "arc", "libarclite_iphoneos.a")))

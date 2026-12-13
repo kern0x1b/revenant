@@ -17,14 +17,14 @@ package("emulator-guest")
         import("core.package.addon")
         local revenant = addon.addons()[addon.dirname("revenant")] or raise("emulator-guest is built with the revenant addon's rules, and no revenant addon is installed")
         local root = path.translate(path.join(package:scriptdir(), "..", "..", ".."))
-        local recipes = import("@addon.revenant.package_recipes", {anonymous = true})
+        local recipes = import("package_recipes", {anonymous = true})
         local project = path.join(recipes.build_folder(package), "guest")
         os.mkdir(project)
         io.writefile(path.join(project, "xmake.lua"), table.concat({
             "add_repositories(\"revenant " .. root .. "\")",
-            "add_addons(\"revenant\", {sourcedir = \"" .. path.join(root, "toolchain") .. "\"})",
+            "includes(\"" .. path.join(root, "toolchain") .. "/includes/revenant.lua\")",
             "set_config(\"apple_minimum\", \"" .. toolchain:config("deployment") .. "\")",
-            "includes(\"@addon/revenant/apple-ios\")",
+            "includes(\"apple-ios\")",
             "option(\"component\", {type = \"string\", default = \"\"})",
             "includes(\"" .. path.join(root, "emulator", "src", "guest") .. "\")",
             "set_defaultplat(\"iphoneos\")",
@@ -34,7 +34,7 @@ package("emulator-guest")
         os.vrunv(os.programfile(), {"f", "-P", project, "-p", "iphoneos", "-a", package:arch(), "-m", "release", "-y"}, {curdir = project})
         os.vrunv(os.programfile(), {"build", "-P", project, "-y", "revenant-runner", "revenant-sblaunch"}, {curdir = project, envs = {REVENANT_RELEASE = "1"}})
         os.vrunv(os.programfile(), {"install", "-P", project, "-y", "-o", package:installdir(), "revenant-runner", "revenant-sblaunch"}, {curdir = project})
-        os.vcp(import("@addon.revenant.data", {anonymous = true}).licence(), package:installdir("licenses"))
+        os.vcp(import("data", {anonymous = true}).licence(), package:installdir("licenses"))
     end)
 
     on_test(function (package)

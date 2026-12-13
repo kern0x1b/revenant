@@ -11,8 +11,8 @@ package("cryptokit")
     add_configs("sources", {description = "The digest of this recipe and the module's sources, so a changed declaration is a different package.", default = cryptokit_sources_digest, type = "string", readonly = true})
 
     on_load("iphoneos", function (package)
-        package:add("deps", "revenant@swift-runtime", {alias = "swift-runtime", configs = {shared = package:config("shared") or nil}})
-        package:add("deps", "revenant@swift-crypto", {alias = "swift-crypto", configs = {shared = package:config("shared") or nil}})
+        package:add("deps", "revenant@swift-runtime", {alias = "swift-runtime"})
+        package:add("deps", "revenant@swift-crypto", {alias = "swift-crypto"})
         package:add("links", "swiftCryptoKit")
     end)
 
@@ -26,11 +26,10 @@ package("cryptokit")
             "    add_values(\"swift.flags\", \"-module-cache-path\", \"" .. modules .. "\")",
             "target_end()",
             ""}, "\n"))
-        local lines = package:config("shared") and import("@addon.revenant.apple.shared_requires", {anonymous = true}).lines(package:config("apple_sdk")) or nil
-        import("@addon.revenant.apple.wrapper", {anonymous = true}).install(package, {root = root, lines = lines,
+        import("apple.wrapper", {anonymous = true}).install(package, {root = root,
             includes = {path.join(root, "frameworks", "Backports", "src", "Swift"), extra}, targets = {"swiftCryptoKit"}, modules = true})
         if package:config("shared") then
-            import("@addon.revenant.apple.shared_library", {anonymous = true}).publish(package, {kind = "cryptokit",
+            import("apple.shared_library", {anonymous = true}).publish(package, {kind = "cryptokit",
                 library = path.join(package:installdir("lib"), "libswiftCryptoKit.dylib"), title = "CryptoKit",
                 description = "libswiftCryptoKit.dylib of one build of Revenant's revenant@cryptokit,",
                 needs = {kind = "swift-crypto", package = package:dep("swift-crypto")}})

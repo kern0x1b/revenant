@@ -18,7 +18,7 @@ package("sdwebimage-webp")
     local PUBLIC_HEADERS = {"SDWebImageWebPCoder/Classes/*.h", "SDWebImageWebPCoder/Module/SDWebImageWebPCoder.h"}
 
     on_install("iphoneos", function (package)
-        local sources = import("@addon.revenant.apple.sources", {anonymous = true})
+        local sources = import("apple.sources", {anonymous = true})
         local headers = path.join(package:installdir("include"), "SDWebImageWebPCoder")
         os.mkdir(headers)
         for _, pattern in ipairs(PUBLIC_HEADERS) do
@@ -43,6 +43,6 @@ package("sdwebimage-webp")
         for _, file in ipairs({"lib/libSDWebImageWebPCoder.a", "include/SDWebImageWebPCoder/SDImageWebPCoder.h"}) do
             assert(os.isfile(path.join(package:installdir(), file)), file .. " is not installed")
         end
-        local probe = import("@addon.revenant.apple.probe", {anonymous = true})
+        local probe = import("apple.probe", {anonymous = true})
         probe.require_architecture(path.join(package:installdir("lib"), "libSDWebImageWebPCoder.a"), "armv7")
     end)

@@ -88,7 +88,7 @@ package("libsql")
             raise("libsql package requires armv7 iOS 6.0 toolchain configuration")
         end
 
-        local own_home = import("@addon.revenant.rust", {anonymous = true}).home(cargo_home, path.join(package:builddir(), "cargo-home"))
+        local own_home = import("rust", {anonymous = true}).home(cargo_home, path.join(package:builddir(), "cargo-home"))
         local env = environment(bin, own_home, toolchain, {})
         os.vrunv(path.join(bin, "cargo"), args, {envs = env, curdir = crate_path})
 

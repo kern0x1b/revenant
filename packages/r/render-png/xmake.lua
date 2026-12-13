@@ -1,3 +1,4 @@
+includes("../../../toolchain/includes/revenant.lua")
 package("render-png")
     set_kind("binary")
     set_homepage("https://github.com/kern0x1b/revenant/tree/main/toolchain")
@@ -18,7 +19,7 @@ package("render-png")
     end)
 
     on_install("@macosx", function (package)
-        local recipes = import("@addon.revenant.package_recipes", {anonymous = true})
+        local recipes = import("package_recipes", {anonymous = true})
         local project = path.join(recipes.build_folder(package), "project")
         os.mkdir(project)
         io.writefile(path.join(project, "xmake.lua"), table.concat({
@@ -27,12 +28,12 @@ package("render-png")
             "add_rules(\"mode.release\", \"mode.debug\")",
             "set_defaultmode(\"release\")",
             "option(\"component\", {type = \"string\", default = \"\"})",
-            "includes(\"" .. import("@addon.revenant.data", {anonymous = true}).src("render-png") .. "\")",
+            "includes(\"" .. import("data", {anonymous = true}).src("render-png") .. "\")",
             ""}, "\n"))
         os.vrunv(os.programfile(), {"f", "-P", project, "-p", "macosx", "-a", os.arch(), "-m", "release", "-y"}, {curdir = project})
         os.vrunv(os.programfile(), {"build", "-P", project, "-y", "render-png"}, {curdir = project})
         os.vrunv(os.programfile(), {"install", "-P", project, "-y", "-o", package:installdir(), "render-png"}, {curdir = project})
-        os.vcp(import("@addon.revenant.data", {anonymous = true}).licence(), package:installdir("licenses"))
+        os.vcp(import("data", {anonymous = true}).licence(), package:installdir("licenses"))
     end)
 
     on_test(function (package)

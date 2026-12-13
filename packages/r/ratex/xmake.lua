@@ -14,7 +14,7 @@ package("ratex")
         local envs = package:dep("rust"):envs() or {}
         local bin = table.wrap(envs.REVENANT_RUST_BIN)[1] or raise("revenant@rust names no toolchain folder; reinstall it")
         local cargo_home = table.wrap(envs.REVENANT_RUST_CARGO_HOME)[1] or raise("revenant@rust names no cargo home; reinstall it")
-        local rust = import("@addon.revenant.rust", {anonymous = true})
+        local rust = import("rust", {anonymous = true})
         local spec = rust.spec()
         cargo_home = rust.home(cargo_home, path.join(package:builddir(), "cargo-home"))
         os.vrunv(path.join(bin, "cargo"), {"rustc", "-p", "ratex-ffi", "--lib", "--crate-type", "staticlib", "--release", "--locked",

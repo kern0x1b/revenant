@@ -56,7 +56,7 @@ package("hermes")
         local cmakefile = path.join(host, "ImportHostCompilers.cmake")
         assert(os.isfile(cmakefile), "hermesc did not export ImportHostCompilers.cmake")
 
-        local cross = import("@addon.revenant.apple.cmake", {anonymous = true})
+        local cross = import("apple.cmake", {anonymous = true})
         local build = cross.install(package, {
             "-DJSI_DIR=" .. jsi,
             "-DIMPORT_HOST_COMPILERS=" .. cmakefile,

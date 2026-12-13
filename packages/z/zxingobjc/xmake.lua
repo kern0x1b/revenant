@@ -28,7 +28,7 @@ package("zxingobjc")
     }
 
     on_install("iphoneos", function (package)
-        local sources = import("@addon.revenant.apple.sources", {anonymous = true})
+        local sources = import("apple.sources", {anonymous = true})
         local staged = path.absolute(path.join(package:builddir(), "staged"))
         local installed = path.join(package:installdir("include"), "ZXingObjC")
         os.mkdir(path.join(staged, "ZXingObjC"))
@@ -58,6 +58,6 @@ package("zxingobjc")
         for _, file in ipairs({"lib/libZXingObjC.a", "include/ZXingObjC/ZXMultiFormatWriter.h", "include/ZXingObjC/ZXEAN13Reader.h"}) do
             assert(os.isfile(path.join(package:installdir(), file)), file .. " is not installed")
         end
-        local probe = import("@addon.revenant.apple.probe", {anonymous = true})
+        local probe = import("apple.probe", {anonymous = true})
         probe.require_architecture(path.join(package:installdir("lib"), "libZXingObjC.a"), "armv7")
     end)

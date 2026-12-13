@@ -1,3 +1,4 @@
+includes("../../../toolchain/includes/revenant.lua")
 package("air2es")
     set_kind("binary")
     set_homepage("https://github.com/kern0x1b/revenant/tree/main/frameworks/Backports/src/air2es")
@@ -23,7 +24,7 @@ package("air2es")
     end)
 
     on_install("@macosx", function (package)
-        local recipes = import("@addon.revenant.package_recipes", {anonymous = true})
+        local recipes = import("package_recipes", {anonymous = true})
         local project = path.join(recipes.build_folder(package), "project")
         os.mkdir(project)
         local root = path.normalize(path.join(package:scriptdir(), "..", "..", ".."))

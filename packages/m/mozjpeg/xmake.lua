@@ -12,7 +12,7 @@ package("mozjpeg")
     add_links("turbojpeg", "jpeg")
 
     on_install("iphoneos", function (package)
-        local cmake = import("@addon.revenant.apple.cmake", {anonymous = true})
+        local cmake = import("apple.cmake", {anonymous = true})
         local configs = {"-DCMAKE_POLICY_VERSION_MINIMUM=3.5", "-DPNG_SUPPORTED=FALSE", "-DENABLE_SHARED=FALSE",
                          "-DWITH_JPEG8=1", "-DBUILD=10000", "-DCMAKE_INSTALL_LIBDIR=" .. path.join(package:installdir(), "lib")}
         cmake.install(package, configs, {licenses = "LICENSE.md", prune = {"lib/pkgconfig", "lib/cmake", "share", "bin"}})

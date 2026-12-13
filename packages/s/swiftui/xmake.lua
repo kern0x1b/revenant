@@ -10,8 +10,8 @@ package("swiftui")
     add_configs("sources", {description = "The digest of this recipe and the SwiftUI sources it builds, so a changed source is a different package.", default = swiftui_sources_digest, type = "string", readonly = true})
 
     on_load("iphoneos", function (package)
-        package:add("deps", "revenant@swift-runtime", {alias = "swift-runtime", configs = {shared = package:config("shared") or nil}})
-        package:add("deps", "revenant@combine", {alias = "combine", configs = {shared = package:config("shared") or nil}})
+        package:add("deps", "revenant@swift-runtime", {alias = "swift-runtime"})
+        package:add("deps", "revenant@combine", {alias = "combine"})
         package:add("links", "SwiftUI")
         package:add("frameworks", "UIKit", "CoreGraphics", "QuartzCore", "CoreData", "CoreImage", "Foundation", "CoreFoundation")
     end)
@@ -19,26 +19,21 @@ package("swiftui")
     on_install("iphoneos", function (package)
         local toolchain = assert(package:toolchains(), "SwiftUI is built with the apple-ios toolchain")[1]
         toolchain:load()
-        import("core.package.addon")
-        local revenant = addon.addons()[addon.dirname("revenant")] or raise("SwiftUI is built with the revenant addon's rules, and no revenant addon is installed")
         local root = path.translate(path.join(package:scriptdir(), "..", "..", ".."))
-        local recipes = import("@addon.revenant.package_recipes", {anonymous = true})
+        local recipes = import("package_recipes", {anonymous = true})
         local project = path.join(recipes.build_folder(package), "swiftui")
-        local shared = package:config("shared") and ", configs = {shared = true}" or ""
-        local packaged = package:config("shared") and ", configs = {packaged = true}" or ""
         os.mkdir(project)
         io.writefile(path.join(project, "xmake.lua"), table.concat({
             "add_repositories(\"revenant " .. root .. "\")",
-            "add_addons(\"revenant\", {sourcedir = \"" .. path.join(root, "toolchain") .. "\"})",
+            "includes(\"" .. path.join(root, "toolchain") .. "/includes/revenant.lua\")",
             "set_config(\"apple_minimum\", \"" .. toolchain:config("deployment") .. "\")",
             "set_config(\"apple_sdk\", \"" .. package:config("apple_sdk") .. "\")",
-            "includes(\"@addon/revenant/apple-ios\")",
+            "includes(\"" .. path.join(root, "toolchain", "includes", "apple-ios") .. "\")",
             "option(\"component\", {type = \"string\", default = \"SwiftUI\"})",
-            "add_requires(\"revenant@swift-runtime\", {alias = \"swift-runtime\"" .. shared .. "})",
-            "add_requires(\"revenant@libcxx\", {alias = \"libcxx\"" .. packaged .. "})",
-            "add_requires(\"revenant@combine\", {alias = \"combine\"" .. shared .. "})",
+            "add_requires(\"revenant@swift-runtime\", {alias = \"swift-runtime\"})",
+            "add_requires(\"revenant@libcxx\", {alias = \"libcxx\"})",
+            "add_requires(\"revenant@combine\", {alias = \"combine\"})",
             "add_requires(\"revenant@backports\", {alias = \"backports\"})",
-            package:config("shared") and "add_requireconfs(\"**.libcxx\", {configs = {packaged = true}})" or "",
             "includes(\"" .. path.join(root, "frameworks", "Backports") .. "\")",
             "includes(\"" .. path.join(root, "frameworks", "SwiftUI") .. "\")",
             "target(\"SwiftUI\")",
@@ -47,7 +42,6 @@ package("swiftui")
             "set_defaultplat(\"iphoneos\")",
             "set_defaultarchs(\"iphoneos|" .. package:arch() .. "\")",
             ""}, "\n"))
-        io.save(path.join(project, "xmake-addons.lock"), {__meta__ = {version = "1.0"}, revenant = {version = revenant.version}})
         local backports = {REVENANT_BACKPORTS_LIBRARIES = "MapKitBackports"}
         os.vrunv(os.programfile(), {"f", "-P", project, "-p", "iphoneos", "-a", package:arch(), "-m", "release", "-y"}, {curdir = project, envs = backports})
         os.vrunv(os.programfile(), {"build", "-P", project, "-y", "SwiftUI"}, {curdir = project, envs = table.join(backports, {REVENANT_RELEASE = "1"})})

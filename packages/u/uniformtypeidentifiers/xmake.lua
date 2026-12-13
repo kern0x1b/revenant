@@ -11,7 +11,7 @@ package("uniformtypeidentifiers")
     add_configs("sources", {description = "The digest of this recipe and the module's sources, so a changed declaration is a different package.", default = uniformtypeidentifiers_sources_digest, type = "string", readonly = true})
 
     on_load("iphoneos", function (package)
-        package:add("deps", "revenant@swift-runtime", {alias = "swift-runtime", configs = {shared = package:config("shared") or nil}})
+        package:add("deps", "revenant@swift-runtime", {alias = "swift-runtime"})
         package:add("links", "swiftUniformTypeIdentifiers")
     end)
 
@@ -26,11 +26,10 @@ package("uniformtypeidentifiers")
             "    add_shflags(\"-lswiftFoundation\", {force = true})",
             "target_end()",
             ""}, "\n"))
-        local lines = package:config("shared") and import("@addon.revenant.apple.shared_requires", {anonymous = true}).lines(package:config("apple_sdk")) or nil
-        import("@addon.revenant.apple.wrapper", {anonymous = true}).install(package, {root = root, lines = lines,
+        import("apple.wrapper", {anonymous = true}).install(package, {root = root,
             includes = {path.join(root, "frameworks", "Backports", "src", "Swift"), extra}, targets = {"swiftUniformTypeIdentifiers"}, modules = true})
         if package:config("shared") then
-            import("@addon.revenant.apple.shared_library", {anonymous = true}).publish(package, {kind = "uniformtypeidentifiers",
+            import("apple.shared_library", {anonymous = true}).publish(package, {kind = "uniformtypeidentifiers",
                 library = path.join(package:installdir("lib"), "libswiftUniformTypeIdentifiers.dylib"), title = "UniformTypeIdentifiers",
                 description = "libswiftUniformTypeIdentifiers.dylib of one build of Revenant's revenant@uniformtypeidentifiers,",
                 needs = {kind = "swift-runtime", package = package:dep("swift-runtime")}})

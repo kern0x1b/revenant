@@ -16,14 +16,10 @@ package("llvm")
     add_configs("recipe", {description = "The digest of what the build reads (port/inputs.lua: its flags, url, version and the patches' bytes), so a changed flag or patch is a different compiler and a changed layout of the build code is not.", default = llvm_recipe_key(os.scriptdir()), type = "string", readonly = true})
 
     local iphoneos = path.join(os.scriptdir(), "..", "..", "i", "iphoneos-sdk")
-    local sdk = {}
-    for _, file in ipairs({"xmake.lua", path.join("port", "digest.lua")}) do
-        table.insert(sdk, file .. "=" .. hash.sha256(path.join(iphoneos, file)))
-    end
-    add_configs("sdk", {description = "The digest of the iPhoneOS SDK's recipe and the files it adds, which the iOS builtins are compiled against, so a changed SDK is a different compiler.", default = hash.strhash128(table.concat(sdk, ";")), type = "string", readonly = true})
+    add_configs("sdk", {description = "The digest of what defines the iPhoneOS SDK's content (its pins, the bytes of its patches and its additions), which the iOS builtins are compiled against, so a changed SDK is a different compiler; an edit to the SDK recipe's code does not change it.", default = import("key", {rootdir = path.join(iphoneos, "port"), anonymous = true}).compute(iphoneos), type = "string", readonly = true})
 
     on_source(function (package)
-        import("@addon.revenant.package_recipes", {anonymous = true}).own_cache(package)
+        import("package_recipes", {anonymous = true}).own_cache(package)
     end)
 
     on_install("@macosx", function (package)
@@ -40,7 +36,7 @@ package("llvm")
             os.vrunv("git", expand(inputs.apply, {patch = path.join(package:scriptdir(), "patches", patch)}))
         end
         local major = package:version():major()
-        local parallel = import("@addon.revenant.parallel", {anonymous = true})
+        local parallel = import("parallel", {anonymous = true})
 
         local compiler = path.absolute("build-clang")
         os.tryrm(compiler)
