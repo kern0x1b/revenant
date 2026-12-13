@@ -61,7 +61,7 @@ subclass `URLSession`, an iOS 7 class.
 
 ## Device status
 
-Verified on live hardware — two jailbroken devices (armv7 and iPad), both iOS 6.1.3.
+Verified on live hardware: a jailbroken iPhone (armv7) and a jailbroken iPad, both on iOS 6.1.3.
 The `import Combine` probe passes all checks on each device (process exit 0),
 including the paths emulation and type-checking cannot fully exercise:
 `Timer.publish(every:on:in:).autoconnect()` delivering ticks on a real run loop,
