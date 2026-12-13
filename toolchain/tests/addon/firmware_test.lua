@@ -241,6 +241,11 @@ function failures(opt)
     local found = {}
     local folder = fixtures.scratch()
     local home = os.getenv("REVENANT_CACHE")
+    -- The checks see the checkouts they make, not the worktrees of this machine: a catalog or a release that
+    -- another checkout holds would be cloned into the cache of the check.
+    local clones = os.getenv("REVENANT_CLONE_CHECKOUTS")
+    -- a checkout that does not exist: no cache of any checkout is found in it
+    os.setenv("REVENANT_CLONE_CHECKOUTS", path.join(folder, "no-checkouts"))
     os.setenv("REVENANT_CACHE", path.join(folder, "home"))
     local firmware = import("apple.firmware", {rootdir = opt.modules, anonymous = true})
     local dyld = import("apple.dyld", {rootdir = opt.modules, anonymous = true})
@@ -441,6 +446,7 @@ function failures(opt)
     stream_tests(folder, firmware, found)
     immediate_tests(folder, firmware, found)
     os.setenv("REVENANT_CACHE", home or nil)
+    os.setenv("REVENANT_CLONE_CHECKOUTS", clones or nil)
     os.tryrm(folder)
     return found
 end
