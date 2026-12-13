@@ -44,7 +44,8 @@ function command(words)
     return table.concat(words, " ")
 end
 
-local SHOT = "/usr/libexec/revenant-shot"
+local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
+local SHOT = layout.libexec() .. "/revenant-shot"
 
 function application_name(bundle_id)
     return bundle_id:match("([^%.]+)$")

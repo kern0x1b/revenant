@@ -748,12 +748,12 @@ end
 
 function launch_command(bundle_id, dyld)
     if not dyld then
-        return "/usr/libexec/revenant-sblaunch " .. bundle_id
+        return layout.libexec() .. "/revenant-sblaunch " .. bundle_id
     end
     if not dyld:match("^/[%w%._/%-]+$") or dyld:find("..", 1, true) then
         raise("--dyld takes an absolute folder of the phone without spaces or .., not %s", dyld)
     end
-    return "/usr/libexec/revenant-sblaunch --wait 10 --env DYLD_LIBRARY_PATH=" .. dyld .. " " .. bundle_id
+    return layout.libexec() .. "/revenant-sblaunch --wait 10 --env DYLD_LIBRARY_PATH=" .. dyld .. " " .. bundle_id
 end
 
 function launch(options)
@@ -838,7 +838,7 @@ function diagnostics(options)
     end
     fetch(run_folder(id) .. "/rnhost.log", "rnhost.log")
     local shot = screenshot_remote(app_name(id))
-    if try { function () device.run(settings, "/usr/libexec/revenant-shot " .. shot); return true end } then
+    if try { function () device.run(settings, layout.libexec() .. "/revenant-shot " .. shot); return true end } then
         fetch(shot, "screen.png")
     else
         table.insert(lines, "no screenshot: revenant-shot failed")

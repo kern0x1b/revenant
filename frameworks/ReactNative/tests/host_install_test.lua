@@ -1,3 +1,4 @@
+local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
 local ROOT = path.absolute(path.join(os.scriptdir(), "..", "..", ".."))
 local TOOLS = path.join(ROOT, "frameworks", "ReactNative", "tools")
 local ENTITLEMENTS = path.join(TOOLS, "data", "rnhost.entitlements")
@@ -279,7 +280,7 @@ function main()
         expect("a host that links the packages of two runtime keys is refused, naming both", #two >= 1 and two[1]:find("8e5fdec8", 1, true) ~= nil
             and two[1]:find("0a2b76cd", 1, true) ~= nil, "the problems are " .. table.concat(two, " | "))
         expect("a launch with --dyld sets DYLD_LIBRARY_PATH for that start only, and a plain launch sets none", host.launch_command("a.b", "/var/mobile/rn-host/bp"):find("--env DYLD_LIBRARY_PATH=/var/mobile/rn-host/bp a.b", 1, true) ~= nil
-            and host.launch_command("a.b") == "/usr/libexec/revenant-sblaunch a.b", "the launch command is wrong")
+            and host.launch_command("a.b") == layout.libexec() .. "/revenant-sblaunch a.b", "the launch command is wrong")
         expect("a --dyld folder with a space or .. is refused", refusal(function () host.launch_command("a.b", "/var/x y") end) ~= nil
             and refusal(function () host.launch_command("a.b", "/var/../x") end) ~= nil, "an unsafe folder was accepted")
         local nm = table.concat({
