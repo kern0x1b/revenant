@@ -175,7 +175,7 @@ A clone is refused, before any copy, unless its source is the cache of a checkou
 volume: `cp -c` would copy the bytes on any other volume, so the refusal names the volume instead. Volumes are compared by
 their mount point (`df -P`), not by device number.
 
-The firmware of the emulator and of `./xmakew firmware` (the root filesystem, the kernelcache and the catalog) is cloned
+The firmware of the emulator and of `./xmakew firmware -P .` (the root filesystem, the kernelcache and the catalog) is cloned
 the same way, but only when a command reads it, never at configure: a checkout takes the entry it needs from another
 checkout, and downloads it only when no checkout holds it.
 
