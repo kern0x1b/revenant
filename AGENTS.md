@@ -26,6 +26,9 @@ revenant builds modern apps for old iOS devices (iPhone 3GS to 4S, iPad 1 and 2,
 
 - Speed and memory on the A5 are correctness: a hot-path change carries a before and after measurement.
 - Fix the cause where it is: no stubs, hard-coded answers, special cases for one test, silenced errors or loosened checks.
+- Before every change, ask whether it is a crutch: a script doing by pattern what needs reading, a workaround, a
+  hard-coded value, a special case, a copy of a standard tool, a manual step over a broken one. If it is, find another way.
+- Source files carry no comments, except licence notices and lines a tool reads.
 - Applications live outside revenant; an application changes its pin, never its source, to take a new revenant.
 - Upstream build scripts run as shipped and are never ported. Every upstream is pinned to an exact version.
 - Reuse open-source code only under MIT, BSD, Apache-2.0, zlib or public domain, with its licence in `LICENSES/` and
