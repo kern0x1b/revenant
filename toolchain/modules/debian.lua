@@ -161,7 +161,7 @@ local function restart_lines(processes)
     local lines = {}
     for _, process in ipairs(processes) do
         assert(process:match("^[%w_-]+$"), "%q is not a process name", process)
-        table.insert(lines, string.format("killall %s 2>/dev/null || true", process))
+        table.insert(lines, string.format("killall %s || true", process))
     end
     return lines
 end
@@ -233,6 +233,7 @@ local function link_scripts(names, version)
         string.format("        for app in %s; do", list),
         "            if [ -L \"$app\" ]; then rm -rf \"$app.revenant-old\"; fi",
         "        done",
+        "        su mobile -c uicache",
         "        ;;",
         "esac",
     }
