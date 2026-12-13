@@ -1,4 +1,4 @@
--- The checks of the analysis_cache module, run by the light suite. The tool that drives it (tools/analysis_cache.lua) only reads the
+-- The checks of the analysis_cache module, run by the light suite. The tool that drives it (tools/analysis.lua) only reads the
 -- module and prints; its checks live here, with the other checks of the toolchain.
 import("core.base.process")
 
@@ -59,7 +59,7 @@ local function test_suite()
           table.concat(analysis.lock_files("/b/y", "/a/x"), " ") .. "|" .. table.concat(analysis.lock_files("/a/x", "/b/y"), " "), "/a/x.lock /b/y.lock|/a/x.lock /b/y.lock")
 
     local function copier(home, log)
-        return process.openv(os.programfile(), {"l", "-P", root, path.join(root, "tools", "analysis_cache.lua"), "copy", "restore", "backports/k1", "backports/n1"},
+        return process.openv(os.programfile(), {"l", "-P", root, path.join(root, "tools", "analysis.lua"), "copy", "restore", "backports/k1", "backports/n1"},
                              {outpath = log, errpath = log, envs = {"REVENANT_CACHE=" .. path.join(base, home), "REVENANT_STORE=" .. path.join(base, "store")}})
     end
     local first_log, second_log = path.join(base, "first.log"), path.join(base, "second.log")
