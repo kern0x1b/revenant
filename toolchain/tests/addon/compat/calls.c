@@ -172,22 +172,19 @@ static void classes(void)
 
 static void resolutions(void)
 {
-    static const struct { clockid_t clock; int as_darwin; } clocks[] = {
-        {CLOCK_REALTIME, 1}, {CLOCK_MONOTONIC, 1}, {CLOCK_PROCESS_CPUTIME_ID, 1}, {CLOCK_UPTIME_RAW, 1},
-        {CLOCK_UPTIME_RAW_APPROX, 1}, {CLOCK_MONOTONIC_RAW, 0}, {CLOCK_MONOTONIC_RAW_APPROX, 0}, {CLOCK_THREAD_CPUTIME_ID, 0},
+    /* Every clock is compared with Darwin's own answer, so the fixed figure of a microsecond or a tick cannot pass
+     * for the clocks Darwin reports the other way. */
+    static const clockid_t clocks[] = {
+        CLOCK_REALTIME, CLOCK_MONOTONIC, CLOCK_PROCESS_CPUTIME_ID, CLOCK_UPTIME_RAW, CLOCK_UPTIME_RAW_APPROX,
+        CLOCK_MONOTONIC_RAW, CLOCK_MONOTONIC_RAW_APPROX, CLOCK_THREAD_CPUTIME_ID,
     };
     for (size_t index = 0; index < sizeof clocks / sizeof clocks[0]; index++) {
         struct timespec mine = {-1, -1}, theirs = {-1, -1};
-        int got = revenant_clock_getres(clocks[index].clock, &mine);
-        clock_getres(clocks[index].clock, &theirs);
+        int got = revenant_clock_getres(clocks[index], &mine);
+        clock_getres(clocks[index], &theirs);
         char what[160];
-        if (clocks[index].as_darwin) {
-            snprintf(what, sizeof what, "clock %d resolves to Darwin's %ld ns", clocks[index].clock, theirs.tv_nsec);
-            expect(got == 0 && mine.tv_sec == theirs.tv_sec && mine.tv_nsec == theirs.tv_nsec, what);
-        } else {
-            snprintf(what, sizeof what, "clock %d, which revenant_clock_gettime counts in microseconds, resolves to one", clocks[index].clock);
-            expect(got == 0 && mine.tv_sec == 0 && mine.tv_nsec == 1000, what);
-        }
+        snprintf(what, sizeof what, "clock %d resolves to Darwin's %ld ns", clocks[index], theirs.tv_nsec);
+        expect(got == 0 && mine.tv_sec == theirs.tv_sec && mine.tv_nsec == theirs.tv_nsec, what);
     }
     errno = 0;
     struct timespec unused;
