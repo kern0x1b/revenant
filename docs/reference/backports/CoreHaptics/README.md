@@ -17,7 +17,7 @@ The shared cache exports the private vibration API:
 
 `AudioServicesPlaySystemSound` and `kSystemSoundID_Vibrate` are public AudioToolbox API and are there on iOS 6.
 
-The device probe `frameworks/Backports/tests/device_probe/corehaptics_main.m` checks the vibrator through
+The device probe `frameworks/Backports/tests/device_probe/corehaptics_main.m` (removed in #285: it played sound or vibrated on the phone; the account below is historical) checked the vibrator through
 `FigVibratorIsVibratorAvailable`. In a plain process `FigVibratorGetMinMaxDurations` does not return the minimum and maximum
 pulse lengths: the FigVibrator of CoreMedia is not initialized there. The backport therefore does not use that call.
 

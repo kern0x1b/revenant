@@ -35,7 +35,7 @@ Tesseract model for each identifier:
   lists them, and `backports_package` writes each one under `/var/lib/revenant/tessdata/{fast,best}`. The folder is under
   `/var`, not `/usr`. The package has no `Depends` or `Recommends` for the models.
 - The FFmpeg decoder is a package of its own, `org.revenant.ffmpeg-hevc-<build>`, under
-  `/usr/lib/revenant/org.revenant.ffmpeg-hevc-<build>/`. The Backports package depends on it at its exact version.
+  `/private/var/revenant/lib/org.revenant.ffmpeg-hevc-<build>/`. The Backports package depends on it at its exact version.
 - The model licence is `/usr/share/doc/org.revenant.backports/licenses/tessdata/LICENSE`.
 - The fast level has no Russian or Ukrainian model. `ru-RU` and `uk-UA` are read at the accurate level.
 

@@ -31,14 +31,6 @@ function git(folder, args)
     return os.iorunv("git", table.join({"-C", folder}, args))
 end
 
-function tracked(folder, pattern)
-    local files = {}
-    for file in git(folder, {"ls-files", "--", pattern}):gmatch("[^\n]+") do
-        table.insert(files, file)
-    end
-    return files
-end
-
 function lists_folder()
     local pathname = path.join(cache().root(), "scratch", "prepush-lists")
     os.mkdir(pathname)
@@ -189,40 +181,6 @@ function reads_of(step)
         reads = reads()
     end
     return reads or {"**"}
-end
-
-function manifest_digest(files)
-    local lines = {}
-    for file, value in pairs(files) do
-        table.insert(lines, file .. " " .. value)
-    end
-    byteorder.sort(lines)
-    return digest(table.concat(lines, "\n"))
-end
-
-function cached_value(folder, key, compute)
-    local file = path.join(cache().store(), "suite-memo", folder, key)
-    local value = try { function () return io.readfile(file) end }
-    if value then
-        return value
-    end
-    value = compute()
-    os.mkdir(path.directory(file))
-    local temporary = file .. ".tmp." .. hash.uuid()
-    io.writefile(temporary, value)
-    os.mv(temporary, file)
-    local folder = path.directory(file)
-    local kept = {}
-    for _, entry in ipairs(os.files(path.join(folder, "*"))) do
-        if not entry:find(".tmp.", 1, true) then
-            table.insert(kept, string.format("%d %s", os.mtime(entry), entry))
-        end
-    end
-    byteorder.sort(kept)
-    for index = 1, #kept - 40 do
-        os.tryrm(kept[index]:match("^%d+ (.*)$"))
-    end
-    return value
 end
 
 function selected(files, step, always)

@@ -184,7 +184,7 @@ version, build and scale) and the path of the copied `verdict.json`/frame. Then 
 - Leaving out `-d`/`-r` → the run emulates `apple_minimum` on the first catalog device of the
   architecture, often not the one `PROJECT.md` names; always pass both.
 - Reading `fail(spawn error 2)` as an app bug → the path is not in the image; `install` first, and
-  pass the guest path of a probe (`/usr/libexec/<name>`), not a host path. Never the app's own
+  pass the guest path of a probe (`/private/var/revenant/libexec/<name>`), not a host path. Never the app's own
   executable: started by the runner it never becomes an application (§5); `launch` is the command
   for that.
 - `kAudioSession…` errors, silent sounds → no audio server runs for `run` (§1); record audio as

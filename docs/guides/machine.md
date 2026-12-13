@@ -19,7 +19,7 @@ machine, and the absolute paths in an install do not move (see [The shared store
 | `xmake-global/.xmake/users` | which installs each project resolves ([The package store](../reference/toolchain/store.md)) |
 | `backports/<key>` | the Backports analysis the checkouts share ([Which analysis to share](#which-analysis-to-share)) |
 | `ccache` | the compile cache of the Backports gate |
-| `memo`, `suite-memo` | the remembered verdicts of prepush |
+| `memo` | the remembered verdicts of prepush |
 | `roots/*.txt` | the installs that other tools build against |
 
 The **cache** holds the rest. Each checkout has its own: `./xmakew` sets `REVENANT_CACHE` to the `.cache` of the working
@@ -238,7 +238,7 @@ A package's key is its build hash: the platform, the architecture, its configs a
 put a digest of the files that make their output into a readonly config, so the key changes exactly when those files do.
 Regenerate the digests as the last step before a commit: a digest is a function of its inputs at the time it runs, and an
 input edited afterwards (a source, a tool, or a generated list such as `frameworks/Backports/tools/lowered-members.txt`)
-leaves it stale, and `digest_test` fails. The packages that carry one:
+leaves it stale, and prepush's `recipe digests` check fails. The packages that carry one:
 
 | Package | Digest config | Made from |
 | --- | --- | --- |
@@ -249,10 +249,7 @@ leaves it stale, and `digest_test` fails. The packages that carry one:
 | `swift-bootstrap` | `recipe` | the recipe; the swift.org package is held by the version's sha256, outside the digest |
 | `iphoneos-sdk` | `additions` | what the recipe adds to the SDK |
 
-`llvm`'s recipe takes every value from `port/inputs.lua` and only expands it. `toolchain/tests/addon/llvm_inputs_test.lua`
-fails on a flag or a cmake target written in the recipe, on a url or a commit anywhere before `on_test`, and on a second Lua
-file in the recipe's folder or a module the recipe names beyond `port/inputs.lua`. Run it alone, without any package
-installed, with `./xmakew l -P . toolchain/tests/light_suites.lua llvm_inputs_test`. A change to what the build installs
+`llvm`'s recipe takes every value from `port/inputs.lua` and only expands it. A change to what the build installs
 that is no flag (a step added, removed or reordered) raises `procedure` in the table by hand. The values in braces are
 filled in by the build: `{build}`, `{install}`, `{arch}`, `{link_jobs}`, `{patch}`, `{clang}`, `{host_linker}`,
 `{llvm_cmake_dir}`, `{resource_install}`, `{sysroot}` and `{sdk_version}`.
@@ -288,13 +285,12 @@ LLVM and Swift cap their link jobs at one for each 10 GiB of memory (`toolchain/
 
 ## Prepush
 
-`./xmakew l -P . tools/prepush.lua` runs the checks before a push. The light checks (layout, digests and the like) run
-first; when one is red the run stops there, before any heavy check starts. Each check prints `start <name>` and then
+`./xmakew l -P . tools/prepush.lua` runs the checks before a push. The light checks (credentials, copied text and recipe
+digests) run first; when one is red the run stops there, before any heavy check starts. Each check prints `start <name>` and then
 `ok <name> <n>s` or `FAIL <name> <n>s`. `--keep-going` runs every check regardless, `--list` prints the names with the
-heavy ones marked, and `--only <check,...>` runs just those (names with a space are quoted: `--only "layout,light suites"`).
-A run with `--only` says that a push needs all checks. The heavy checks are `lowered members`, `lowered exports`,
-`light suites`, `backports build`, `backports exports`, `backports device imports`, `backports init order` and
-`backports device globals`.
+heavy ones marked, and `--only <check,...>` runs just those (names with a space are quoted: `--only "copied_text,recipe digests"`).
+A run with `--only` says that a push needs all checks. The heavy checks are `backports arm64 subclass link`, `backports build`,
+`backports exports`, `backports device imports`, `backports init order` and `backports device globals`.
 
 Each log line is written and flushed as it happens (`say` in `tools/prepush.lua`). A log that stays at 0 bytes for more than
 a few seconds means prepush itself is stuck.
@@ -305,12 +301,10 @@ a few seconds means prepush itself is stuck.
 check). The key is:
 
 - the check's name and version, the xmake that runs it, the host, and the code that runs the checks (`tools/prepush.lua`);
-- every `REVENANT_*` variable that is set and not empty, and `XMAKE_GLOBALDIR`, and the variables a check names (`LC_COLLATE`
-  for `layout`). `REVENANT_CACHE` is not part of a key;
+- every `REVENANT_*` variable that is set and not empty, and `XMAKE_GLOBALDIR`, and the variables a check names. `REVENANT_CACHE` is not part of a key;
 - the content of every tracked file, and every untracked file that git does not ignore and that the check reads. The
   private folders of a worktree (`.cache*`, `build`, `.xmake`, and the worktrees folder of `.claude`) are left out by pathspec;
-- for the checks that run against what is installed (`recipe digests`, `lowered members`, `lowered exports`, `light suites`
-  and the `backports` checks): the probes of the host tools, every install of `llvm`, `swift`, `swift-bootstrap`,
+- for the checks that run against what is installed (`recipe digests` and the `backports` checks): the probes of the host tools, every install of `llvm`, `swift`, `swift-bootstrap`,
   `swift-runtime`, `libcxx`, `apple-compat`, `iphoneos-sdk`, `ld64` and `ldid` in the store with the digest of its
   `manifest.txt`, and the content key of the iPhoneOS SDK;
 - for the `backports` checks, the identity of every complete device cache under `.cache/dyld` (each file's name, size and
@@ -323,10 +317,7 @@ verdicts. A check that failed is never remembered. A run prints where each verdi
 remembered and `ok layout 3s` when it ran.
 
 What a check reads is declared on the check in `tools/prepush.lua` (`reads`, `skips`). A check that declares nothing reads
-every file, so an undeclared check is slower, never stale. The light suites are remembered one by one in
-`<store>/suite-memo/<suite>/<key>`. A suite's declaration is in `toolchain/tests/suite_reads.lua`; a suite with no declaration
-reads the whole tree. The orchestrator starts each suite under `sandbox-exec` with a profile that denies `file-read*`
-throughout the checkout and allows only the paths in that suite's declaration, the store and the checkout's scratch.
+every file, so an undeclared check is slower, never stale.
 
 ### The Backports gate
 
@@ -359,21 +350,12 @@ A cold `backports build` is mostly packages (`libcxx`, `tessdata`, `openssl-host
 `ffmpeg-hevc`, `boringssl`, `ld64`) and then the Backports libraries; a machine without the cache builds all of them from
 source.
 
-### Light suites and temporary folders
+### Temporary folders
 
-`light suites` runs its suites in up to four processes, no more than xmake's number of jobs. The suites and the tools they
-start use no system temporary folder: each suite works in a folder of its own under the scratch of the checkout, and
-`prepush` starts each `lua()` step with `XMAKE_TMPDIR` and `TMPDIR` set to a folder of its own in that scratch.
-`toolchain/modules/tmp_guard.lua` makes a suite that calls `os.tmpdir()` or `os.tmpfile()` fail, and `tmp_use_test` scans the
-sources of the suites. A Unix socket path may not exceed 104 bytes, so the scratch folder path is kept short.
+`prepush` starts each `lua()` step with `XMAKE_TMPDIR` and `TMPDIR` set to a folder of its own in the scratch of the
+checkout. A Unix socket path may not exceed 104 bytes, so the scratch folder path is kept short.
 
 ### Order and flags
 
 The cheap checks run first and the heavy ones last, and the run stops at the first check that fails. `--keep-going` is the
 exception. The full run before a push stays without flags.
-
-## Sandbox note
-
-The light suites run under `sandbox-exec` as described above. An orchestrator already inside the sandbox does not apply a
-second one, so a suite that starts a nested orchestrator declares the nested suite's reads in its own profile.
-`toolchain/tests/addon/sandbox_profile_test.lua` checks that the profile blocks an undeclared file and allows a declared one.

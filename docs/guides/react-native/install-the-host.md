@@ -14,7 +14,7 @@
 
 `--app` is the built `RNHost.app`, `--manifest` the folder `app_config.lua` wrote `EXConstants.bundle` into, `--backports` the folder
 with the `lib*Backports.dylib` files. The tool adds the manifest folder and the libraries, retargets every reference from
-`/usr/lib/revenant/org.revenant.backports` to `@executable_path/Frameworks`, signs each Mach-O file with the `ldid` of the cache and
+`/private/var/revenant/lib/org.revenant.backports` to `@executable_path/Frameworks`, signs each Mach-O file with the `ldid` of the cache and
 packs `OUT/host.tgz`. The folder `OUT` is emptied first.
 
 With `--bundle-id` the executable is renamed to `RNHost-<last part of the id>` and `CFBundleExecutable` follows, so that two
@@ -23,7 +23,7 @@ installed hosts do not share a process name. Give it whenever more than one host
 ## stage for a host that binds shared packages
 
 A host built against the shared packages (`swift-runtime`, `libcxx`, `backports`, `swift-crypto`, `cryptokit`,
-`uniformtypeidentifiers`) loads its libraries from `/usr/lib/revenant/<package>` and carries no `Frameworks` folder. Stage it without
+`uniformtypeidentifiers`) loads its libraries from `/private/var/revenant/lib/<package>` and carries no `Frameworks` folder. Stage it without
 `--backports` and name the build's package descriptions:
 
 ```

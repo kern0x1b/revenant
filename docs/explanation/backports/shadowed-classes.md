@@ -63,6 +63,5 @@ is described in [library mode](../../reference/recompiler/library-mode.md).
     ./xmakew l -P . frameworks/Backports/tools/shadowed_classes.lua
 
 The generator reads the proxy sources, `lowered-members.txt`, `device-members.txt` and the `src/` aliases. It needs no SDK.
-`frameworks/Backports/tests/lowered_members_test.lua` fails when the committed file does not match the generated text. It
-also fails when a listed class has no `GUARDED` entry in that test. A `GUARDED` entry names the function of the proxy that
+A `GUARDED` entry names the function of the proxy that
 answers for the system class and the selectors that the function checks.

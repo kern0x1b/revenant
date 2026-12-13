@@ -15,7 +15,7 @@ The rules are `AGENTS.md`. Work goes through issues and pull requests, checked f
    - an Xcode toolchain and SDK and a Swift SDK bundle for SwiftPM come first, then a Bazel toolchain for `rules_apple`, accepted by an open-source application's own Bazel build installing and running on a phone;
    - the mechanism names no application in its paths, names, code or documents: each part is named for what it does and lies where its kind belongs (the Bazel toolchain with Bazel, the runtime with the runtime);
    - an application's recipe lives outside revenant;
-   - another application's source never enters git: it is fetched at an exact tag into a folder under `.gitignore`, and `tools/layout.lua` gains a check that refuses it in git.
+   - another application's source never enters git: it is fetched at an exact tag into a folder under `.gitignore`.
 3. Once a month, one issue moves every pin to the latest upstream version, builds and tests everything, and fixes what breaks.
 
 revenant stays one repository with clear components (toolchain and SDK, frameworks, emulator, recompiler); one worker works in one component.

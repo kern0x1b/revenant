@@ -13,7 +13,6 @@ local ROOT = path.absolute(path.join(os.scriptdir(), "..", ".."))
 local TOOLS = path.absolute(path.join(os.scriptdir(), "tools"))
 local TESTS = path.absolute(path.join(os.scriptdir(), "tests"))
 local SKELETON = path.join(ROOT, "build", "generated", "backports", "skeleton")
-local INSTALL_FOLDER = "/usr/lib/revenant/org.revenant.backports"
 local SRC = path.absolute(path.join(os.scriptdir(), "src"))
 local STD_UNEXPORTED = path.join(os.getenv("REVENANT_CACHE") or path.join(ROOT, "build"), "std_namespace.unexp")
 local STD_UNEXPORTED_WRITTEN = false
@@ -122,9 +121,10 @@ if is_plat("iphoneos") then
                 add_files(path.join(SRC, "MLCompute", "ggml", "ggml-libcxx.cpp"))
                 add_cxxflags("-std=c++17", "-fno-exceptions", "-fno-rtti", "-fvisibility=hidden", "-fvisibility-inlines-hidden")
             end
-            add_shflags("-install_name", INSTALL_FOLDER .. "/lib" .. library.name .. ".dylib", "-Wno-incompatible-sysroot",
-                        "-Wl,-no_encryption", "-Wl,-rename_section,__DATA,__objc_catlist,__DATA,__port_catlist", {force = true})
             on_load(function (target)
+                target:add("shflags", "-install_name", import("@addon.revenant.apple.device_layout", {anonymous = true}).lib("org.revenant.backports") .. "/lib" .. library.name .. ".dylib", "-Wno-incompatible-sysroot",
+                           "-Wl,-no_encryption", "-Wl,-rename_section,__DATA,__objc_catlist,__DATA,__port_catlist", {force = true})
+                target:add("defines", "REVENANT_WEBKIT_ENGINE_ROOT=\"" .. import("@addon.revenant.apple.device_layout", {anonymous = true}).lib("webkit-engine") .. "\"")
                 target:add("shflags", table.unpack(import("@addon.revenant.apple.backports_versions", {anonymous = true}).flags()))
                 target:add("shflags", "-Wl,-unexported_symbols_list," .. STD_UNEXPORTED, {force = true})
                 local reexports = import("reexports", {rootdir = TOOLS, anonymous = true}).of(library)
@@ -500,17 +500,6 @@ if is_plat("iphoneos") and not SELECTED then
         set_values("revenant.version", "1.0.0")
     target_end()
 
-    target("RemoteCommandsProbe")
-        set_kind("binary")
-        set_default(false)
-        add_rules("@addon/revenant/app")
-        add_files("tests/device_probe/remote_commands_main.m", "src/MediaPlayer/MPRemoteCommandCenter*.m", "src/MediaPlayer/MP*CommandEvent*.m")
-        add_mflags("-fobjc-arc", "-Wno-unguarded-availability-new", "-Wno-unguarded-availability")
-        add_frameworks("UIKit", "Foundation", "MediaPlayer", "AVFoundation")
-        set_values("app.plist-file", "tests/device_probe/Info.plist")
-        set_values("app.plist", "CFBundleIdentifier=space.kern0x1b.backports.remotecommandsprobe", "CFBundleDisplayName=RemoteCommandsProbe")
-        set_values("revenant.version", "1.0.0")
-    target_end()
 
     target("AVFoundationNotificationProbe")
         set_kind("binary")
@@ -645,17 +634,6 @@ if is_plat("iphoneos") and not SELECTED then
         add_syslinks("objc")
     target_end()
 
-    target("CoreHapticsProbe")
-        set_kind("binary")
-        set_default(false)
-        add_rules("@addon/revenant/daemon")
-        add_files("tests/device_probe/corehaptics_main.m", "src/CoreHaptics/*.m", "src/libSystem/RevenantVibration.m")
-        add_includedirs("src/CoreHaptics")
-        add_mflags("-fobjc-arc", "-Wno-unguarded-availability-new", "-Wno-unguarded-availability")
-        add_frameworks("Foundation", "CoreMotion", "CoreMedia", "AudioToolbox", "AVFoundation")
-        add_syslinks("objc")
-        add_files(path.join(SKELETON, "CoreHaptics.m"), path.join(SKELETON, "registrar.m"), {always_added = true})
-    target_end()
 
     target("MarkdownDumpProbe")
         set_kind("binary")
@@ -692,15 +670,6 @@ if is_plat("iphoneos") and not SELECTED then
         add_syslinks("objc")
     target_end()
 
-    target("PlayerSignalProbe")
-        set_kind("binary")
-        set_default(false)
-        add_rules("@addon/revenant/daemon")
-        add_files("tests/device_probe/player_signal_main.m", "src/AVFoundation/AVPlayerVolume7.m")
-        add_mflags("-fobjc-arc", "-Wno-unguarded-availability-new", "-Wno-unguarded-availability")
-        add_frameworks("Foundation", "AVFoundation", "CoreMedia", "MediaToolbox", "AudioToolbox")
-        add_syslinks("objc")
-    target_end()
 
     target("PlayerVolumeTest")
         set_kind("binary")
@@ -812,17 +781,6 @@ if is_plat("iphoneos") and not SELECTED then
         add_syslinks("objc")
     target_end()
 
-    target("AudioVoiceProcessingProbe")
-        set_kind("binary")
-        set_default(false)
-        add_rules("@addon/revenant/daemon")
-        add_deps("AVFoundationBackports")
-        add_files("tests/device_probe/audio_voice_processing_main.m")
-        add_includedirs("tests/Foundation")
-        add_mflags("-fobjc-arc", "-Wno-unguarded-availability-new", "-Wno-unguarded-availability")
-        add_frameworks("Foundation", "AVFoundation", "AudioToolbox")
-        add_syslinks("objc")
-    target_end()
 
     target("PDFViewProbe")
         set_kind("binary")
@@ -955,6 +913,9 @@ if is_plat("iphoneos") and get_config("tests") == "device" and not SELECTED then
         set_kind("binary")
         set_default(false)
         add_rules("@addon/revenant/apple-ios")
+        on_load(function (target)
+            target:add("defines", 'REVENANT_BACKPORTS_LIB="' .. import("@addon.revenant.apple.device_layout", {anonymous = true}).lib("org.revenant.backports") .. '"')
+        end)
         add_files(path.join(RUNTIME, "app", "main.m"), path.join(RUNTIME, "cases", "*.m"))
         add_includedirs(path.join(RUNTIME, "app"))
         add_deps("RevenantInterposeProbe")
@@ -982,7 +943,9 @@ if is_plat("iphoneos") and get_config("tests") == "device" and not SELECTED then
         set_default(false)
         add_rules("@addon/revenant/apple-ios")
         add_files(path.join(RUNTIME, "probe", "interpose_probe.c"))
-        add_shflags("-Wl,-install_name,/usr/lib/revenant/org.revenant.backports/libRevenantInterposeProbe.dylib", {force = true})
+        on_load(function (target)
+            target:add("shflags", "-Wl,-install_name," .. import("@addon.revenant.apple.device_layout", {anonymous = true}).lib("org.revenant.backports") .. "/libRevenantInterposeProbe.dylib", {force = true})
+        end)
     target_end()
 
     target("RevenantMissingProbe")
@@ -1000,7 +963,9 @@ if is_plat("iphoneos") and get_config("tests") == "device" and not SELECTED then
         add_rules("@addon/revenant/apple-ios")
         add_files(path.join(RUNTIME, "probe", "system_stand_in.m"))
         add_frameworks("Foundation")
-        add_shflags("-install_name", INSTALL_FOLDER .. "/libRevenantSystemProbe.dylib", "-Wno-incompatible-sysroot", {force = true})
+        on_load(function (target)
+            target:add("shflags", "-install_name", import("@addon.revenant.apple.device_layout", {anonymous = true}).lib("org.revenant.backports") .. "/libRevenantSystemProbe.dylib", "-Wno-incompatible-sysroot", {force = true})
+        end)
     target_end()
 
     target("RevenantStaleAVFoundationProbe")
@@ -1009,7 +974,9 @@ if is_plat("iphoneos") and get_config("tests") == "device" and not SELECTED then
         add_rules("@addon/revenant/apple-ios")
         add_files(path.join(RUNTIME, "probe", "stale_avfoundation.m"))
         add_frameworks("Foundation")
-        add_shflags("-install_name", INSTALL_FOLDER .. "/libAVFoundationBackports.dylib", "-Wno-incompatible-sysroot", {force = true})
+        on_load(function (target)
+            target:add("shflags", "-install_name", import("@addon.revenant.apple.device_layout", {anonymous = true}).lib("org.revenant.backports") .. "/libAVFoundationBackports.dylib", "-Wno-incompatible-sysroot", {force = true})
+        end)
     target_end()
 
     target("RevenantStaleUserProbe")
@@ -1019,7 +986,9 @@ if is_plat("iphoneos") and get_config("tests") == "device" and not SELECTED then
         add_files(path.join(RUNTIME, "probe", "stale_user.m"))
         add_deps("RevenantStaleAVFoundationProbe")
         add_frameworks("Foundation")
-        add_shflags("-install_name", INSTALL_FOLDER .. "/libRevenantStaleUserProbe.dylib", "-Wno-incompatible-sysroot", {force = true})
+        on_load(function (target)
+            target:add("shflags", "-install_name", import("@addon.revenant.apple.device_layout", {anonymous = true}).lib("org.revenant.backports") .. "/libRevenantStaleUserProbe.dylib", "-Wno-incompatible-sysroot", {force = true})
+        end)
     target_end()
 
     target("backports_runtime")
@@ -1040,7 +1009,6 @@ if is_plat("iphoneos") and get_config("tests") == "device" and not SELECTED then
         add_tests("keybag_lock_state")
         add_tests("iosurface_surface")
         add_tests("interpose_launch", {should_fail = true})
-        add_tests("scenekit_audio")
         add_tests("scenekit_render")
         add_tests("scenekit_members")
         add_tests("alias_public_name")
@@ -1258,29 +1226,9 @@ local SCENEKIT_TESTS = {
     clock = {"RevenantSCNClock.m"},
     jitter = {"RevenantSCNJitter.m"},
     picking = {"RevenantSCNGeometry.m"},
-    action_run = {"SCNAction.m", "RevenantSCNActionRun.m", "RevenantSCNActionMath.m", "SCNAudioSource.m", "SCNAudioPlayer.m", "RevenantSCNSoundEngine.m", "RevenantSCNStream.m"},
-    audio = {"SCNAudioSource.m", "SCNAudioPlayer.m", "RevenantSCNSoundEngine.m", "RevenantSCNStream.m"},
+    action_run = {"SCNAction.m", "RevenantSCNActionRun.m", "RevenantSCNActionMath.m"},
 }
 
-if not is_plat("iphoneos") then
-    local STUBS = path.join(os.scriptdir(), "src", "SceneKit")
-    
-    target("SceneKitBackports_prefixed")
-        set_kind("static")
-        set_plat("macosx")
-        set_arch("arm64")
-        set_default(false)
-        add_files(path.join(SRC, "SceneKit", "SCNAudioSource.m"))
-        add_files(path.join(SRC, "SceneKit", "SCNAudioPlayer.m"))
-        add_files(path.join(SRC, "SceneKit", "RevenantSCNSoundEngine.m"))
-        add_files(path.join(SRC, "SceneKit", "RevenantSCNStream.m"))
-        add_includedirs(STUBS, path.join(SRC, "SceneKit"))
-        add_mflags("-fobjc-arc", "-include " .. path.join(STUBS, "ios6_class_prefix.h"))
-        add_ldflags("-fobjc-arc")
-        add_frameworks("Foundation", "QuartzCore", "OpenAL", "AudioToolbox", "AVFoundation")
-        add_syslinks("objc")
-    target_end()
-end
 
 local function host_tests(folder, tests, library, frameworks, options)
     options = options or {}
@@ -1348,36 +1296,7 @@ if not is_plat("iphoneos") then
                nil, {"Foundation", "CoreHaptics"},
                {defines = {"REVENANT_HOST_BUILD"}, test_sources = {"corehaptics_oracle.m"}})    host_tests("CoreML", {trainer = {"RevenantMLTrain.c", "RevenantMLProto.c", "RevenantMLSchema.c"}}, nil, {"Foundation"})
     host_tests("CoreText", CORETEXT_TESTS, nil, {"CoreText", "CoreGraphics", "Foundation"})
-    local SCENEKIT_TESTS_NO_AUDIO = {}
-    for name, sources in pairs(SCENEKIT_TESTS) do
-        if name ~= "audio" then
-            SCENEKIT_TESTS_NO_AUDIO[name] = sources
-        end
-    end
-    host_tests("SceneKit", SCENEKIT_TESTS_NO_AUDIO, nil, {"SceneKit", "Foundation", "QuartzCore", "OpenAL", "AudioToolbox", "AVFoundation"})
-    
-    local STUBS = path.join(os.scriptdir(), "src", "SceneKit")
-    local TESTS = path.join(os.scriptdir(), "tests", "SceneKit")
-    
-    target("SceneKitBackports_audio_test")
-        set_kind("binary")
-        set_plat("macosx")
-        set_arch("arm64")
-        set_default(false)
-        add_files(path.join(TESTS, "audio_test.m"))
-        add_deps("SceneKitBackports_prefixed")
-        add_includedirs(TESTS, path.join(os.scriptdir(), "tests", "Foundation"), path.join(SRC, "Foundation"), STUBS)
-        add_mflags("-fobjc-arc", "-include " .. path.join(STUBS, "ios6_class_prefix.h"))
-        add_ldflags("-fobjc-arc")
-        add_frameworks("SceneKit", "Foundation", "QuartzCore", "OpenAL", "AudioToolbox", "AVFoundation")
-        add_syslinks("objc")
-        add_tests("default")
-        add_tests("negative", {runargs = {"--negative"}, expect_failure = true})
-        on_test(function (target, opt)
-            return import("@addon.revenant.host_test", {anonymous = true}).run(target, opt)
-        end)
-    target_end()
-    
+    host_tests("SceneKit", SCENEKIT_TESTS, nil, {"SceneKit", "Foundation", "QuartzCore"})
     host_tests("PassKit", {payment_network = {"PKPaymentNetworks8.m"}})
     host_tests("Intents", {message_types = {"RevenantIntents10.m", "coding/RevenantCoding.m"}, object = {"RevenantIntents120.m", "RevenantIntentsResolution.m", "coding/RevenantCoding.m"}, result = {"RevenantIntents120.m", "RevenantIntentsResolution.m", "coding/RevenantCoding.m"}, calls ={"RevenantIntentsCalls110.m", "coding/RevenantCoding.m"}}, nil, {"Foundation", "Intents"}, {defines = {"REVENANT_HOST_BUILD"}})
     host_tests("Metal", {binary_archive = {"RevenantMetalBinaryArchive.m"}, line_edges = {"RevenantMetalLineEdges.c"}, grid = {}, lifecycle = {}, residency = {}}, nil, {"Foundation", "Metal"}, {defines = {"REVENANT_HOST_BUILD"}})

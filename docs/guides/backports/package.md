@@ -10,7 +10,7 @@ Run every command from the top of the checkout. A linked worktree needs no setup
 
 In the checkout, `./xmakew deb -P .` writes `org.revenant.backports` with:
 
-- every Backports library built for the configured architecture, each at `/usr/lib/revenant/org.revenant.backports/<library>`, and
+- every Backports library built for the configured architecture, each at `/private/var/revenant/lib/org.revenant.backports/<library>`, and
   the FFmpeg decoder that a library links, in the same folder;
 - when a Vision library is carried, the Vision text models of the `tessdata` package, under `/var/lib/revenant/tessdata/{fast,best}`,
   the folder the loader reads. The models are under `/var` because `/usr` is the system volume and has little room on a device, and
@@ -36,8 +36,7 @@ Rules that the writer applies:
 - **Application targets.** A target that links a Backports library makes the package a `Depends` of its own package, and the package
   is copied into the outputs once.
 
-The writer's tests are `toolchain/tests/addon/backports_package_test.lua`, `toolchain/tests/addon/vision_text_test.lua` and the check of
-the built package, `toolchain/tests/addon/deb_check_test.lua`; [the tests reference](../../reference/toolchain/tests.md) says which suite
+The writer's tests are `toolchain/tests/addon/backports_package_test.lua`; [the tests reference](../../reference/toolchain/tests.md) says which suite
 runs them. Nothing checks that an application packaged with the package installs and runs on a device.
 
 ## Sequence

@@ -10,7 +10,8 @@ local USAGE = [[usage: ./xmakew l -P . frameworks/ReactNative/tests/bench/measur
 
 local COUNTER = {120, 110}
 local SWIPE = {160, 420, 160, 150, 600}
-local SHOT = "/usr/libexec/revenant-shot"
+local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
+local SHOT = layout.libexec() .. "/revenant-shot"
 local BUNDLES = {jsc = "bundle.js", hermes = "bundle.hbc"}
 
 local function application(bundle_id)
@@ -79,7 +80,7 @@ local function measure(engine, number, bundle_id, wait)
         "chown root:wheel " .. app .. "/rnhost.conf && chmod 644 " .. app .. "/rnhost.conf",
         "rm -f " .. app .. "/rnhost.cmd " .. run .. "/rnhost.log " .. run .. "/rnhost.cmd.out",
         ": > " .. app .. "/rnhost.log.on",
-        "/usr/libexec/revenant-sblaunch " .. bundle_id,
+        layout.libexec() .. "/revenant-sblaunch " .. bundle_id,
         "sleep " .. wait}, " && "))
     local answers = {}
     for _ = 1, 5 do

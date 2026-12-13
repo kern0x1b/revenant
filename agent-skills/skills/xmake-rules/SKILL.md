@@ -21,7 +21,7 @@ Name each rule as `add_rules("@addon/revenant/<rule>")` (`v0.8.10:rules/<rule>/x
 | Rule | Kind it sets | Installs to | At the link |
 | --- | --- | --- | --- |
 | `app` | `binary` | `<Name>.app` in `revenant.install`, default `/Applications` | inputs' minimum, the binary's own checks. After the build it makes the bundle, strips and signs it, and checks every import against the release's shared cache |
-| `daemon` | `binary` | `/usr/libexec/<name>`, or `revenant.install` | inputs' minimum, the binary, and the import check against the release |
+| `daemon` | `binary` | `/private/var/revenant/libexec/<name>`, or `revenant.install` | inputs' minimum, the binary, and the import check against the release |
 | `tweak` | `shared`, `<name>.dylib`, no `lib` prefix | `/Library/MobileSubstrate/DynamicLibraries/`, or `revenant.install`; the install name is set to it | as `daemon` |
 | `library` | `shared` | nothing by itself: an app bundles it (`app.frameworks`) | inputs' minimum, the binary. Its imports are checked with the bundle |
 | `swift` | none; added next to one of the above | — | compiles the `.swift` files (skill `xmake-swift`) |

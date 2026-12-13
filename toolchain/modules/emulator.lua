@@ -7,11 +7,12 @@ import("gdb")
 import("apple.firmware")
 import("byteorder")
 import("generations")
+local layout = import("apple.device_layout")
 
 RESULTS = "private/var/revenant"
 REPORTS = "private/var/logs/CrashReporter"
-RUNNER = "usr/libexec/revenant-runner"
-LAUNCHER = "usr/libexec/revenant-sblaunch"
+RUNNER = layout.libexec():sub(2) .. "/revenant-runner"
+LAUNCHER = layout.libexec():sub(2) .. "/revenant-sblaunch"
 INSTALLATION_CACHE = "private/var/mobile/Library/Caches/com.apple.mobile.installation.plist"
 RUNNER_JOB = "System/Library/LaunchDaemons/org.revenant.emulator.runner.plist"
 LAUNCHD_CONF = "private/etc/launchd.conf"

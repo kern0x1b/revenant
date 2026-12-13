@@ -1,4 +1,5 @@
 import("fixtures")
+local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
 
 local function fake_target(values)
     return {
@@ -14,14 +15,14 @@ function failures(opt)
     io.writefile(path.join(folder, "libSystem.tbd"), fixtures.system_stub())
     io.writefile(path.join(folder, "entry.c"), "int platform_entry(void) { return 1; }\n")
     fixtures.link(folder, opt.ld64, "libplatform.1.dylib", "armv7-apple-ios6.0", "entry.c",
-                  {"-dynamiclib", "-install_name", "/usr/lib/revenant/org.example.platform/libplatform.1.dylib"})
+                  {"-dynamiclib", "-install_name", layout.lib("org.example.platform") .. "/libplatform.1.dylib"})
     local built = path.join(folder, "libplatform.1.dylib")
     io.writefile(path.join(folder, "base.c"), "int base_entry(void) { return 2; }\n")
     fixtures.link(folder, opt.ld64, "libbase.1.dylib", "armv7-apple-ios6.0", "base.c",
-                  {"-dynamiclib", "-install_name", "/usr/lib/revenant/org.revenant.backports/libbase.1.dylib"})
+                  {"-dynamiclib", "-install_name", layout.lib("org.revenant.backports") .. "/libbase.1.dylib"})
     io.writefile(path.join(folder, "top.c"), "int base_entry(void);\nint top_entry(void) { return base_entry(); }\n")
     fixtures.link(folder, opt.ld64, "libtop.1.dylib", "armv7-apple-ios6.0", "top.c",
-                  {"-dynamiclib", "-install_name", "/usr/lib/revenant/org.revenant.backports/libtop.1.dylib", path.join(folder, "libbase.1.dylib")})
+                  {"-dynamiclib", "-install_name", layout.lib("org.revenant.backports") .. "/libtop.1.dylib", path.join(folder, "libbase.1.dylib")})
     local top = path.join(folder, "libtop.1.dylib")
     local closed = platform.platform_libraries(fake_target({["revenant.platform"] = {top}}))
     if #closed ~= 2 or not table.contains(closed, path.join(folder, "libbase.1.dylib")) then

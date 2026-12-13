@@ -42,7 +42,7 @@ image which takes a symbol of `libc++abi`, as a thread-local variable does, load
 An image also links the
 Backports libraries `--backports` names, comma separated, `FoundationBackports` without it: they are the config
 `libraries` of `revenant@backports`, and an image loads them where the phone has them installed, under
-`/usr/lib/revenant/org.revenant.backports/`.
+`/private/var/revenant/lib/org.revenant.backports/`.
 
 When the root module names `rules_apple`, it has to name `apple_support` with `bazel_dep` too. The rc file then gives
 both packages `apple-support` and `rules-apple` with `--override_module`, and:
@@ -190,7 +190,7 @@ The bundle sets the deployment target 6.0, whatever the manifest declares, and n
 backport packages that the project running `xmake swift-sdk` requires with `add_requires`, with the flags the addon
 gives an xmake target for them. It finds them by the package's name, under any alias, and stops when the project
 requires one of them twice. The program names those libraries by their install names under
-`/usr/lib/revenant/<package>/`, so the phone must have the packages installed; nothing copies them beside the program.
+`/private/var/revenant/lib/<package>/`, so the phone must have the packages installed; nothing copies them beside the program.
 
 The program links the Swift runtime, libc++ and libc++abi as shared libraries by `@rpath`, and a debug build
 `libswiftSwiftOnoneSupport.dylib` too. The toolset names the runtime with explicit `-l`, after the Backports and ahead
@@ -199,8 +199,7 @@ none of them. It names every runtime library, as a copy marked `MH_DEAD_STRIPPAB
 the program takes a symbol from it; the copies, `liblinkonly_*.dylib` in the bundle's `link-only/`, are for linking
 only and never go into the product. The program's `LC_RPATH` entries are `/usr/lib/swift`, SwiftPM's `@loader_path` and
 the bundle's `@loader_path/`. Of the last two, the dyld of iOS 6 expands only the form with the slash, to the folder of
-the program. The build does not put the libraries there: whoever packages the product does, as `swift_sdk_test` does
-([the toolchain's tests](tests.md)).
+the program. The build does not put the libraries there: whoever packages the product does.
 
 ## device
 
@@ -299,7 +298,7 @@ The firmware archive holds one `kernelcache.release.*` member. An existing `kern
 3. The decrypted bytes must be a `complzss` container. Its header is 24 bytes: the magic `complzss`, then the Adler-32 of the plain bytes, the plain size, the packed size and the version, which is 1, all big-endian. Zero padding follows, and the packed stream ends at the end of the file. The stream is LZSS with a 4096-byte window, first written at offset 4078 and filled with spaces. Flag bytes are read least significant bit first: a set bit is a literal byte, a clear bit is a two-byte match whose low twelve bits are the window offset and whose high nibble plus three is the length. The plain size and the Adler-32 must match the header.
 4. The plain bytes must be a Mach-O file. They are written to `kernel.macho` only then; a failure at any step removes the partial output.
 
-The catalogue lookup, the archive range reads and the Keys page need the network. The decryption, the decompression and the Mach-O check do not, and `./xmakew test -P . 'toolchain_light/kernelcache_test'` runs them on constructed containers, including a refusal for a wrong key.
+The catalogue lookup, the archive range reads and the Keys page need the network. The decryption, the decompression and the Mach-O check do not.
 
 ## clean
 

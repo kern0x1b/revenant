@@ -118,7 +118,7 @@ Rules of this build:
   config builds the prefixed engine for the standalone application (see
   [architecture.md](../../explanation/webkit/architecture.md#class-prefix-for-builds-that-share-a-process-with-the-system-engine)).
 - **The package arranges the build as the system frameworks a process expects**, in
-  `stage/usr/lib/rev-fw`, not in an application bundle. `WebKitLegacy` becomes
+  `stage/private/var/revenant/lib/rev-fw`, not in an application bundle. `WebKitLegacy` becomes
   `WebKit.framework`, and every framework takes the install name of the iOS 6 framework it
   replaces. `JavaScriptCore` is a private framework on this release. The C++ runtime is named
   `librev-c++`, and nothing depends on `@rpath`.
@@ -136,7 +136,7 @@ Rules of this build:
 The prefixed variant has three folders:
 
 - `deb/` holds the frameworks that the `org.revenant.webkit-engine` package installs under
-  `/usr/lib/revenant/webkit-engine/`, with their install names rewritten to that folder. The
+  `/private/var/revenant/lib/webkit-engine/`, with their install names rewritten to that folder. The
   WKWebView backport loads them at runtime.
 - `bundle/` holds the same frameworks as an application's `Frameworks` folder, with install names
   `@executable_path/Frameworks/<F>.framework/<F>`. A standalone application that carries its own
@@ -260,7 +260,7 @@ A dylib can compile clean and still be refused by dyld, without a message. The b
 check does not see two things, which can be read from the staged tree:
 
 ```sh
-otool -L <stage>/usr/lib/rev-safari-compat.dylib
+otool -L <stage>/private/var/revenant/lib/rev-safari/rev-safari-compat.dylib
 otool -l <stage>/Library/MobileSubstrate/DynamicLibraries/RevSafari.dylib | grep LC_ENCRYPTION_INFO
 ```
 
@@ -271,7 +271,7 @@ dylibs therefore link through ld64.
 - The loader links only `libSystem` and `CoreFoundation`, with install name
   `/Library/MobileSubstrate/DynamicLibraries/RevSafari.dylib`.
 - The compat dylib framework-links Foundation, CoreFoundation, objc and sqlite3, with install name
-  `/usr/lib/rev-safari-compat.dylib`.
+  `/private/var/revenant/lib/rev-safari/rev-safari-compat.dylib`.
 
 Never link a dylib that is eligible for the shared cache with `-undefined dynamic_lookup`, and
 never change a dylib's install name away from where it is deployed.

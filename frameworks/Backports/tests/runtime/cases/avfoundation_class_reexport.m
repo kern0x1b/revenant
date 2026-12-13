@@ -4,7 +4,7 @@
 
 typedef Class (*revenant_stale_function)(void);
 
-static NSString *const kStaleUser = @"/usr/lib/revenant/org.revenant.backports/libRevenantStaleUserProbe.dylib";
+static NSString *const kStaleUser = @REVENANT_BACKPORTS_LIB "/libRevenantStaleUserProbe.dylib";
 static NSString *const kSystemImage = @"/System/Library/Frameworks/AVFoundation.framework/AVFoundation";
 
 REVENANT_CASE(avfoundation_class_reexport)
