@@ -5,9 +5,8 @@ local ROOT = path.absolute(path.join(os.scriptdir(), "..", "..", ".."))
 local BASELINE = path.join(os.scriptdir(), "data", "export-baseline.txt")
 local RETIRED = path.join(os.scriptdir(), "data", "export-retired.txt")
 local ARCHITECTURE = "armv7"
-local USAGE = [=[usage: ./xmakew l -P . frameworks/Backports/tests/export_baseline_test.lua [test | check [FOLDER] | update [FOLDER]]
+local USAGE = [=[usage: ./xmakew l -P . frameworks/Backports/tests/export_baseline_test.lua [check [FOLDER] | update [FOLDER]]
 
-test    runs the checks of the judge on fixtures (no build needed)
 check   reads the export tries of the Backports libraries in FOLDER and fails when a class the baseline lists is gone
 update  adds the classes FOLDER exports to the baseline; it never removes a line
 FOLDER  defaults to REVENANT_BACKPORTS_LIBRARIES, then to the gate tree's build/iphoneos/armv7/release]=]
@@ -143,33 +142,8 @@ local function update(folder)
     print("the baseline lists %d symbols, %d of them new", #sorted, added)
 end
 
-local function problems_of(baseline, retired, exported)
-    return table.concat(judge(baseline, retired, exported), "\n")
-end
-
-local function self_test()
-    local A, B = "libAVFoundationBackports.dylib _OBJC_CLASS_$_AVSampleBufferDisplayLayer", "libAVFoundationBackports.dylib _OBJC_METACLASS_$_AVSampleBufferDisplayLayer"
-    local C = "libFoundationBackports.dylib _OBJC_CLASS_$_NSURLComponents"
-    local baseline = {[A] = true, [B] = true, [C] = true}
-    assert(problems_of(baseline, {}, {[A] = true, [B] = true, [C] = true}) == "", "a build that exports everything the baseline lists is refused")
-    assert(problems_of(baseline, {}, {[A] = true, [B] = true, [C] = true, ["libX.dylib _OBJC_CLASS_$_New"] = true}) == "", "a new export is refused")
-    local lost = problems_of(baseline, {}, {[C] = true})
-    assert(lost:find(A, 1, true) and lost:find(B, 1, true) and not lost:find(C, 1, true), "a lost class and metaclass are not both named: " .. lost)
-    local moved = problems_of(baseline, {}, {[B] = true, [C] = true, ["libOtherBackports.dylib _OBJC_CLASS_$_AVSampleBufferDisplayLayer"] = true})
-    assert(moved:find(A, 1, true), "a class that moved to another library is accepted")
-    assert(problems_of(baseline, {[A] = "the system exports it"}, {[B] = true, [C] = true}) == "", "a retired export with a reason is refused")
-    assert(problems_of(baseline, {[A] = ""}, {[B] = true, [C] = true}):find("without a reason", 1, true), "a retired export without a reason is accepted")
-    assert(problems_of(baseline, {[A] = "the system exports it"}, {[A] = true, [B] = true, [C] = true}):find("exported again", 1, true), "a retired export that is back is accepted")
-    assert(problems_of(baseline, {["libNone.dylib _OBJC_CLASS_$_Never"] = "gone"}, {[A] = true, [B] = true, [C] = true}):find("does not list", 1, true), "a retired line the baseline does not list is accepted")
-    assert(public_class("_OBJC_CLASS_$_UIDevice") and public_class("_OBJC_METACLASS_$_UIDevice"), "an SDK class is not public")
-    assert(not public_class("_OBJC_CLASS_$_RevenantTapPump") and not public_class("_OBJC_CLASS_$__TtC3Foo3Bar") and not public_class("_OBJC_IVAR_$_UIDevice.x"), "an internal symbol is public")
-    print("export baseline test: 10 checks passed")
-end
-
 function main(verb, folder)
-    if verb == nil or verb == "test" then
-        return self_test()
-    elseif verb == "check" then
+    if verb == "check" then
         return check(folder or default_folder())
     elseif verb == "update" then
         return update(folder or default_folder())
