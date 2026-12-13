@@ -1,4 +1,9 @@
 local RETENTION_DAYS = 7
+
+-- The days a store item is kept when nothing names another number: the one value both retention modules use.
+function default_days()
+    return RETENTION_DAYS
+end
 local STAMP = ".scratch-swept"
 
 function free_kib(folder)
