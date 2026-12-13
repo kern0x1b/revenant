@@ -772,7 +772,6 @@ function identity_conflicts(settings, stage)
     import("apple.bundle")
     local layout = import("apple.device_layout")
     local conflicts = {}
-    -- an application's bundle sits in the device root, and /Applications holds only its link
     for _, plist in ipairs(os.files(path.join(layout.within(stage, layout.applications()), "*.app", "Info.plist"))) do
         local packaged = bundle.read_plist(plist).CFBundleIdentifier
         local folder = path.join(layout.system_applications(), path.basename(path.directory(plist)))

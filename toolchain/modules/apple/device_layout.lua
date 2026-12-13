@@ -63,8 +63,6 @@ function applications()
     return ROOT .. "/Applications"
 end
 
--- The folder SpringBoard and installd scan for applications. A package leaves one symlink per app here, into
--- applications(), so the system partition holds the link and not the bundle.
 function system_applications()
     return "/Applications"
 end
@@ -91,8 +89,6 @@ function exempt(relative)
     return false
 end
 
--- Whether a path of a package root is a symlink or sits under one: a link takes no room on the system partition, and the
--- bytes it names are counted where they are.
 local function through_link(files_root, relative)
     local prefix = ""
     for part in relative:gmatch("[^/]+") do
@@ -104,10 +100,6 @@ local function through_link(files_root, relative)
     return false
 end
 
--- The files of a package root that sit under /usr, /Library, /System or /Applications, outside the exemptions and
--- outside any symlink, with their sizes, by name, and their total. The package writer refuses a package whose total is
--- over the budget and names them. An app's folder in /Applications is a link into the root, so only an app installed
--- directly there counts.
 function over_budget(files_root)
     local sizes, names, total = {}, {}, 0
     for _, file in ipairs(os.files(path.join(files_root, "**"))) do

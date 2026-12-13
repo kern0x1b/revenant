@@ -143,7 +143,6 @@ local function appended(fields, text, key, values)
     return table.concat(lines, "\n")
 end
 
--- The fields every package carries for its listing in Cydia. A control file that sets one keeps its own value.
 local LISTING = {
     {"Maintainer", "kern0x1b"},
     {"Author", "kern0x1b"},
@@ -179,9 +178,6 @@ local function restart_lines(processes)
     return lines
 end
 
--- An application's folder in /Applications becomes a symlink into the device root, and the bundle moves to the root.
--- The package is staged with the bundle where it installs (Applications/<Name>.app); the bundle moves to the root's
--- applications folder and the staged path becomes the link. Returns the names of the applications moved.
 local function relocate_applications(root)
     local layout = import("apple.device_layout")
     local names = {}
@@ -202,11 +198,6 @@ local function relocate_applications(root)
     return names
 end
 
--- The maintainer scripts that keep each application's link in /Applications right through an install, an upgrade, a
--- failed upgrade and a downgrade. dpkg cannot lay a symlink over a folder it owns, so an upgrade from a package that
--- installed the folder moves the folder aside (preinst), and the new version drops the copy once the link is in place
--- (postinst). A rollback puts the folder back (preinst abort-upgrade, postrm). A downgrade removes the link before the
--- older package unpacks its folder (prerm), since dpkg would otherwise write through the link into the root.
 local function link_scripts(names, version)
     local layout = import("apple.device_layout")
     assert(tostring(version):match("^[%w%.%+%-~:]+$"), "%s is not a version a maintainer script can compare", tostring(version))
@@ -273,7 +264,6 @@ local function link_scripts(names, version)
     return {preinst = preinst, postinst = postinst, prerm = prerm, postrm = postrm}
 end
 
--- A maintainer script: the shell, errexit, the lines of its body and a zero exit status.
 local function script(body)
     local lines = {"#!/bin/sh", "set -e"}
     table.join2(lines, body)
@@ -316,7 +306,6 @@ function write(opt)
             add_script("./" .. path.filename(script), io.readfile(script, {encoding = "binary"}))
         end
     end
-    -- the link steps and the restart of the processes share the postinst; the link steps run first
     local bodies = #applications > 0 and link_scripts(applications, opt.version) or {}
     if opt.restart and #opt.restart > 0 then
         bodies.postinst = bodies.postinst or {}
