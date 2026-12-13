@@ -181,7 +181,7 @@ checkout, and downloads it only when no checkout holds it.
 
 If no checkout holds the device release, configure stops and names the command that downloads it:
 
-    ./xmakew firmware --arch=armv7 fetch 6.1.3
+    ./xmakew firmware -P . --arch=armv7 fetch 6.1.3
 
 `tools/dyld_caches.lua` runs the same step by hand and reports what it cloned.
 
