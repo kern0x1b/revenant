@@ -79,6 +79,9 @@ local function addon_fault(parts, first)
         if not last:endswith(".lua") then
             return "modules/ holds Lua files only"
         end
+    elseif kind == "includes" and #parts == first + 1 and last == "revenant.lua" then
+        -- the in-tree include every project loads for the toolchain: toolchain/includes/revenant.lua
+        return nil
     else
         local shape = addon[kind]
         if #parts ~= shape.depth or not has(shape.files, last) then
