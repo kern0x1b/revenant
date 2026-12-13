@@ -17,19 +17,6 @@ the private `WebBookmarks.framework` (`WebReadingList`).
   the item is in the list shortly after the call returns, not when it returns.
 - The value of `SSReadingListErrorDomain` is not read from a framework on the device.
 
-## Device probe
-
-`ReadingListProbe` (`frameworks/Backports/tests/device_probe/reading_list_main.m`) runs on an armv7 iOS 6.1.3 device, launched
-through SpringBoard as user `mobile` from `/Applications`. The probe app is not sandboxed: home is `/var/mobile`, and
-`Bookmarks.db` is readable and writable. It checks:
-
-- `WebReadingList` takes `http` and `https` in any case and refuses `ftp`, `mailto`, `file`, `tel`, `data`, `javascript` and a
-  string without a scheme; it cuts a title and a preview text at 140 characters.
-- An item added once is found in a fresh `WebBookmarkCollection` with its title, preview text and address, shortly after the call
-  and not at once. The same address added twice stays one item. An item added from a background thread reaches the
-  list, because the call is moved to the main thread.
-- With writes to `/private/var/mobile/Library/Safari` denied in the process by `sandbox_init`, `+defaultReadingList` is `nil`.
-
-The probe removes the items it adds.
+## Not covered
 
 No test in the tree covers an app in a container (installed from the App Store). `access(2)` answers there, and a denial gives `nil`.

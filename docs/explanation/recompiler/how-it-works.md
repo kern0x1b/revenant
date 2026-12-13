@@ -16,7 +16,7 @@ Paths are relative to the top of revenant.
 | `recompiler/src/runtime/` | The armv7 support runtime: message routing, block bridging, weak references, ivar-layout reconciliation and Objective-C compatibility shims. It is compiled per translation, because it includes the state header that xlate writes for each app. |
 | `recompiler/tools/translate.lua` | The end-to-end pipeline: arm64 executable to armv7 iOS 6 executable, or to a library with `XL_LIBRARY=1`. |
 | `recompiler/tools/ipa.lua` | The same for a whole `.ipa`, its embedded frameworks lifted as guest images. |
-| `recompiler/tests/`, `recompiler/tests/perf/` | The translator's regression programs, and the on-device translated-versus-native benchmark. |
+| `recompiler/tests/`, `recompiler/tools/perf/` | The translator's regression programs, and the on-device translated-versus-native benchmark. |
 
 Rellume, farmdec and BlocksRuntime are packages of the package repository, pinned by commit, with the changes of this
 project as patches. Rellume is the lifter, and it is built for AArch64 only, the one architecture xlate lifts.
@@ -308,7 +308,7 @@ and aborts with its name if the guest reaches it. Nothing is stubbed to look lik
 
 - OneBusAway 2.3.2, the official arm64 App Store IPA, recompiles to armv7 and iOS 6 and reaches its interactive main screen:
   map view, search bar, tab bar, a native `UIAlertView`, and touch input. It has no app-specific rules and no source changes.
-- The translated compute kernels of `recompiler/tests/perf` execute more instructions than the native armv7 build of the same
+- The translated compute kernels of `recompiler/tools/perf` execute more instructions than the native armv7 build of the same
   source (the benchmark reports the ratio per kernel). No CPU cycles are measured on a device.
 - Swift: a demo app with `libswiftCore` lifted as a guest image is being brought up. It does not yet run to its end.
   Swift metadata is 64-bit, so the guest's Swift runtime runs through the layout rules above.

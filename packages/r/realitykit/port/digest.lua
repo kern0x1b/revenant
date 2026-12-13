@@ -1,1 +1,1 @@
-realitykit_sources_digest = "d7b00fb9f26b0c0f11f73d7ffb3073cf"
+realitykit_sources_digest = "06335bf619db65d0ce29e2c9eb918d08"

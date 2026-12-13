@@ -38,7 +38,6 @@ static NSHTTPCookie *revenant_cookie(NSString *name)
 
 int main(int argc, char **argv)
 {
-    revenant_read_arguments(argc, argv);
     revenant_count([NSHTTPCookieStorage class], @selector(sharedHTTPCookieStorage), STORE_COOKIES);
     revenant_count([NSURLCredentialStorage class], @selector(sharedCredentialStorage), STORE_CREDENTIALS);
     revenant_count([NSURLCache class], @selector(sharedURLCache), STORE_CACHE);
@@ -78,7 +77,7 @@ int main(int argc, char **argv)
     BOOL asksAll = revenant_calls[STORE_COOKIES] > 0 && revenant_calls[STORE_CREDENTIALS] > 0 && revenant_calls[STORE_CACHE] > 0;
     NSString *asked = revenant_asked();
     BOOL standardShares = standard.HTTPCookieStorage == sharedCookies && standard.URLCredentialStorage == sharedCredentials && standard.URLCache == sharedCache;
-    revenant_check(standardShares == (revenant_negative ? NO : YES), "a default configuration uses the shared stores", @"not the shared stores");
+    revenant_check(standardShares == (YES), "a default configuration uses the shared stores", @"not the shared stores");
     revenant_check(asksAll, "a default configuration asks for the shared stores", asked);
     return revenant_finish();
 }

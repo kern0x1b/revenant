@@ -26,8 +26,7 @@ library's is used is decided at load or at first call, the same way on every rel
 - `constant_intros.tsv` (the introduction and kind of every extern constant and enum constant of the SDK, in
   `<cache>/backports/<sdk version>-<key>/`) is made by four shard processes (`facts.lua constant-intros`), each dumping
   every fourth umbrella header. The parent merges their summaries in framework order (the first introduction wins, a
-  name with none keeps the kind of its last occurrence), so the file is the same for any number of shards
-  (`frameworks/Backports/tests/facts_parallel_test.lua`).
+  name with none keeps the kind of its last occurrence), so the file is the same for any number of shards.
 - Each framework is one TSV in `<cache>/backports/<sdk version>-<key>/`. Four shards run in parallel under `/bin/sh`.
   The key is a hash of: the SDK's content (relative path and sha256 of every file, links by target; not the folder it
   lies in), `frameworks/Backports/tools/ast.lua`, `facts.lua`, `public.lua` and `sdk.lua`, and the two tools the facts
@@ -36,7 +35,6 @@ library's is used is decided at load or at first call, the same way on every rel
   four key files import no module the key does not cover, call `import` without parentheses or through an alias, or
   load code with `dofile`, `loadfile`, `load`, `require` or `includes` (`facts_import_problems`). The check reads the
   source text; it is a guard against an edit, not a proof about every way Lua can load code. The rows hold no path.
-  `frameworks/Backports/tests/facts_key_test.lua` extracts one fixture SDK in two homes and compares the bytes.
 
 ## Skeleton
 
@@ -136,12 +134,6 @@ proxy inherits too.
   duplicated and not public lines) and `status.txt` (`implemented X of Y, reachable Z of W` per framework) beside
   `report`. It fails when a public symbol or method is missing, or when two libraries export the same class, function,
   global or method.
-- `./xmakew l -P . frameworks/Backports/tests/backports_test.lua`: fixture test.
-- `./xmakew build -P . BackportsProbe` then `./xmakew l -P . frameworks/Backports/tools/probe.lua build/iphoneos/armv7/release/BackportsProbe`:
-  links `frameworks/Backports/tests/probe/probe.m` for armv7 against the libraries. The probe uses an absent class and its
-  class method, an absent protocol, and an absent C global, all through the 26.2 headers, and does not link HealthKit. The
-  checker prints `otool -L` and fails unless every load command is a Backports library or a library or framework iOS 6
-  has.
 - `./xmakew f -P . -p iphoneos -a armv7 --component=Backports` then `./xmakew build -P . FoundationBackports`: one shared
   library per library, `lib<Name>.dylib` with its install name under `/private/var/revenant/lib/org.revenant.backports`. Each
   compiles `frameworks/Backports/src/<Framework>`, `frameworks/Backports/src/attach.c` and the skeleton of its framework. The build's deployment target is the only
@@ -223,11 +215,7 @@ it fails to compile against the backport rather than running with a fake:
   declares. Not covered: `CorecryptoCurveType`; the Secure Enclave (`SecureEnclave` and its `P256`, `MLKEM768`,
   `MLKEM1024`, `MLDSA65` and `MLDSA87` namespaces, their private key types and `PublicKey` typealiases, with their members,
   `SecureEnclave.isAvailable` and `SecureEnclave.P256.KeyAgreement.PrivateKey.sharedSecretFromKeyAgreement`, which the
-  device does not have); and the `allCases` of `HPKE.KDF` and `HPKE.AEAD`. `frameworks/Backports/tests/CryptoKit/main.swift`
-  holds the known-answer checks. `frameworks/Backports/tests/cryptokit_test.lua` runs them against the SDK's CryptoKit on
-  the host, and `frameworks/Backports/tests/cryptokit_coverage_test.lua` pins the uncovered list; it reads the
-  swiftinterface and the swift-crypto sources from `REVENANT_CRYPTOKIT_SWIFTINTERFACE` and `REVENANT_SWIFT_CRYPTO_SOURCES`,
-  and is not in the repository's test run.
+  device does not have); and the `allCases` of `HPKE.KDF` and `HPKE.AEAD`.
 - `NaturalLanguage` (`NLLanguageRecognizer`, `NLTokenizer` and the `NLLanguage` constants in `frameworks/Backports/src/Foundation`): the
   dominant language and the tokens match the host on `frameworks/Backports/tests/NaturalLanguage/main.m`.
   `languageHypothesesWithMaximum:` and its probabilities are word-count shares, not Apple's model, and that test does not
@@ -326,9 +314,7 @@ it fails to compile against the backport rather than running with a fake:
     interface list has one duplicate entry whose cause is not yet known, and the prohibited-interface list semantics differ.
     `RadioType` (iOS 15) and `ethernetChannel` (macOS only) are not implemented.
   - Tests: `frameworks/Backports/tests/network_test.lua` compares the connection, path and endpoint results with the host on the same socket
-    exchanges. `frameworks/Backports/tests/network_cseam_test.lua` compiles the C calls of the C seam against the SDK's Network module and,
-    through `import Network`, against the backport, and checks that the backport's consumer has no `Network` framework link;
-    it compiles the calls and does not run them.
+    exchanges.
   - TLS (`nw_connection.m`, C API): one SecureTransport path capped at TLS 1.2. It refuses verify and challenge blocks,
     client identities, PSK, OCSP, SCT, ciphersuites and ALPN with the matching OSStatus and a stderr line. The ciphersuite
     groups (`tls_ciphersuite_group_t`) expand to the lists in `protocol/SecProtocolHelper.m` and

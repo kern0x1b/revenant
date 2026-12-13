@@ -15,11 +15,10 @@ static void expect_fit(const char *name, double width, double available, double 
 
 int main(int argc, char **argv)
 {
-    revenant_read_arguments(argc, argv);
 
     expect_fit("text that fits is not tightened", 90, 100, 17, 9, NO);
     expect_fit("text exactly as wide as the line is not tightened", 100, 100, 17, 9, NO);
-    expect_fit("a small overflow is tightened to the line", 100, 98, 17, 10, revenant_negative ? NO : YES);
+    expect_fit("a small overflow is tightened to the line", 100, 98, 17, 10, YES);
     expect_fit("an overflow over the cap is refused, so it truncates", 100, 90, 17, 9, NO);
     expect_fit("an overflow at the cap is tightened", 100, 95, 10, 10, YES);
     expect_fit("one character over the cap is refused", 100, 94.9, 10, 10, NO);

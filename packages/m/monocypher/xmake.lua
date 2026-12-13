@@ -48,7 +48,5 @@ package("monocypher")
     end)
 
     on_test(function (package)
-        assert(os.isfile(path.join(package:installdir("lib"), "libMonocypher.a")))
-        assert(os.isfile(path.join(package:installdir("include"), "monocypher", "monocypher.h")))
-        assert(os.isfile(path.join(package:installdir("licenses"), "LICENCE.md")))
+        assert(package:has_cfuncs("crypto_blake2b", {includes = "monocypher/monocypher.h"}))
     end)

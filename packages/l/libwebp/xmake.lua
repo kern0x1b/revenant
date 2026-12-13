@@ -23,8 +23,5 @@ package("libwebp")
     end)
 
     on_test(function (package)
-        for _, library in ipairs({"webp", "webpdemux", "webpmux", "sharpyuv"}) do
-            assert(os.isfile(path.join(package:installdir("lib"), "lib" .. library .. ".a")), library .. " is not installed")
-        end
-        assert(os.isfile(path.join(package:installdir("include"), "webp", "demux.h")))
+        assert(package:has_cfuncs("WebPGetDecoderVersion", {includes = "webp/decode.h"}))
     end)

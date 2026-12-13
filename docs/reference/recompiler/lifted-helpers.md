@@ -125,5 +125,4 @@ The `crypto` check of the corpus ([corpus.md](corpus.md)) compares every helper 
 (`AESE` and `AESD` also on every byte value in every position; the half-precision widening on all 65536 halves and the narrowing around
 every half value), runs the FIPS 197 and FIPS 180-4 vectors through them, checks the lifter's declarations against the prototypes of
 `crypto.c` and `half.c`, runs the lifted functions natively against the hardware, and proves that the lifted code links against them
-for armv7. `pmull8` is compared with a bit-by-bit product, which is not the instruction it is built from. The device part is
-[cryptodevice](corpus.md#cryptodevice-device-part-by-hand).
+for armv7. `pmull8` is compared with a bit-by-bit product, which is not the instruction it is built from.

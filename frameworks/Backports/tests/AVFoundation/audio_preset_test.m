@@ -16,7 +16,6 @@ static AudioComponentInstance revenant_delay_unit(void)
 
 int main(int argc, char **argv)
 {
-    revenant_read_arguments(argc, argv);
     @autoreleasepool {
         AudioComponentInstance source = revenant_delay_unit();
         revenant_check(source != NULL, "the Apple delay unit instantiates", @"no delay unit on this host");
@@ -38,7 +37,7 @@ int main(int argc, char **argv)
         NSError *error = nil;
         NSDictionary *read = RevenantAudioUnitReadPreset(url, &error);
         revenant_check(read != nil, "the preset file reads back as a dictionary", [NSString stringWithFormat:@"%@", error]);
-        BOOL applied = read != nil && (revenant_negative ? NO : RevenantAudioUnitApplyPreset(target, read, &error));
+        BOOL applied = read != nil && (RevenantAudioUnitApplyPreset(target, read, &error));
         revenant_check(applied, "the preset is applied to a new unit", [NSString stringWithFormat:@"%@", error]);
         AudioUnitParameterValue delay = 0;
         AudioUnitGetParameter(target, kDelayParam_DelayTime, kAudioUnitScope_Global, 0, &delay);

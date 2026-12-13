@@ -197,8 +197,7 @@ The Backports analysis (the facts of each framework, `.cache/backports/<key>`: o
 `install_names.tsv`) is keyed by content: by the SDK, the compiler, the digester and the four tools that write them
 (`ast.lua`, `facts.lua`, `public.lua`, `sdk.lua` of `frameworks/Backports/tools`). A file under a key is the file every
 checkout would write there. `constant_intros.tsv` is made in four shard processes (`facts.lua constant-intros`); the parent
-merges the shards in framework order, so the file does not depend on the shard count
-(`frameworks/Backports/tests/facts_parallel_test.lua`).
+merges the shards in framework order, so the file does not depend on the shard count.
 
 The store keeps one copy of each, `<store>/backports/<key>`, and `prepush` moves files between it and the checkout with
 APFS clones (`cp` where the volume cannot clone). Before the first heavy check, the files the store holds under the keys of

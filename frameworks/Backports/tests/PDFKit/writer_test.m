@@ -9,7 +9,7 @@
 
 static void expect(BOOL ok, const char *name, NSString *seen)
 {
-    revenant_check(ok != revenant_negative, name, seen);
+    revenant_check(ok, name, seen);
 }
 
 static CGImageRef makeImage(size_t width, size_t height, int kind)
@@ -205,7 +205,6 @@ static RevenantPDFPageBoxes boxesOf(CGPDFPageRef page, NSInteger rotation)
 
 int main(int argc, char **argv)
 {
-    revenant_read_arguments(argc, argv);
     @autoreleasepool {
         CGImageRef color = makeImage(120, 80, 0);
         CGImageRef gray = makeImage(64, 48, 1);

@@ -13,9 +13,8 @@ static void expect_shape(const char *name, int direction, CGFloat offset, CGRect
 
 int main(int argc, char **argv)
 {
-    revenant_read_arguments(argc, argv);
     @autoreleasepool {
-        expect_shape("an arrow that points up takes the top edge", 1, 0, CGRectMake(0, revenant_negative ? 0 : 12, 320, 228),
+        expect_shape("an arrow that points up takes the top edge", 1, 0, CGRectMake(0, 12, 320, 228),
                      CGPointMake(160, 0), CGPointMake(142, 12), CGPointMake(178, 12));
         expect_shape("an arrow that points down takes the bottom edge", 2, 40, CGRectMake(0, 0, 320, 228),
                      CGPointMake(200, 240), CGPointMake(182, 228), CGPointMake(218, 228));

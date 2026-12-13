@@ -100,6 +100,5 @@ Two conformance areas are not passing, and both are caused by the driver:
 
 ## Performance
 
-`frameworks/WebKit/tests/device/gl-frame-rate.lua` prints the frame rate of a spinning
-triangle. The cost is per frame (preparing the canvas, the `CGImage` over the surface, and the
+The cost of a spinning triangle is per frame (preparing the canvas, the `CGImage` over the surface, and the
 drawing buffer's bookkeeping), not per pixel.

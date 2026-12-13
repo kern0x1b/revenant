@@ -42,8 +42,7 @@ them with its own transform; transformedMetadataObjectForMetadataObject: is not 
 Limit: no test in the tree checks the QR path on a device. Not checked there: whether the release reports only the face type
 from availableMetadataObjectTypes, whether a session takes a second video data output alongside the app's own, whether the
 NV12 full-range format is offered, the frame rate and decode time per frame on the A5, whether the corner coordinates line up
-with the preview, and how the release's native face detection behaves when only QR is requested. The device probe for these
-checks is in `frameworks/Backports/tests/qr_metadata` (BackportsQRMetadataProbe target).
+with the preview, and how the release's native face detection behaves when only QR is requested.
 
 # AVPlayer volume and mute, and AVAssetTrack minFrameDuration on iOS 6
 
@@ -79,8 +78,6 @@ the `volumeAdjustment` of each item the player holds: the item's own value at th
 
 Limits: an item that the app takes out of one player and puts into another is given its own value on removal and takes the new player's gain on
 insertion; the player's rate and `AVAudioSession` are untouched.
-
-Tests: `frameworks/Backports/tests/AVFoundation/player_volume_test.m`. The host test supplies `volumeAdjustment` itself, because macOS has no such member.
 
 ## minFrameDuration
 
@@ -141,13 +138,6 @@ What differs from iOS 7:
 - A format changed in a running session is taken at the next `commitConfiguration` or `startRunning`, not at the call of `setActiveFormat:`. That method is not
   replaced: the system calls it itself when it starts a session and when the preset of a running one changes, and its calls cannot be told from the application's.
 
-On iOS 6.1.3 (iPhone 4S, back camera), as the device probes `frameworks/Backports/tests/device_probe/capture_formats.device` and
-`CaptureInputPriorityProbe` in `frameworks/Backports/tests/device_probe/capture_input_priority_main.m` show:
-
-- a 420f 640x480 format chosen before `startRunning` runs at preset 640x480, with active format 420v 640x480;
-- a 420v 1280x720 format chosen in a running session inside `beginConfiguration` and `commitConfiguration` runs at preset 1280x720;
-- when the camera is removed, the preset is High and the front camera can be added.
-
 The runtime case `avfoundation_capture_format` (`frameworks/Backports/tests/runtime/cases/avfoundation_capture_format.m`) covers this with a camera and an input made by the case,
 together with the photo formats and the field of view. No test covers an application in a call or one that is using its camera.
 
@@ -156,8 +146,7 @@ together with the photo formats and the field of view. No test covers an applica
 `isPhotoFormat` of `AVCaptureDeviceFormat` is a private member of later releases that an application reads through key-value coding to leave the formats of still
 photographs out of the ones it films with. On iOS 6 `valueForKey:@"isPhotoFormat"` raises `NSUnknownKeyException` on each format of the back camera of
 the iPhone 4S, whose dictionary holds the size and the frame rates alone. `frameworks/Backports/src/AVFoundation/AVCaptureDeviceFormat+PhotoFormat7.m` answers YES
-for the two formats the photo preset takes and no video preset does, from the table for the back camera of the iPhone 4S
-(`frameworks/Backports/tests/device_probe/capture_formats.device`): 420f 3264x2448, the capture of the preset, and 420f 2048x1536, the active format of
+for the two formats the photo preset takes and no video preset does, from the table for the back camera of the iPhone 4S: 420f 3264x2448, the capture of the preset, and 420f 2048x1536, the active format of
 a running session under it. Every other format answers NO, among them 2592x1936 and the 420v forms of the large sizes, which no preset takes.
 
 The table covers the back camera of the iPhone 4S only. A format of another size answers NO there. No test covers the photo formats of another camera.
@@ -180,8 +169,7 @@ The pitch of the front sensor is not known, and its angle does not come from its
 frames, the front one with a focal length of 1.85 mm, and equal equivalents of frames of one shape are equal angles: the front camera's 4:3 sizes are
 given the back camera's angle, and its 352x288 the part of that angle which the 352x288 size covers. This is an inference from the EXIF; it is the least certain of the values.
 
-The derivation, the source of the pitch, and the uncertainty (about 1.7 degrees for the back camera, 3 for the front one) are in
-`frameworks/Backports/tests/device_probe/capture_field_of_view.device`. These are computed values, not values reported by a later iOS for this phone.
+The uncertainty is about 1.7 degrees for the back camera and 3 for the front one. These are computed values, not values reported by a later iOS for this phone.
 
 The camera of a format is the one whose `formats` hold that object. The answer is 0, which the SDK documents as an unknown field of view, for a format no camera
 lists, for a size not in the table, and on every other model: no other camera is covered.

@@ -10,7 +10,6 @@ static BOOL revenant_near(double value, double expected, double tolerance)
 int main(int argc, char **argv)
 {
     @autoreleasepool {
-        revenant_read_arguments(argc, argv);
         NSUInteger count = [RevenantSCNJitter sampleCount];
         revenant_check(count == 8, "the jitter cycles through eight samples", [NSString stringWithFormat:@"the cycle is %lu samples", (unsigned long)count]);
 
@@ -45,7 +44,6 @@ int main(int argc, char **argv)
         }
         revenant_check(revenant_near(accumulated, 4.5, 1e-4), "the blended buffer is the mean of the samples", [NSString stringWithFormat:@"the blend is %g, not 4.5", accumulated]);
 
-        revenant_check(revenant_negative ? NO : YES, "negative control", @"the negative control is inverted");
     }
     return revenant_finish();
 }

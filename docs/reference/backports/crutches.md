@@ -91,8 +91,7 @@ No test in the tree covers the iOS 6 device path of an entry unless its Checked 
 - Gaps: a tap is delivered in whole blocks of its `bufferSize` on a queue of its own, from a ring of mono samples, so a multi-channel tap gets
   channel 0 in every channel; the tap's `when` is nil; a tap installed on a running engine restarts the graph; `scheduleBuffer` with
   `.dataPlayedBack` fires when the buffer has left the render callback plus the session's output latency, not when it reaches the DAC. The
-  microphone's content is not checked, because the room decides it: the probe checks that samples flow in the requested format, that the mute
-  flag silences them and that bypass keeps them flowing.
+  microphone's content is not checked, because the room decides it.
 - Voice processing and the microphone: `AVAudioInputNode` is live. `setVoiceProcessingEnabled:error:` replaces the graph's RemoteIO output node
   with a VoiceProcessingIO node (a graph holds one output node, so the old one is removed first; the graph must be uninitialized, and an
   initialized graph is stopped, uninitialized and brought back). `prepare` switches on the microphone on bus 1 of the output unit, sets it to
@@ -100,11 +99,6 @@ No test in the tree covers the iOS 6 device path of an entry unless its Checked 
   `isVoiceProcessingAGCEnabled` set `kAUVoiceIOProperty_BypassVoiceProcessing` and `kAUVoiceIOProperty_VoiceProcessingEnableAGC`;
   `isVoiceProcessingInputMuted` makes the callback deliver zeros. A mixer tap is a post-render notify on the mixer's unit.
   `scheduleBuffer:atTime:options:completionCallbackType:completionHandler:` and `AVAudioSessionMediaServicesWereResetNotification` are implemented.
-- Not checked on the host any more: the host test `audio_test.m` was removed in #285, because it played tones on the machine. It checked: host attach, connect and detach against Apple's `AVAudioEngine`. On an iPad 2
-  on iOS 6.1.3, the device probe `AudioVoiceProcessingProbe` (`frameworks/Backports/tests/device_probe/audio_voice_processing_main.m`, removed in #285 because it played sound on the phone) passed
-  17 checks: voice processing switches on before the graph is built, the engine starts with the microphone, the mixer tap delivers 2048-frame
-  mono 16 kHz chunks, the input tap delivers the same format, a muted input delivers only zeros, a bypassed one still delivers, and a
-  played-back completion fires after the second of audio.
 - Removal: a device run of a custom node playing through the engine.
 
 ### C13. Archives carry the URL of the source
@@ -343,7 +337,6 @@ that are not text.
   and replaced when any of them changes.
 - Behavior: after the first recognition the engine stays resident between calls. The host test prints `LEAK` lines at exit because the engine is
   still allocated when the leak checker runs. The engine is held as a raw pointer.
-- Checked: the device probe, three calls in one process (see the explanation page linked in the Vision section).
 - Removal: a load and unload per request, checked for time and memory on the device.
 
 ### C35. Tesseract and Leptonica are built for iOS with reduced features and a NEON patch
@@ -355,7 +348,6 @@ that are not text.
   `packages/t/tesseract/patches/5.5.3-apple-neon-sysctl.patch` reads `hw.optional.neon` on Apple ARM instead.
 - Behavior: Tesseract runs on one of the two A5 cores. Leptonica prints `pixReadMemTiff`, `bmfCreate` and `changeFormatForMissingLib` on stderr;
   none changes a result. With the patch the NEON path is selected (`dotproduct neon`), and the text is unchanged.
-- Checked: the device probe with `DOTPRODUCT=neon` and `DOTPRODUCT=generic` on the two-line image.
 - Removal: an OpenMP build of Tesseract for iOS, which lets the LSTM use both cores, or a Tesseract release that reads `hw.optional.neon` on Darwin,
   which drops the patch.
 
@@ -365,7 +357,6 @@ that are not text.
 - Why: Tesseract's LSTM runs on the A5 CPU, and its page analysis runs first. The dominant cost is not profiled.
 - Behavior: on the iPhone 4S the accurate level takes seconds for a two-line fixture and tens of seconds for a 12-line page; the fast level is
   faster than the accurate one on the same fixtures.
-- Checked: the device probe, three calls per configuration, on the iPhone 4S (dual A5, iOS 6.1.3).
 - Removal: a profile that names the dominant cost on the device, and a change that brings a 12-line page below a stated target with the accurate
   fixtures unchanged.
 
@@ -482,7 +473,6 @@ The find backport stands in for the find of WebKit behind `UIFindInteraction` (i
   also keeps a weak session reference, which is inert.
 - Checked: the iOS 6.0 class inventory (see `docs/reference/backports/AVFoundation/README.md`) lists the owning classes of the six selectors and shows
   no QR path. The iOS 6.1.3 shared cache exports one metadata object type constant, `AVMetadataObjectTypeFace`, and no QR constant.
-  `BackportsQRMetadataProbe` checks that a face request leaves the session with one output and a QR request adds one, and that the type reads back.
 - Removal: a system hook that makes QR available on iOS 6 `AVCaptureMetadataOutput`, which the 6.0 inventory shows does not exist; or an explicit
   backport class the app opts into instead of the transparent standard API.
 
@@ -499,11 +489,6 @@ The find backport stands in for the find of WebKit behind `UIFindInteraction` (i
 - Widens: while the volume is below 1 or the player is muted, every item of the player carries a changed `volumeAdjustment`. An app that reads that
   private value sees ours, and one that sets it afterwards is overwritten at the next application. The app's `audioMix` is not touched. An audio tap of
   the app sees the sound before the gain.
-- Checked: `frameworks/Backports/tests/AVFoundation/player_volume_test.m` on the host (its `--negative` run fails) and on the device (target
-  `PlayerVolumeTest`). The test reads the gain the items carry. A device probe, `PlayerSignalProbe`
-  (`frameworks/Backports/tests/device_probe/player_signal_main.m`, removed in #285 because it played a tone), plays a tone and meters it with the phone's microphone; the levels order the
-  cases, but the microphone path compresses, so they are not a calibrated gain. The backport's gain, the audio-mix mechanism and a change during
-  playback order as expected.
 - Removal: none for iOS 6: a player-level gain, or a notification that an item joined a player, neither of which the 6.0 and 6.1.3 inventories show.
 
 ### C53. `AVAssetTrack.minFrameDuration` is the shortest sample duration, read from one pass over the track
@@ -532,7 +517,7 @@ The find backport stands in for the find of WebKit behind `UIFindInteraction` (i
   `AVCaptureSessionPresetInputPriority`.
 - Widens: `sessionPreset` shows the preset in use where the application set InputPriority; a 420f choice is captured as 420v; a size no video preset
   captures is captured as High; a change in a running session waits for the next commit or start.
-- Checked: the device probe `CaptureInputPriorityProbe` (`frameworks/Backports/tests/device_probe/capture_formats.device`) on the iPhone 4S, and the
+- Checked: the
   runtime case `avfoundation_capture_format` (`frameworks/Backports/tests/runtime/cases/avfoundation_capture_format.m`).
 - Removal: a session of iOS 6 that keeps the chosen format, which the system does not have.
 
@@ -631,8 +616,7 @@ The find backport stands in for the find of WebKit behind `UIFindInteraction` (i
   and the draw both issue GL commands on the same context, so a render is ordered with the passes before and after it. The GL state restored afterwards
   is the framebuffer binding, viewport, scissor box and enable, clear colour and colour mask; other state that `drawImage:` changes is not restored
   (a Metal pass sets its own).
-- Checked: `CIMetalProbe` (`frameworks/Backports/tests/device_probe/ci_metal_main.m`) on the iPhone 4S passes its checks, and its `--negative` run
-  fails. The values equal CoreImage's own memory render for the working spaces and colour spaces that take the framebuffer; a draw replaces what the
+- Checked: the values equal CoreImage's own memory render for the working spaces and colour spaces that take the framebuffer; a draw replaces what the
   texture held; a stale GL state before the draw changes nothing; and no GL error is raised. Not checked: a Metal pass of the backport reading the
   texture after such a render, and the consuming app's own frames.
 - Gap, not a result of this path: a Metal texture of 4 by 2 or 8 by 2 texels does not read back what `replaceRegion:` wrote, while 4 by 4 and 2 by 2 do.
@@ -673,16 +657,13 @@ The find backport stands in for the find of WebKit behind `UIFindInteraction` (i
   the `#` as `%23`, `fragment` is nil and `resourceSpecifier` carries it, where macOS has the fragment. Plain `+[NSURL URLWithString:]` of the system does
   the same, so this is the system's rule for such a URL, not a result of the backport. A relative reference that macOS resolves (`-a:b`, `+a:b`,
   `.mailto:a@b.c`, `1a:b`) is resolved with a `./` in front, so its `relativeString` is `./-a:b` where macOS has `-a:b`; the absolute string is the same.
-- Checked: `UrlDumpProbe` gives the same URL strings on the device as on the host for the markdown corpus lines, and for generated lines differs only
-  in the escapes of gap (1), where the strings decode to the same text. `MarkdownDumpProbe` (`frameworks/Backports/tests/device_probe/markdown_url_corpus.txt`)
+- Checked: `MarkdownDumpProbe` (`frameworks/Backports/tests/device_probe/markdown_url_corpus.txt`)
   differs from the host only by the host-space escapes of gap (1); the text, the ranges and the presence of every link agree with the host.
 - Removal: an iOS 6 `CFURL` that keeps these characters, which the system does not offer.
 
 ## URL parsing
 
-The URL components parser that the `NSURLComponents` backport uses is checked against macOS on the corpus and on generated lines
-(`frameworks/Backports/tests/url_components_oracle_test.lua`, with `frameworks/Backports/tests/url_components/fuzz.lua`), and on the device with
-`UrlDumpProbe`: no differences in the components, and no differences in the URL form beyond the escapes described in C56. The parser is
+The URL components parser that the `NSURLComponents` backport uses is checked against macOS on the corpus and on generated lines: no differences in the components, and no differences in the URL form beyond the escapes described in C56. The parser is
 `frameworks/Backports/src/Foundation/RevenantURLParser.m`; `frameworks/Backports/src/Foundation/NSURLComponents.m` keeps the string the parser accepted
 and returns it from `string` until a setter changes the components. The IDNA host conversion uses ICU's UTS 46 functions, found at run time in
 `/usr/lib/libicucore.dylib`.

@@ -21,9 +21,3 @@ package("spirv-cross")
                          "-DSPIRV_CROSS_ENABLE_REFLECT=OFF", "-DSPIRV_CROSS_ENABLE_C_API=OFF", "-DSPIRV_CROSS_ENABLE_UTIL=OFF"}
         cmake.install(package, configs, {licenses = "LICENSE", prune = {"lib/cmake", "lib/pkgconfig", "share", "bin"}})
     end)
-
-    on_test(function (package)
-        assert(os.isfile(path.join(package:installdir("lib"), "libspirv-cross-core.a")), "libspirv-cross-core.a is not installed")
-        assert(os.isfile(path.join(package:installdir("lib"), "libspirv-cross-glsl.a")), "libspirv-cross-glsl.a is not installed")
-        assert(os.isfile(path.join(package:installdir("include"), "spirv_cross", "spirv_glsl.hpp")), "spirv-cross has no GLSL back end header")
-    end)

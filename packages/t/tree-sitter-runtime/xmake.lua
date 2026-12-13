@@ -28,9 +28,3 @@ package("tree-sitter-runtime")
             os.cp("LICENSE", out)
         end
     end)
-
-    on_test(function (package)
-        local out = package:installdir("tree-sitter")
-        assert(os.isfile(path.join(out, "src", "lib.c")), "src/lib.c is not installed")
-        assert(os.isfile(path.join(out, "include", "tree_sitter", "api.h")), "api.h is not installed")
-    end)

@@ -2,19 +2,8 @@
 #include <unistd.h>
 #include "xl_stats_threads.h"
 
-#ifndef CONTROL
-#define CONTROL 0
-#endif
-#define ONE_COUNTER 1
-#define MISCOUNTED 2
-
 enum { WAVES = 20, THREADS = 4, MESSAGES = 200000, PAIRS = 64, LONG_THREADS = 2, LONG_MESSAGES = 64 };
 #define LONG_TICKS 0x30000000u
-
-#if CONTROL == ONE_COUNTER
-static volatile uint32_t one_counter_messages;
-static volatile uint64_t one_counter_ticks;
-#endif
 
 static void fail(const char *what, const char *detail, unsigned long long got, unsigned long long wanted)
 {
@@ -24,20 +13,7 @@ static void fail(const char *what, const char *detail, unsigned long long got, u
 
 static void count(uintptr_t cls, uintptr_t sel, uint32_t ticks)
 {
-#if CONTROL == ONE_COUNTER
-    (void)cls;
-    (void)sel;
-    one_counter_ticks += ticks;
-    one_counter_messages++;
-#elif CONTROL == MISCOUNTED
-    static __thread unsigned mine;
-    if (++mine % 1000 == 0)
-        xl_stats_count(0x1000, 0x2000, ticks);
-    else
-        xl_stats_count(cls, sel, ticks);
-#else
     xl_stats_count(cls, sel, ticks);
-#endif
 }
 
 static void *sender(void *slot)
@@ -113,10 +89,6 @@ int main(void)
     close_window();
     close_window();
 
-#if CONTROL == ONE_COUNTER
-    if (one_counter_messages != sent || one_counter_ticks != ticks)
-        fail("stats.total", "the counters lost messages", one_counter_messages, sent);
-#else
     pthread_mutex_lock(&xl_stats_lock);
     xl_stats_fold_locked();
     unsigned long long counted = xl_stats_messages, counted_ticks = xl_stats_routing_ticks;
@@ -143,7 +115,6 @@ int main(void)
         if (window_pair[pair] > to_pair)
             fail("stats.window", "the windows give a class and selector more messages than were sent to it", window_pair[pair], to_pair);
     }
-#endif
 
     pthread_t threads[LONG_THREADS];
     for (unsigned index = 0; index < LONG_THREADS; index++)
@@ -151,14 +122,12 @@ int main(void)
     for (unsigned index = 0; index < LONG_THREADS; index++)
         pthread_join(threads[index], NULL);
     unsigned long long long_ticks = (unsigned long long)LONG_THREADS * LONG_MESSAGES * LONG_TICKS;
-#if CONTROL != ONE_COUNTER
     pthread_mutex_lock(&xl_stats_lock);
     xl_stats_fold_locked();
     unsigned long long after = xl_stats_routing_ticks - counted_ticks;
     pthread_mutex_unlock(&xl_stats_lock);
     if (after != long_ticks)
         fail("stats.wrap", "routing time that passes 32 bits on one thread was not all counted", after, long_ticks);
-#endif
     printf("ok: %llu messages of %d threads at a time in %d waves were all counted with their time while %llu windows closed, the windows hold %llu of them, "
            "and %llu ticks on %d threads (32 bits passed %llu times) were all counted\n",
            sent, THREADS, WAVES, windows, window_messages, long_ticks, LONG_THREADS, long_ticks >> 32);

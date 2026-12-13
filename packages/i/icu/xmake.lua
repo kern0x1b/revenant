@@ -86,8 +86,5 @@ package("icu")
     end)
 
     on_test(function (package)
-        for _, library in ipairs({"icudata", "icuuc", "icui18n"}) do
-            assert(os.isfile(path.join(package:installdir("lib"), "lib" .. library .. ".a")), library .. " is not installed")
-        end
-        assert(os.isfile(path.join(package:installdir("include"), "unicode", "utypes.h")))
+        assert(package:has_cfuncs("u_getVersion", {includes = "unicode/uversion.h"}))
     end)

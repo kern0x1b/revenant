@@ -13,8 +13,6 @@ static const CGFloat TOLERANCE = 0.04;
 static const CGFloat FAST_TEXT_ERROR = 0.2;
 static const NSInteger RECORDED_MACOS_MAJOR = 27;
 
-static bool negative_control;
-
 static void require(bool holds, NSString *message)
 {
     if (holds)
@@ -25,9 +23,9 @@ static void require(bool holds, NSString *message)
 
 static void expect(bool holds, NSString *message)
 {
-    if (holds != negative_control)
+    if (holds)
         return;
-    std::fprintf(stderr, "%s%s\n", negative_control ? "negative control: " : "", message.UTF8String);
+    std::fprintf(stderr, "%s\n", message.UTF8String);
     std::exit(1);
 }
 
@@ -229,11 +227,9 @@ static void expect_failures(NSString *data, NSString *root)
 
 int main(int argc, char **argv)
 {
-    int first = argc > 1 && std::strcmp(argv[1], "--negative") == 0 ? 2 : 1;
-    negative_control = first == 2;
-    require(argc >= first + 2, @"usage: text_test [--negative] FIXTURES TESSDATA");
-    NSString *data = [NSString stringWithUTF8String:argv[first]];
-    NSString *root = [NSString stringWithUTF8String:argv[first + 1]];
+    require(argc >= 3, @"usage: text_test FIXTURES TESSDATA");
+    NSString *data = [NSString stringWithUTF8String:argv[1]];
+    NSString *root = [NSString stringWithUTF8String:argv[2]];
     expect_fixtures(data, root, NO);
     expect_fixtures(data, root, YES);
     expect_languages(data, root);

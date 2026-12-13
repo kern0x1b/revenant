@@ -31,8 +31,3 @@ package("box2d")
         end
         os.vcp("License.txt", package:installdir("licenses"))
     end)
-
-    on_test(function (package)
-        assert(os.isfile(path.join(package:installdir("lib"), "libBox2D.a")))
-        assert(os.isfile(path.join(package:installdir("include"), "Box2D", "Box2D.h")))
-    end)

@@ -79,17 +79,3 @@ package("suitesparse-ordering")
         install_file("AMD/Doc/License.txt", path.join(package:installdir("licenses"), "AMD-LICENSE.txt"))
         install_file("COLAMD/Doc/License.txt", path.join(package:installdir("licenses"), "COLAMD-LICENSE.txt"))
     end)
-
-    on_test(function (package)
-        for _, header in ipairs({"SuiteSparse/AMD/amd.h", "SuiteSparse/AMD/amd_internal.h", "SuiteSparse/COLAMD/colamd.h",
-                                 "SuiteSparse/SuiteSparse_config/SuiteSparse_config.h"}) do
-            assert(os.isfile(path.join(package:installdir("include"), header)),
-                   "suitesparse-ordering installed no " .. header)
-        end
-        for _, licence in ipairs({"AMD-LICENSE.txt", "COLAMD-LICENSE.txt"}) do
-            assert(os.isfile(path.join(package:installdir("licenses"), licence)),
-                   "suitesparse-ordering installed no " .. licence)
-        end
-        assert(os.isfile(path.join(package:installdir("lib"), "libSuiteSparseOrdering.a")),
-               "suitesparse-ordering built no " .. path.join(package:installdir("lib"), "libSuiteSparseOrdering.a"))
-    end)

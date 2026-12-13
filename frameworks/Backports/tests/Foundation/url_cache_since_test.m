@@ -59,7 +59,6 @@ static BOOL revenant_wait_for(NSString *database, int rows)
 
 int main(int argc, char **argv)
 {
-    revenant_read_arguments(argc, argv);
     NSString *folder = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSUUID UUID].UUIDString];
     NSURLCache *cache = [[NSURLCache alloc] initWithMemoryCapacity:512000 diskCapacity:10000000 directoryURL:[NSURL fileURLWithPath:folder isDirectory:YES]];
     NSString *database = [folder stringByAppendingPathComponent:@"Cache.db"];
@@ -70,7 +69,7 @@ int main(int argc, char **argv)
     sleep(1);
     revenant_store(cache, @"http://example.com/new");
     revenant_check(revenant_wait_for(database, 2), "the second response reaches the database", @"timeout");
-    revenant_cache_remove_since(cache, database, revenant_negative ? [cut dateByAddingTimeInterval:-100] : cut);
+    revenant_cache_remove_since(cache, database, cut);
     revenant_check(revenant_row_goes(database, @"http://example.com/new"), "a response stored after the date goes", @"kept");
     revenant_check(revenant_has_row(database, @"http://example.com/old"), "a response stored before the date stays", @"removed");
     [[NSFileManager defaultManager] removeItemAtPath:folder error:NULL];

@@ -11,10 +11,9 @@ static NSString *revenant_measure(NSString *locale, double value, NSUnit *unit, 
 
 int main(int argc, char **argv)
 {
-    revenant_read_arguments(argc, argv);
     NSMeasurementFormatterUnitOptions provided = NSMeasurementFormatterUnitOptionsProvidedUnit;
     NSMeasurementFormatterUnitOptions natural = NSMeasurementFormatterUnitOptionsNaturalScale;
-    revenant_expect_string("a length converts to miles for en_US", revenant_measure(@"en_US", 1500, [NSUnitLength meters], 0, NSFormattingUnitStyleMedium), revenant_negative ? @"0.933 mi" : @"0.932 mi");
+    revenant_expect_string("a length converts to miles for en_US", revenant_measure(@"en_US", 1500, [NSUnitLength meters], 0, NSFormattingUnitStyleMedium), @"0.932 mi");
     revenant_expect_string("a mass converts to pounds for en_US", revenant_measure(@"en_US", 1, [NSUnitMass kilograms], 0, NSFormattingUnitStyleMedium), @"2.205 lb");
     revenant_expect_string("a temperature converts to Fahrenheit for en_US", revenant_measure(@"en_US", 1, [NSUnitTemperature celsius], 0, NSFormattingUnitStyleMedium), @"33.8°F");
     revenant_expect_string("a speed converts to miles per hour for en_GB", revenant_measure(@"en_GB", 1, [NSUnitSpeed metersPerSecond], 0, NSFormattingUnitStyleMedium), @"2.237 mph");

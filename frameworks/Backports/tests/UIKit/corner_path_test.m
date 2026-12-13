@@ -61,13 +61,12 @@ static void expect_shape(const char *name, CGRect rect, RevenantCornerRadii radi
 {
     RevenantCornerRadii fitted = RevenantCornerRadiiFitted(rect.size, radii);
     NSUInteger compared = 0;
-    NSUInteger wrong = disagreements(rect, radii, revenant_negative ? radii : fitted, &compared);
+    NSUInteger wrong = disagreements(rect, radii, fitted, &compared);
     revenant_check(compared > 1000 && wrong == 0, name, [NSString stringWithFormat:@"%lu of %lu points differ from the geometry", (unsigned long)wrong, (unsigned long)compared]);
 }
 
 int main(int argc, char **argv)
 {
-    revenant_read_arguments(argc, argv);
 
     CGRect rect = CGRectMake(10, 20, 80, 50);
     expect_shape("four different radii cut each corner by its own circle", rect, (RevenantCornerRadii){4, 12, 20, 8});

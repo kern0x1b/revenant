@@ -23,9 +23,7 @@ and the six in `Values+Foundation.swift`) get their equality and hash from `Reso
 `Resolver` in `frameworks/Backports/src/AppIntents/Values.swift` also refines. They have no stored property, so the compiler
 synthesises the requirement. They have no hand-written `==` or `hash(into:)`.
 
-Checks: `frameworks/Backports/tests/AppIntents/probe-comparators.swift` holds the call sites. It typechecks against the
-host AppIntents SDK and against this module for `armv7-apple-ios6.1.3`. The behaviour of the operators runs only in the
-emulator.
+The behaviour of the operators runs only in the emulator.
 
 The module has no `== { return true }` and no `hash(into:) {}`. A query compares the operator a rule
 wrote with the one it runs, so a stub answer would make `lessThan` match as `greaterThan`.

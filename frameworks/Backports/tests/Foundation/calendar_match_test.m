@@ -51,7 +51,6 @@ static BOOL revenant_host_defect(NSString *shape, NSString *zone, BOOL backward,
 
 int main(int argc, char **argv)
 {
-    revenant_read_arguments(argc, argv);
     const NSInteger U = NSDateComponentUndefined;
     SEL selector = @selector(nextDateAfterDate:matchingComponents:options:);
     NextFunction backport = REVENANT_IMP(NSCalendar, selector, NextFunction);
@@ -60,7 +59,7 @@ int main(int argc, char **argv)
     NSCalendar *newYork = revenant_calendar(@"America/New_York");
     NSDate *sunday = revenant_at(utc, 2024, 3, 10, 12, 0, 0);
     NSDateComponents *mondayNine = revenant_make(U, U, U, 9, U, U, 2, U);
-    revenant_expect_string("Monday 09:00 after a Sunday noon is the next day", revenant_stamp(utc, backport(utc, selector, sunday, mondayNine, NSCalendarMatchNextTime)), revenant_negative ? @"2024-03-04 09:00:00 w2 (+0s)" : @"2024-03-11 09:00:00 w2 (+0s)");
+    revenant_expect_string("Monday 09:00 after a Sunday noon is the next day", revenant_stamp(utc, backport(utc, selector, sunday, mondayNine, NSCalendarMatchNextTime)), @"2024-03-11 09:00:00 w2 (+0s)");
     revenant_expect_string("Monday 09:00 searched backwards is the previous week", revenant_stamp(utc, backport(utc, selector, sunday, mondayNine, NSCalendarMatchNextTime | NSCalendarSearchBackwards)), @"2024-03-04 09:00:00 w2 (+0s)");
     revenant_expect_string("February 29 after March 2024 is 2028", revenant_stamp(utc, backport(utc, selector, sunday, revenant_make(U, 2, 29, U, U, U, U, U), NSCalendarMatchStrictly)), @"2028-02-29 00:00:00 w3 (+0s)");
 
@@ -108,7 +107,7 @@ int main(int argc, char **argv)
                         continue;
                     }
                     NSDate *expected = [calendar nextDateAfterDate:date matchingComponents:shapes[shapeIndex] options:options];
-                    NSDate *got = backport(calendar, selector, date, shapes[shapeIndex], revenant_negative ? (options ^ NSCalendarSearchBackwards) : options);
+                    NSDate *got = backport(calendar, selector, date, shapes[shapeIndex], options);
                     compared[shapeNames[shapeIndex]] = @(compared[shapeNames[shapeIndex]].integerValue + 1);
                     BOOL same = (!expected && !got) || (expected && got && fabs([expected timeIntervalSinceDate:got]) < 0.5);
                     if (!same) {

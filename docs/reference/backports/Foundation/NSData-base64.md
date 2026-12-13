@@ -12,7 +12,7 @@ The members exist in a process only after `libFoundationBackports.dylib` has loa
 
 ## The release's two members
 
-The release's members, compared with the macOS answers in `foundation_base64_device_test.lua` on iOS 6.1.3:
+The release's members, compared with the macOS answers on iOS 6.1.3:
 
 - `-base64Encoding` returns what macOS returns for `base64EncodedStringWithOptions:0`, for every length tested. It takes no options, so it cannot make line breaks.
 - `-initWithBase64Encoding:` is not the strict decoder: it skips characters outside the alphabet (spaces, line breaks, `-`, `_`, `!`, non-ASCII) whatever the caller asks for, so in strict mode it disagrees with macOS on some inputs and returns data where macOS returns nil. With `NSDataBase64DecodingIgnoreUnknownCharacters` it still differs in how it reads `=`: a lone `=`, `==` and `===` give empty data, `====` gives empty data where macOS gives one zero byte, and data after the padding such as `Zg==Zg==` is nil where macOS decodes it.
@@ -21,4 +21,4 @@ The release therefore has a public path for no-option encoding only, which the l
 
 ## Tests
 
-`frameworks/Backports/tests/foundation_base64_test.lua` runs `tests/foundation_base64/main.m` twice on the host, against the macOS `NSData` and with the category compiled in, and compares the answers line by line: lengths 0 to 4097 with every combination of line length and line ending bits, as a string and as data, with a round trip; 79 decode inputs (padding in every position, spaces, line breaks, `-`, `_`, non-ASCII, a surrogate pair, the Latin-1 and euro characters) for both decoding options, from a string and from data; nil arguments; mutable data; unknown option bits. No answer differs. `foundation_base64_device_test.lua` runs the same fixture on iOS 6.1.3 in three forms: the category compiled into the fixture, the fixture linked against the built `libFoundationBackports.dylib` and loaded from the installed package, so that `attach.c` adds the members (all four selectors answer), and the release probe, which finds the four members absent where nothing is linked and present once the library is. In each form every answer equals macOS's.
+`frameworks/Backports/tests/foundation_base64_test.lua` runs `tests/foundation_base64/main.m` twice on the host, against the macOS `NSData` and with the category compiled in, and compares the answers line by line: lengths 0 to 4097 with every combination of line length and line ending bits, as a string and as data, with a round trip; 79 decode inputs (padding in every position, spaces, line breaks, `-`, `_`, non-ASCII, a surrogate pair, the Latin-1 and euro characters) for both decoding options, from a string and from data; nil arguments; mutable data; unknown option bits. No answer differs.

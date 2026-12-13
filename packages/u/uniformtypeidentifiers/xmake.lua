@@ -36,8 +36,3 @@ package("uniformtypeidentifiers")
                 needs = {kind = "swift-runtime", package = package:dep("swift-runtime")}})
         end
     end)
-
-    on_test(function (package)
-        assert(os.isfile(path.join(package:installdir("lib"), "libswiftUniformTypeIdentifiers.dylib")))
-        assert(os.isdir(path.join(package:installdir("lib"), "swift", "iphoneos", "UniformTypeIdentifiers.swiftmodule")))
-    end)

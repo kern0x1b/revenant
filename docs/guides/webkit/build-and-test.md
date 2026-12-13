@@ -81,8 +81,7 @@ built by the engine package before the engine itself. The shims are listed in
 from their packages.
 
 `frameworks/WebKit/tools/check_cacert.lua` builds nothing. It verifies the trust store that the
-standalone application carries against the hash this project reviewed. With `--upstream` it also
-says whether curl serves the same extract. The check is `./xmakew check -P . webkit-cacert`.
+standalone application carries against the hash this project reviewed. The check is `./xmakew check -P . webkit-cacert`.
 
 ## 3. The engine
 

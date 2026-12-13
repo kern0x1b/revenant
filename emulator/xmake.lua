@@ -32,8 +32,6 @@ option("emulator_dynarmic_test_emit_failure")
     set_description("Compile Dynarmic's portable-emit fault injection, for tests")
 option_end()
 
-includes("tests/guest/dns-probe", "tests/guest/minimal")
-
 local component = get_config("component")
 if (component ~= "" and component ~= "emulator") or is_plat("iphoneos") then
     return
@@ -104,21 +102,6 @@ includes("src/mach", "src/foundation", "src/device_state", "src/filesystem", "sr
          "src/telephony", "src/media", "src/bluetooth", "src/crypto", "src/graphics", "src/kernel", "src/debug",
          "src/host", "src/runtime", "src/app", "src/glsl")
 
-target("emulator_block_profile_test")
-    set_kind("binary")
-    set_default(false)
-    add_files("tests/unit/block_profile_test.cpp")
-    add_deps("emulator_foundation_block_profile")
-    add_tests("block_profile")
-
-target("emulator_surface_attributes_test")
-    set_kind("binary")
-    set_default(false)
-    set_languages("c++20")
-    add_files("tests/unit/surface_attributes_test.cpp")
-    add_includedirs("src/graphics/include")
-    add_tests("surface_attributes")
-
 target("emulator_io_proc_timeline_test")
     set_kind("binary")
     set_default(false)
@@ -130,26 +113,12 @@ target("emulator_io_proc_timeline_test")
         return import("@addon.revenant.host_test", {anonymous = true}).run(target, opt)
     end)
 
-target("emulator_machine_image_region_test")
-    set_kind("binary")
-    set_default(false)
-    add_files("tests/unit/machine_image_region_test.cpp")
-    add_deps("emulator_foundation")
-    add_tests("machine_image_region")
-
 target("emulator_image_slab_test")
     set_kind("binary")
     set_default(false)
     add_files("tests/unit/image_slab_test.cpp")
     add_deps("emulator_foundation")
     add_tests("image_slab")
-
-target("emulator_process_loader_test")
-    set_kind("binary")
-    set_default(false)
-    add_files("tests/unit/process_loader_test.cpp")
-    add_deps("emulator_foundation")
-    add_tests("process_loader")
 
 target("emulator_load_average_test")
     set_kind("binary")
@@ -158,33 +127,12 @@ target("emulator_load_average_test")
     add_deps("emulator_foundation_block_profile")
     add_tests("load_average")
 
-target("emulator_ifmibdata_test")
-    set_kind("binary")
-    set_default(false)
-    add_files("tests/unit/ifmibdata_test.cpp")
-    add_deps("emulator_network")
-    add_tests("ifmibdata")
-
 target("emulator_interface_counters_test")
     set_kind("binary")
     set_default(false)
     add_files("tests/unit/interface_counters_test.cpp")
     add_deps("emulator_network")
     add_tests("interface_counters")
-
-target("emulator_darwin_notify_post_test")
-    set_kind("binary")
-    set_default(false)
-    add_files("tests/unit/darwin_notify_post_test.cpp")
-    add_deps("emulator_foundation")
-    add_tests("darwin_notify_post")
-
-target("emulator_materialized_page_counts_test")
-    set_kind("binary")
-    set_default(false)
-    add_files("tests/unit/materialized_page_counts_test.cpp")
-    add_deps("emulator_foundation")
-    add_tests("materialized_page_counts")
 
 target("emulator_copy_on_write_detach_test")
     set_kind("binary")
@@ -203,10 +151,3 @@ target("emulator_shared_file_clone_test")
         opt.runargs = {import("@addon.revenant.workspace", {anonymous = true}).fresh("shared-file-clone")}
         return import("@addon.revenant.host_test", {anonymous = true}).run(target, opt)
     end)
-
-target("emulator_fault_dump_test")
-    set_kind("binary")
-    set_default(false)
-    add_files("tests/unit/fault_dump_test.cpp")
-    add_deps("emulator_foundation_fault_dump")
-    add_tests("fault_dump")

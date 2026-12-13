@@ -50,13 +50,3 @@ package("apple-compat")
         end
         os.vcp(data.licence(), package:installdir("licenses"))
     end)
-
-    on_test(function (package)
-        local symbols = package:data("provided") or {}
-        if #symbols > 0 then
-            assert(os.isfile(path.join(package:installdir("lib"), "libapple-compat.a")))
-        end
-        for _, symbol in ipairs(package:data("process_wide") or {}) do
-            assert(os.isfile(path.join(package:installdir("share"), "apple-compat", "process-wide", symbol .. ".c")))
-        end
-    end)

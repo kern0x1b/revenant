@@ -18,7 +18,6 @@ static CIImage *revenant_image(CGRect rect)
 
 int main(int argc, char **argv)
 {
-    revenant_read_arguments(argc, argv);
 
     CGRect rects[] = {CGRectMake(0, 0, 100, 60), CGRectMake(10, 20, 100, 60), CGRectMake(-30, 15, 48, 160)};
     BOOL transforms = YES;
@@ -31,17 +30,17 @@ int main(int argc, char **argv)
             extents = extents && revenant_same_rect([image imageByApplyingCGOrientation:named].extent, [image imageByApplyingOrientation:orientation].extent);
         }
     }
-    revenant_check(transforms != revenant_negative, "the transform of a CGImagePropertyOrientation is the transform of the same number as an EXIF orientation", @"a transform differs between the two forms");
-    revenant_check(extents != revenant_negative, "applying a CGImagePropertyOrientation gives the extent of applying the same number as an EXIF orientation", @"an oriented extent differs between the two forms");
+    revenant_check(transforms, "the transform of a CGImagePropertyOrientation is the transform of the same number as an EXIF orientation", @"a transform differs between the two forms");
+    revenant_check(extents, "applying a CGImagePropertyOrientation gives the extent of applying the same number as an EXIF orientation", @"an oriented extent differs between the two forms");
 
     CIImage *unbounded = [CIImage imageWithColor:[CIColor colorWithRed:1 green:0 blue:0]];
     BOOL infinites = revenant_same_transform([unbounded imageTransformForCGOrientation:kCGImagePropertyOrientationRight], [unbounded imageTransformForOrientation:6])
         && revenant_same_transform([unbounded imageTransformForOrientation:6], CGAffineTransformIdentity);
-    revenant_check(infinites != revenant_negative, "an image of infinite extent keeps the identity transform in both forms", @"an infinite extent was transformed");
+    revenant_check(infinites, "an image of infinite extent keeps the identity transform in both forms", @"an infinite extent was transformed");
 
     CGRect rect = CGRectMake(10, 20, 100, 60);
     CGRect turned = CGRectApplyAffineTransform(rect, [revenant_image(rect) imageTransformForCGOrientation:kCGImagePropertyOrientationRight]);
-    revenant_check((turned.size.width == 60 && turned.size.height == 100) != revenant_negative, "the right orientation swaps width and height", @"the sides of the turned rect were not swapped");
+    revenant_check((turned.size.width == 60 && turned.size.height == 100), "the right orientation swaps width and height", @"the sides of the turned rect were not swapped");
 
     return revenant_finish();
 }

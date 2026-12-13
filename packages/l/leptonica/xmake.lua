@@ -42,6 +42,5 @@ package("leptonica")
     end)
 
     on_test(function (package)
-        assert(os.isfile(path.join(package:installdir("lib"), "libleptonica.a")))
-        assert(os.isfile(path.join(package:installdir("include"), "leptonica", "allheaders.h")))
+        assert(package:has_cfuncs("getLeptonicaVersion", {includes = "leptonica/allheaders.h"}))
     end)

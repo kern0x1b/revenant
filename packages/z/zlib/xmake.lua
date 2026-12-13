@@ -34,6 +34,5 @@ package("zlib")
     end)
 
     on_test(function (package)
-        assert(os.isfile(path.join(package:installdir("lib"), "libzcodec.a")))
-        assert(os.isfile(path.join(package:installdir("include"), "zlib", "zlib.h")))
+        assert(package:has_cfuncs("zlibVersion", {includes = "zlib/zlib.h"}))
     end)

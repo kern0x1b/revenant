@@ -27,7 +27,7 @@ function main(device, release)
     for _, name in ipairs({"toolchain", "packages", "frameworks", "emulator", "recompiler", "addons", "tools"}) do
         os.ln(path.join(root, name), path.join(out, name))
     end
-    local identity = path.join(backports, "tests", "Network", "tls", "identity.p12")
+    local identity = import("Network.tls.identity", {rootdir = path.join(backports, "tests"), anonymous = true}).write(out)
     local bytes = io.readfile(identity, {encoding = "binary"})
     local values = {}
     for index = 1, #bytes do

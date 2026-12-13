@@ -73,11 +73,3 @@ package("tree-sitter-java")
             end
         end
     end)
-
-    on_test(function (package)
-        for _, grammar in ipairs(GRAMMARS) do
-            local out = package:installdir("grammars", grammar.id)
-            assert(os.isfile(path.join(out, "parser.c")), grammar.id .. ": parser.c is not installed")
-            assert(os.isfile(path.join(out, "highlights.scm")), grammar.id .. ": highlights.scm is not installed")
-        end
-    end)

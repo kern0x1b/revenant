@@ -34,6 +34,5 @@ install(FILES ${M3_HEADERS} DESTINATION include)
     end)
 
     on_test(function (package)
-        assert(os.isfile(path.join(package:installdir("lib"), "libm3.a")))
-        assert(os.isfile(path.join(package:installdir("include"), "wasm3.h")))
+        assert(package:has_cfuncs("m3_NewEnvironment", {includes = "wasm3.h"}))
     end)

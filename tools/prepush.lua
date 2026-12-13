@@ -85,36 +85,14 @@ local function gate_commands(tree)
     }
 end
 
-local function failure_lines(text)
-    local report = import("ci.log", {rootdir = os.scriptdir()}).report(text)
-    local lines = {}
-    for _, found in ipairs(report.modules) do
-        table.insert(lines, "swiftc failed for " .. found.module)
-        table.join2(lines, found.diagnostics)
-    end
-    for _, name in ipairs(report.failed) do
-        table.insert(lines, "failed: " .. name)
-    end
-    table.join2(lines, report.errors)
-    if #lines == 0 then
-        local tail = {}
-        for line in text:gmatch("[^\n]+") do
-            table.insert(tail, line)
-        end
-        for index = math.max(1, #tail - GATE_LINES + 1), #tail do
-            table.insert(lines, tail[index])
-        end
-    end
-    return lines
-end
-
+-- the Backports build failed: the end of its log says where
 local function explain_failure(logfile)
-    local lines = failure_lines(io.readfile(logfile))
-    for index = 1, math.min(#lines, GATE_LINES) do
-        say("%s", lines[index])
+    local lines = {}
+    for line in io.readfile(logfile):gmatch("[^\n]+") do
+        table.insert(lines, line)
     end
-    if #lines > GATE_LINES then
-        say("... %d more", #lines - GATE_LINES)
+    for index = math.max(1, #lines - GATE_LINES + 1), #lines do
+        say("%s", lines[index])
     end
     say("the Backports build failed; the whole log is %s", logfile)
 end

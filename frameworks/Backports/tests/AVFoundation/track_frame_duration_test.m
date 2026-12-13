@@ -43,7 +43,6 @@ static NSURL *revenant_variable_video(void)
 
 int main(int argc, char **argv)
 {
-    revenant_read_arguments(argc, argv);
     @autoreleasepool {
         NSURL *url = revenant_variable_video();
         revenant_check(url != nil, "a clip of frames with unequal durations is written", revenant_failure ?: @"the writer failed");
@@ -53,11 +52,11 @@ int main(int argc, char **argv)
         AVAssetTrack *video = [asset tracksWithMediaType:AVMediaTypeVideo].firstObject;
         CMTime (*backport)(id, SEL) = (CMTime (*)(id, SEL))method_getImplementation(class_getInstanceMethod([AVAssetTrack class], @selector(minFrameDuration)));
         CMTime shortest = backport(video, @selector(minFrameDuration));
-        revenant_check((CMTIME_IS_NUMERIC(shortest) && fabs(CMTimeGetSeconds(shortest) - 10.0 / 600.0) < 1e-9) != revenant_negative, "the minimum frame duration of a track is its shortest frame, a sixtieth of a second here", [NSString stringWithFormat:@"%f s", CMTimeGetSeconds(shortest)]);
+        revenant_check((CMTIME_IS_NUMERIC(shortest) && fabs(CMTimeGetSeconds(shortest) - 10.0 / 600.0) < 1e-9), "the minimum frame duration of a track is its shortest frame, a sixtieth of a second here", [NSString stringWithFormat:@"%f s", CMTimeGetSeconds(shortest)]);
         CMTime again = backport(video, @selector(minFrameDuration));
-        revenant_check((CMTimeCompare(shortest, again) == 0) != revenant_negative, "asking again gives the same duration", @"the second answer differs");
+        revenant_check((CMTimeCompare(shortest, again) == 0), "asking again gives the same duration", @"the second answer differs");
         double rate = 1.0 / CMTimeGetSeconds(shortest);
-        revenant_check((rate > video.nominalFrameRate) != revenant_negative, "the reciprocal of the shortest frame exceeds the average rate of a track with unequal frames", [NSString stringWithFormat:@"%f against %f", rate, video.nominalFrameRate]);
+        revenant_check((rate > video.nominalFrameRate), "the reciprocal of the shortest frame exceeds the average rate of a track with unequal frames", [NSString stringWithFormat:@"%f against %f", rate, video.nominalFrameRate]);
 
         AVMutableComposition *composition = [AVMutableComposition composition];
         AVMutableCompositionTrack *placed = [composition addMutableTrackWithMediaType:AVMediaTypeVideo preferredTrackID:kCMPersistentTrackID_Invalid];
@@ -66,16 +65,16 @@ int main(int argc, char **argv)
         revenant_check(inserted_ok, "a composition track plays the clip", inserted.description ?: @"insertTimeRange failed");
         CMTime (*forComposition)(id, SEL) = (CMTime (*)(id, SEL))method_getImplementation(class_getInstanceMethod([AVCompositionTrack class], @selector(minFrameDuration)));
         CMTime played = forComposition(placed, @selector(minFrameDuration));
-        revenant_check((CMTIME_IS_NUMERIC(played) && fabs(CMTimeGetSeconds(played) - 10.0 / 600.0) < 1e-9) != revenant_negative, "a composition track has the shortest frame of the clip it plays", [NSString stringWithFormat:@"%f s", CMTimeGetSeconds(played)]);
+        revenant_check((CMTIME_IS_NUMERIC(played) && fabs(CMTimeGetSeconds(played) - 10.0 / 600.0) < 1e-9), "a composition track has the shortest frame of the clip it plays", [NSString stringWithFormat:@"%f s", CMTimeGetSeconds(played)]);
         [placed insertEmptyTimeRange:CMTimeRangeMake(asset.duration, CMTimeMake(1, 1))];
         CMTime withGap = forComposition(placed, @selector(minFrameDuration));
-        revenant_check((CMTIME_IS_NUMERIC(withGap) && CMTimeCompare(withGap, played) == 0) != revenant_negative, "an empty segment adds no frame", [NSString stringWithFormat:@"%f s", CMTimeGetSeconds(withGap)]);
+        revenant_check((CMTIME_IS_NUMERIC(withGap) && CMTimeCompare(withGap, played) == 0), "an empty segment adds no frame", [NSString stringWithFormat:@"%f s", CMTimeGetSeconds(withGap)]);
         [composition scaleTimeRange:CMTimeRangeMake(kCMTimeZero, asset.duration) toDuration:CMTimeMultiplyByFloat64(asset.duration, 2.0)];
         CMTime stretched = forComposition(placed, @selector(minFrameDuration));
-        revenant_check((CMTIME_IS_NUMERIC(stretched) && fabs(CMTimeGetSeconds(stretched) - 20.0 / 600.0) < 1e-6) != revenant_negative, "stretching the clip to twice its length doubles the shortest frame of its track", [NSString stringWithFormat:@"%f s", CMTimeGetSeconds(stretched)]);
+        revenant_check((CMTIME_IS_NUMERIC(stretched) && fabs(CMTimeGetSeconds(stretched) - 20.0 / 600.0) < 1e-6), "stretching the clip to twice its length doubles the shortest frame of its track", [NSString stringWithFormat:@"%f s", CMTimeGetSeconds(stretched)]);
         AVMutableCompositionTrack *audio = [composition addMutableTrackWithMediaType:AVMediaTypeAudio preferredTrackID:kCMPersistentTrackID_Invalid];
         CMTime silent = forComposition(audio, @selector(minFrameDuration));
-        revenant_check((CMTIME_IS_INVALID(silent)) != revenant_negative, "a composition track that is not video has no frame duration", [NSString stringWithFormat:@"%f s", CMTimeGetSeconds(silent)]);
+        revenant_check((CMTIME_IS_INVALID(silent)), "a composition track that is not video has no frame duration", [NSString stringWithFormat:@"%f s", CMTimeGetSeconds(silent)]);
     }
     return revenant_finish();
 }

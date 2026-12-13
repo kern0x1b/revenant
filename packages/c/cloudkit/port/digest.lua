@@ -1,1 +1,1 @@
-cloudkit_sources_digest = "fa42cf3372c7add46c637f3d0605d410"
+cloudkit_sources_digest = "ffb6481c271f9ef9b2995251cf7c2c89"

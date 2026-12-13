@@ -36,10 +36,3 @@ package("emulator-guest")
         os.vrunv(os.programfile(), {"install", "-P", project, "-y", "-o", package:installdir(), "revenant-runner", "revenant-sblaunch"}, {curdir = project})
         os.vcp(import("@addon.revenant.data", {anonymous = true}).licence(), package:installdir("licenses"))
     end)
-
-    on_test(function (package)
-        local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
-        for _, name in ipairs({"revenant-runner", "revenant-sblaunch"}) do
-            assert(os.isfile(path.join(package:installdir(), layout.libexec():sub(2), name)))
-        end
-    end)

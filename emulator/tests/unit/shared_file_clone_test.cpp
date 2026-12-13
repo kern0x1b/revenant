@@ -169,7 +169,8 @@ int main(int argc, char** argv)
 #endif
             const auto backing_path = view->backing_path();
             view.reset();
-            std::filesystem::remove(backing_path, error);
+            const auto removed = std::filesystem::remove(backing_path, error);
+            CHECK(removed && !error);
             error.clear();
         }
     }
@@ -181,7 +182,8 @@ int main(int argc, char** argv)
         CHECK(write_source(local_source, bytes, 0600));
         CHECK(shared_file_source_is_clonable(local_source, folder));
         CHECK(!shared_file_source_is_clonable(local_source, "/dev"));
-        std::filesystem::remove(local_source, error);
+        const auto removed = std::filesystem::remove(local_source, error);
+        CHECK(removed && !error);
         error.clear();
     }
 

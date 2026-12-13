@@ -3,7 +3,6 @@
 
 int main(int argc, char **argv)
 {
-    revenant_read_arguments(argc, argv);
     RevenantPhotosImageCache *cache = [[RevenantPhotosImageCache alloc] initWithCapacity:100];
     NSObject *old = [[NSObject alloc] init];
     NSObject *recent = [[NSObject alloc] init];
@@ -12,7 +11,7 @@ int main(int argc, char **argv)
     [cache setObject:recent forKey:@"recent" cost:40];
     [cache objectForKey:@"old"];
     [cache setObject:newest forKey:@"newest" cost:40];
-    revenant_check([cache objectForKey:@"old"] == (revenant_negative ? nil : old) && [cache objectForKey:@"recent"] == nil && cache.totalCost == 80,
+    revenant_check([cache objectForKey:@"old"] == (old) && [cache objectForKey:@"recent"] == nil && cache.totalCost == 80,
                    "the cache evicts the least recently used object within its byte bound", @"unexpected eviction or cost");
     [cache removeObjectForKey:@"old"];
     revenant_check(cache.totalCost == 40 && [cache objectForKey:@"newest"] == newest, "removing one key returns its cost", @"cost differs");

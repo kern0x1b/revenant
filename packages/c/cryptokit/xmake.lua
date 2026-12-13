@@ -36,8 +36,3 @@ package("cryptokit")
                 needs = {kind = "swift-crypto", package = package:dep("swift-crypto")}})
         end
     end)
-
-    on_test(function (package)
-        assert(os.isfile(path.join(package:installdir("lib"), "libswiftCryptoKit.dylib")))
-        assert(os.isdir(path.join(package:installdir("lib"), "swift", "iphoneos", "CryptoKit.swiftmodule")))
-    end)

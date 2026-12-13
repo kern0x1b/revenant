@@ -105,14 +105,13 @@ static size_t detect(const std::vector<uint8_t>& pixels, size_t width, size_t he
 
 int main(int argc, char **argv)
 {
-    bool negative = argc > 1 && std::strcmp(argv[1], "--negative") == 0;
     VNDetectRectanglesRequest *request = [[VNDetectRectanglesRequest alloc] init];
     const size_t width = 640, height = 480;
     Quad rotated = {{{110, 135}, {280, 80}, {330, 230}, {160, 285}}};
     auto one = fixture(width, height, &rotated, 1, false);
     RevenantVisionRectangle result[8];
     size_t count = detect(one, width, height, options(4), result, 8);
-    check((count == 1) != negative);
+    check(count == 1);
     float rotated_error = corner_error(result[0], rotated, width, height);
     check(rotated_error <= 1.25f);
     CGDataProviderRef provider = CGDataProviderCreateWithData(NULL, one.data(), one.size(), NULL);

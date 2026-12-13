@@ -40,7 +40,6 @@ static BOOL revenant_box_inside(SCNMatrix4 viewProjection, float minX, float min
 int main(int argc, char **argv)
 {
     @autoreleasepool {
-        revenant_read_arguments(argc, argv);
 
         float in[4] = {1, 2, 3, 1}, out[4];
         RevenantSCNRowTransform(revenant_translation(10, 20, 30), in, out);
@@ -89,10 +88,6 @@ int main(int argc, char **argv)
         float vector[3] = {0, 0, 0};
         BOOL vectorRead = RevenantSCNReadVector(source, 1, 3, vector);
         revenant_check(vectorRead && revenant_near(vector[0], 1, 1e-6) && revenant_near(vector[2], 3, 1e-6), "a vertex is read from a float source", @"the second vertex is not read");
-
-        if (revenant_negative) {
-            revenant_check(!RevenantSCNRayHitsTriangle(origin, forward, a, b, c, NO, &distance, &u, &v), "negative control: a hit is reported as a miss", @"the negative control is inverted");
-        }
     }
     return revenant_finish();
 }

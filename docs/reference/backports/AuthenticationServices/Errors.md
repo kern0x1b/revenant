@@ -30,10 +30,6 @@ match the host. The shape of `Code` on a device is not tested.
 
 ## Checks
 
-`frameworks/Backports/tests/SwiftRuntime/AuthenticationServices/errors/main.swift` is the probe. It builds once against the
-macOS host framework and once against `files/AuthenticationServices/Errors.swift` with `-DOURS`, and the two outputs are
-compared. A planted wrong domain makes the diff report a difference.
-
 Build for armv7: `swiftc -target armv7-apple-ios6.1.3` with the `revenant@swift` 6.4 runtime and the iPhoneOS 16.4 SDK
 typechecks the file. With `-wmo -O -module-name AuthenticationServices -c` it writes an armv7 object. The file is not
 wired into `xmake.lua`, so the swift-runtime recipe does not build it. The object is not linked and not run on an armv7

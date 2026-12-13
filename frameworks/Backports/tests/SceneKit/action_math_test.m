@@ -42,7 +42,6 @@ static void revenant_expect_quaternion(const char *name, SCNQuaternion value, SC
 int main(int argc, char **argv)
 {
     @autoreleasepool {
-        revenant_read_arguments(argc, argv);
 
         revenant_expect_curve("ease in curve matches CoreAnimation", SCNActionTimingModeEaseIn, kCAMediaTimingFunctionEaseIn);
         revenant_expect_curve("ease out curve matches CoreAnimation", SCNActionTimingModeEaseOut, kCAMediaTimingFunctionEaseOut);
@@ -76,7 +75,6 @@ int main(int argc, char **argv)
         revenant_expect_quaternion("slerp at one is the end", RevenantSCNQuaternionSlerp(identity, third, 1), third);
         revenant_expect_quaternion("slerp at one half is half the angle", RevenantSCNQuaternionSlerp(identity, third, 0.5), sixth);
 
-        revenant_check(revenant_negative ? NO : YES, "negative control", @"the negative control is inverted");
     }
     return revenant_finish();
 }

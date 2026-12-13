@@ -23,9 +23,7 @@ not change with the last dispatch.
 
 ## Checked
 
-- `frameworks/Backports/tests/Metal/grid_test.m` (host, `MetalBackports_grid_test`): 12 checks of the group count, the
-  group extent and that the groups of ragged, odd and even grids cover exactly the grid. Its `--negative` run fails all 12.
 - A Swift line of Telegram's `RoundVideoFrameProcessor.swift` that calls `dispatchThreads(_:threadsPerThreadgroup:)`
   typechecks at armv7 iOS 6.0 against the lowered SDK.
 
-No test on a device covers the dispatch itself; the host test covers the grid arithmetic.
+No test on a device covers the dispatch itself.

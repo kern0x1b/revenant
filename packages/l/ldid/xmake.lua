@@ -37,5 +37,5 @@ package("ldid")
     end)
 
     on_test(function (package)
-        os.vrunv("ldid", {"-h"}, {try = true})
+        os.vrunv(path.join(package:installdir("bin"), "ldid"), {"-h"})
     end)

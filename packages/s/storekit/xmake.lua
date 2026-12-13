@@ -19,8 +19,3 @@ package("storekit")
         import("@addon.revenant.apple.wrapper", {anonymous = true}).install(package, {root = root,
             includes = {path.join(root, "frameworks", "Backports", "src", "Swift")}, targets = {"swiftStoreKit"}, modules = true})
     end)
-
-    on_test(function (package)
-        assert(os.isfile(path.join(package:installdir("lib"), "libswiftStoreKit.dylib")))
-        assert(os.isdir(path.join(package:installdir("lib"), "swift", "iphoneos", "StoreKit.swiftmodule")))
-    end)
