@@ -1,7 +1,7 @@
 local ROOT = path.absolute(path.join(os.scriptdir(), "..", "..", ".."))
 local TOOLS = path.join(ROOT, "frameworks", "ReactNative", "tools")
 
-local workspace = import("@addon.revenant.workspace", {anonymous = true})
+local workspace = import("workspace", {anonymous = true})
 local isolate = import("isolate", {rootdir = TOOLS, anonymous = true})
 local patch_wire = import("patch_wire", {rootdir = TOOLS, anonymous = true})
 local module_build = import("module_build", {rootdir = TOOLS, anonymous = true})
@@ -19,9 +19,8 @@ local function refusal(check)
     return message
 end
 
-local SWIFT = 'add_requires("revenant@swift-runtime", {alias = "swift-runtime", configs = {shared = true}})'
-local LIBCXX = 'add_requires("revenant@libcxx", {alias = "libcxx", configs = {packaged = true}})'
-local LIBCXX_DEPS = 'add_requireconfs("**.libcxx", {configs = {packaged = true}})'
+local SWIFT = 'add_requires("revenant@swift-runtime", {alias = "swift-runtime"})'
+local LIBCXX = 'add_requires("revenant@libcxx", {alias = "libcxx"})'
 local WEBKIT = 'add_requires("webkit-engine", {alias = "webkit-engine-prefixed", configs = {variant = "prefixed"}})'
 
 local APPLICATION = table.concat({
@@ -30,31 +29,29 @@ local APPLICATION = table.concat({
     '    add_requires("revenant@swift-runtime", {alias = "swift-runtime"})',
     'end',
     'add_requires("revenant@libcxx", {alias = "libcxx"})',
-    'includes("@addon/revenant/apple-ios")',
+    'includes("../../../toolchain/includes/apple-ios")',
     ""
 }, "\n")
 
 local COMPONENT = 'option("component", {type = "string", default = "", showmenu = true, description = "Configure only this component and what it needs, for example Backports or emulator; empty configures every component."})'
 local COMBINE = 'add_requireconfs("combine", {override = true, configs = {shared = get_config("component") == "" or nil}})'
 
-local ROOT_TEXT = table.concat({SWIFT, LIBCXX, LIBCXX_DEPS, WEBKIT, COMPONENT, COMBINE, ""}, "\n")
+local ROOT_TEXT = table.concat({SWIFT, LIBCXX, WEBKIT, COMPONENT, COMBINE, ""}, "\n")
 
-local CARRIED = table.concat({SWIFT, LIBCXX, LIBCXX_DEPS,
+local CARRIED = table.concat({SWIFT, LIBCXX,
     'add_requires("webkit-engine", {alias = "webkit-engine-prefixed", configs = {variant = "prefixed", carried = "jsc"}})', ""}, "\n")
 
 local whole = isolate.whole_requirements(APPLICATION)
 
 expect("a plain application gets the whole requirements", #isolate.whole_missing(whole) == 0,
        "whole_missing still lists " .. #isolate.whole_missing(whole) .. " requirements after the copy carried them")
-expect("the plain swift-runtime and libcxx lines are replaced", not whole:find('{alias = "swift-runtime"})', 1, true)
-       and not whole:find('{alias = "libcxx"})', 1, true), "a plain requirement survives")
 expect("the replaced swift-runtime keeps its condition", whole:find('if not os.getenv("RN_ONLY")', 1, true) ~= nil and whole:find(SWIFT, 1, true) ~= nil,
        "the condition or the shared swift-runtime is missing")
 expect("the whole requirements are carried once", isolate.whole_requirements(whole) == whole, "a second copy changed the text")
 expect("the copy declares the component option and the combine rule", whole:find('option("component"', 1, true) ~= nil and whole:find(COMBINE, 1, true) ~= nil,
        "the component option or the combine requireconf is missing from the copy")
-expect("a plain application lacks all six whole requirements", #isolate.whole_missing(APPLICATION) == 6,
-       "expected 6 missing, found " .. #isolate.whole_missing(APPLICATION))
+expect("a plain application lacks all three whole requirements", #isolate.whole_missing(APPLICATION) == 3,
+       "expected 3 missing, found " .. #isolate.whole_missing(APPLICATION))
 local pods = isolate.pod_requirements(whole)
 expect("the image and camera libraries are required only when a module that uses them is real",
        pods:find('if (",".. (os.getenv("RN_EXPO_REAL") or "") .. ","):find(",expo-image,", 1, true) or (",".. (os.getenv("RN_EXPO_REAL") or "") .. ","):find(",expo-image-manipulator,", 1, true) then add_requires("revenant@sdwebimage 5.21.7", {alias = "sdwebimage"}) end', 1, true) ~= nil
@@ -68,10 +65,6 @@ expect("a webkit-engine that RN_WEBKIT declares keeps its own line, and the whol
        and #isolate.whole_missing(carried) == 0 and carried:find('if not os.getenv("RN_WEBKIT") and not os.getenv("RN_HERMES") then add_requires("webkit-engine"', 1, true) ~= nil
        and isolate.whole_requirements(carried) == carried, "the RN_WEBKIT line is not kept beside the whole one, or a second pass changes the copy")
 
-local OTHER = 'add_requires("revenant@swift-runtime", {alias = "swift-runtime", configs = {shared = false}})\n'
-local message = refusal(function () isolate.whole_requirements(OTHER) end)
-expect("a swift-runtime with other configs is refused", message ~= nil and message:find("swift%-runtime") ~= nil,
-       "the copy was rewritten or the refusal does not name swift-runtime")
 
 local shared = isolate.shared_packages(APPLICATION)
 local missing = {}
@@ -83,7 +76,7 @@ for _, name in ipairs({"swiftui", "cryptokit", "uniformtypeidentifiers", "swift-
         end
     end
 end
-expect("the copy asks the four packages, as the application requires them and as its dependants do, for a shared swift-runtime and keeps the SDK",
+expect("the copy asks the four packages, as the application requires them and as its dependants do, for shared builds and keeps the SDK",
        #missing == 0, "no shared rule for " .. table.concat(missing, ", "))
 expect("the shared rules are carried once", isolate.shared_packages(shared) == shared, "a second pass changed the copy")
 

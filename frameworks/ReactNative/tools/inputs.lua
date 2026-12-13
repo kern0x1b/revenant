@@ -86,9 +86,9 @@ function install_packages()
         'set_xmakever("3.1.2")',
         'add_rules("mode.release")',
         string.format('add_repositories("revenant %s")', checkout()),
-        string.format('add_addons("revenant", {sourcedir = "%s"})', path.join(checkout(), "toolchain")),
+        string.format('add_moduledirs("%s/modules")', path.join(checkout(), "toolchain")),
         'set_config("apple_minimum", "6.0")',
-        'includes("@addon/revenant/apple-ios")'
+        'includes("../../../toolchain/includes/apple-ios")'
     }
     local names = {}
     for _, item in ipairs(PROBE_REQUIRES) do
@@ -130,9 +130,9 @@ function swift_header(spec)
         string.format("set_project(%q)", "rninputs-" .. spec.name),
         'set_xmakever("3.1.2")',
         string.format('add_repositories("revenant %s")', checkout()),
-        string.format('add_addons("revenant", {sourcedir = %q})', path.join(checkout(), "toolchain")),
+        string.format('includes("../../../toolchain/includes/revenant.lua")', path.join(checkout(), "toolchain")),
         'set_config("apple_minimum", "6.0")',
-        'includes("@addon/revenant/apple-ios")'
+        'includes("../../../toolchain/includes/apple-ios")'
     }
     local requires = {}
     for _, target in ipairs(spec.targets) do
@@ -147,7 +147,7 @@ function swift_header(spec)
     for _, target in ipairs(spec.targets) do
         table.insert(lines, string.format("target(%q)", target.name))
         table.insert(lines, '    set_kind("static")')
-        table.insert(lines, '    add_rules("@addon/revenant/apple-ios", "@addon/revenant/swift")')
+        table.insert(lines, '    add_rules("apple-ios", "swift")')
         table.insert(lines, '    set_default(false)')
         table.insert(lines, string.format("    set_values(%q, %q)", "swift.module", target.module))
         for _, dependency in ipairs(target.deps or {}) do

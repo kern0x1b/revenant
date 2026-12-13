@@ -17,7 +17,7 @@ local USAGE = [[usage: ./xmakew l -P . frameworks/ReactNative/tools/isolate.lua 
 local INPUTS = {"app-assets", "app-components", "app-manifest", "codegen", "expo-core", "expo-jsi", "expo-pods", "expo-src", "keyboard", "lib-headers", "nitro", "rn-codegen", "rn-headers", "screens", "unistyles"}
 
 local json = import("core.base.json")
-local workspace = import("@addon.revenant.workspace", {anonymous = true})
+local workspace = import("workspace", {anonymous = true})
 
 local PATCH_MARKERS = {
     {"React/Fabric/Mounting/ComponentViews/TextInput/RCTTextInputUtils.mm", 'attributedString.string ?: @""'},
@@ -26,9 +26,6 @@ local PATCH_MARKERS = {
 }
 
 local WHOLE = {
-    {line = 'add_requires("revenant@swift-runtime", {alias = "swift-runtime", configs = {shared = true}})', alias = "swift-runtime", plain = 'add_requires("revenant@swift-runtime", {alias = "swift-runtime"})'},
-    {line = 'add_requires("revenant@libcxx", {alias = "libcxx", configs = {packaged = true}})', alias = "libcxx", plain = 'add_requires("revenant@libcxx", {alias = "libcxx"})'},
-    {line = 'add_requireconfs("**.libcxx", {configs = {packaged = true}})'},
     {line = 'add_requires("webkit-engine", {alias = "webkit-engine-prefixed", configs = {variant = "prefixed"}})', emit = 'if not os.getenv("RN_WEBKIT") and not os.getenv("RN_HERMES") then add_requires("webkit-engine", {alias = "webkit-engine-prefixed", configs = {variant = "prefixed"}}) end'},
     {line = 'option("component", {type = "string", default = "", showmenu = true, description = "Configure only this component and what it needs, for example Backports or emulator; empty configures every component."})'},
     {line = 'add_requireconfs("combine", {override = true, configs = {shared = get_config("component") == "" or nil}})'}
@@ -101,7 +98,10 @@ function host_libcxx(text)
     return text .. "\n" .. HOST_LIBCXX .. "\n"
 end
 
-local WHOLE_PROBE = {WHOLE[1].line, WHOLE[2].line, WHOLE[3].line}
+local WHOLE_PROBE = {}
+for _, requirement in ipairs(WHOLE) do
+    table.insert(WHOLE_PROBE, requirement.line)
+end
 
 local HOST_EMBED = table.concat({
     'target("RNHost")',
@@ -519,9 +519,9 @@ function probe_header(root)
         'set_xmakever("3.1.2")',
         'add_rules("mode.release")',
         string.format('add_repositories("revenant %s")', root),
-        string.format('add_addons("revenant", {sourcedir = "%s"})', path.join(root, "toolchain")),
+        string.format('add_moduledirs("%s/modules")', path.join(root, "toolchain")),
         'set_config("apple_minimum", "6.0")',
-        'includes("@addon/revenant/apple-ios")'}
+        'includes("../../../toolchain/includes/apple-ios")'}
 end
 
 function react_native_probe_text(root)

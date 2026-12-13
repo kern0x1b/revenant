@@ -1,3 +1,4 @@
+includes("../../../../toolchain/includes/revenant.lua")
 local here = os.scriptdir()
 
 option("rn-bundle")
@@ -19,7 +20,7 @@ local RETARGETED_BY_STAGE = {UserNotificationsBackports = true, ContactsBackport
 
 
 target("RNHost")
-    add_rules("@addon/revenant/app")
+    add_rules("app")
     add_packages("libcxx")
     add_deps("rn-yoga")
     if not os.getenv("RN_HERMES") then
@@ -169,7 +170,7 @@ target("RNHost")
         add_values("app.frameworks", "rn-jsc-engine")
     end
     if os.getenv("RN_EXPO") then
-        add_rules("@addon/revenant/swift")
+        add_rules("swift")
         add_values("app.frameworks", "cryptokit", "swift-crypto", "uniformtypeidentifiers")
         set_values("revenant.waive.thumb-interworking", "libswiftDarwin.dylib is checked a second time after it was stripped, because the runtime libraries reach the app both through swift-runtime and through the cryptokit package; the unstripped copies pass the check")
     end

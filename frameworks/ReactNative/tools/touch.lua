@@ -71,7 +71,7 @@ local function shot(device, settings, file)
 end
 
 function main(...)
-    local shared = import("@addon.revenant.member", {anonymous = true})
+    local shared = import("member", {anonymous = true})
     local given, words = shared.arguments({...}, {["bundle-id"] = "value", before = "value", after = "value", wait = "value", help = "switch"})
     if given.help or #words == 0 then
         print(USAGE)
@@ -81,7 +81,7 @@ function main(...)
         raise("touch needs --bundle-id: %s", USAGE)
     end
     local line = command(words)
-    local device = import("@addon.revenant.device", {anonymous = true})
+    local device = import("device", {anonymous = true})
     local holder = device.holder_name()
     if not holder then
         raise("export REVENANT_DEVICE_HOLDER, the name the phone is claimed under")

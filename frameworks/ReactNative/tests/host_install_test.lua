@@ -2,7 +2,7 @@ local ROOT = path.absolute(path.join(os.scriptdir(), "..", "..", ".."))
 local TOOLS = path.join(ROOT, "frameworks", "ReactNative", "tools")
 local ENTITLEMENTS = path.join(TOOLS, "data", "rnhost.entitlements")
 
-local workspace = import("@addon.revenant.workspace", {anonymous = true})
+local workspace = import("workspace", {anonymous = true})
 local host = import("host_install", {rootdir = TOOLS, anonymous = true})
 
 local function expect(name, condition, detail)
@@ -253,7 +253,7 @@ function main()
             "the problems are " .. table.concat(problems, " | "))
         expect("a package that the launch supplies by DYLD_LIBRARY_PATH is not checked", #host.version_mismatches(packages,
             {["org.revenant.swift-runtime-8e5fdec8"] = "0.8.18+8e5fdec8"}, {["org.revenant.backports"] = true}) == 0, "a provided package was reported")
-        local phone_device = import("@addon.revenant.device", {anonymous = true})
+        local phone_device = import("device", {anonymous = true})
         local asked
         local audited = {
             runtime_key = phone_device.runtime_key,

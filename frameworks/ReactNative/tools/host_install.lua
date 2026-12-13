@@ -355,7 +355,7 @@ function conf_text(bundle_name, extra)
 end
 
 function phone()
-    local device = import("@addon.revenant.device", {anonymous = true})
+    local device = import("device", {anonymous = true})
     local settings = device.bind(os.curdir())
     local holder = device.holder_name()
     local lease = settings.udid ~= "" and device.lease(settings.udid)
@@ -1019,7 +1019,7 @@ function window(options)
 end
 
 function main(...)
-    local shared = import("@addon.revenant.member", {anonymous = true})
+    local shared = import("member", {anonymous = true})
     local options, words = shared.arguments({...}, {app = "value", backports = "value", packages = "value", provided = "value", dyld = "value", key = "value", manifest = "value", output = "value", archive = "value", debs = "value", probe = "value", expect = "value", ["restore-bundle"] = "value",
                                                     ["bundle-id"] = "value", bundle = "value", conf = "value", help = "switch"})
     local command = words[1]

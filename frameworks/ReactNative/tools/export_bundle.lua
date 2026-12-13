@@ -54,7 +54,7 @@ function joined(front, bundle)
 end
 
 function main(...)
-    local shared = import("@addon.revenant.member", {anonymous = true})
+    local shared = import("member", {anonymous = true})
     local given, words = shared.arguments({...}, {output = "value", hermes = "switch", hermesc = "value", help = "switch"})
     if given.help or #words ~= 1 or (given.hermesc and not given.hermes) then
         print(USAGE)

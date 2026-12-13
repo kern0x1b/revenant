@@ -225,7 +225,7 @@ function validate(data, registry, root)
 end
 
 function main(...)
-    local shared = import("@addon.revenant.member", {anonymous = true})
+    local shared = import("member", {anonymous = true})
     local given = shared.arguments({...}, {check = "switch", help = "switch", root = "value"})
     if given.help then
         print(USAGE)

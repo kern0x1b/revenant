@@ -29,7 +29,7 @@ function transform(text, optional)
 end
 
 function main(...)
-    local shared = import("@addon.revenant.member", {anonymous = true})
+    local shared = import("member", {anonymous = true})
     local given, words = shared.arguments({...}, {source = "value", output = "value", optional = "value", help = "switch"})
     if given.help or #words ~= 0 or not given.source or not given.output then
         print(USAGE)

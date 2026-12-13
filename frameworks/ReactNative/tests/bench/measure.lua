@@ -18,7 +18,7 @@ local function application(bundle_id)
 end
 
 local function phone()
-    local device = import("@addon.revenant.device", {anonymous = true})
+    local device = import("device", {anonymous = true})
     local settings = device.bind(os.curdir())
     local holder = device.holder_name()
     local lease = settings.udid ~= "" and device.lease(settings.udid)

@@ -15,7 +15,7 @@ function public_json(app)
 end
 
 function main(...)
-    local shared = import("@addon.revenant.member", {anonymous = true})
+    local shared = import("member", {anonymous = true})
     local given, words = shared.arguments({...}, {output = "value", help = "switch"})
     if given.help or #words ~= 1 or not given.output then
         print(USAGE)
