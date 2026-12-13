@@ -29,23 +29,10 @@ function worktrees(porcelain)
     return found
 end
 
--- Names the checkouts to clone from, instead of the worktrees of the repository: a colon-separated list, and an
--- empty value names none. Tests set it so that they see only the checkouts they make.
-local CHECKOUTS_VARIABLE = "REVENANT_CLONE_CHECKOUTS"
-
 -- The folders of other checkouts that hold this item: their own cache (.cache) and the private ones (.cache-*).
 function sources(what, here, listing)
-    local named = os.getenv(CHECKOUTS_VARIABLE)
-    local checkouts
-    if named then
-        checkouts = {}
-        for checkout in named:gmatch("[^:]+") do
-            table.insert(checkouts, checkout)
-        end
-    else
-        listing = listing or os.iorunv("git", {"-C", cache.checkout(), "worktree", "list", "--porcelain"})
-        checkouts = worktrees(listing)
-    end
+    listing = listing or os.iorunv("git", {"-C", cache.checkout(), "worktree", "list", "--porcelain"})
+    local checkouts = worktrees(listing)
     local found = {}
     for _, checkout in ipairs(checkouts) do
         local folders = {path.join(checkout, ".cache", what.folder)}
@@ -74,16 +61,20 @@ function volume_of(folder)
     return {mount = mount, apfs = info:match("File System Personality:%s*(%S+)") == "APFS"}
 end
 
--- Whether a source is the cache of a checkout of this repository: the top of a git worktree that holds xmakew,
--- with its cache folder (.cache or .cache-*) at the top, and no cache folder inside another one (a scratch
--- folder that happens to hold a cache is not a checkout). Anything else is refused before a copy.
+-- Whether a source is the cache of a checkout of this repository: the folder above its .cache folder holds xmakew
+-- and is the top of a git worktree, and no cache folder is inside another one (a scratch folder that holds a cache
+-- is not a checkout). The root is read from the path, not from git on the path: a cache folder can be a symlink
+-- into the store, which git does not walk. Anything else is refused before a copy.
 function checkout_source(source)
-    local top = try { function () return os.iorunv("git", {"-C", source, "rev-parse", "--show-toplevel"}):trim() end }
-    if not top or top == "" or not os.isfile(path.join(top, "xmakew")) then
+    local root, inside = path.normalize(source):match("^(.-)/(%.cache[^/]*/.*)$")
+    if not root or root == "" or inside:find("/.cache", 1, true) then
         return false
     end
-    local inside = path.relative(path.normalize(source), path.normalize(top))
-    return inside:match("^%.cache[^/]*/") ~= nil and not inside:find("/.cache", 1, true)
+    if not os.isfile(path.join(root, "xmakew")) then
+        return false
+    end
+    local top = try { function () return os.iorunv("git", {"-C", root, "rev-parse", "--show-toplevel"}):trim() end }
+    return top ~= nil and path.normalize(top) == path.normalize(root)
 end
 
 function remove_staging(folder)
