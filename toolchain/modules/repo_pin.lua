@@ -11,6 +11,15 @@ function commit(root)
     return os.iorunv("git", {"rev-parse", "HEAD"}, {curdir = root}):trim()
 end
 
+-- the url of the checkout's origin: the remote its own clones come from
+function origin_url(root)
+    local url = os.iorunv("git", {"remote", "get-url", "origin"}, {curdir = root}):trim()
+    if url == "" then
+        raise("the checkout %s has no origin, so its repository cannot be matched to the lock", root)
+    end
+    return url
+end
+
 -- the name of the declared repository with this url, or nil
 function declared_name(url)
     for _, is_global in ipairs({false, true}) do

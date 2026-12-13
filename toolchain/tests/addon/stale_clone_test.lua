@@ -117,65 +117,126 @@ local function lock_commits(lockfile)
     return commits
 end
 
-local function write_project(project, url, requires)
+-- the clone of a repository in a config folder, where xmake keeps it: <configdir>/.xmake/<plat>/<arch>/repositories/<name>
+local function slice_clone(configdir, name)
+    return path.join(configdir, ".xmake", "macosx", "arm64", "repositories", name)
+end
+
+-- the project declares each repository by name, and requires the packages
+local function write_project(project, urls, requires)
+    local names = {}
+    for name in pairs(urls) do
+        table.insert(names, name)
+    end
+    table.sort(names)
+    local repositories = {}
+    for _, name in ipairs(names) do
+        table.insert(repositories, string.format('add_repositories("%s %s")', name, urls[name]))
+    end
     io.writefile(path.join(project, "xmake.lua"), string.format([[
 set_project("consumer")
 set_policy("package.requires_lock", true)
-add_repositories("recipes %s")
+%s
 add_requires(%s)
 target("app")
     set_kind("phony")
     add_packages(%s)
-]], url, requires, requires))
+]], table.concat(repositories, "\n"), requires, requires))
 end
 
--- the stale case: the lock is written at commit A, the checkout moves to B and the clone stays at A, then a requirement
--- is added to the locked project: its entry must take the checkout's commit B
+-- the stale case: the lock is written at commit A, the checkout moves to B and the clones stay at A, then a requirement
+-- is added to the locked project: its entry must take the checkout's commit B. A second repository (its lock entry stays
+-- at the commit it was locked at) and a slice's clone (configured with its XMAKE_CONFIGDIR, as packaging does) are pinned too.
 local function stale_case(folder, fixed)
     local repository, older, newer = origin(folder)
     local repo = path.join(folder, "recipes")
+    local others = path.join(folder, "others")
     local serve = path.join(folder, "serve")
-    local bare = path.join(serve, "recipes.git")
     local project = path.join(folder, "app")
     local global = path.join(folder, "global")
     local config = path.join(folder, "config")
+    local slice = path.join(folder, "slice", "config")
+    local lockfile = path.join(project, "xmake-requires.lock")
     os.mkdir(repo)
+    os.mkdir(others)
     os.mkdir(project)
     os.mkdir(serve)
     git(repo, {"init", "-q", "-b", "main"})
+    git(others, {"init", "-q", "-b", "main"})
     commit_recipes(repo, repository, {"testpkg", "testpkg2"}, older, "recipes at A")
+    commit_recipes(others, repository, {"testpkg3"}, older, "others at O")
+    local bare = path.join(serve, "recipes.git")
+    local bare_others = path.join(serve, "others.git")
     git(serve, {"init", "-q", "--bare", bare})
+    git(serve, {"init", "-q", "--bare", bare_others})
     git(repo, {"push", "-q", bare, "main"})
+    git(others, {"push", "-q", bare_others, "main"})
     local port, pid = daemon(serve)
     local url = string.format("git://127.0.0.1:%d/recipes.git", port)
-    local lockfile = path.join(project, "xmake-requires.lock")
+    local others_url = string.format("git://127.0.0.1:%d/others.git", port)
+    -- the checkout is a working copy of the served repository: its origin is the url the project declares
+    git(repo, {"remote", "add", "origin", url})
+    local commit_o = git(others, {"rev-parse", "HEAD"})
+    local urls = {recipes = url, others = others_url}
     local found = {}
-    local ok = try {function ()
-        write_project(project, url, '"testpkg"')
+    try {function ()
+        -- an earlier run left a slice's clone of the repository, at A (a plain clone, as xmake makes it)
+        git(folder, {"clone", "-q", url, slice_clone(slice, "recipes")})
+
+        write_project(project, urls, '"testpkg", "testpkg3"')
         if fixed then
             pin(repo, project, global, config, lockfile)
         end
         xmake(folder, project, global, config, {"f", "-y", "-p", "macosx", "-a", "arm64"})
         xmake(folder, project, global, config, {"require", "-y"})
-        local commit_a = lock_commits(lockfile).testpkg
 
-        -- the checkout moves on: B is the origin's main; the clone of the repository has not been refreshed
+        -- the checkout moves on to B, and the origin follows; the clones stay where they are
         local commit_b = commit_recipes(repo, repository, {"testpkg", "testpkg2"}, newer, "recipes at B")
         git(repo, {"push", "-q", bare, "main"})
+        local moved_o = commit_recipes(others, repository, {"testpkg3"}, newer, "others at O2")
+        git(others, {"push", "-q", bare_others, "main"})
 
         -- a requirement is added to the locked project
-        write_project(project, url, '"testpkg", "testpkg2"')
+        write_project(project, urls, '"testpkg", "testpkg2", "testpkg3"')
         if fixed then
             pin(repo, project, global, config, lockfile)
+            -- packaging pins the slice before the slice configures, with the slice's XMAKE_CONFIGDIR
+            pin(repo, project, global, slice, lockfile)
         end
         xmake(folder, project, global, config, {"f", "-y", "-p", "macosx", "-a", "arm64"})
         xmake(folder, project, global, config, {"require", "-y"})
         local commits = lock_commits(lockfile)
         if commits.testpkg2 ~= commit_b then
             table.insert(found, string.format("testpkg2 is locked at %s, the checkout's commit is %s (testpkg, locked before, is at %s)",
-                tostring(commits.testpkg2), commit_b, tostring(commit_a)))
+                tostring(commits.testpkg2), commit_b, tostring(commits.testpkg)))
         end
-        return true
+        if commits.testpkg3 ~= commit_o then
+            table.insert(found, string.format("testpkg3 is locked at %s, its locked commit is %s: a repository other than the checkout's moved",
+                tostring(commits.testpkg3), commit_o))
+        end
+        local slice_recipes = git(slice_clone(slice, "recipes"), {"rev-parse", "HEAD"})
+        if slice_recipes ~= commit_b then
+            table.insert(found, string.format("the slice's clone of the checkout's repository is at %s, the checkout's commit is %s", slice_recipes, commit_b))
+        end
+        if fixed then
+            if git(slice_clone(slice, "others"), {"rev-parse", "HEAD"}) ~= commit_o then
+                table.insert(found, "the slice's clone of the other repository is not at its locked commit " .. commit_o)
+            end
+            -- a lock that names one repository at two commits is refused, before any configure
+            local bad = path.join(project, "xmake-requires-bad.lock")
+            local lock = io.load(lockfile)
+            lock[LOCK_KEY]["testpkg3#disagree"] = {repo = {url = others_url, commit = moved_o}, version = "1.0"}
+            io.writefile(bad, string.serialize(lock, {orderkeys = true}))
+            local refused = false
+            try {function ()
+                pin(repo, project, global, config, bad)
+            end, catch {function ()
+                refused = true
+            end}}
+            if not refused then
+                table.insert(found, "a lock naming one repository at two commits was not refused")
+            end
+        end
     end, catch {function (errors)
         table.insert(found, "the stale case stopped: " .. tostring(errors))
     end}}
@@ -183,7 +244,6 @@ local function stale_case(folder, fixed)
     return found
 end
 
--- the deleted lock: a configure writes it again at the checkout's commit, with xmakew's --require=y when the lock is missing
 local function deleted_lock_case(folder, fixed)
     local repository, older, newer = origin(folder)
     local repo = path.join(folder, "recipes")
@@ -204,7 +264,7 @@ local function deleted_lock_case(folder, fixed)
     local lockfile = path.join(project, "xmake-requires.lock")
     local found = {}
     try {function ()
-        write_project(project, url, '"testpkg"')
+        write_project(project, {recipes = url}, '"testpkg"')
         xmake(folder, project, global, config, {"f", "-y", "-p", "macosx", "-a", "arm64"})
         xmake(folder, project, global, config, {"require", "-y"})
         os.rm(lockfile)
