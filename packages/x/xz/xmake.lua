@@ -60,5 +60,5 @@ package("xz")
     end)
 
     on_test(function (package)
-        assert(package:has_cfuncs("lzma_version_number", {includes = "lzma/lzma/version.h"}))
+        assert(package:has_cfuncs("lzma_code", {includes = "lzma/lzma.h"}))
     end)
