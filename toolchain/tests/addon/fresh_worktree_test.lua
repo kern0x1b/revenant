@@ -44,7 +44,7 @@ function failures(arguments)
     local missing = fixtures.refusal(function ()
         caches.configure({here = bare, sources = {}})
     end)
-    if not missing or not missing:find("./xmakew firmware --arch=armv7 fetch 6.1.3", 1, true) then
+    if not missing or not missing:find("./xmakew firmware -P . --arch=armv7 fetch 6.1.3", 1, true) then
         table.insert(found, "a device release that no checkout holds stops configure and names the download command: " .. tostring(missing))
     end
 
