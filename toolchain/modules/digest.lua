@@ -157,8 +157,50 @@ local RECIPES = {
                "frameworks/Backports/xmake.lua", "frameworks/Backports/tools/**", "frameworks/Backports/src/**", "toolchain/modules/package_recipes.lua"}}
 }
 
-function recipes()
-    return RECIPES
+-- Every other recipe with a patches/ or port/ folder gets an entry by this rule: its xmake.lua, the
+-- bytes of its patches and of its port folder, except its digest.lua, which is the output. An explicit
+-- entry above lists extra inputs of its own and wins. The variable is the folder's name with
+-- "sources_digest" after it, which is the name the recipe's readonly sources config reads.
+local function derived(root, explicit)
+    local entries = {}
+    for _, xmake in ipairs(os.files(path.join(root, "packages", "*", "*", "xmake.lua"))) do
+        local folder = path.relative(path.directory(xmake), root)
+        local name = path.filename(folder)
+        if not explicit[folder] then
+            local inputs = {folder .. "/xmake.lua"}
+            local extra = {}
+            for _, file in ipairs(os.files(path.join(root, folder, "patches", "*"))) do
+                table.insert(extra, path.relative(file, root))
+            end
+            for _, file in ipairs(os.files(path.join(root, folder, "port", "*"))) do
+                if path.filename(file) ~= "digest.lua" then
+                    table.insert(extra, path.relative(file, root))
+                end
+            end
+            if #extra > 0 then
+                table.sort(extra)
+                for _, input in ipairs(extra) do
+                    table.insert(inputs, input)
+                end
+                table.insert(entries, {folder = folder, variable = name:gsub("-", "_") .. "_sources_digest", inputs = inputs})
+            end
+        end
+    end
+    table.sort(entries, function (left, right) return left.folder < right.folder end)
+    return entries
+end
+
+function recipes(root)
+    root = root or path.join(os.scriptdir(), "..", "..")
+    local explicit = {}
+    for _, recipe in ipairs(RECIPES) do
+        explicit[recipe.folder] = true
+    end
+    local all = table.clone(RECIPES)
+    for _, recipe in ipairs(derived(root, explicit)) do
+        table.insert(all, recipe)
+    end
+    return all
 end
 
 local function computed_text(name)

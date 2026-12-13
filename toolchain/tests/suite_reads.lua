@@ -562,6 +562,7 @@ local EXTRA = {
         "toolchain/tests/light_suites.lua",
         "toolchain/tests/xmake.lua",
         "toolchain/tests/addon/digest_test.lua",
+        "packages/**/port/**",
     },
     emulator_boot_test = {
         "toolchain/modules/**",
