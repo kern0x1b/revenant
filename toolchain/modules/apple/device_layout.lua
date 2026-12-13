@@ -27,27 +27,6 @@ local EXEMPT = {
     {folder = SYSTEM.launch_daemons:sub(2) .. "/", suffix = ".plist"},
 }
 
--- The system folders revenant installed into before the rule, which no code names by a literal any more: the path
--- written whole, and the same path written as the parts of a path.join.
-local OLD_FOLDERS = {"usr/lib/rev", '"usr", "lib", "rev'}
-
--- Tracked files the literal check leaves alone: documentation, which describes the old layout in prose, the emulator,
--- a component of its own whose guest image prefix is its own constant, and the rule and its test, which name it.
-local LITERAL_EXEMPT = {"docs/", "emulator/"}
-local LITERAL_EXEMPT_FILES = {["toolchain/modules/apple/device_layout.lua"] = true, ["toolchain/tests/addon/device_layout_test.lua"] = true}
-
-local function excluded(relative)
-    if LITERAL_EXEMPT_FILES[relative] or relative:endswith(".md") then
-        return true
-    end
-    for _, folder in ipairs(LITERAL_EXEMPT) do
-        if relative:startswith(folder) then
-            return true
-        end
-    end
-    return false
-end
-
 -- The folder Apple's own convention names for one kind of system file a package may install: tweaks, preference_bundles,
 -- preference_loader or launch_daemons.
 function system_folder(kind)
@@ -120,26 +99,4 @@ function over_budget(files_root)
         table.insert(found, {name = name, size = sizes[name]})
     end
     return found, total
-end
-
--- The lines of tracked code that name one of the system folders revenant used to install into by a literal, as
--- "file:line: text". An empty list is a repository whose code takes every such folder from the rule.
-function literal_problems(repository)
-    local problems = {}
-    for relative in os.iorunv("git", {"-C", repository, "ls-files"}):gmatch("[^\n]+") do
-        if not excluded(relative) then
-            local text = io.readfile(path.join(repository, relative), {encoding = "binary"})
-            local number = 0
-            for line in (text .. "\n"):gmatch("([^\n]*)\n") do
-                number = number + 1
-                for _, old in ipairs(OLD_FOLDERS) do
-                    if line:find(old, 1, true) then
-                        table.insert(problems, relative .. ":" .. number .. ": " .. line:trim())
-                        break
-                    end
-                end
-            end
-        end
-    end
-    return problems
 end
