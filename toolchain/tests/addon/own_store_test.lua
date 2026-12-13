@@ -1,9 +1,14 @@
 import("fixtures")
 import("core.base.bytes")
 
--- The xmake of a store is a stub under the key xmakew derives from the pinned commit and its own text.
-local COMMIT = string.rep("ab", 20)
-local RECIPE = "package(\"xmake\")\n    add_urls(\"file:///nonexistent/xmake.git\")\n    add_versions(\"v0\", \"" .. COMMIT .. "\")\n"
+-- The xmake of a store is a stub under the key xmakew derives from the pinned bundle line and its own text.
+-- The recipe pins the official release bundles by url and sha256 (its bundles table), as xmakew reads them.
+local BUNDLE_URL = "file:///nonexistent/xmake-bundle"
+local BUNDLE_SHA = string.rep("ab", 32)
+local RECIPE = "package(\"xmake\")\n    local bundles = {\n" ..
+    "        [\"macos-arm64\"] = {\"" .. BUNDLE_URL .. "\", \"" .. BUNDLE_SHA .. "\"},\n" ..
+    "        [\"macos-x86_64\"] = {\"" .. BUNDLE_URL .. "\", \"" .. BUNDLE_SHA .. "\"},\n" ..
+    "    }\n"
 local STUB = "#!/bin/sh\necho \"globaldir=$XMAKE_GLOBALDIR store=$REVENANT_STORE cache=$REVENANT_CACHE\" >> \"$STUB_LOG\"\n"
 
 local function git(folder, arguments)
@@ -25,7 +30,8 @@ local function checkout_of(folder, repository)
 end
 
 local function stub_into(store, launcher)
-    local key = hash.sha256(bytes(COMMIT .. "\n\n" .. io.readfile(launcher))):sub(1, 16)
+    -- xmakew hashes "<url> <sha256>" followed by its own text (printf in xmakew, then cat)
+    local key = hash.sha256(bytes(BUNDLE_URL .. " " .. BUNDLE_SHA .. "\n" .. io.readfile(launcher))):sub(1, 16)
     local binary = path.join(store, "xmake", key, "bin", "xmake")
     os.mkdir(path.directory(binary))
     io.writefile(binary, STUB)

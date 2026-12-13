@@ -45,11 +45,11 @@ function failures(opt)
     local suite_reads = import("suite_reads", {rootdir = path.join(opt.modules, "..", "tests"), anonymous = true})
     local input = {tool = "xmake", host = "host", files = {
         ["toolchain/tests/addon/cache_test.lua"] = "file a",
-        ["toolchain/tests/addon/source_lock_test.lua"] = "file b",
+        ["toolchain/tests/addon/isolate_test.lua"] = "file b",
         ["toolchain/modules/cache.lua"] = "file c",
     }}
     local cache_step = {name = "cache_test", reads = suite_reads.of("cache_test")}
-    local lock_step = {name = "source_lock_test", reads = suite_reads.of("source_lock_test")}
+    local lock_step = {name = "isolate_test", reads = suite_reads.of("isolate_test")}
     local version = "light suite memo 1"
     local cache_key = memo.key_of(input, cache_step, version)
     local lock_key = memo.key_of(input, lock_step, version)

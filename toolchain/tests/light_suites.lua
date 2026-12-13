@@ -36,7 +36,7 @@ local WORKERS = 4
 
 local WEIGHTS = {
     digest_test = 44, golden_generation_test = 35, compat_test = 18,
-    source_lock_test = 18, install_failure_test = 2, store_install_test = 8, requires_sources_test = 10, cache_test = 10,
+    install_failure_test = 2, source_lock_test = 18, requires_sources_test = 10, cache_test = 10,
 }
 
 local function declared()
@@ -158,10 +158,12 @@ end
 local function run_serial(names)
     local failed = 0
     for _, suite in ipairs(names) do
+        local began = os.time()
         for _, failure in ipairs(run_suite(suite)) do
             failed = failed + 1
             print("%s: %s", suite, failure)
         end
+        print("suite time: %s %d s", suite, os.time() - began)
     end
     if failed > 0 then
         raise("%d failures in %d light suites", failed, #names)
