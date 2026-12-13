@@ -57,7 +57,7 @@ function tar(members)
 end
 
 function gzip(content)
-    -- find_program, not find_tool: upstream find_gzip reads a passing `gzip --version` as failure (try returns nil on success), then falls back to os.tmpfile, which a light suite refuses
+    -- find_program, not find_tool: upstream find_gzip reads a passing `gzip --version` as failure (try returns nil on success), then falls back to a temporary file, which a light suite refuses
     local gzip_program = assert(find_program("gzip"), "gzip is part of macOS; a .deb cannot be written without it")
     local folder = workspace.fresh("gzip")
     local input = path.join(folder, "content")

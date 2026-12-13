@@ -1,5 +1,5 @@
 import("bundle")
-import("byteorder", {rootdir = path.join(os.scriptdir(), ".."), anonymous = true})
+import("byteorder", {rootdir = path.join(os.scriptdir(), "..")})
 import("shared_runtime")
 
 -- The key of a shared package: its own build hash and the build hash of each dependency, in package:deps(). A
