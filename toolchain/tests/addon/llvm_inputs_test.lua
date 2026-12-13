@@ -3,7 +3,7 @@ import("fixtures")
 local ALLOWED = {
     ["package_recipes"] = true, ["parallel"] = true,
     -- the iPhoneOS SDK's requirement key: packages/i/iphoneos-sdk/port/key.lua hashes the pins, patches and additions it reads
-    ["key"] = true,
+    ["key.lua"] = true,
     ["git"] = true, ["cmake"] = true,
     ["patches"] = true, ["libraries"] = true, ["iphoneos-sdk"] = true,
     ["build-clang"] = true, ["build-builtins"] = true,
