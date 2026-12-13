@@ -4,7 +4,7 @@
 
 A modern WebKit engine, built from source for **armv7**, running today's websites on an **iPhone 4S from 2011**: a dual-core 800 MHz phone with 512 MB of RAM, on **iOS 6.1.3**. The engine is dropped underneath the phone's own **Mobile Safari**, so the stock browser renders the modern web with none of its own UI replaced.
 
-![The new-tab start page, WebKit's own Speedometer benchmark, and the Internet Archive, on an iPhone 4S in Mobile Safari](../../docs/reference/webkit/screenshots/browser-modern-web.png)
+![The new-tab start page, WebKit's own Speedometer benchmark, and the Internet Archive, on a jailbroken iOS 6 device in Mobile Safari](../../docs/reference/webkit/screenshots/browser-modern-web.png)
 
 The engine the phone ships with is WebKit 536 from 2012. It cannot render a page written this decade, and it cannot negotiate TLS with a current server. Each of those is fixed here; the [features](../../docs/reference/webkit/features.md) are listed with the Settings pane.
 

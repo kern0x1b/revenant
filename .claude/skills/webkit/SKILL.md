@@ -1,6 +1,6 @@
 ---
 name: webkit
-description: Use when building, deploying, testing or debugging the WebKit port's Safari substitution in frameworks/WebKit (loader, compat dylib, TLS, engine, Settings pane) on a jailbroken iPhone 4S running iOS 6, including a Safari that fell back to the system engine.
+description: Use when building, deploying, testing or debugging the WebKit port's Safari substitution in frameworks/WebKit (loader, compat dylib, TLS, engine, Settings pane) on a jailbroken iPhone running iOS 6, including a Safari that fell back to the system engine.
 ---
 
 # WebKit Safari substitution
