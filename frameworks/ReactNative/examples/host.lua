@@ -27,7 +27,7 @@ end
 add_moduledirs(path.join(revenant, "toolchain") .. "/modules")
 set_config("apple_sdk", "26.2")
 set_config("apple_minimum", "6.0")
-includes("../../../toolchain/includes/apple-ios")
+includes(path.join(revenant, "toolchain", "includes", "apple-ios"))
 on_config(function () import("binding", {anonymous = true}).check() end)
 set_allowedplats("iphoneos")
 set_allowedarchs("iphoneos|armv7")

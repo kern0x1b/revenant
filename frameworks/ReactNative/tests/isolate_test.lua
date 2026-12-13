@@ -29,7 +29,7 @@ local APPLICATION = table.concat({
     '    add_requires("revenant@swift-runtime", {alias = "swift-runtime"})',
     'end',
     'add_requires("revenant@libcxx", {alias = "libcxx"})',
-    'includes("../../../toolchain/includes/apple-ios")',
+    'includes("' .. path.join(ROOT, "toolchain", "includes", "apple-ios") .. '")',
     ""
 }, "\n")
 

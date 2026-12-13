@@ -41,7 +41,8 @@ local function same_list(a, b)
 end
 
 local function fresh(name)
-    local dir = path.join(os.tmpdir(), "rn-inputs-test", name)
+    -- absolute: with no TMPDIR, xmake gives a relative tmpdir, and compare writes the absolute path it resolves
+    local dir = path.absolute(path.join(os.tmpdir(), "rn-inputs-test", name))
     os.tryrm(dir)
     os.mkdir(dir)
     return dir
