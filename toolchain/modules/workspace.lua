@@ -86,8 +86,18 @@ end
 
 local function installdir_of(scratch, requirement)
     local output = os.iorunv(os.programfile(), {"require", "-P", scratch, "--info", "--format=json"}, {curdir = scratch})
+    -- xmake prints its own progress lines around the JSON array (the array's lines start at column 0); read
+    -- the array from its opening line to its closing "]" line, and ignore whatever xmake printed after it
     local start = output:sub(1, 2) == "[\n" and 1 or output:find("\n[\n", 1, true)
-    local entries = start and json.decode(output:sub(start)) or {}
+    local stop
+    local from = start or 1
+    while true do
+        local found = output:find("\n]", from, true)
+        if not found then break end
+        stop = found + 2
+        from = found + 1
+    end
+    local entries = start and stop and json.decode(output:sub(start, stop)) or {}
     for _, entry in ipairs(entries) do
         if entry.require == requirement and entry.installdir then
             return entry.installdir
