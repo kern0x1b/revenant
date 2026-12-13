@@ -64,6 +64,12 @@ function applications()
     return ROOT .. "/Applications"
 end
 
+-- The folder of the daemon programs revenant installs, which the daemon rule uses by default. A daemon that the system
+-- itself must find in /usr/libexec names that folder through revenant.install, with the reason in its xmake.lua.
+function libexec()
+    return ROOT .. "/libexec"
+end
+
 -- The byte budget of the non-exempt files a package puts under the system folders.
 function budget()
     return BUDGET

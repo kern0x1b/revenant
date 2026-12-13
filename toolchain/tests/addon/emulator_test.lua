@@ -1,6 +1,7 @@
 import("core.base.json")
 import("async.runjobs")
 import("fixtures")
+local layout = import("apple.device_layout", {rootdir = path.join(os.scriptdir(), "..", "..", "modules"), anonymous = true})
 
 local CONTROL = "Package: org.example.placed\nName: Placed\nArchitecture: iphoneos-arm\nDescription: files placed through the guest's links\n"
 
@@ -8,7 +9,7 @@ local LOGS = {
     springboard = {
         "[control] ready; use help for commands",
         "[display] frame=1 visible-pixels=11404",
-        "[process] spawn-setexec pid=11 parent=1 suspended=0 /usr/libexec/revenant-runner argv=\"/usr/libexec/revenant-runner\",\"30\",\"/usr/libexec/tool\"",
+        "[process] spawn-setexec pid=11 parent=1 suspended=0 /private/var/revenant/libexec/revenant-runner argv=\"/private/var/revenant/libexec/revenant-runner\",\"30\",\"/usr/libexec/tool\"",
         "[process] spawn-setexec pid=63 parent=1 suspended=0 /System/Library/CoreServices/SpringBoard.app/SpringBoard argv=\"/System/Library/CoreServices/SpringBoard.app/SpringBoard\"",
         "[process] spawn parent=11 child=68 suspended=0 /usr/libexec/tool argv=\"/usr/libexec/tool\"",
         "[cpu] fatal pid=68 cpu=0 pc=0x2f10 lr=0x2f01 fault=0x0 access=0x1 size=0x4 sp=0x2fffef00 cpsr=0x30",
@@ -263,7 +264,7 @@ local function runner_job(emulator, folder, found)
         table.insert(found, "the runner's job holds the deadline and every argument verbatim, each ended by a NUL")
     end
     local launch = emulator.runner_launch()
-    if launch ~= "bsexec .. /usr/libexec/revenant-runner --job /private/var/revenant/job\n" then
+    if launch ~= "bsexec .. " .. layout.libexec() .. "/revenant-runner --job /private/var/revenant/job\n" then
         table.insert(found, "launchd.conf starts the runner on its job file, in words launchctl splits on whitespace: " .. launch)
     end
     local job = path.join(folder, "job.plist")
@@ -279,8 +280,8 @@ local function runner_job(emulator, folder, found)
     for _, case in ipairs({{release = "6.1.3", conf = true}, {release = "3.0", conf = true}, {release = "7.1.2", conf = false}}) do
         local rootfs = path.join(folder, "rootfs-" .. case.release)
         local guest = path.join(folder, "guest")
-        os.mkdir(path.join(guest, "usr", "libexec"))
-        io.writefile(path.join(guest, "usr", "libexec", "revenant-runner"), "")
+        os.mkdir(path.join(guest, layout.libexec():sub(2)))
+        io.writefile(path.join(guest, layout.libexec():sub(2), "revenant-runner"), "")
         os.mkdir(path.join(rootfs, "private", "etc"))
         os.mkdir(path.join(rootfs, "System", "Library", "LaunchDaemons"))
         io.writefile(path.join(rootfs, "private", "etc", "launchd.conf"), "setenv TZ UTC")
@@ -766,7 +767,7 @@ local function launch_step(emulator, folder, found)
         end
     end
     local command = table.concat(emulator.launch_command("org.example.probe", 90), " ")
-    if command ~= "/usr/libexec/revenant-sblaunch --wait 90 --stdout /private/var/revenant/app.stdout --stderr /private/var/revenant/app.stderr org.example.probe" then
+    if command ~= layout.libexec() .. "/revenant-sblaunch --wait 90 --stdout /private/var/revenant/app.stdout --stderr /private/var/revenant/app.stderr org.example.probe" then
         table.insert(found, "launch has revenant-sblaunch wait and keep the application's output beside the verdict: " .. command)
     end
     local scanned = {}
@@ -894,7 +895,7 @@ local function launch_step(emulator, folder, found)
         end
         json.savefile(path.join(results, "verdict.json"),
                       {machine = "iPhone4,1", system = "6.1.3 (10B329)", uikit = 1, UIApplication = 1, runner_seconds = 17.924,
-                       test = {path = "/usr/libexec/revenant-sblaunch", spawned = 1, spawn_error = 0, timed_out = 0, output = 1,
+                       test = {path = layout.libexec() .. "/revenant-sblaunch", spawned = 1, spawn_error = 0, timed_out = 0, output = 1,
                                seconds = 17.843, exit = 0}})
         local state = {ready = true, programs = {["90"] = "/Applications/Probe.app/Probe"}}
         tick(state)
