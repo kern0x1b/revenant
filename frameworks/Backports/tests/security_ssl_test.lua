@@ -1,5 +1,5 @@
 local aliases = import("host_alias", {rootdir = path.join(os.scriptdir(), "..", "tools"), anonymous = true})
-local workspace = import("@addon.revenant.workspace", {anonymous = true})
+local workspace = import("workspace", {anonymous = true})
 local backports = path.absolute(path.join(os.scriptdir(), ".."))
 local tls = path.join(backports, "src", "TLS")
 local security = path.join(backports, "src", "Security")

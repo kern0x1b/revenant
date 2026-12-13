@@ -1,3 +1,4 @@
+includes("../../../../toolchain/includes/revenant.lua")
 if not is_plat("iphoneos") then
     return
 end
@@ -57,7 +58,7 @@ local function swift_target(name, kind)
     target(name)
         set_kind(kind)
         set_default(false)
-        add_rules("@addon/revenant/swift")
+        add_rules("swift")
         set_values("swift.cxx_interop", "off")
         set_optimize("fastest")
         if kind == "static" then
@@ -71,7 +72,7 @@ swift_target("AppIntents", "static")
         target:add("files", path.join(SRC, "AppIntents", "*.swift"))
     end)
     on_config(function (target)
-        local swift = import("@addon.revenant.apple.swift", {anonymous = true})
+        local swift = import("apple.swift", {anonymous = true})
         local flags = {}
         if swift.probe(target, LOCALIZED_STRING) then
             table.insert(flags, "-DREVENANT_APPINTENTS_CARRIES_LOCALIZED_STRING")
@@ -94,7 +95,7 @@ swift_target("ActivityKit", "static")
         target:add("files", path.join(SRC, "ActivityKit", "*.swift"))
     end)
     on_config(function (target)
-        local swift = import("@addon.revenant.apple.swift", {anonymous = true})
+        local swift = import("apple.swift", {anonymous = true})
         if swift.probe(target, LOCALIZED_STRING) then
             add_flags(target, {"-DREVENANT_PLATFORM_LOCALIZED_STRING"})
         else
@@ -109,7 +110,7 @@ swift_target("TipKit", "static")
         target:add("files", path.join(SRC, "TipKit", "*.swift"))
     end)
     on_config(function (target)
-        local swift = import("@addon.revenant.apple.swift", {anonymous = true})
+        local swift = import("apple.swift", {anonymous = true})
         if swift.probe(target, LOCALIZED_STRING) then
             add_flags(target, {"-DREVENANT_PLATFORM_LOCALIZED_STRING"})
         else
@@ -280,7 +281,7 @@ local function overlay(name, folder, opt)
                 local folder = path.join(target:autogendir(), "stub")
                 os.mkdir(folder)
                 local tbds = {}
-                local version = import("@addon.revenant.apple.backports_versions", {anonymous = true}).version()
+                local version = import("apple.backports_versions", {anonymous = true}).version()
                 for _, entry in ipairs(import(opt.stub, {rootdir = SWIFT_DIR, anonymous = true}).stub()) do
                     local file = path.join(folder, "lib" .. entry.library .. ".tbd")
                     local text = stub_text(entry, version)
@@ -312,8 +313,8 @@ local function overlay(name, folder, opt)
             if opt.scenekit then
                 local overlay = scenekit_overlay(target, {semver = import("core.base.semver"),
                                                           apinotes = import("apinotes", {rootdir = TOOLS, anonymous = true}),
-                                                          lowered = import("@addon.revenant.apple.lowered", {anonymous = true}),
-                                                          swift = import("@addon.revenant.apple.swift", {anonymous = true})})
+                                                          lowered = import("apple.lowered", {anonymous = true}),
+                                                          swift = import("apple.swift", {anonymous = true})})
                 if overlay then
                     -- The Clang importer reads the overlay as its own -ivfsoverlay, joined to its path and passed through
                     -- -Xcc, as the apple-ios rule passes its include directory. "-Xcc" is already a value of the rule, and
@@ -332,7 +333,7 @@ local function overlay(name, folder, opt)
             end
         end)
         after_build(function (target)
-            import("@addon.revenant.apple.backports_versions", {anonymous = true}).check(target:targetfile())
+            import("apple.backports_versions", {anonymous = true}).check(target:targetfile())
         end)
     target_end()
 end

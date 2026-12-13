@@ -1,5 +1,5 @@
-local swift = import("@addon.revenant.apple.swift", {anonymous = true})
-local workspace = import("@addon.revenant.workspace", {anonymous = true})
+local swift = import("apple.swift", {anonymous = true})
+local workspace = import("workspace", {anonymous = true})
 local backports = path.absolute(path.join(os.scriptdir(), ".."))
 local fixtures = path.join(backports, "tests", "os_log_privacy")
 local SHAPES = path.join(fixtures, "shapes.swift")

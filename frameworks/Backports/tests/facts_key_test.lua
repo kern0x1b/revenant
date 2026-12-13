@@ -1,7 +1,7 @@
 local tools = path.join(os.scriptdir(), "..", "tools")
 local facts = import("facts", {rootdir = tools, anonymous = true})
 local sdkfiles = import("sdk", {rootdir = tools, anonymous = true})
-local workspace = import("@addon.revenant.workspace", {anonymous = true})
+local workspace = import("workspace", {anonymous = true})
 
 local HEADER = table.concat({
     "extern const int FixtureValue __attribute__((availability(ios, introduced=14.0)));",

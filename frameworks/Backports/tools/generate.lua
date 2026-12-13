@@ -8,10 +8,10 @@ local skeleton = import("skeleton", {rootdir = os.scriptdir(), anonymous = true}
 local memo = import("memo", {rootdir = os.scriptdir(), anonymous = true})
 local markers = import("markers", {rootdir = os.scriptdir(), anonymous = true})
 local libraries = import("library_list", {rootdir = os.scriptdir(), anonymous = true}).backports_libraries()
-local exclusive = import("@addon.revenant.exclusive", {anonymous = true})
-local dyld = import("@addon.revenant.apple.dyld", {anonymous = true})
-local timing = import("@addon.revenant.apple.timing", {anonymous = true})
-local byteorder = import("@addon.revenant.byteorder", {anonymous = true})
+local exclusive = import("exclusive", {anonymous = true})
+local dyld = import("apple.dyld", {anonymous = true})
+local timing = import("apple.timing", {anonymous = true})
+local byteorder = import("byteorder", {anonymous = true})
 
 local SHARDS = 4
 local FIRST_IPHONE_OS = 2000
@@ -352,7 +352,7 @@ local function device_class_inventory()
     if device_classes == nil then
         local file = device_class_inventory_file()
         if not os.isfile(file) then
-            raise(import("@addon.revenant.package_recipes", {anonymous = true}).missing_inventory_error(DEVICE_GLOBALS_RELEASE, file))
+            raise(import("package_recipes", {anonymous = true}).missing_inventory_error(DEVICE_GLOBALS_RELEASE, file))
         end
         device_classes = json.decode(io.readfile(file)).classes or {}
     end

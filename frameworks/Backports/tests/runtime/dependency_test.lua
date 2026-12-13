@@ -22,7 +22,7 @@ local function compile(root, name, install, sources, libraries, flags)
 end
 
 function main()
-    local root = path.join(import("@addon.revenant.workspace", {anonymous = true}).scratch(), "runtime-dependency-test")
+    local root = path.join(import("workspace", {anonymous = true}).scratch(), "runtime-dependency-test")
     os.tryrm(root)
     os.mkdir(path.join(root, "src"))
     os.mkdir(path.join(root, "out"))

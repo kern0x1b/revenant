@@ -1,8 +1,8 @@
-local byteorder = import("@addon.revenant.byteorder", {anonymous = true})
-local dyld = import("@addon.revenant.apple.dyld", {anonymous = true})
-local dyld_caches = import("@addon.revenant.apple.dyld_caches", {anonymous = true})
-local firmware = import("@addon.revenant.apple.firmware", {anonymous = true})
-local macho = import("@addon.revenant.apple.macho", {anonymous = true})
+local byteorder = import("byteorder", {anonymous = true})
+local dyld = import("apple.dyld", {anonymous = true})
+local dyld_caches = import("apple.dyld_caches", {anonymous = true})
+local firmware = import("apple.firmware", {anonymous = true})
+local macho = import("apple.macho", {anonymous = true})
 
 local ROOT = path.absolute(path.join(os.scriptdir(), "..", "..", ".."))
 local ARCHITECTURE = "armv7"

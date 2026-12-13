@@ -1,7 +1,7 @@
 local facts = import("facts", {rootdir = path.join(os.scriptdir(), "..", "tools"), anonymous = true})
 local sdkfiles = import("sdk", {rootdir = path.join(os.scriptdir(), "..", "tools"), anonymous = true})
 
-local workspace = import("@addon.revenant.workspace", {anonymous = true})
+local workspace = import("workspace", {anonymous = true})
 
 local HEADERS = {
     AAFixture = {

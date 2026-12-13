@@ -15,7 +15,7 @@ local PACKAGES = {
     ["tesseract"] = {"revenant@tesseract 5.5.3"},
     ["leptonica"] = {"revenant@leptonica 1.85.0"},
     ["tessdata"] = {"revenant@tessdata", {languages = "all"}},
-    ["libcxx"] = {"revenant@libcxx", whole = {packaged = true}},
+    ["libcxx"] = {"revenant@libcxx"},
     ["ffmpeg-hevc"] = {"revenant@ffmpeg-hevc"},
     ["apple-compat"] = {"revenant@apple-compat"},
     ["glslang"] = {"revenant@glslang"},

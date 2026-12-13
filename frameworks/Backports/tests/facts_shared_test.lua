@@ -2,7 +2,7 @@ local tools = path.join(os.scriptdir(), "..", "tools")
 local sdkfiles = import("sdk", {rootdir = tools, anonymous = true})
 local facts = import("facts", {rootdir = tools, anonymous = true})
 local publics = import("public", {rootdir = tools, anonymous = true})
-local workspace = import("@addon.revenant.workspace", {anonymous = true})
+local workspace = import("workspace", {anonymous = true})
 
 local function fixture(folder, header)
     os.mkdir(path.join(folder, "System", "Library", "Frameworks", "Fixture.framework", "Headers"))

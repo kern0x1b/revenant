@@ -1,5 +1,5 @@
-local lowered = import("@addon.revenant.apple.lowered", {anonymous = true})
-local workspace = import("@addon.revenant.workspace", {anonymous = true})
+local lowered = import("apple.lowered", {anonymous = true})
+local workspace = import("workspace", {anonymous = true})
 local facts = import("facts", {rootdir = path.join(os.scriptdir(), "..", "tools"), anonymous = true})
 
 local GUARDED = {

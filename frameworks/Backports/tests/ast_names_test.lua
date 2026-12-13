@@ -1,7 +1,7 @@
 local tools = path.join(os.scriptdir(), "..", "tools")
 local ast = import("ast", {rootdir = tools, anonymous = true})
 local facts = import("facts", {rootdir = tools, anonymous = true})
-local workspace = import("@addon.revenant.workspace", {anonymous = true})
+local workspace = import("workspace", {anonymous = true})
 
 local DUMP = {
     "|-EnumDecl 0x1 </sdk/Photos.h:40:1, line:55:1> line:40:6 PHSubtype",

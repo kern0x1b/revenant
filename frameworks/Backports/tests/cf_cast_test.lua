@@ -1,6 +1,6 @@
 import("core.base.json")
 
-local dyld = import("@addon.revenant.apple.dyld", {anonymous = true})
+local dyld = import("apple.dyld", {anonymous = true})
 
 local root = path.absolute(path.join(os.scriptdir(), "..", "..", ".."))
 

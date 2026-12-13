@@ -1,6 +1,6 @@
-local workspace = import("@addon.revenant.workspace", {anonymous = true})
-local dyld = import("@addon.revenant.apple.dyld", {anonymous = true})
-local byteorder = import("@addon.revenant.byteorder", {anonymous = true})
+local workspace = import("workspace", {anonymous = true})
+local dyld = import("apple.dyld", {anonymous = true})
+local byteorder = import("byteorder", {anonymous = true})
 
 local TOOLS = path.absolute(path.join(os.scriptdir(), "..", "tools"))
 local SRC = path.absolute(path.join(os.scriptdir(), "..", "src"))

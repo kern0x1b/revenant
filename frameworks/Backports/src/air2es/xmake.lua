@@ -1,3 +1,4 @@
+includes("../../../../toolchain/includes/revenant.lua")
 -- The air2es target, for a configure of the checkout with --air2es=y and for the project revenant@air2es generates,
 -- which has no requirement of its own and names the LLVM of the package's dependency with --air2es_llvm.
 option("air2es_llvm", {type = "string", default = "",

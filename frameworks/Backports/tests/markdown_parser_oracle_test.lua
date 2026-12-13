@@ -1,6 +1,6 @@
 local TESTS = path.absolute(os.scriptdir())
 local PROBE = path.join(TESTS, "device_probe")
-local workspace = import("@addon.revenant.workspace", {anonymous = true})
+local workspace = import("workspace", {anonymous = true})
 
 local RENAMES = {
     "-DNSAttributedStringMarkdownParsingOptions=RVMarkdownOptions",

@@ -1,5 +1,5 @@
-local workspace = import("@addon.revenant.workspace", {anonymous = true})
-local device = import("@addon.revenant.device", {anonymous = true})
+local workspace = import("workspace", {anonymous = true})
+local device = import("device", {anonymous = true})
 local backports = path.absolute(path.join(os.scriptdir(), ".."))
 
 local function first(pattern)

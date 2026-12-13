@@ -1,7 +1,7 @@
 local reader = import("reader", {rootdir = os.scriptdir(), anonymous = true})
 
 local function objc()
-    return import("@addon.revenant.apple.objc", {anonymous = true})
+    return import("apple.objc", {anonymous = true})
 end
 
 function read(libdir)

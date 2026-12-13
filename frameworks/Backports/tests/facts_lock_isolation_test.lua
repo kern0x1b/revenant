@@ -2,7 +2,7 @@ import("async.runjobs")
 
 local root = path.absolute(path.join(os.scriptdir(), "..", "..", ".."))
 local test = path.join(os.scriptdir(), "facts_lock_test.lua")
-local workspace = import("@addon.revenant.workspace", {anonymous = true})
+local workspace = import("workspace", {anonymous = true})
 
 function main()
     local base = workspace.fresh("facts-lock-isolation-test")

@@ -1,4 +1,4 @@
-local workspace = import("@addon.revenant.workspace", {anonymous = true})
+local workspace = import("workspace", {anonymous = true})
 local backports = path.absolute(path.join(os.scriptdir(), ".."))
 local frameworks = path.join(workspace.sdk(), "System", "Library", "Frameworks")
 

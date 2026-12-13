@@ -1,8 +1,8 @@
 local tools = path.join(os.scriptdir(), "..", "tools")
 local generate = import("generate", {rootdir = tools, anonymous = true})
 local sdkfiles = import("sdk", {rootdir = tools, anonymous = true})
-local exclusive = import("@addon.revenant.exclusive", {anonymous = true})
-local workspace = import("@addon.revenant.workspace", {anonymous = true})
+local exclusive = import("exclusive", {anonymous = true})
+local workspace = import("workspace", {anonymous = true})
 
 local function fixture(folder)
     local header = path.join(folder, "System", "Library", "Frameworks", "Fixture.framework", "Headers", "Fixture.h")

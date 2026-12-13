@@ -4,7 +4,7 @@ import("core.base.process")
 local generate = import("generate", {rootdir = TOOLS, anonymous = true})
 local memo = import("memo", {rootdir = TOOLS, anonymous = true})
 local skeleton = import("skeleton", {rootdir = TOOLS, anonymous = true})
-local workspace = import("@addon.revenant.workspace", {anonymous = true})
+local workspace = import("workspace", {anonymous = true})
 
 local function expect(name, condition, detail)
     if not condition then

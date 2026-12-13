@@ -5,7 +5,7 @@ local ORACLE = path.join(TESTS, "baseline_offset", "oracle.m")
 local CORETEXT = path.join(BACKPORTS, "src", "CoreText", "CTDrawBaselineOffset7.m")
 local CORETEXT_ORACLE = path.join(TESTS, "baseline_offset", "coretext_oracle.m")
 local CORETEXT_PUBLICATION = path.join(TESTS, "baseline_offset", "coretext_publication.m")
-local workspace = import("@addon.revenant.workspace", {anonymous = true})
+local workspace = import("workspace", {anonymous = true})
 
 local function clang()
     return os.iorunv("xcrun", {"--sdk", "macosx", "--find", "clang"}):trim()

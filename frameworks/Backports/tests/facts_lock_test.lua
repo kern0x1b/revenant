@@ -1,7 +1,7 @@
 local runjobs = import("async.runjobs")
 local tools = path.join(os.scriptdir(), "..", "tools")
 local sdkfiles = import("sdk", {rootdir = tools, anonymous = true})
-local workspace = import("@addon.revenant.workspace", {anonymous = true})
+local workspace = import("workspace", {anonymous = true})
 
 local ROOT = path.absolute(path.join(os.scriptdir(), "..", "..", ".."))
 local WORKER = path.join(os.scriptdir(), "facts_lock_worker.lua")

@@ -1,5 +1,5 @@
-local dyld = import("@addon.revenant.apple.dyld", {anonymous = true})
-local byteorder = import("@addon.revenant.byteorder", {anonymous = true})
+local dyld = import("apple.dyld", {anonymous = true})
+local byteorder = import("byteorder", {anonymous = true})
 
 local ROOT = path.absolute(path.join(os.scriptdir(), "..", "..", ".."))
 local BASELINE = path.join(os.scriptdir(), "data", "export-baseline.txt")
@@ -45,7 +45,7 @@ local function read_retired(file)
 end
 
 local function staged(folder)
-    local stage = path.join(import("@addon.revenant.workspace", {anonymous = true}).fresh("export-baseline"), "libraries_" .. ARCHITECTURE)
+    local stage = path.join(import("workspace", {anonymous = true}).fresh("export-baseline"), "libraries_" .. ARCHITECTURE)
     os.mkdir(stage)
     local count = 0
     for _, file in ipairs(os.files(path.join(folder, "lib*Backports.dylib"))) do

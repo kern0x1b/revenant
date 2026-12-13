@@ -1,5 +1,5 @@
-local macho = import("@addon.revenant.apple.macho", {anonymous = true})
-local workspace = import("@addon.revenant.workspace", {anonymous = true})
+local macho = import("apple.macho", {anonymous = true})
+local workspace = import("workspace", {anonymous = true})
 
 local ATTACH = "_revenant_backports_attach"
 local LOAD = "_revenant_backports_load"

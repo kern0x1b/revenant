@@ -1,5 +1,5 @@
-local lowered = import("@addon.revenant.apple.lowered", {anonymous = true})
-local workspace = import("@addon.revenant.workspace", {anonymous = true})
+local lowered = import("apple.lowered", {anonymous = true})
+local workspace = import("workspace", {anonymous = true})
 
 function main()
     local src = path.absolute(path.join(os.scriptdir(), "..", "src"))

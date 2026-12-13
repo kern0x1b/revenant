@@ -1,7 +1,7 @@
 local tools = path.absolute(path.join(os.scriptdir(), "..", "tools"))
 local scanner = import("demand_scan", {rootdir = tools, anonymous = true})
 local implemented = import("implemented", {rootdir = tools, anonymous = true})
-local lowered = import("@addon.revenant.apple.lowered", {anonymous = true})
+local lowered = import("apple.lowered", {anonymous = true})
 
 local function keys_of(list)
     local out = {}

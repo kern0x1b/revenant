@@ -4,7 +4,7 @@ import("core.project.config")
 local ROOT = path.absolute(path.join(os.scriptdir(), "..", "..", "..", ".."))
 local DRIVER = path.join(os.scriptdir(), "driver.lua")
 local CASES = path.join(os.scriptdir(), "cases")
-local emulator = import("@addon.revenant.emulator", {anonymous = true})
+local emulator = import("emulator", {anonymous = true})
 
 local DEVICE = "iPhone4,1"
 local RELEASE = "6.1.3"
@@ -15,11 +15,11 @@ local INSTALL = "usr/lib/revenant/org.revenant.backports"
 local shared = {}
 
 local function home_cache()
-    return path.join(import("@addon.revenant.workspace", {anonymous = true}).scratch(), "runtime-tests")
+    return path.join(import("workspace", {anonymous = true}).scratch(), "runtime-tests")
 end
 
 local function firmware_root()
-    return path.join(import("@addon.revenant.workspace", {anonymous = true}).home(), "firmware", "rootfs", DEVICE, RELEASE .. "_" .. BUILD)
+    return path.join(import("workspace", {anonymous = true}).home(), "firmware", "rootfs", DEVICE, RELEASE .. "_" .. BUILD)
 end
 
 local function emulator_program()
@@ -121,7 +121,7 @@ local function libraries_folder(app)
 end
 
 local function packages_root()
-    return path.join(import("@addon.revenant.workspace", {anonymous = true}).home(), "xmake-global", ".xmake", "packages")
+    return path.join(import("workspace", {anonymous = true}).home(), "xmake-global", ".xmake", "packages")
 end
 
 local function revenant_dependencies(file)
