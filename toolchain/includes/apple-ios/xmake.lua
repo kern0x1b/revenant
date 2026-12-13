@@ -24,9 +24,10 @@ end
 add_requireconfs("**.iphoneos-sdk", {override = true, version = sdk.version})
 
 includes(path.join(os.scriptdir(), "..", "..", "modules", "apple", "requirements.lua"))
+-- strip runs on this machine, as ldid does, and strips every image of the build. The apple-ios toolchain names it as its strip
+-- tool when it loads, so every project with this toolchain requires it, the nested apple-compat project included.
+add_requires("revenant@cctools-strip 1030.6.3", {alias = "strip", host = true, system = false})
 if not compat_only then
-    -- strip runs on this machine, as ldid does, and strips every image of the build.
-    add_requires("revenant@cctools-strip 1030.6.3", {alias = "strip", host = true, system = false})
     add_requires("revenant@firmware-tools", {alias = "firmware-tools"})
     if backports_package_required(get_config("component"), os.getenv("REVENANT_BACKPORTS_LIBRARIES")) then
         add_requires("revenant@backports", {alias = "backports"})
