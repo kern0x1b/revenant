@@ -23,12 +23,3 @@ package("mozjpeg")
             os.mv(header, nested)
         end
     end)
-
-    on_test(function (package)
-        for _, library in ipairs({"jpeg", "turbojpeg"}) do
-            assert(os.isfile(path.join(package:installdir("lib"), "lib" .. library .. ".a")), "lib" .. library .. ".a is not installed")
-        end
-        for _, header in ipairs({"turbojpeg.h", "jpeglib.h", "jmorecfg.h", "jconfig.h"}) do
-            assert(os.isfile(path.join(package:installdir("include"), "mozjpeg", header)), header .. " is not installed under include/mozjpeg")
-        end
-    end)

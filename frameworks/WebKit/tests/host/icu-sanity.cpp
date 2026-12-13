@@ -9,18 +9,6 @@
 
 static int failures = 0;
 
-static char knownMissing[32][64];
-static int knownMissingCount = 0;
-
-static bool isKnownMissing(const char* name)
-{
-    for (int i = 0; i < knownMissingCount; i++) {
-        if (!strcmp(knownMissing[i], name))
-            return true;
-    }
-    return false;
-}
-
 static int readList(const char* path, void (*visit)(const char*))
 {
     FILE* file = fopen(path, "r");
@@ -34,15 +22,6 @@ static int readList(const char* path, void (*visit)(const char*))
     }
     fclose(file);
     return 0;
-}
-
-static void rememberMissing(const char* name)
-{
-    if (knownMissingCount < 32) {
-        strncpy(knownMissing[knownMissingCount], name, 63);
-        knownMissing[knownMissingCount][63] = 0;
-        knownMissingCount++;
-    }
 }
 
 static void report(const char* what, bool ok, const char* detail)
@@ -71,10 +50,6 @@ static void checkConverter(const char* name)
     bool opened = U_SUCCESS(status) && converter;
     if (converter)
         ucnv_close(converter);
-    if (!opened && isKnownMissing(name)) {
-        printf("  %-26s absent upstream, see known-missing-encodings.txt\n", name);
-        return;
-    }
     report(name, opened, u_errorName(status));
 }
 
@@ -97,11 +72,6 @@ int main(int argc, char** argv)
 {
     if (argc < 2) {
         fprintf(stderr, "usage: %s <required-encodings.txt>\n", argv[0]);
-        return 2;
-    }
-
-    if (argc > 2 && readList(argv[2], rememberMissing) < 0) {
-        fprintf(stderr, "cannot read %s\n", argv[2]);
         return 2;
     }
 

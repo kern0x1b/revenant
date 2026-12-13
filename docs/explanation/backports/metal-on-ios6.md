@@ -82,8 +82,6 @@ Compute through the kernel service and a driver of the port's own are not in the
 - A custom SGX driver, a GL user-client compute route, and a third-party OpenCL plugin. No code in the tree uses the kernel
   service directly.
 - Leaked vendor source. It is not opened, read or copied.
-- The GPU probe sources in `frameworks/Backports/tests/gpu_probe` are built only on request: their xmake targets
-  (`MetalDeviceTrace`, `MetalDeviceProbe`, `MetalQueueProbe` in `frameworks/Backports/xmake.lua`) are not default.
 
 ## Limits
 

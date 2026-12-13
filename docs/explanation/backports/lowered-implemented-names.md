@@ -29,7 +29,6 @@ The scan reads the attribute in every `.m`, `.mm` and `.h` of the framework's so
 `@implementation` need not be in one file. The compiled class carries the SDK's name in its `_OBJC_CLASS_$_` and
 `_OBJC_METACLASS_$_` symbols, so the library exports it under that name.
 
-
 ## Enum types and their cases
 
 A case that `src/` implements is an `enum` line, and Swift sees the case only when the enum type is nameable too. The type

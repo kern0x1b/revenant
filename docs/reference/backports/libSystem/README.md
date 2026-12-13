@@ -20,4 +20,4 @@ The host system calls accept an out-of-range `tv_nsec` and ignore unknown `utime
 
 ## Checks
 
-`frameworks/Backports/tests/libsystem_at_test.lua` compares host behavior with macOS system calls: explicit timestamps are compared with native `futimens` and `utimensat` results including nanoseconds, both-now timestamps are checked inside a time window, the error precedence is compared call by call, and `_availability_version_check` is compared with the system function across version boundaries and mixed platform lists. `frameworks/Backports/tests/libsystem_at_device_test.lua` runs the device checks against the built library, `build/iphoneos/armv7/release/libSystemBackports.dylib`.
+`frameworks/Backports/tests/libsystem_at_test.lua` compares host behavior with macOS system calls: explicit timestamps are compared with native `futimens` and `utimensat` results including nanoseconds, both-now timestamps are checked inside a time window, the error precedence is compared call by call, and `_availability_version_check` is compared with the system function across version boundaries and mixed platform lists.

@@ -66,17 +66,14 @@ this file at all - there the chain is handed back as a `SecTrustRef` and the
 system evaluates it against its own store.
 
 `frameworks/WebKit/tools/check_cacert.lua` verifies the file against the SHA-256 this project
-reviewed - `f66dff1b…480bc9` - and with `--upstream` compares it against what
-<https://curl.se/ca/cacert.pem> serves today, printing what to do if they differ
-rather than replacing anything.
+reviewed - `f66dff1b…480bc9`. A new bundle is a reviewed change: its hash goes into the tool in the same commit.
 
 ## Things this project deliberately does not carry
 
 - **No fonts.** The device's fonts are used as they are. `frameworks/WebKit/tests/device/text-and-emoji.html`
   measures what the device can draw.
-- **No test corpus of other people's pages.** `tests/device/sweep.lua` ships with
-  no site list: it loads only what the operator names on the command line or in
-  a gitignored file of their own. Driving a browser at somebody's site from an
+- **No test corpus of other people's pages.** No site list ships with the project: a
+  real site is loaded only when the operator names it. Driving a browser at somebody's site from an
   automated run is a matter between that operator and that site's terms, and it
   is not something a repository should decide on their behalf. Everything the
   automated suite loads is served from `tests/device/` on the operator's own

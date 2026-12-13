@@ -225,8 +225,8 @@ Open for WebKit:
 The members of the Telegram 13.0 series are implemented and lowered, and each has a test. These entries are the places where
 a member stands on something weaker than a host oracle, or on an assumption that a device would have to confirm.
 
-- AVFAudio data sources (`src/AVFAudio/AVAudioSessionPortDescription7.m`): the member is `API_UNAVAILABLE(macos)`, so the test
-  is a contract check (`tests/ios6_members_test.lua`). The iOS 6 behaviour is not run on a device. It rests on the SDK's
+- AVFAudio data sources (`src/AVFAudio/AVAudioSessionPortDescription7.m`): the member is `API_UNAVAILABLE(macos)`, so no host
+  test runs it. The iOS 6 behaviour is not run on a device. It rests on the SDK's
   `ios(6.0)` annotation of `AVAudioSession.inputDataSource`, and on the port answering for the current input only.
 - Secondary-audio hint (`src/AVFAudio/AVAudioSession+SecondaryAudioHint8.m`): Apple's `secondaryAudioShouldBeSilencedHint` is
   true while another application plays audio whose session does not mix. iOS 6 reports only `otherAudioPlaying`, so the

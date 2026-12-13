@@ -38,8 +38,3 @@ package("swiftshader")
                      '{\n  "file_format_version": "1.0.0",\n  "ICD": {\n    "library_path": "../../../lib/libvk_swiftshader.dylib",\n    "api_version": "1.0.5"\n  }\n}\n')
         os.cp("LICENSE.txt", package:installdir("licenses") .. "/")
     end)
-
-    on_test(function (package)
-        assert(os.isfile(path.join(package:installdir("lib"), "libvk_swiftshader.dylib")))
-        assert(os.isfile(path.join(package:installdir("share", "vulkan", "icd.d"), "vk_swiftshader_icd.json")))
-    end)

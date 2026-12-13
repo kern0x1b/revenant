@@ -24,8 +24,7 @@ static void revenant_compare_error(const char *name, NSError *host, NSError *bac
 
 int main(int argc, char **argv)
 {
-    revenant_read_arguments(argc, argv);
-    revenant_check((NSClassFromString(@"RevenantMetalBinaryArchive") != Nil) != revenant_negative, "the archive class is present", @"RevenantMetalBinaryArchive");
+    revenant_check((NSClassFromString(@"RevenantMetalBinaryArchive") != Nil), "the archive class is present", @"RevenantMetalBinaryArchive");
 
     id<MTLDevice> device = MTLCreateSystemDefaultDevice();
     revenant_check(device != nil, "the host has a Metal device", @"no device");
@@ -54,7 +53,7 @@ int main(int argc, char **argv)
     [backportEmpty setLabel:@"telegram"];
     revenant_expect_string("the label round trips", [backportEmpty label], @"telegram");
 
-    NSURL *missing = [NSURL fileURLWithPath:@"/tmp/revenant-binary-archive-missing-does-not-exist.archive"];
+    NSURL *missing = [NSURL fileURLWithPath:[NSTemporaryDirectory() stringByAppendingPathComponent:@"revenant-binary-archive-missing-does-not-exist.archive"]];
     error = nil;
     id hostMissing = revenant_host_archive(device, missing, &error);
     NSError *hostMissingError = error;

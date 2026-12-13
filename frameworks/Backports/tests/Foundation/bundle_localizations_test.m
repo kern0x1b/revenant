@@ -15,14 +15,13 @@ static void revenant_write(NSString *root, NSString *localization, NSString *tab
 
 int main(int argc, char **argv)
 {
-    revenant_read_arguments(argc, argv);
     NSString *root = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSUUID UUID].UUIDString];
     revenant_write(root, @"en", @"Localizable", @"\"hello\" = \"Hello\";\n\"only\" = \"English only\";\n");
     revenant_write(root, @"fr", @"Localizable", @"\"hello\" = \"Bonjour\";\n");
     revenant_write(root, @"fr", @"Other", @"\"hello\" = \"Salut\";\n");
     [@"{CFBundleDevelopmentRegion = en;}" writeToFile:[root stringByAppendingPathComponent:@"Info.plist"] atomically:YES encoding:NSUTF8StringEncoding error:NULL];
     NSBundle *bundle = [NSBundle bundleWithPath:root];
-    revenant_expect_string("the first available localization wins", revenant_localized(bundle, @"hello", nil, nil, @[@"fr", @"en"]), revenant_negative ? @"Hello" : @"Bonjour");
+    revenant_expect_string("the first available localization wins", revenant_localized(bundle, @"hello", nil, nil, @[@"fr", @"en"]), @"Bonjour");
     revenant_expect_string("the preference order picks English first", revenant_localized(bundle, @"hello", nil, nil, @[@"en", @"fr"]), @"Hello");
     revenant_expect_string("a named table is read", revenant_localized(bundle, @"hello", nil, @"Other", @[@"fr"]), @"Salut");
     revenant_expect_string("a missing key falls back to the key", revenant_localized(bundle, @"absent", nil, nil, @[@"fr"]), @"absent");

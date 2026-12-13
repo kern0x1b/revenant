@@ -10,7 +10,6 @@ static void expect(const char *name, const CGFloat *components, size_t count, BO
 
 int main(int argc, char **argv)
 {
-    revenant_read_arguments(argc, argv);
     @autoreleasepool {
         CGFloat grayWhite[] = {1, 1};
         CGFloat rgbWhite[] = {1, 1, 1, 1};
@@ -22,7 +21,7 @@ int main(int argc, char **argv)
         CGFloat rgbHalf[] = {1, 1, 1, 0.5};
         CGFloat odd[] = {1, 1, 1};
 
-        expect("the default is a gray white at full alpha", grayWhite, 2, revenant_negative ? NO : YES);
+        expect("the default is a gray white at full alpha", grayWhite, 2, YES);
         expect("an RGB white at full alpha is the same default", rgbWhite, 4, YES);
         expect("a light grey is the app's", grey, 2, NO);
         expect("a translucent white is the app's", halfWhite, 2, NO);

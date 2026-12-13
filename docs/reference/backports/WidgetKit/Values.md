@@ -36,16 +36,10 @@ The macOS host gives 0 to 4 (`systemSmall` through `systemExtraLargePortrait`), 
 
 ## Checked against the host
 
-The oracle is the macOS host's WidgetKit (macOS 27, Swift 6.4). `frameworks/Backports/tests/SwiftRuntime/WidgetKit/values/main.swift`
-prints the same lines for the host's types and for `frameworks/Backports/src/WidgetKit/Values.swift`, and the two outputs are compared
-with `diff`. The lines cover the four small and large families (case name, rawValue, description, debugDescription),
-`WidgetFamily(rawValue:)` for -1 to 4, the rendering modes' cases and descriptions, the equality of the rendering and accented modes,
-`TimelineReloadPolicy` with `after(_:)`, `Timeline`'s entries, dates and policy, the nil default relevance, and the JSON of
-`TimelineEntryRelevance` with sorted keys (`{"duration":60,"score":0.5}`) and its round trip.
+The oracle is the macOS host's WidgetKit (macOS 27, Swift 6.4).
 
 Three types are unavailable on the macOS host: `LevelOfDetail`, `WidgetLocation` and `WidgetMountingStyle`. They are not in the host
-comparison. `frameworks/Backports/tests/SwiftRuntime/WidgetKit/contract/main.swift` is built against the file only and checks its own
-declaration order and equality for those three types and for the accessory families. It compares the file with itself, not with Apple's runtime.
+comparison.
 
 `WidgetLocation.watchFace` and `smartStack` are declared unavailable on iOS in the interface table. The file carries them, so the shape is
 complete, and an app that uses them is refused by the SDK at compile time.

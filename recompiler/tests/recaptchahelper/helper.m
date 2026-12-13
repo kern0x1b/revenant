@@ -16,35 +16,13 @@
 #include "xl_loader.h"
 #endif
 
-#ifndef CONTROL
-#define CONTROL 0
-#endif
-#define STDOUT_KEPT 1
-#define NO_DEADLINE 2
-#define ANSWERED_TWICE 3
-#define NO_ESCAPES 4
-#define END_IGNORED 5
-#define NO_IDLE_EXIT 6
-#define DUPLICATE_TAKEN 7
-#define PIPE_SIGNAL 8
-#define LEFT_TWICE 9
-#define COOKIES_ELSEWHERE 10
-#define HOME_KEPT 11
-#define COOKIES_REENTRANT 12
-#define LONG_NOT_COUNTED 13
-#define STDOUT_REFUSED 14
-#define NOSIGPIPE_REFUSED 15
-#define READER_REFUSED 16
-#define HOME_REFUSED 17
-
-#define REFUSED(control, code, call) ((CONTROL == (control)) ? (errno = (code), -1) : (call))
 
 static int answers = 1;
 static dispatch_semaphore_t begun;
 static NSString *state;
 static NSUserDefaults *domain;
 static NSURLCache *cache;
-static NSHTTPCookieStorage *jar, *elsewhere;
+static NSHTTPCookieStorage *jar;
 static NSString *identity = @"not compared on the build host";
 static unsigned long outside;
 static NSMutableDictionary *pending;
@@ -112,8 +90,6 @@ static NSString *regional_shown(void)
 
 static void move_home(void)
 {
-    if (CONTROL == HOME_KEPT)
-        return;
     NSString *home = own_home();
     NSString *before = regional();
     for (NSString *folder in @[@"Library/Caches", @"Library/Preferences"]) {
@@ -121,7 +97,7 @@ static void move_home(void)
         if (![[NSFileManager defaultManager] createDirectoryAtPath:[home stringByAppendingPathComponent:folder] withIntermediateDirectories:YES attributes:nil error:&error])
             fail(@"NO_HOME", [NSString stringWithFormat:@"the helper's home %@ cannot be made: %@", home, error.localizedDescription]);
     }
-    if (REFUSED(HOME_REFUSED, ENOMEM, setenv("CFFIXED_USER_HOME", home.fileSystemRepresentation, 1)) != 0)
+    if (setenv("CFFIXED_USER_HOME", home.fileSystemRepresentation, 1) != 0)
         fail(@"NO_HOME", [NSString stringWithFormat:@"CFFIXED_USER_HOME cannot be set to %@: %s", home, strerror(errno)]);
     NSString *caches = NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, YES).firstObject;
     if (![caches hasPrefix:[home stringByAppendingString:@"/"]])
@@ -166,12 +142,6 @@ static NSHTTPCookieStorage *private_cookies(void)
 
 static NSHTTPCookieStorage *own_cookies(void)
 {
-    if (CONTROL == COOKIES_REENTRANT) {
-        static dispatch_once_t once;
-        dispatch_once(&once, ^{
-            jar = private_cookies();
-        });
-    }
     if (!jar) {
         note(@"there is no NSURLSessionConfiguration to take a cookie store of the helper's own from, and the shared one is not the helper's: the process stops here");
         abort();
@@ -193,15 +163,12 @@ static void redirect(void)
     NSHTTPCookieStorage *given = original([NSHTTPCookieStorage class], @selector(sharedHTTPCookieStorage));
     outside = (unsigned long)given.cookies.count;
 #endif
-    if (CONTROL != COOKIES_REENTRANT)
-        jar = private_cookies();
-    if (CONTROL == COOKIES_ELSEWHERE)
-        elsewhere = private_cookies();
+    jar = private_cookies();
 #if TARGET_OS_IPHONE
     identity = jar == given ? @"the shared store" : @"separate from the shared store";
 #endif
     method_setImplementation(shared, imp_implementationWithBlock(^id(id self) {
-        return CONTROL == COOKIES_ELSEWHERE ? elsewhere : own_cookies();
+        return own_cookies();
     }));
 }
 
@@ -220,7 +187,7 @@ static void look(NSString *when)
 __attribute__((noreturn)) static void leave(int code, NSString *why)
 {
     static int leaving;
-    if (CONTROL != LEFT_TWICE && __atomic_exchange_n(&leaving, 1, __ATOMIC_SEQ_CST)) {
+    if (__atomic_exchange_n(&leaving, 1, __ATOMIC_SEQ_CST)) {
         for (;;)
             pause();
     }
@@ -245,20 +212,9 @@ static BOOL say(NSArray *fields, BOOL ascii)
         [kept addObject:bytes];
         parts[count++] = (struct rc_field){bytes.bytes, bytes.length};
     }
-    size_t length = 0;
-    if (CONTROL == NO_ESCAPES) {
-        for (int i = 0; i < count; i++) {
-            if (length + parts[i].length + 1 > sizeof line_out)
-                return NO;
-            memcpy(line_out + length, parts[i].bytes, parts[i].length);
-            length += parts[i].length;
-            line_out[length++] = i + 1 < count ? '\t' : '\n';
-        }
-    } else {
-        length = rc_build(line_out, sizeof line_out, parts, count, ascii);
-        if (length == (size_t)-1)
-            return NO;
-    }
+    size_t length = rc_build(line_out, sizeof line_out, parts, count, ascii);
+    if (length == (size_t)-1)
+        return NO;
     if (rc_write_all(answers, line_out, length) != 0)
         leave(0, @"the app closed the answer pipe");
     watch();
@@ -275,8 +231,6 @@ __attribute__((noreturn)) static void fail(NSString *name, NSString *text)
 static void idle_arm(void)
 {
     unsigned long turn = ++idle_turn;
-    if (CONTROL == NO_IDLE_EXIT)
-        return;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, idle_ms * (int64_t)NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
         if (turn == idle_turn && !pending.count)
             leave(0, @"no request for the idle time");
@@ -295,8 +249,7 @@ static BOOL take(NSString *identifier, unsigned long serial)
 {
     if ([pending[identifier] unsignedLongValue] != serial)
         return NO;
-    if (CONTROL != ANSWERED_TWICE)
-        [pending removeObjectForKey:identifier];
+    [pending removeObjectForKey:identifier];
     if (!pending.count)
         idle_arm();
     return YES;
@@ -442,7 +395,7 @@ static void request(NSData *bytes)
         reject(@"BAD_ID", bytes.bytes, length);
     } else {
         NSString *identifier = [[NSString alloc] initWithBytes:fields[1] length:lengths[1] encoding:NSASCIIStringEncoding];
-        if (pending[identifier] && CONTROL != DUPLICATE_TAKEN) {
+        if (pending[identifier]) {
             reject(@"DUPLICATE_ID", fields[1], lengths[1]);
         } else {
             unsigned long serial = ++serials;
@@ -465,11 +418,9 @@ static void request(NSData *bytes)
             if (wrong) {
                 answer_error(identifier, serial, @"BAD_REQUEST", @"rchelper", 0, wrong);
             } else {
-                if (CONTROL != NO_DEADLINE) {
-                    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, allowed * (int64_t)NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
-                        expire(identifier, serial);
-                    });
-                }
+                dispatch_after(dispatch_time(DISPATCH_TIME_NOW, allowed * (int64_t)NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
+                    expire(identifier, serial);
+                });
                 want(identifier, serial, key, action);
             }
         }
@@ -495,12 +446,9 @@ static void *reader_main(void *unused)
             } else if (got == RC_LONG) {
                 dispatch_async(dispatch_get_main_queue(), ^{
                     say(@[@"rejected", @"LINE_TOO_LONG", [NSString stringWithFormat:@"%lu bytes, and a line has %d at most", (unsigned long)length, RC_LINE_MOST]], YES);
-                    if (CONTROL != LONG_NOT_COUNTED)
-                        idle_touch();
+                    idle_touch();
                 });
             } else {
-                if (CONTROL == END_IGNORED)
-                    return NULL;
                 leave(0, got == RC_END ? @"the app closed the request pipe" : @"the request pipe cannot be read");
             }
         }
@@ -565,18 +513,16 @@ int main(int argc, char **argv)
                 close(null);
             }
         }
-        if (CONTROL != STDOUT_KEPT) {
-            answers = fcntl(1, F_DUPFD, 10);
-            if (answers < 0) {
-                note(@"descriptor 1 is not open: the helper has nowhere to answer");
-                return 4;
-            }
-            if (fcntl(answers, F_SETFD, FD_CLOEXEC) < 0)
-                fail(@"STDOUT", [NSString stringWithFormat:@"the answer descriptor cannot be closed on exec: %s", strerror(errno)]);
-            if (REFUSED(STDOUT_REFUSED, EBADF, dup2(2, 1)) < 0)
-                fail(@"STDOUT", [NSString stringWithFormat:@"descriptor 1 cannot be pointed at the log, so what the library prints would reach the answer pipe: %s", strerror(errno)]);
+        answers = fcntl(1, F_DUPFD, 10);
+        if (answers < 0) {
+            note(@"descriptor 1 is not open: the helper has nowhere to answer");
+            return 4;
         }
-        if (CONTROL != PIPE_SIGNAL && REFUSED(NOSIGPIPE_REFUSED, EBADF, fcntl(answers, F_SETNOSIGPIPE, 1)) < 0)
+        if (fcntl(answers, F_SETFD, FD_CLOEXEC) < 0)
+            fail(@"STDOUT", [NSString stringWithFormat:@"the answer descriptor cannot be closed on exec: %s", strerror(errno)]);
+        if (dup2(2, 1) < 0)
+            fail(@"STDOUT", [NSString stringWithFormat:@"descriptor 1 cannot be pointed at the log, so what the library prints would reach the answer pipe: %s", strerror(errno)]);
+        if (fcntl(answers, F_SETNOSIGPIPE, 1) < 0)
             fail(@"NOSIGPIPE", [NSString stringWithFormat:@"the answer pipe cannot be told not to raise SIGPIPE: %s", strerror(errno)]);
         pending = [NSMutableDictionary dictionary];
         clients = [NSMutableDictionary dictionary];
@@ -622,7 +568,7 @@ int main(int argc, char **argv)
             fail(@"NO_CLASSES", @"the library has no RecaptchaEnterprise.Recaptcha with fetchClientWithSiteKey:completion: or no RecaptchaEnterprise.RecaptchaAction with custom:");
         begun = dispatch_semaphore_create(0);
         pthread_t reader = NULL;
-        int made = CONTROL == READER_REFUSED ? EAGAIN : pthread_create(&reader, NULL, reader_main, NULL);
+        int made = pthread_create(&reader, NULL, reader_main, NULL);
         if (made != 0)
             fail(@"NO_READER", [NSString stringWithFormat:@"the thread that reads the request pipe cannot be made: %s", strerror(made)]);
         pthread_detach(reader);

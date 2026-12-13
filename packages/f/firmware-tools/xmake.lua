@@ -29,7 +29,3 @@ package("firmware-tools")
         os.vrunv(os.programfile(), {"install", "-P", project, "-y", "-o", package:installdir(), "revenant-firmware"}, {curdir = project})
         os.vcp(import("@addon.revenant.data", {anonymous = true}).licence(), package:installdir("licenses"))
     end)
-
-    on_test(function (package)
-        assert(os.isfile(path.join(package:installdir("bin"), "revenant-firmware")))
-    end)

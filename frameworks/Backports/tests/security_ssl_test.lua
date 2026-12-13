@@ -5,7 +5,7 @@ local tls = path.join(backports, "src", "TLS")
 local security = path.join(backports, "src", "Security")
 local transport = path.join(security, "SecureTransport")
 local fixture = path.join(backports, "tests", "Security", "securetransport", "main.c")
-local identity = path.join(backports, "tests", "Network", "tls", "identity.p12")
+local identity_fixture = import("Network.tls.identity", {rootdir = path.join(backports, "tests"), anonymous = true})
 
 local veneerLines = {
     "^strict untrusted handshake status %-9807$",
@@ -55,6 +55,7 @@ end
 
 function main()
     local out = workspace.run("backports-tests", "SecureTransport")
+    local identity = identity_fixture.write(out)
     local boringssl = workspace.package_of("boringssl", true)
     assert(os.isfile(path.join(boringssl, "include", "openssl", "err.h")), "the macOS BoringSSL install has no headers: " .. boringssl)
     local include = {"-I" .. path.join(boringssl, "include")}

@@ -38,8 +38,5 @@ runs `stepShortString` on two hosts for that reason: `host` has the category com
 
 ## Tests
 
-`frameworks/Backports/tests/Foundation/tagged_ascii_test.m` runs on the host with the category compiled in, which replaces the
-system's method of macOS and so exercises the library's answer: the selector is a class method of `NSString`, five lengths from 0
-to 20 bytes return nil, and a subclass that Swift would allocate for its storage inherits the answer. With `--negative` the
-expectations flip and the run must fail. `stepShortString` of the libgenerics fixture bridges `"abc"` to an `NSString` in a
+`stepShortString` of the libgenerics fixture bridges `"abc"` to an `NSString` in a
 translated library and reads its length and a character through Objective-C messages.

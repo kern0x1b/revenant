@@ -47,5 +47,4 @@ which is how a library uses its own locks, is not affected. No test in the tree 
 `frameworks/Backports/tests/libsystem_unfair/main.c`, built by `libsystem_unfair_test.lua` from the library's sources and the `apple-compat`
 ones, runs seven checks against the library's functions and against the macOS ones: the word after an uncontended lock and unlock; four
 threads counting 20000 times each and sixteen threads counting 2000 times each with no lost update; a second thread that waits while the lock
-is held for 100 ms and takes it after the unlock; and the three crashes, in a forked child. The same fixture is linked against the built
-library for the iPhone 4S run (`libsystem_unfair_device_test.lua`), together with the clock checks of [clock_gettime_nsec_np](clock_gettime_nsec_np.md).
+is held for 100 ms and takes it after the unlock; and the three crashes, in a forked child.

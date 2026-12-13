@@ -51,9 +51,6 @@ device is one 2D image, so the slice must be 0 and the region's depth 1; anythin
 
 ## Checks
 
-- `frameworks/Backports/tests/device_probe/linear_main.m` (target `MetalLinearProbe`, for iOS 6.1.3): the alignment of nine pixel formats, the
-  exception for four invalid ones, the stride round trips of BGRA rows at widths 1 to 1001 with the device alignment, 16, 64 and 256 bytes,
-  and the slice forms (slice 0 round trip, slices 1 refused for read and write).
 - `frameworks/Backports/tests/metal_lowering/main.swift`, run by `metal_lowering_test.lua`: Telegram's `alignUp` and a row size taken from
   `minimumLinearTextureAlignment(for: .bgra8Unorm)` typecheck at armv7 iOS 6.0 against the lowered SDK.
 - The ObjC acceptance probe of `frameworks/Backports/tests/lowering_test.lua` calls the member on an `id<MTLDevice>`.

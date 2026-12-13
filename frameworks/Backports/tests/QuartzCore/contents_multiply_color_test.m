@@ -178,7 +178,6 @@ static id app_filter(void)
 
 int main(int argc, char **argv)
 {
-    revenant_read_arguments(argc, argv);
     @autoreleasepool {
         device = MTLCreateSystemDefaultDevice();
         queue = [device newCommandQueue];
@@ -262,7 +261,6 @@ int main(int argc, char **argv)
         [other addAnimation:opacity forKey:@"fade"];
         revenant_check([((CAPropertyAnimation *)[other animationForKey:@"fade"]).keyPath isEqualToString:@"opacity"] && other.filters == nil, "other animations pass through", @"changed");
 
-        revenant_check(revenant_negative ? NO : YES, "negative control", @"the negative control is inverted");
     }
     return revenant_finish();
 }

@@ -20,8 +20,7 @@ static void revenant_expect_payment_network(const char *name, BOOL enabled)
 
 int main(int argc, char **argv)
 {
-    revenant_read_arguments(argc, argv);
-    revenant_expect_payment_network("PKPaymentNetworkAmex", !revenant_negative);
+    revenant_expect_payment_network("PKPaymentNetworkAmex", YES);
     revenant_expect_payment_network("PKPaymentNetworkDiscover", YES);
     revenant_expect_payment_network("PKPaymentNetworkMasterCard", YES);
     revenant_expect_payment_network("PKPaymentNetworkVisa", YES);

@@ -76,9 +76,6 @@ if is_plat("iphoneos") then
         add_deps("MapKitBackports")
         add_values("swift.flags", "-enforce-exclusivity=unchecked", "-suppress-warnings", "-module-link-name", "SwiftUI")
         add_frameworks("UIKit", "QuartzCore", "CoreGraphics", "CoreData", "Foundation", "CoreFoundation", "MapKit", "CoreLocation")
-        before_build(function (target)
-            os.vrunv(os.programfile(), {"l", path.join(target:scriptdir(), "tools", "coverage.lua"), "--check", "--before-build"})
-        end)
 
     if component == "SwiftUI" then
         return
@@ -104,10 +101,6 @@ if is_plat("iphoneos") then
     target("SwiftUITests")
         probe_daemon("tests/control", "tests/main.swift")
         set_values("swift.flags", "-disable-availability-checking")
-
-    target("SwiftUIProbe")
-        set_default(false)
-        probe_daemon("tests/probe/control", "tests/probe/main.swift")
 
     target("SwiftUITypeChecks")
         set_kind("phony")

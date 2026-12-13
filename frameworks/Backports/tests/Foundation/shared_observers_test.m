@@ -30,7 +30,6 @@ static void revenant_set_shared(id object, NSKeyValueSharedObserversSnapshot *sn
 
 int main(int argc, char **argv)
 {
-    revenant_read_arguments(argc, argv);
     RevenantWatcher *watcher = [[RevenantWatcher alloc] init];
     NSKeyValueSharedObservers *shared = [[NSKeyValueSharedObservers alloc] initWithObservableClass:[RevenantObservable class]];
     [shared addSharedObserver:watcher forKey:@"value" options:NSKeyValueObservingOptionNew context:(void *)0x42];
@@ -41,7 +40,7 @@ int main(int argc, char **argv)
     revenant_set_shared(second, snapshot);
     first.value = 1;
     second.value = 2;
-    revenant_check(watcher.seen == (revenant_negative ? 1 : 2) && watcher.lastContext == (void *)0x42, "one collection observes two objects with its context", [NSString stringWithFormat:@"%d", watcher.seen]);
+    revenant_check(watcher.seen == (2) && watcher.lastContext == (void *)0x42, "one collection observes two objects with its context", [NSString stringWithFormat:@"%d", watcher.seen]);
     revenant_set_shared(first, nil);
     first.value = 3;
     revenant_check(watcher.seen == 2, "clearing the shared observers stops the notifications", [NSString stringWithFormat:@"%d", watcher.seen]);

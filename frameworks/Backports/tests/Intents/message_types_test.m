@@ -39,11 +39,10 @@ static void revenant_compare_value(NSString *key, id host, id backport)
 
 int main(int argc, char **argv)
 {
-    revenant_read_arguments(argc, argv);
     Class handleClass = NSClassFromString(@"INPersonHandleRevenant");
     Class personClass = NSClassFromString(@"INPersonRevenant");
     Class messageClass = NSClassFromString(@"INSendMessageIntentRevenant");
-    revenant_check((handleClass != Nil) != revenant_negative, "INPersonHandle implementation is present", NSStringFromClass(handleClass));
+    revenant_check((handleClass != Nil), "INPersonHandle implementation is present", NSStringFromClass(handleClass));
     revenant_check(personClass != Nil, "INPerson implementation is present", NSStringFromClass(personClass));
     revenant_check(messageClass != Nil, "INSendMessageIntent implementation is present", NSStringFromClass(messageClass));
     if (!handleClass || !personClass || !messageClass)

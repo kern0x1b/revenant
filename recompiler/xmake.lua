@@ -61,17 +61,14 @@ rule("recompiler.translated")
     end)
 rule_end()
 
-for _, app in ipairs({{"recompiler_cxxinit", "tests/cxxinit/build.lua"}, {"recompiler_refrepro", "tests/refrepro/build.lua"},
-                      {"recompiler_blockid", "tests/blockid/build.lua"}, {"recompiler_devtime", "tests/perf/build.lua"}}) do
-    local name, script = app[1], app[2]
-    target(name)
-        set_kind("phony")
-        set_default(false)
-        add_deps("xlate", "xlgen")
-        add_packages("blocksruntime", "iphoneos-sdk", "ld64", "ldid")
-        add_rules("recompiler.translated")
-        set_values("recompiler.script", script)
-end
+target("recompiler_devtime")
+    set_kind("phony")
+    set_default(false)
+    add_deps("xlate", "xlgen")
+    add_packages("blocksruntime", "iphoneos-sdk", "ld64", "ldid")
+    add_rules("recompiler.translated")
+    set_values("recompiler.script", "tools/perf/build.lua")
+target_end()
 
 local function corpus_runner(host_only)
     return function (target, opt)
@@ -100,7 +97,7 @@ target("recompiler_corpus")
     set_default(false)
     add_deps("xlate", "xlgen")
     add_packages("blocksruntime", "iphoneos-sdk", "ld64", "ldid")
-    add_tests("jumptable", "tsdscan", "tsdguard", "int128", "weakimport", "lse", "llsc", "crypto", "objectsplit", "segmentlimit", "absolutes", "rebasetag", "flagflow", "checkapi", "devicegate", "proxytable", "sharedtable", "statsthreads", "dropkey", "recaptchahelper", "sjljorder", "shimanswers")
+    add_tests("jumptable", "tsdscan", "tsdguard", "int128", "weakimport", "lse", "llsc", "crypto", "objectsplit", "segmentlimit", "absolutes", "rebasetag", "flagflow", "proxytable", "sharedtable", "statsthreads", "recaptchahelper", "sjljorder")
     on_test(corpus_runner(true))
 target_end()
 

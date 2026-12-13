@@ -26,16 +26,7 @@ iOS 6.0; `FetchDescriptor`'s predicate and sort order are `Foundation.Predicate`
 
 ## Verifying the module
 
-`swift-data` is in no `LIBRARIES` list and no gate config, so the backports gate does not build it. Two checks verify it:
-
-- The armv7 build, `./xmakew l -P . frameworks/Backports/tests/SwiftData/harness/build.lua <release>`, runs the flags that
-  `toolchain/modules/apple/swift.lua` (`runtime_flags`) builds, compiles the whole module, hands the object to
-  `frameworks/Backports/tests/SwiftData/harness/symbols.lua` for the symbol counts, and links it against a built
-  `libCoreDataBackports.dylib`. The paths to the toolchain, the runtime and swift-foundation's modules come from the environment; the
-  script names each variable it needs when one is missing.
-- The committed check, `xmake l frameworks/Backports/tests/SwiftData/harness/symbols.lua` with `REVENANT_SWIFTDATA_OBJECT` naming an object
-  or the installed `libSwiftData.a`, prints `SYMBOLS` and `UNDEFINED` lines and runs the ten-symbol check. The package's `on_test` runs the
-  same check on what it installed. Its control is the same file with `REVENANT_SWIFTDATA_CONTROL=1`, which shows the check failing.
+`swift-data` is in no `LIBRARIES` list and no gate config, so the backports gate does not build it. No check in the tree verifies it.
 
 The module is built against a swift-runtime whose recipe digest must match the tree's; when the digest changes, the module has to be
 checked again against the runtime the tree produces.

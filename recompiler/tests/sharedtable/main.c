@@ -3,15 +3,6 @@
 #include <unistd.h>
 #include "xl_shared_table.h"
 
-#ifndef CONTROL
-#define CONTROL 0
-#endif
-
-#define UNLOCKED 1
-#define NO_SECOND_LOOK 2
-#define SPLIT_LOOKUP 3
-#define SPLIT_LOCKS 4
-
 enum { SENDERS = 4, REGISTRARS = 2, CLASSES = 2000, VARIANTS = 512, TWINS = 256, RACERS = 4, ROUNDS = 300 };
 
 struct watch {
@@ -83,65 +74,26 @@ static const void *word(uintptr_t value)
 static const void *get(const struct xl_shared_table *table, struct watch *watch, uintptr_t key)
 {
     as(watch, 0);
-#if CONTROL == UNLOCKED
-    return CFDictionaryGetValue(table->entries, word(key));
-#else
     return xl_shared_get(table, word(key));
-#endif
 }
 
 static void set(const struct xl_shared_table *table, struct watch *watch, uintptr_t key, uintptr_t value)
 {
     as(watch, 1);
-#if CONTROL == UNLOCKED
-    CFDictionaryGetValue(table->entries, word(key));
-#else
     xl_shared_set(table, word(key), word(value));
-#endif
 }
 
 static uintptr_t claim(const struct xl_shared_table *table, struct watch *watch, uintptr_t key, uintptr_t value)
 {
-#if CONTROL == UNLOCKED
-    as(watch, 1);
-    CFDictionaryGetValue(table->entries, word(key));
-    return value;
-#elif CONTROL == NO_SECOND_LOOK
-    uintptr_t held = (uintptr_t)get(table, watch, key);
-    if (!held) {
-        set(table, watch, key, value);
-        held = value;
-    }
-    return held;
-#else
     as(watch, 1);
     return (uintptr_t)xl_shared_claim(table, word(key), word(value));
-#endif
 }
 
 static uintptr_t claim_pair(const struct xl_shared_table *table, struct watch *watch, uintptr_t key, uintptr_t value,
                             const struct xl_shared_table *reverse)
 {
-#if CONTROL == UNLOCKED
-    as(watch, 1);
-    CFDictionaryGetValue(table->entries, word(key));
-    CFDictionaryGetValue(reverse->entries, word(value));
-    return value;
-#elif CONTROL == NO_SECOND_LOOK
-    uintptr_t held = (uintptr_t)get(table, watch, key);
-    if (!held) {
-        as(watch, 1);
-        xl_shared_write_begin(table->lock);
-        xl_shared_held_set(table, word(key), word(value));
-        xl_shared_held_set(reverse, word(value), word(key));
-        xl_shared_end(table->lock);
-        held = value;
-    }
-    return held;
-#else
     as(watch, 1);
     return (uintptr_t)xl_shared_claim_pair(table, word(key), word(value), reverse);
-#endif
 }
 
 static uintptr_t class_key(unsigned number)
@@ -162,37 +114,22 @@ static uintptr_t variant_of(unsigned number)
 static void lookup_class(unsigned number, uintptr_t *shadow, uintptr_t *owner)
 {
     uintptr_t key = class_key(number);
-#if CONTROL == UNLOCKED
-    as(&class_watch, 0);
-    *shadow = (uintptr_t)CFDictionaryGetValue(guest_to_host.entries, word(key));
-    *owner = (uintptr_t)CFDictionaryGetValue(unbuilt.entries, word(key));
-#elif CONTROL == SPLIT_LOOKUP
-    *shadow = (uintptr_t)get(&guest_to_host, &class_watch, key);
-    *owner = (uintptr_t)get(&unbuilt, &class_watch, key);
-#else
     as(&class_watch, 0);
     xl_shared_read_begin(&class_lock);
     *shadow = (uintptr_t)xl_shared_held_get(&guest_to_host, word(key));
     *owner = (uintptr_t)xl_shared_held_get(&unbuilt, word(key));
     xl_shared_end(&class_lock);
-#endif
 }
 
 static void register_class(unsigned number)
 {
     uintptr_t key = class_key(number);
     as(&class_watch, 1);
-#if CONTROL == UNLOCKED
-    CFDictionaryGetValue(guest_to_host.entries, word(key));
-    CFDictionaryGetValue(host_to_guest.entries, word(shadow_of(number)));
-    CFDictionaryGetValue(unbuilt.entries, word(key));
-#else
     xl_shared_write_begin(&class_lock);
     xl_shared_held_set(&guest_to_host, word(key), word(shadow_of(number)));
     xl_shared_held_set(&host_to_guest, word(shadow_of(number)), word(key));
     xl_shared_held_remove(&unbuilt, word(key));
     xl_shared_end(&class_lock);
-#endif
     set(&imps, &class_watch, key, shadow_of(number) + 4);
 }
 
@@ -229,13 +166,11 @@ static void *sender(void *slot)
             number = CLASSES;
         uintptr_t shadow, owner;
         lookup_class(number, &shadow, &owner);
-#if CONTROL != UNLOCKED
         if (!shadow == !owner)
             fail("shared.atomic", shadow ? "one look at a class found it both built and waiting to be built"
                                          : "one look at a class found it neither built nor waiting to be built");
         if (shadow && shadow != shadow_of(number))
             fail("shared.value", "a class was found with another class's shadow");
-#endif
         uintptr_t imp = (uintptr_t)get(&imps, &class_watch, class_key(number));
         if (imp && imp != shadow_of(number) + 4)
             fail("shared.value", "a method was found with another class's function");
@@ -249,10 +184,8 @@ static void *sender(void *slot)
         uintptr_t twin = (uintptr_t)get(&host_twin, &class_watch, host * 16);
         if (!twin)
             twin = claim_pair(&host_twin, &class_watch, host * 16, ((uintptr_t)(thread + 1) << 24) | (host * 16), &twin_host);
-#if CONTROL != UNLOCKED
         if ((uintptr_t)get(&twin_host, &class_watch, twin) != host * 16)
             fail("shared.pair", "the twin of a host class does not lead back to it");
-#endif
         sent++;
     }
     __sync_add_and_fetch(&messages, sent);
@@ -299,7 +232,7 @@ int main(void)
     host_twin = watched(&class_lock);
     twin_host = watched(&class_lock);
     pairs = watched(&class_lock);
-    pairs_back = watched(CONTROL == SPLIT_LOCKS ? &variant_lock : &class_lock);
+    pairs_back = watched(&class_lock);
     variants = watched(&variant_lock);
     claims = watched(&variant_lock);
     for (unsigned number = 1; number <= CLASSES; number++)

@@ -278,7 +278,6 @@ static NSString *revenant_decode_charset(NSData *pixels, int width, int height, 
 
 int main(int argc, char **argv)
 {
-    revenant_read_arguments(argc, argv);
     int width, height;
     NSArray *levels = @[@"L", @"M", @"Q", @"H"];
     NSArray *texts = @[@"Hello, world", @"0123456789012345678901234567890", @"HELLO WORLD $%*+-./: 42", @"Привіт, світе! 你好 é", @"https://example.com/path?query=value&other=1",
@@ -355,7 +354,7 @@ int main(int argc, char **argv)
     memset(blank.mutableBytes, 255, blank.length);
     revenant_check(revenant_decode(blank, 300, 300, NULL, NULL) == nil, "a blank image decodes to nothing", @"decoded");
     NSData *two = revenant_render(@"first", @"L", 4, 0, 0, &width, &height, nil);
-    NSString *expected = revenant_negative ? @"firsT" : @"first";
+    NSString *expected = @"first";
     revenant_check([revenant_decode(two, width, height, NULL, NULL) isEqualToString:expected], "the decoded text is the encoded text", @"differs");
     NSData *leftPixels = revenant_render(@"LEFT-CODE-001", @"M", 4, 0, 0, &width, &height, nil);
     int side = width;

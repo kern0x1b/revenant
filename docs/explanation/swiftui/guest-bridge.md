@@ -4,25 +4,6 @@ An app built against the real SwiftUI requires certain symbols and protocol shap
 provide the same ones, so the app links against it without changes. The match is checked by building and linking, not by
 reading the interfaces.
 
-## The test app
-
-`frameworks/SwiftUI/tests/data/api/app.swift` is an ordinary SwiftUI app: `@main App`, `WindowGroup`, `NavigationView`,
-`List`, `ForEach` over `Identifiable`, `NavigationLink`, `Toggle`, `Button`, `Text` with string interpolation, `@State`,
-`@StateObject`, `ObservableObject` with `@Published`, `navigationTitle`.
-
-Build: `swiftc -target arm64-apple-ios14.0 -sdk <SDK 16.4> -F fw -O -wmo -parse-as-library`. `fw/SwiftUI.framework` is a
-local copy of the framework from the SDK, which `tools/api_surface.lua prepare` makes in the run's folder, with one line of
-`swiftinterface` changed (`os_log` with string interpolation does not rebuild with the 6.4 compiler). The copy is only
-used to compile the test app; it is not part of the repository.
-
-The app requires 127 symbols: 64 from SwiftUI, 12 from Combine, 14 from the stdlib, and the rest C and ObjC. Of the 64 SwiftUI
-symbols, 35 are functions, initializers and accessors, and 29 are metadata records.
-
-The app contains neither a type layout nor the framework's code. SwiftUI is resilient, so the app builds the metadata of
-its own types at run time, and the graph and drawing go through three entry points: `View._makeView`, `View._makeViewList`
-and `View._viewListCount`. The app does not import the `_ViewInputs`, `_GraphValue` or `_ViewOutputs` symbols: those types
-are opaque to it, and it only passes them on.
-
 ## The protocol shapes
 
 `View` has six requirements, in this order. The shapes are the same in iOS 16.0 and 18.0.
@@ -45,7 +26,7 @@ conformance, the associated type, the getter `body`, and one static method with 
 compiler emits no method descriptors for the protocols). `-D REV_NO_FIELD_REFLECTION` replaces `_forEachField`, which the
 prebuilt stdlib does not have.
 
-With the module built this way, the test app's 64 SwiftUI symbols all match. The app is then linked against the module:
+With the module built this way, the 64 SwiftUI symbols that the test app used all match (the app is no longer in the tree). The app is then linked against the module:
 
 ```
 swiftc -target arm64-apple-ios14.0 -sdk $SDK -o demo-arm64 app-nc.o arm64/SwiftUI-evo-nc.o \
@@ -71,7 +52,7 @@ checked at run time.
    `Content: View`, and the constraint is added in an extension with the `View` conformance.
 4. The order of the protocol requirements must match slot for slot (the table above).
 
-The check of the guest build reads the undefined symbols of the test app's object file:
+The check of the guest build reads the undefined symbols of an app's object file:
 
 ```
 nm -u app.o | sort > undef.txt

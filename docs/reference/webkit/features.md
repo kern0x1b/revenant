@@ -35,9 +35,7 @@ Settings pane.
 - **A native Settings pane** (`RevWebKit`), described below.
 
 The numeric device suite, `frameworks/WebKit/tests/device/run.lua`, checks these on the device by
-reading pixels and glyph widths. `frameworks/WebKit/tests/device/sweep.lua` loads real sites and
-reports whether each one loaded, painted, and what it cost in memory. Both are described in
-[the device suite](device-suite.md).
+reading pixels and glyph widths. The device suite is described in [the device suite](device-suite.md).
 
 ## How the features are carried
 

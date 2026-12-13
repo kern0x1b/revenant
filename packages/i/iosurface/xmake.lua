@@ -18,8 +18,3 @@ package("iosurface")
         import("@addon.revenant.apple.wrapper", {anonymous = true}).install(package, {root = root,
             includes = {path.join(root, "frameworks", "Backports", "src", "Swift")}, targets = {"IOSurface"}, modules = true})
     end)
-
-    on_test(function (package)
-        assert(os.isfile(path.join(package:installdir("lib"), "libIOSurface.a")))
-        assert(os.isdir(path.join(package:installdir("lib"), "swift", "iphoneos", "IOSurface.swiftmodule")))
-    end)

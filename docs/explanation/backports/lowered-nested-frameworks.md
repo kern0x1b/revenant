@@ -9,4 +9,4 @@ framework nested in a mapped framework.
 
 The overlay copies every header of each framework nested under a framework whose `Headers` folder it maps
 (`nested_headers_of_changed` in `toolchain/modules/apple/lowered.lua`). The copies hold the SDK's own text, so the
-lowering does not change them. `frameworks/Backports/tests/lowered_vfs_test.lua` asserts that `MPSCore.h` is copied.
+lowering does not change them.

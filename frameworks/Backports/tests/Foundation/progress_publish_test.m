@@ -19,8 +19,7 @@ static void revenant_unsubscribe(id subscriber)
 
 int main(int argc, char **argv)
 {
-    revenant_read_arguments(argc, argv);
-    NSURL *url = [NSURL fileURLWithPath:@"/tmp/revenant-progress-file"];
+    NSURL *url = [NSURL fileURLWithPath:[NSTemporaryDirectory() stringByAppendingPathComponent:@"revenant-progress-file"]];
     NSProgress *progress = [[NSProgress alloc] initWithParent:nil userInfo:@{NSProgressFileURLKey: url}];
     __block int published = 0, unpublished = 0;
     id subscriber = revenant_subscribe(url, ^NSProgressUnpublishingHandler(NSProgress *seen) {
@@ -33,7 +32,7 @@ int main(int argc, char **argv)
     revenant_publish(progress, @selector(publish));
     revenant_check(published == 1, "publishing calls the subscriber's handler", [NSString stringWithFormat:@"%d", published]);
     revenant_publish(progress, @selector(unpublish));
-    revenant_check(unpublished == (revenant_negative ? 2 : 1), "unpublishing calls the unpublishing handler", [NSString stringWithFormat:@"%d", unpublished]);
+    revenant_check(unpublished == (1), "unpublishing calls the unpublishing handler", [NSString stringWithFormat:@"%d", unpublished]);
     revenant_publish(progress, @selector(publish));
     __block int late = 0;
     id later = revenant_subscribe(url, ^NSProgressUnpublishingHandler(NSProgress *seen) {

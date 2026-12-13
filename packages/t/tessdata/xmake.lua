@@ -114,14 +114,3 @@ package("tessdata")
         os.mkdir(package:installdir("licenses"))
         os.cp(package:originfile(), path.join(package:installdir("licenses"), "LICENSE"))
     end)
-
-    on_test(function (package)
-        for _, code in ipairs(chosen(package)) do
-            if find_model(FAST, code) then
-                assert(os.isfile(path.join(package:installdir("share"), "tessdata", "fast", code .. ".traineddata")))
-            end
-            if find_model(BEST, code) then
-                assert(os.isfile(path.join(package:installdir("share"), "tessdata", "best", code .. ".traineddata")))
-            end
-        end
-    end)

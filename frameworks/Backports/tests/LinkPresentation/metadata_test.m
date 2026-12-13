@@ -87,11 +87,10 @@ static id revenant_fetch(id provider, NSURL *url, NSError **error)
 
 int main(int argc, char **argv)
 {
-    revenant_read_arguments(argc, argv);
     Class providerClass = NSClassFromString(@"LPMetadataProviderRevenant");
     Class metadataClass = NSClassFromString(@"LPLinkMetadataRevenant");
-    revenant_check((providerClass != Nil) != revenant_negative, "LPMetadataProvider implementation is present", NSStringFromClass(providerClass));
-    revenant_check((metadataClass != Nil) != revenant_negative, "LPLinkMetadata implementation is present", NSStringFromClass(metadataClass));
+    revenant_check((providerClass != Nil), "LPMetadataProvider implementation is present", NSStringFromClass(providerClass));
+    revenant_check((metadataClass != Nil), "LPLinkMetadata implementation is present", NSStringFromClass(metadataClass));
     if (!providerClass || !metadataClass) {
         return revenant_finish();
     }

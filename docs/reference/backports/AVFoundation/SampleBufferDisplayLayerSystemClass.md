@@ -103,16 +103,3 @@ The device case is `frameworks/Backports/tests/runtime/cases/avfoundation_system
 - Layers with `contents` in the layer's tree draw no pixels under `renderInContext:`.
 - The tree is `AVSampleBufferDisplayLayer` > `AVSampleBufferDisplayLayerContentLayer` > `CALayerHost`. The host holds a non-zero
   context id. The queue creates a remote Core Animation context and the render server composites the video, so a layer's `contents` and `renderInContext:` cannot show the frame.
-
-### What the screen shows
-
-`frameworks/Backports/tests/device_probe/avfoundation_draw_main.m` (`AVFDrawProbe`) puts known-colour 80x80 frames into layers of the
-system class beside a plain magenta view and a black reference. `UIGetScreenImage` reads the middle 40x40 points of each block.
-
-- The system queue alone draws the uncompressed frames (`32BGRA`, `420v` and `420f`, with or without a control timebase, for a frame due at the current time) as black.
-- The wrapper draws the same frames in their colours: the `32BGRA` red exactly, and the `420v` green and `420f` blue to within one level per channel.
-- An H.264 frame (compressed) is drawn by the system queue, and the wrapper does not change it. The capture sees what the queue draws.
-- A plain magenta view is captured as magenta and the black reference as black.
-
-The black rows are therefore the queue's: the iOS 6.1.3 video queue accepts uncompressed frames (ready, no error, no log line) and draws nothing for them.
-The wrapper's frames are the layer's own `contents`.

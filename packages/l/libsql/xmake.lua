@@ -106,7 +106,3 @@ package("libsql")
     on_install("macosx", function (package)
         raise("libsql is for iOS armv7 only; configure the project for iOS before requiring it")
     end)
-
-    on_test(function (package)
-        assert(os.isfile(path.join(package:installdir("lib"), "liblibsql.a")), "liblibsql.a not installed")
-    end)

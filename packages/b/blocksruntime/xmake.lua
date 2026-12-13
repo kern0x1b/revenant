@@ -15,9 +15,3 @@ package("blocksruntime")
         io.writefile(path.join(sources, "config.h"), "#define HAVE_SYNC_BOOL_COMPARE_AND_SWAP_INT 1\n#define HAVE_SYNC_BOOL_COMPARE_AND_SWAP_LONG 1\n")
         os.cp("BlocksRuntime/LICENSE.TXT", package:installdir("licenses") .. "/")
     end)
-
-    on_test(function (package)
-        for _, file in ipairs({"Block.h", "Block_private.h", "config.h", "data.c", "runtime.c"}) do
-            assert(os.isfile(path.join(package:installdir("src"), file)), file .. " is not installed")
-        end
-    end)

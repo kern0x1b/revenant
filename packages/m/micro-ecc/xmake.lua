@@ -28,6 +28,5 @@ package("micro-ecc")
     end)
 
     on_test(function (package)
-        assert(os.isfile(path.join(package:installdir("lib"), "libmicro-ecc.a")))
-        assert(os.isfile(path.join(package:installdir("include"), "uECC.h")))
+        assert(package:has_cfuncs("uECC_make_key", {includes = "uECC.h"}))
     end)

@@ -143,48 +143,5 @@ rule holds for `CTFontCascade6.m`'s `CTFontCreateWithName` ([font cascade](FontF
 
 ## Tests
 
-`frameworks/Backports/tests/CoreText/` and `frameworks/Backports/tests/device_probe/` hold the probes. The draw probe links `CTFontCascade6.m`,
-`CTDrawBaselineOffset7.m` and `CTEmojiClusters6.m` and draws the same lines through the system's functions (taken with `dlsym`) and through the
-linked ones, as Telegram's `TextNode` does (a text position per line, `CTRunDraw` per run), through `CTLineDraw` and `CTFrameDraw`, and through a loop
-over the live runs. It covers texts with and without underline, colour, double underline, the four patterns, two fonts in one
-line, sizes 17 to 60, offsets, the marker, two stretches in one line and wrapped frames, in line, runs, live-run and frame mode, under an identity,
-a flipped (CTM and text matrix) and a rotated and scaled text matrix, and at whole and fractional text positions. After every drawing a plain line
-is drawn by the system's `CTLineDraw` into the same bitmap, so a fill colour or a text matrix that the drawing leaked changes the hash.
-
-On iOS 6.1.3 the probe gives these results, compared with the system's functions:
-
-- text position and text matrix after the drawing equal the system's in all configurations except wrapped frames with a raised run. stderr is
-  empty with the backports; the system writes its log lines for every configuration that holds the marker. The bitmap equals the system's, to the
-  byte, in most configurations;
-- the underline layer (the drawing minus the same line drawn without underline) equals the system's in most configurations. The rest differ by the
-  residue above: one level of alpha at partly covered pixels, two levels in the rows of a double bar, and up to 12 levels at the edges of a double
-  bar under the rotated matrix;
-- the patterned underlines (dot, dash, dash-dot, dash-dot-dot, thick and red variants, two fonts in a line, a large font, in line and live-run
-  mode, under all three matrices): a single pattern's layer is equal to the byte in almost every case. A double pattern's layer differs by one or
-  two levels in the same rows as the solid double bar;
-- the system's own `CTRunDraw` loop over the runs of an underlined line draws no underline, so a line that is drawn run by run needs the backports'
-  own underline. Drawing the runs of a line with the marker and then calling the system's `CTLineDraw` with the text invisible paints the colour
-  emoji twice and writes the log lines, so that route is not used;
-- with an offset, the system draws the plain text, as `NSBaselineOffset` is not read. The backports draw the run moved, and the bitmap equals the
-  system's drawing of the same line without the attribute, with the text position moved by the offset through the text matrix, in most of the
-  configurations that compare it. The others are lines with an underline at a fractional position under the rotated matrices;
-- the host oracle (`frameworks/Backports/tests/baseline_offset_oracle_test.lua`, native CoreText of macOS): an underline of a run lowered by 8, 4, 2
-  and raised by 2 moves exactly as the native one does; for a run raised by 6 the backports' bar differs from the native one by a fraction of a row;
-- the metrics. With no offset seen, `CTLineGetBoundsWithOptions`, `CTLineGetImageBounds` and `CTFramesetterSuggestFrameSizeWithConstraints` cost what
-  the system's do. `CTLineGetTypographicBounds` and `CTFrameGetLineOrigins` add one call and a flag test. Once an offset has been seen, a line or
-  frame with a raised run is answered from the model, which costs more than the system's call. `CTFramesetterSuggestFrameSizeWithConstraints` then
-  lays out a second time, and costs about twice the system's. A line without an offset still costs one system call and a lookup in the attributes of
-  each of its runs;
-- creation: the attribute scan adds a small fixed cost to each line, typesetter and framesetter creation. Once an offset has been seen the scan is
-  skipped. The cluster check of [EmojiClusters](EmojiClusters.md) adds its own cost;
-- a line with the marker draws faster than the system's, because the drawing no longer writes the log lines.
-
-Tests: `frameworks/Backports/tests/CoreText/deleted_glyphs_test.m` (host) checks the stretches of a glyph array, the shift of the text position
-through an identity, a flipped and a scaled text matrix, and the stretches drawn at the shifted position with the position put back. Its
-`--negative` mode draws every glyph in one piece and ignores the offset. `frameworks/Backports/tests/CoreText/underline_test.m` (host) checks the bars
-of a single, thick, double, coloured, raised and lowered underline against the values listed above, the placement through an identity, a flipped and a
-rotated text matrix, a line with the marker whose underline is drawn once, a line of mixed offsets keeping its underline, and the pattern tables of the
-device (dotted, dashed, dash-dot and dash-dot-dot under the context scales 1, 1.5, 2 and 3, flipped, under a text matrix of 1.25, and the rows of a
-double bar at 17 to 120 pt). Its `--negative` mode fills the unrounded solid bars and fails on them. `frameworks/Backports/tests/baseline_offset_oracle_test.lua`
-compares the model with the native CoreText of the host: a line, its runs and a frame with an offset, the layout, the bounds, and the underline of a plain,
+Tests: `frameworks/Backports/tests/baseline_offset_oracle_test.lua` compares the model with the native CoreText of the host: a line, its runs and a frame with an offset, the layout, the bounds, and the underline of a plain,
 a lowered and a raised line.

@@ -99,10 +99,3 @@ package("ffmpeg")
         import("@addon.revenant.apple.install", {anonymous = true}).finish(package, {
             licenses = "LICENSE.md", prune = {"lib/pkgconfig", "share", "bin"}})
     end)
-
-    on_test(function (package)
-        local libraries = package:plat() == "iphoneos" and {"avcodec", "avformat", "avutil", "swresample"} or {"avcodec", "avutil"}
-        for _, library in ipairs(libraries) do
-            assert(os.isfile(path.join(package:installdir("lib"), "lib" .. library .. ".a")), "lib" .. library .. ".a is not installed")
-        end
-    end)

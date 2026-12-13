@@ -49,7 +49,4 @@ of the keyboard type as the trigger are design choices.
 
 ## Tests
 
-`frameworks/Backports/tests/UIKit/keyboard_switch_test.m` (host, target `UIKitBackports_keyboard_switch_test`) checks the decision
-(`RevenantKeyboardSwitch.m`): no switch for the first input or the same type, a switch for a new type with the keyboard up, the shim
-staying out when UIKit posted, no switch without a keyboard, the hidden frame, and the frames it leaves alone (a keyboard below the
-screen, an empty frame, landscape, upside-down). No test in the tree covers the posting itself on a device.
+No test in the tree covers the posting itself on a device.

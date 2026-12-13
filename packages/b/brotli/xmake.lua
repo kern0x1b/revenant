@@ -19,8 +19,5 @@ package("brotli")
     end)
 
     on_test(function (package)
-        for _, library in ipairs({"brotlicommon", "brotlidec", "brotlienc"}) do
-            assert(os.isfile(path.join(package:installdir("lib"), "lib" .. library .. ".a")), library .. " is not installed")
-        end
-        assert(os.isfile(path.join(package:installdir("include"), "brotli", "decode.h")))
+        assert(package:has_cfuncs("BrotliEncoderVersion", {includes = "brotli/encode.h"}))
     end)

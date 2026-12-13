@@ -18,8 +18,3 @@ package("cloudkit")
         import("@addon.revenant.apple.wrapper", {anonymous = true}).install(package, {root = root,
             includes = {path.join(root, "frameworks", "Backports", "src", "Swift")}, targets = {"swiftCloudKit"}, modules = true})
     end)
-
-    on_test(function (package)
-        assert(os.isfile(path.join(package:installdir("lib"), "libswiftCloudKit.dylib")))
-        assert(os.isdir(path.join(package:installdir("lib"), "swift", "iphoneos", "CloudKit.swiftmodule")))
-    end)

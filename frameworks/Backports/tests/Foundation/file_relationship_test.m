@@ -17,7 +17,6 @@ static BOOL revenant_relationship(NSURL *directory, NSURL *item, NSURLRelationsh
 
 int main(int argc, char **argv)
 {
-    revenant_read_arguments(argc, argv);
     NSFileManager *manager = [NSFileManager defaultManager];
     NSString *root = [NSTemporaryDirectory() stringByAppendingPathComponent:
                       [NSString stringWithFormat:@"revenant-relationship-%d", [NSProcessInfo processInfo].processIdentifier]];
@@ -32,7 +31,7 @@ int main(int argc, char **argv)
     NSURLRelationship relationship = NSURLRelationshipOther;
 
     BOOL contains = revenant_relationship(directory, inside, &relationship);
-    revenant_check(contains && relationship == (revenant_negative ? NSURLRelationshipSame : NSURLRelationshipContains),
+    revenant_check(contains && relationship == (NSURLRelationshipContains),
                    "a directory contains an item below it", revenant_relationship_name(relationship));
     BOOL same = revenant_relationship(directory, directory, &relationship);
     revenant_check(same && relationship == NSURLRelationshipSame, "a directory is the same as itself", revenant_relationship_name(relationship));

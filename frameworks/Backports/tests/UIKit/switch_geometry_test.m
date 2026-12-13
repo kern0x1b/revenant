@@ -55,7 +55,7 @@ static void check_geometry(void)
     expect_point(RevenantSwitchKnobPosition(false, false), CGPointMake(15.5, 18.5), "the knob of an off switch");
     expect_point(RevenantSwitchKnobPosition(true, false), CGPointMake(35.5, 18.5), "the knob of an on switch");
     expect_point(RevenantSwitchKnobPosition(false, true), CGPointMake(19, 18.5), "the pressed knob of an off switch");
-    expect_point(RevenantSwitchKnobPosition(true, true), CGPointMake(revenant_negative ? 35.5 : 32, 18.5), "the pressed knob of an on switch");
+    expect_point(RevenantSwitchKnobPosition(true, true), CGPointMake(32, 18.5), "the pressed knob of an on switch");
     expect_rect(RevenantSwitchWellFrame(false), CGRectMake(-459, 0, 510, 31), "the well of an off switch is left of the track");
     expect_rect(RevenantSwitchWellFrame(true), CGRectMake(0, 0, 510, 31), "the well of an on switch covers the track");
     CGRect center = RevenantSwitchKnobContentsCenter();
@@ -126,7 +126,7 @@ static void check_knob(void)
         {13, 37, 9, "the shadow one point beside the knob"},
         {77, 37, 2, "the shadow four points beside the knob, inside the track"},
         {43, 9, 4, "the shadow above the knob"},
-        {43, 64, revenant_negative ? 0 : 23, "the shadow under the knob"},
+        {43, 64, 23, "the shadow under the knob"},
         {43, 67, 17, "the shadow two points under the knob"},
         {43, 68, 0, "the shadow ends at the bottom of the track"},
         {8, 37, 0, "no shadow left of the track"},
@@ -180,7 +180,6 @@ static void check_tracking(void)
 
 int main(int argc, char **argv)
 {
-    revenant_read_arguments(argc, argv);
     @autoreleasepool {
         check_geometry();
         check_well();

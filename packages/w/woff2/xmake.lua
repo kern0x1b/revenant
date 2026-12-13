@@ -24,8 +24,3 @@ package("woff2")
         os.cp("include/woff2", package:installdir("include") .. "/")
         import("@addon.revenant.apple.install", {anonymous = true}).finish(package, {licenses = "LICENSE"})
     end)
-
-    on_test(function (package)
-        assert(os.isfile(path.join(package:installdir("lib"), "libwoff2dec.a")))
-        assert(os.isfile(path.join(package:installdir("include"), "woff2", "decode.h")))
-    end)

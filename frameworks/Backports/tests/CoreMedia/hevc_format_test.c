@@ -18,11 +18,10 @@ extern OSStatus __revenant_fb_CMVideoFormatDescriptionCreateFromHEVCParameterSet
 
 static int revenant_checks;
 static int revenant_failures;
-static int revenant_negative;
 
 static int revenant_expected(int ok)
 {
-    return revenant_negative ? !ok : ok;
+    return ok;
 }
 
 static void revenant_check(int ok, const char *name, const char *seen)
@@ -85,7 +84,6 @@ static void revenant_check_case(const char *label, RevenantHEVCCreate create, co
 
 int main(int argc, char **argv)
 {
-    revenant_negative = argc > 1 && strcmp(argv[1], "--negative") == 0;
     size_t count = sizeof revenant_hevc_cases / sizeof revenant_hevc_cases[0];
     for (size_t i = 0; i < count; i++) {
 #if !defined(REVENANT_DEVICE)

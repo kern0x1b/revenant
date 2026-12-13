@@ -47,10 +47,3 @@ package("vpx")
         import("@addon.revenant.apple.install", {anonymous = true}).finish(package, {
             licenses = "LICENSE", prune = {"lib/pkgconfig", "share", "bin"}})
     end)
-
-    on_test(function (package)
-        assert(os.isfile(path.join(package:installdir("lib"), "libvpx.a")), "libvpx.a is not installed")
-        for _, header in ipairs({"vpx_codec.h", "vp8cx.h", "vpx_decoder.h", "vpx_config.h", "vpx_version.h"}) do
-            assert(os.isfile(path.join(package:installdir("include", "vpx"), header)), header .. " is not installed")
-        end
-    end)

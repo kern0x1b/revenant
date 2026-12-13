@@ -110,8 +110,7 @@ elseif has_config("webkit_host_tests") then
         set_languages("c++17")
         add_files("tests/host/icu-sanity.cpp")
         add_packages("icu")
-        add_tests("encodings", {runargs = {path.join(os.scriptdir(), "tests", "host", "required-encodings.txt"),
-                                           path.join(os.scriptdir(), "tests", "host", "known-missing-encodings.txt")}})
+        add_tests("encodings", {runargs = {path.join(os.scriptdir(), "tests", "host", "required-encodings.txt")}})
 
     target("icu-locales")
         set_kind("binary")

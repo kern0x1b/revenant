@@ -163,9 +163,12 @@ local function snapshots(arguments)
     local differs = 0
     for _, name in ipairs(table.orderkeys(got)) do
         local shot, reference = path.join(shots, name), tree.root("tests", "data", "snapshots", name)
-        if not os.isfile(reference) or chosen.accept then
+        if chosen.accept then
             os.cp(shot, reference)
             print("reference %s written", name)
+        elseif not os.isfile(reference) then
+            differs = differs + 1
+            print("NO REFERENCE %s (run with --accept to write it)", name)
         elseif io.readfile(shot, {encoding = "binary"}) == io.readfile(reference, {encoding = "binary"}) then
             print("match %s", name)
         else

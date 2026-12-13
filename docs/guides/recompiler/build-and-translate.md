@@ -29,7 +29,7 @@ A whole `.ipa` is translated with
 
 The translator takes a compiled arm64 Mach-O, never source. For an app under `targets/` that means the decrypted executable and
 frameworks of its released `.ipa`, never objects built from an edited copy of its source. `recompiler/tests/` and
-`recompiler/tests/perf/` build their own arm64 input from their own source.
+`recompiler/tools/perf/` build their own arm64 input from their own source.
 
 ## Guest libraries, and what a bind names
 
@@ -77,8 +77,7 @@ with `no target xlate: configure revenant for the host`. Run `./xmakew f -P . -y
 
 The lifted code is compiled in Thumb-2 (`XL_LIFTED_MODE=thumb`, the default); `arm` compiles it in ARM mode. Any other value is
 refused. The mode is part of the key of the lifted objects. The runtime, the crypto helpers and the bridge stay in ARM mode in
-every setting. LLVM's machine outliner is not an option: with the LLVM this project pins it miscompiles the lifted code
-([the reference](../../reference/recompiler/corpus.md#lifted-code-mode-thumb-2-and-the-outliner)).
+every setting. LLVM's machine outliner is not an option: with the LLVM this project pins it miscompiles the lifted code.
 
 `XL_REPORT_DUPLICATES=1` makes the lift print how many guest instructions it decoded in all and how many of them were different,
 per kind of function and per image ([what a lifted function is](../../explanation/recompiler/how-it-works.md#what-a-lifted-function-is)).
@@ -155,8 +154,7 @@ claimed phone ([the check](../../reference/recompiler/library-mode.md#the-check)
 
 - `./xmakew test -P . 'recompiler_corpus/*'` runs the host part of the corpus checks that need no firmware; `recompiler_firmware`
   (only with `--tests=device`) runs the rest.
-- `./xmakew build -P . recompiler_cxxinit recompiler_refrepro recompiler_blockid recompiler_devtime` builds the corpus apps and the
-  benchmark.
+- `./xmakew build -P . recompiler_devtime` builds the benchmark.
 - `./xmakew l -P . recompiler/tests/<name>/check.lua <out>` runs a check whole, including its device part where it has one.
 - `./xmakew test -P . 'recompiler_*/*'` builds the translator and runs the host checks of its corpus together.
 

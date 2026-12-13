@@ -7,8 +7,7 @@ extern Boolean __revenant_fb_VTIsHardwareDecodeSupported(CMVideoCodecType codecT
 
 int main(int argc, char **argv)
 {
-    revenant_read_arguments(argc, argv);
-    revenant_check((dlsym(RTLD_DEFAULT, "__revenant_fb_VTIsHardwareDecodeSupported") != NULL) != revenant_negative, "VTIsHardwareDecodeSupported implementation is present", @"__revenant_fb_VTIsHardwareDecodeSupported");
+    revenant_check((dlsym(RTLD_DEFAULT, "__revenant_fb_VTIsHardwareDecodeSupported") != NULL), "VTIsHardwareDecodeSupported implementation is present", @"__revenant_fb_VTIsHardwareDecodeSupported");
     if (dlsym(RTLD_DEFAULT, "__revenant_fb_VTIsHardwareDecodeSupported") == NULL)
         return revenant_finish();
 

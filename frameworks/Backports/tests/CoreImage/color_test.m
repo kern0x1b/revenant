@@ -8,7 +8,6 @@ static BOOL revenant_is(CIColor *color, CGFloat red, CGFloat green, CGFloat blue
 
 int main(int argc, char **argv)
 {
-    revenant_read_arguments(argc, argv);
     @autoreleasepool {
         struct {
             const char *name;
@@ -31,14 +30,14 @@ int main(int argc, char **argv)
             CIColor *first = getter([CIColor class], named[index].selector);
             CIColor *second = getter([CIColor class], named[index].selector);
             NSString *title = [NSString stringWithFormat:@"the %s colour has its components and is one shared object", named[index].name];
-            revenant_check((first != nil && first == second && revenant_is(first, named[index].red, named[index].green, named[index].blue, named[index].alpha)) != revenant_negative, title.UTF8String, @"the colour differs");
+            revenant_check((first != nil && first == second && revenant_is(first, named[index].red, named[index].green, named[index].blue, named[index].alpha)), title.UTF8String, @"the colour differs");
         }
 
         CGColorSpaceRef space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
         CIColor *made = [CIColor colorWithRed:0.25 green:0.5 blue:0.75 alpha:0.5 colorSpace:space];
         CIColor *initialised = [[CIColor alloc] initWithRed:0.25 green:0.5 blue:0.75 colorSpace:space];
         CGColorSpaceRelease(space);
-        revenant_check((revenant_is(made, 0.25, 0.5, 0.75, 0.5) && revenant_is(initialised, 0.25, 0.5, 0.75, 1)) != revenant_negative, "a colour made with a colour space keeps its components and alpha", @"the components differ");
+        revenant_check((revenant_is(made, 0.25, 0.5, 0.75, 0.5) && revenant_is(initialised, 0.25, 0.5, 0.75, 1)), "a colour made with a colour space keeps its components and alpha", @"the components differ");
     }
     return revenant_finish();
 }

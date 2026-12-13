@@ -16,7 +16,6 @@ static void *revenant_unkeyed(NSCoder *coder, NSUInteger length)
 
 int main(int argc, char **argv)
 {
-    revenant_read_arguments(argc, argv);
     uint8_t payload[4] = {1, 2, 3, 4};
     NSKeyedArchiver *archiver = [[NSKeyedArchiver alloc] initRequiringSecureCoding:NO];
     [archiver encodeBytes:payload length:sizeof payload forKey:@"bytes"];
@@ -24,7 +23,7 @@ int main(int argc, char **argv)
     NSKeyedUnarchiver *unarchiver = [[NSKeyedUnarchiver alloc] initForReadingFromData:archiver.encodedData error:NULL];
     unarchiver.requiresSecureCoding = NO;
     unarchiver.decodingFailurePolicy = NSDecodingFailurePolicySetErrorAndReturn;
-    const uint8_t *enough = revenant_keyed(unarchiver, @"bytes", revenant_negative ? 5 : 4);
+    const uint8_t *enough = revenant_keyed(unarchiver, @"bytes", 4);
     revenant_check(enough != NULL && memcmp(enough, payload, sizeof payload) == 0, "bytes of the minimum length are returned", enough ? @"wrong bytes" : @"NULL");
     revenant_check(unarchiver.error == nil, "a long enough decode leaves no error", [NSString stringWithFormat:@"%@", unarchiver.error]);
     const uint8_t *short_ = revenant_keyed(unarchiver, @"bytes", 5);

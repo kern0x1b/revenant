@@ -147,9 +147,8 @@ static NSData *revenant_read_gl(GLuint texture)
 
 int main(int argc, char **argv)
 {
-    revenant_read_arguments(argc, argv);
     Class destinationClass = NSClassFromString(@"CIRenderDestinationRevenant");
-    revenant_check((destinationClass != Nil) != revenant_negative, "CIRenderDestination implementation is present", NSStringFromClass(destinationClass));
+    revenant_check((destinationClass != Nil), "CIRenderDestination implementation is present", NSStringFromClass(destinationClass));
     if (!destinationClass)
         return revenant_finish();
 

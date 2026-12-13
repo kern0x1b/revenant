@@ -3,7 +3,6 @@
 
 int main(int argc, char **argv)
 {
-    revenant_read_arguments(argc, argv);
     PHLivePhotoRequestOptions *options = [[PHLivePhotoRequestOptions alloc] init];
     revenant_check(options.version == PHImageRequestOptionsVersionCurrent, "a new live photo request asks for the current version", @"the version default differs");
     revenant_check(options.deliveryMode == PHImageRequestOptionsDeliveryModeOpportunistic, "a new live photo request is opportunistic", @"the delivery mode default differs");
@@ -24,6 +23,6 @@ int main(int argc, char **argv)
     copy.version = PHImageRequestOptionsVersionCurrent;
     copy.networkAccessAllowed = NO;
     BOOL kept = options.version == PHImageRequestOptionsVersionUnadjusted && options.networkAccessAllowed == YES;
-    revenant_check(revenant_negative ? !kept : kept, "changing a copy leaves the original alone", @"the original changed with its copy");
+    revenant_check(kept, "changing a copy leaves the original alone", @"the original changed with its copy");
     return revenant_finish();
 }

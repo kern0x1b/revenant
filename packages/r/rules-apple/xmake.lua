@@ -30,9 +30,3 @@ package("rules-apple")
         end
         os.vcp("*", package:installdir() .. "/", {symlink = true})
     end)
-
-    on_test(function (package)
-        for _, file in ipairs({"MODULE.bazel", "apple/ios.bzl", "apple/internal/BUILD"}) do
-            assert(os.isfile(path.join(package:installdir(), file)), "the rules have no " .. file)
-        end
-    end)

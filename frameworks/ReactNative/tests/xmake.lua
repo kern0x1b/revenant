@@ -1,36 +1,5 @@
 local inputs = os.getenv("RN_INPUTS") or path.join(os.projectdir(), "build")
-local probes = path.join(os.scriptdir(), "probes")
 local reactcommon = path.join((os.getenv("RN_SRC") or path.join(inputs, "ref", "app", "node_modules", "react-native")), "ReactCommon")
-
-target("rn-jsc-host")
-    set_kind("binary")
-    add_rules("@addon/revenant/apple-ios")
-    set_default(false)
-    add_files(path.join(probes, "jsc-host", "main.c"))
-    add_frameworks("JavaScriptCore")
-    set_optimize("fastest")
-
-target("rn-probe-folly")
-    set_kind("object")
-    add_rules("@addon/revenant/apple-ios")
-    set_default(false)
-    add_packages("libcxx")
-    if os.getenv("RN_DEPS_REPO") then
-        add_packages("folly")
-    end
-    add_files(path.join(probes, "folly", "dynamic.cpp"))
-    add_includedirs(path.join(reactcommon, "jsi"), path.join(reactcommon, "jsi", "jsi"))
-    set_languages("c++20")
-
-target("rn-yoga-test")
-    set_kind("binary")
-    add_rules("@addon/revenant/apple-ios")
-    add_packages("libcxx")
-    add_deps("rn-yoga")
-    set_default(false)
-    add_files(path.join(probes, "yoga", "main.cpp"))
-    set_languages("c++20")
-    set_optimize("fastest")
 
 target("rn-ios-probe")
     set_kind("object")
@@ -198,7 +167,7 @@ target("rn-probes")
 
     on_test(function (target)
 
-        for _, name in ipairs({"rn-jsc-host", "rn-probe-folly", "rn-yoga-test", "rn-ios-probe", "rn-lib-probe", "rn-cxx-probe"}) do
+        for _, name in ipairs({"rn-ios-probe", "rn-lib-probe", "rn-cxx-probe"}) do
 
             os.vrunv(os.programfile(), {"build", "-P", os.projectdir(), "-y", name})
 

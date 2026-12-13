@@ -28,6 +28,5 @@ package("lz4")
     end)
 
     on_test(function (package)
-        assert(os.isfile(path.join(package:installdir("lib"), "liblz4.a")))
-        assert(os.isfile(path.join(package:installdir("include"), "lz4", "lz4.h")))
+        assert(package:has_cfuncs("LZ4_versionNumber", {includes = "lz4/lz4.h"}))
     end)

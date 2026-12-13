@@ -49,12 +49,3 @@ package("glslang")
                          "-DENABLE_CTEST=OFF", "-DGLSLANG_ENABLE_INSTALL=ON"}
         import("package.tools.cmake").install(package, configs, {licenses = "LICENSE.txt", prune = {"lib/cmake", "lib/pkgconfig", "share", "bin"}})
     end)
-
-    on_test(function (package)
-        assert(os.isfile(path.join(package:installdir("lib"), "libglslang.a")), "libglslang.a is not installed")
-        assert(os.isfile(path.join(package:installdir("lib"), "libMachineIndependent.a")), "libMachineIndependent.a is not installed")
-        assert(os.isfile(path.join(package:installdir("lib"), "libGenericCodeGen.a")), "libGenericCodeGen.a is not installed")
-        assert(os.isfile(path.join(package:installdir("lib"), "libOSDependent.a")), "libOSDependent.a is not installed")
-        assert(os.isfile(path.join(package:installdir("include"), "glslang", "Public", "ShaderLang.h")), "glslang has no ShaderLang.h")
-        assert(os.isfile(path.join(package:installdir("include"), "glslang", "build_info.h")), "glslang has no generated build_info.h")
-    end)

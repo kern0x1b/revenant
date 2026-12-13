@@ -28,6 +28,5 @@ install(FILES ${PSL_SOURCE}/include/libpsl.h DESTINATION include)
     end)
 
     on_test(function (package)
-        assert(os.isfile(path.join(package:installdir("lib"), "libpsl.a")))
-        assert(os.isfile(path.join(package:installdir("include"), "libpsl.h")))
+        assert(package:has_cfuncs("psl_get_version", {includes = "libpsl.h"}))
     end)

@@ -60,6 +60,5 @@ package("xz")
     end)
 
     on_test(function (package)
-        assert(os.isfile(path.join(package:installdir("lib"), "libxzcodec.a")))
-        assert(os.isfile(path.join(package:installdir("include"), "lzma", "lzma.h")))
+        assert(package:has_cfuncs("lzma_code", {includes = "lzma/lzma.h"}))
     end)
