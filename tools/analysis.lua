@@ -1,10 +1,10 @@
 import("core.base.process")
 
-local analysis = import("analysis_cache", {rootdir = path.join(os.scriptdir(), "..", "toolchain", "modules"), anonymous = true})
+local analysis
 
 local root = path.absolute(path.directory(os.scriptdir()))
 
-local USAGE = [=[usage: ./xmakew l -P . tools/analysis_cache.lua [sync | restore | publish | copy restore|publish <folder>...]
+local USAGE = [=[usage: ./xmakew l -P . tools/analysis.lua [sync | restore | publish | copy restore|publish <folder>...]
 
 restore  gives this checkout the Backports analysis it lacks: for each installed iPhoneOS SDK, the files of the facts folder
          (.cache/backports/<key>) that the shared store holds under the same content key are cloned copy-on-write into this
@@ -33,6 +33,8 @@ local function report(verb, moved, source)
 end
 
 function main(command, direction, ...)
+    -- imported here, once the project is loaded: a name import at the top of the script runs before its moduledirs apply
+    analysis = import("analysis_cache", {anonymous = true})
     if command == "copy" then
         local named = {...}
         if (direction ~= "restore" and direction ~= "publish") or #named == 0 then
