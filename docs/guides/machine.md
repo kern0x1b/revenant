@@ -62,7 +62,7 @@ by open files: you remove the folder you no longer need, when no build of it is 
 
    - the scratch of a finished task: `rm -rf .cache/scratch/<task>`;
    - the build folder of a checkout, which the next build makes again: `rm -rf build`;
-   - the store, which the next `./xmakew f` installs again from the pinned sources: `rm -rf ~/.revenant/store`, only when no
+   - the store, which the next `./xmakew f -P .` installs again from the pinned sources: `rm -rf ~/.revenant/store`, only when no
      build runs against it (see [The shared store](#the-shared-store)).
 
 Do not remove installs by hand with xmake's own clean (`require --clean`). It sees only the installs that a target links,
