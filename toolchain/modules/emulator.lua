@@ -1417,7 +1417,7 @@ function golden(opt)
     end
     directory(parent)
     local lock = generations.take(published .. ".build.lock")
-    local built, staging, staged, failure
+    local built, staging, failure
     local ok = try {
         function ()
             current = generations.resolve(published)
@@ -1425,7 +1425,7 @@ function golden(opt)
                 built = current
                 return true
             end
-            staging, staged = generations.begin(published)
+            staging = generations.begin(published)
             local rootfs = path.join(staging, "rootfs")
             clone(opt.firmware, rootfs)
             home(rootfs, opt.build)
@@ -1443,8 +1443,6 @@ function golden(opt)
             generations.publish(published, staging)
             built = staging
             staging = nil
-            generations.release(staged)
-            staged = nil
             retire(parent, opt, key)
             return true
         end,
@@ -1452,7 +1450,7 @@ function golden(opt)
             function (caught)
                 failure = caught
                 if staging then
-                    generations.abort(published, staging, staged)
+                    generations.abort(published, staging)
                 end
             end
         }

@@ -338,7 +338,7 @@ function failures(opt)
 
     blocked_session(found, generations, modules, folder, envs, "build-lock", path.join(folder, "blocked.build.lock"), false)
     local generation_published = path.join(folder, "blocked-generation")
-    local generation_lock = generation_published .. ".g1.lock"
+    local generation_lock = generation_published .. ".lock"
     blocked_session(found, generations, modules, folder, envs, "generation-lock", generation_lock, true)
 
     generations.sweep(generation_published)
@@ -353,6 +353,19 @@ function failures(opt)
     end
     if probe then
         probe:close()
+    end
+
+    -- Every generation of a name shares one lock file: two replacements in a row leave exactly one.
+    local twice = path.join(folder, "twice-replaced")
+    os.mkdir(twice)
+    for _ = 1, 2 do
+        local staging = generations.begin(twice)
+        os.mkdir(path.join(staging, "rootfs"))
+        generations.publish(twice, staging)
+    end
+    local locks = os.files(twice .. "*.lock")
+    if #locks ~= 1 or locks[1] ~= twice .. ".lock" then
+        table.insert(found, "after two replacements in a row there are " .. #locks .. " lock files of one name, not one")
     end
 
     os.setenv("REVENANT_CACHE", machine_cache)

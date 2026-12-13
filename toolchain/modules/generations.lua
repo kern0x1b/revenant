@@ -49,16 +49,20 @@ function try_take(path)
     return take_lock(path, true, false)
 end
 
--- A lock file never leaves: a session waiting on a lock holds its path, and removing
--- the file lets a later session lock a different file under the same name. Dropping
--- a generation therefore removes its folder only and releases the lock; the lock
--- file stays at its path, unlocked.
+-- One lock per name, at <name>.lock, shared by every generation of that name: readers hold it
+-- shared, a sweep takes it exclusively. The lock file is never removed or moved (a session
+-- waiting on it holds its path), so the names' lock files are the only ones there are.
+local function name_of(generation)
+    return (generation:gsub("%.g[^%./]+$", ""))
+end
+
+-- Releases a lock taken by take or try_take. The file stays at its path.
 function drop(path, lock)
     release(lock)
 end
 
 function hold(generation)
-    return take_lock(generation .. ".lock", false, true)
+    return take_lock(name_of(generation) .. ".lock", false, true)
 end
 
 local function rename(source, destination)
@@ -85,16 +89,8 @@ local function replaced_at(folder)
     return os.isfile(marker) and tonumber(io.readfile(marker):match("^(%d+)")) or nil
 end
 
--- The lock a replaced folder is held by is the lock of the name it was published under,
--- which stays where it is when the folder moves. The marker records that path.
-local function lock_of(folder)
-    local marker = path.join(folder, REPLACED)
-    local recorded = os.isfile(marker) and io.readfile(marker):match("\n(.+)$")
-    return recorded or (folder .. ".lock")
-end
-
-local function mark_replaced(folder, lockpath)
-    io.writefile(path.join(folder, REPLACED), tostring(os.time()) .. "\n" .. (lockpath or (folder .. ".lock")))
+local function mark_replaced(folder)
+    io.writefile(path.join(folder, REPLACED), tostring(os.time()))
 end
 
 local function displace(published)
@@ -107,56 +103,47 @@ local function displace(published)
     end
     if os.isdir(published) then
         local legacy = published .. ".g" .. hash.rand32()
-        -- The lock stays at published .. ".lock": it is the lock of the name, not of the folder.
         if not rename(published, legacy) then
             raise("cannot move %s aside", published)
         end
-        mark_replaced(legacy, published .. ".lock")
+        mark_replaced(legacy)
         return legacy
     end
 end
 
+-- Discards the generations of a name that nothing holds. The name's lock is taken once for the
+-- whole sweep: a reader holding any generation of the name makes the sweep skip, and a later
+-- sweep does the work.
 function sweep(published, opt)
     opt = opt or {}
     local limit = opt.grace or grace()
+    local lock = try_take(published .. ".lock")
+    if not lock then
+        return
+    end
     local current = resolve(published)
     local now = os.time()
     for _, folder in ipairs(generations_of(published)) do
         local replaced = replaced_at(folder)
         if folder ~= current and folder ~= opt.keep and (not replaced or now - replaced >= limit) then
-            local lockpath = lock_of(folder)
-            local lock = try_take(lockpath)
-            if lock then
-                discard(folder)
-                drop(lockpath, lock)
-            end
+            discard(folder)
         end
     end
-    for _, file in ipairs(os.files(published .. ".g*.lock")) do
-        if not os.isdir(file:sub(1, #file - #".lock")) then
-            local lock = try_take(file)
-            if lock then
-                drop(file, lock)
-            end
-        end
-    end
+    drop(published .. ".lock", lock)
 end
 
+-- A generation being built is not visible to readers, and the caller holds the build lock of the
+-- name, which every sweep and retire of the name also takes first: so it needs no lock of its own.
 function begin(published)
     sweep(published)
     local generation = published .. ".g" .. hash.rand32()
     os.mkdir(generation)
-    return generation, take(generation .. ".lock")
+    return generation, nil
 end
 
-function abort(published, generation, lock)
+function abort(published, generation)
     if resolve(published) ~= generation then
         discard(generation)
-    end
-    if os.isdir(generation) then
-        release(lock)
-    else
-        drop(generation .. ".lock", lock)
     end
 end
 
