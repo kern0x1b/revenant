@@ -4,8 +4,9 @@ import("fixtures")
 -- (shared_runtime.identity) is therefore the same on every architecture of one build, and its deb is written from the
 -- package's folder of every slice, merged (packaging.universal_package).
 
-local function package_of(name, version, configs)
-    return {name = function () return name end, version_str = function () return version end, configs = function () return configs end}
+local function package_of(name, version, configs, deps)
+    return {name = function () return name end, version_str = function () return version end, configs = function () return configs end,
+            deps = function () return deps or {} end}
 end
 
 local function toolchains(minimum)
@@ -45,6 +46,22 @@ function failures(opt)
     end
     if shared_runtime.identity(package_of("libcxx", "23.1.2", configs)) == armv7 then
         table.insert(found, "another version must give another identity")
+    end
+
+    -- a dependency's identity is part of the package's: a dependent built over another dependency is another package
+    local dependency = package_of("zlib", "1.3", {shared = false, toolchains = toolchains("6.0")})
+    local dependency_arm64 = package_of("zlib", "1.3", {shared = false, toolchains = toolchains("7.0")})
+    local dependent = package_of("tool", "2.0", {toolchains = toolchains("6.0")}, {zlib = dependency})
+    local dependent_arm64 = package_of("tool", "2.0", {toolchains = toolchains("7.0")}, {zlib = dependency_arm64})
+    if shared_runtime.identity(dependent) ~= shared_runtime.identity(dependent_arm64) then
+        table.insert(found, "one dependency of one build has one identity on every architecture, whatever its minimum")
+    end
+    local other = package_of("zlib", "1.3", {shared = true, toolchains = toolchains("6.0")})
+    if shared_runtime.identity(package_of("tool", "2.0", {toolchains = toolchains("6.0")}, {zlib = other})) == shared_runtime.identity(dependent) then
+        table.insert(found, "a dependency config that differs must give another identity")
+    end
+    if shared_runtime.identity(package_of("tool", "2.0", {toolchains = toolchains("6.0")}, {})) == shared_runtime.identity(dependent) then
+        table.insert(found, "a dropped dependency must give another identity")
     end
 
     local folder = fixtures.scratch()

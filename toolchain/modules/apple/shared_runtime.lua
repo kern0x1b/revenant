@@ -13,6 +13,8 @@ local ADDON = path.join(os.scriptdir(), "..", "..", "..", "addons", "r", "revena
 -- architecture derives its own (armv7 6.0, arm64 7.0). What a dependency contributes is a config of the package itself
 -- (a package passes down the dependency configs that matter, #268), so the configs cover it, and the identity is the
 -- same in on_load, before the dependencies are resolved, as in on_install.
+-- A package's identity covers its name, version and configs, and the identity of each dependency (recursively, by name).
+-- Dependencies are folded in by identity, not by build hash: a build hash is per architecture, the identity is not.
 function identity(package)
     local parts = {package:name(), package:version_str() or ""}
     local configs = package:configs() or {}
@@ -23,6 +25,10 @@ function identity(package)
             value = value:gsub("minimum=[^,%]]*,?", "")
         end
         table.insert(parts, name .. "=" .. value)
+    end
+    local deps = package:deps() or {}
+    for _, name in ipairs(table.orderkeys(deps)) do
+        table.insert(parts, "dep:" .. name .. "=" .. identity(deps[name]))
     end
     return hash.strhash128(table.concat(parts, ";"))
 end
