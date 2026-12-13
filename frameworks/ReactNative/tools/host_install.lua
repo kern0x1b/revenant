@@ -1,3 +1,5 @@
+local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
+
 local USAGE = [[usage: ./xmakew l -P . frameworks/ReactNative/tools/host_install.lua stage --app BUILT.app --backports DIR|STORE [--key BUILDHASH] --manifest DIR --output DIR [--bundle-id ID]
        ./xmakew l -P . frameworks/ReactNative/tools/host_install.lua stage --app BUILT.app --packages DIR[,DIR...] --manifest DIR --output DIR [--bundle-id ID]
        ./xmakew l -P . frameworks/ReactNative/tools/host_install.lua deploy --archive FILE --bundle-id ID [--bundle FILE] [--conf KEY=VALUE,...] [--packages FILE] [--provided NAME]
@@ -7,14 +9,14 @@ local USAGE = [[usage: ./xmakew l -P . frameworks/ReactNative/tools/host_install
        ./xmakew l -P . frameworks/ReactNative/tools/host_install.lua window --archive FILE --bundle-id ID --output DIR [--debs FILE,...] [--packages FILE] [--provided NAME] [--dyld FOLDER] [--probe FILE] [--expect NAME,...] [--restore-bundle FILE]
   stage  makes DIR/<app name>.app and DIR/host.tgz from a built host: it adds the manifest folder (EXConstants.bundle from app_config.lua),
           the backports libraries in DIR of --backports (with --key, the generation of that store which the key names; no other
-          generation is picked), refusing a built host that loads a library DIR lacks and naming each one, retargets the library references from /usr/lib/revenant/org.revenant.backports
+          generation is picked), refusing a built host that loads a library DIR lacks and naming each one, retargets the library references from the org.revenant.backports folder of the device root
           to @executable_path/Frameworks, and signs every Mach-O file with ldid. With --bundle-id it refuses a built app whose
           CFBundleIdentifier is another id (rebuild it from a copy made with isolate.lua copy --bundle-id), and it renames the
           executable to RNHost-<last part of the id> (and CFBundleExecutable with it), so that no two installed hosts share a process name.
           Without --backports the weak imports of the frameworks iOS 6 lacks (UserNotifications, Contacts, LocalAuthentication) are retargeted to the
           absolute install name of the Backports library of the same name, when it exports every symbol the host imports from them, and stay on the framework otherwise, which the stage prints.
           Without --backports the host takes its libraries from the shared packages the phone holds: stage carries no Frameworks, refuses a host that loads
-          a library from its own Frameworks, and writes OUT/host-packages.json, each package folder under /usr/lib/revenant that the host loads with the
+          a library from its own Frameworks, and writes OUT/host-packages.json, each package folder under the lib folder of the device root that the host loads with the
           version the build's description in --packages, and the Backports symbols that the host and those packages import (the share/shared-packages folders of the packages it was linked against) names.
   deploy  installs the archive on the claimed phone as /var/stash/<claim holder>/<last part of the id>/<last part of the id>.app, linked
           from /Applications, registers it and, with --bundle, puts the JavaScript bundle at <that .app>/bundle.js and writes
@@ -40,7 +42,7 @@ LIBRARIES = {"libFoundationBackports", "libCoreTextBackports", "libUIKitBackport
              "libGraphicsBackports", "libCoreFoundationBackports", "libSystemBackports", "libIOSurfaceBackports", "libWebKitBackports", "libMapKitBackports",
              "libCoreLocationBackports", "libSecurityBackports", "libCoreMotionBackports", "libCoreTelephonyBackports", "libAVKitBackports", "libContactsBackports", "libLocalAuthenticationBackports", "libTLSBackports"}
 
-local BACKPORTS_SUBDIR = path.join("share", "root", "usr", "lib", "revenant", "org.revenant.backports")
+local BACKPORTS_SUBDIR = path.join("share", "root", layout.lib("org.revenant.backports"):sub(2))
 
 function backports_generation(store, key)
     if not key:match("^%x+$") then
@@ -75,7 +77,7 @@ function missing_backports(otool_text, libraries)
         have[name] = true
     end
     for line in otool_text:gmatch("[^\n]+") do
-        local name = line:find("/usr/lib/revenant/org.revenant.backports/", 1, true) and line:match("org%.revenant%.backports/([^/%s]+)%.dylib")
+        local name = line:find(layout.lib("org.revenant.backports") .. "/", 1, true) and line:match("org%.revenant%.backports/([^/%s]+)%.dylib")
         if name and not have[name] and not table.contains(missing, name) then
             table.insert(missing, name)
         end
@@ -83,7 +85,7 @@ function missing_backports(otool_text, libraries)
     return missing
 end
 
-local OLD_PREFIX = "/usr/lib/revenant/org.revenant.backports"
+local OLD_PREFIX = layout.lib("org.revenant.backports")
 local NEW_PREFIX = "@executable_path/Frameworks"
 local CONF_KEYS = {module = true, bundle = true, engine = true}
 local CONF_BUNDLE = "bundle.js"
@@ -368,7 +370,7 @@ end
 function shared_packages(otool_text, store)
     local names, found = {}, {}
     for line in otool_text:gmatch("[^\n]+") do
-        local name = line:match("^%s+/usr/lib/revenant/([^/%s]+)/")
+        local name = line:match("^%s+" .. layout.pattern_of(layout.lib_root()) .. "/([^/%s]+)/")
         if name and not names[name] then
             names[name] = true
             table.insert(found, name)
@@ -484,7 +486,7 @@ function carried_problems(carried, linked)
         names[path.filename(file)] = true
     end
     for line in linked:gmatch("[^\n]+") do
-        local installed = line:match("^%s+(/usr/lib/revenant/%S+)")
+        local installed = line:match("^%s+(" .. layout.pattern_of(layout.lib_root()) .. "/%S+)")
         local own = line:match("^%s+@executable_path/Frameworks/(%S+)")
         local problem
         if installed and names[path.filename(installed)] then
@@ -522,9 +524,9 @@ local function stage_shared(options)
     local backports_root
     for _, package in ipairs(packages) do
         if package.name == BACKPORTS then
-            backports_root = path.join(path.directory(package.store), "root", "usr", "lib", "revenant", package.name)
+            backports_root = layout.within(path.join(path.directory(package.store), "root"), layout.lib(package.name))
         else
-            local folder = path.join(path.directory(package.store), "root", "usr", "lib", "revenant", package.name)
+            local folder = layout.within(path.join(path.directory(package.store), "root"), layout.lib(package.name))
             for _, library in ipairs(os.files(path.join(folder, "*.dylib"))) do
                 backport_imports((os.iorunv("nm", {"-m", "-arch", "armv7", library})), imports)
             end
@@ -720,7 +722,7 @@ function deploy(options)
             local exports = {}
             for _, library in ipairs(table.orderkeys(imports)) do
                 local local_file = os.tmpfile()
-                if device.fetch(settings, "/usr/lib/revenant/" .. BACKPORTS .. "/" .. library .. ".dylib", local_file) then
+                if device.fetch(settings, layout.lib(BACKPORTS) .. "/" .. library .. ".dylib", local_file) then
                     exports[library] = exported_symbols((os.iorunv("nm", {"-gU", "-arch", "armv7", local_file})))
                 end
                 os.tryrm(local_file)

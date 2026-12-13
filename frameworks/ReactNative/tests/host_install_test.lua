@@ -4,6 +4,7 @@ local ENTITLEMENTS = path.join(TOOLS, "data", "rnhost.entitlements")
 
 local workspace = import("@addon.revenant.workspace", {anonymous = true})
 local host = import("host_install", {rootdir = TOOLS, anonymous = true})
+local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
 
 local function expect(name, condition, detail)
     if not condition then
@@ -56,9 +57,9 @@ function main()
         #arguments == 3 and arguments[1] == "-change" and arguments[2] == sdk and arguments[3] == "@executable_path/Frameworks/libUserNotificationsBackports.dylib" and #notes == 0,
         "got " .. table.concat(arguments, " ") .. " notes " .. table.concat(notes, "; "))
 
-    arguments = host.framework_retargets(linked, weak, defined, {"libUserNotificationsBackports"}, "/usr/lib/revenant/org.revenant.backports")
+    arguments = host.framework_retargets(linked, weak, defined, {"libUserNotificationsBackports"}, layout.lib_root() .. "/org.revenant.backports")
     expect("a shared stage retargets the weak import to the absolute install name of the shared package",
-        #arguments == 3 and arguments[3] == "/usr/lib/revenant/org.revenant.backports/libUserNotificationsBackports.dylib", "got " .. table.concat(arguments, " "))
+        #arguments == 3 and arguments[3] == layout.lib("org.revenant.backports") .. "/libUserNotificationsBackports.dylib", "got " .. table.concat(arguments, " "))
 
     local partial = weak .. "(undefined) weak external _UNMissingSymbol (from UserNotifications)\n"
     arguments, notes = host.framework_retargets(linked, partial, defined, {"libUserNotificationsBackports"})
@@ -129,7 +130,7 @@ function main()
         "message " .. tostring(message))
 
     local uikit = "@executable_path/Frameworks/libUIKitBackports.dylib"
-    local installed = "/usr/lib/revenant/org.revenant.backports/libUIKitBackports.dylib"
+    local installed = layout.lib("org.revenant.backports") .. "/libUIKitBackports.dylib"
     local bundled_uikit = {[uikit] = {current = 0, compatibility = 0}}
     for _, name in ipairs({installed, uikit}) do
         local overlay = macho({dylib_command(0x0C, name, 65536, 65536)})
@@ -175,8 +176,8 @@ function main()
     expect("a folder's Backports libraries are read as they are", #host.backports_libraries(partial) == 17,
         "got " .. #host.backports_libraries(partial))
 
-    local otool = "\t/usr/lib/revenant/org.revenant.backports/libMapKitBackports.dylib (compatibility version 1.0.0, current version 1.0.0)\n"
-        .. "\t/usr/lib/revenant/org.revenant.backports/libTLSBackports.dylib (compatibility version 1.0.0, current version 1.0.0)\n"
+    local otool = "\t" .. layout.lib("org.revenant.backports") .. "/libMapKitBackports.dylib (compatibility version 1.0.0, current version 1.0.0)\n"
+        .. "\t" .. layout.lib("org.revenant.backports") .. "/libTLSBackports.dylib (compatibility version 1.0.0, current version 1.0.0)\n"
         .. "\t/System/Library/Frameworks/UIKit.framework/UIKit (compatibility version 1.0.0, current version 1.0.0)\n"
     local lacking = host.missing_backports(otool, {"libMapKitBackports"})
     expect("stage names each Backports library the host loads and the folder lacks",
@@ -184,22 +185,22 @@ function main()
     expect("a host whose Backports libraries the folder carries lacks none",
         #host.missing_backports(otool, {"libMapKitBackports", "libTLSBackports"}) == 0, "a library was named")
 
-    local layout = path.join("share", "root", "usr", "lib", "revenant", "org.revenant.backports")
+    local staged = layout.within(path.join("share", "root"), layout.lib("org.revenant.backports"))
     local store = path.join(base, "store")
     local older, newer = path.join(base, "generation-a"), path.join(base, "generation-b")
     local key, other = "a800f513dca84e78a72a5c1eb2da98e9", "d50b2a6f3c1e4b7a9d8e0f123456789a"
-    os.mkdir(path.join(older, layout))
-    os.mkdir(path.join(newer, layout))
+    os.mkdir(path.join(older, staged))
+    os.mkdir(path.join(newer, staged))
     for _, name in ipairs(names) do
-        io.writefile(path.join(older, layout, name .. ".dylib"), "")
+        io.writefile(path.join(older, staged, name .. ".dylib"), "")
     end
-    io.writefile(path.join(newer, layout, "libFoundationBackports.dylib"), "")
+    io.writefile(path.join(newer, staged, "libFoundationBackports.dylib"), "")
     os.mkdir(store)
     os.vrunv("ln", {"-s", older, path.join(store, key)})
     os.vrunv("ln", {"-s", newer, path.join(store, other)})
     os.vrunv("touch", {"-t", "203001010000", newer})
     expect("a store generation is named by its key, not by the newest modification",
-        host.backports_generation(store, key) == path.join(store, key, layout)
+        host.backports_generation(store, key) == path.join(store, key, staged)
             and #host.backports_libraries(host.backports_generation(store, key)) == #names,
         "got " .. host.backports_generation(store, key))
     expect("the generation of another key is read on its own, with the libraries it carries",
@@ -220,9 +221,9 @@ function main()
         json.savefile(path.join(base, "org.revenant.swift-runtime-8e5fdec8.json"), {name = "org.revenant.swift-runtime-8e5fdec8", version = "0.8.18+8e5fdec8"})
         local listing = table.concat({
             "RNHost:",
-            "\t/usr/lib/revenant/org.revenant.swift-runtime-8e5fdec8/libswiftCore.dylib (compatibility version 0.0.0, current version 0.0.0)",
-            "\t/usr/lib/revenant/org.revenant.backports/libUIKitBackports.dylib (compatibility version 1.0.0, current version 1.0.0)",
-            "\t/usr/lib/revenant/org.revenant.backports/libFoundationBackports.dylib (compatibility version 1.0.0, current version 1.0.0)",
+            "\t" .. layout.lib("org.revenant.swift-runtime-8e5fdec8") .. "/libswiftCore.dylib (compatibility version 0.0.0, current version 0.0.0)",
+            "\t" .. layout.lib("org.revenant.backports") .. "/libUIKitBackports.dylib (compatibility version 1.0.0, current version 1.0.0)",
+            "\t" .. layout.lib("org.revenant.backports") .. "/libFoundationBackports.dylib (compatibility version 1.0.0, current version 1.0.0)",
             "\t/System/Library/Frameworks/UIKit.framework/UIKit (compatibility version 1.0.0, current version 1.0.0)",
             ""}, "\n")
         local packages = host.shared_packages(listing, {base})
@@ -233,7 +234,7 @@ function main()
         expect("each shared package keeps the folder whose description named it", packages[1].store == path.absolute(base) and packages[2].store == path.absolute(base),
             "the stores are " .. tostring(packages[1].store) .. " and " .. tostring(packages[2].store))
         local carrying = "\t@executable_path/Frameworks/libswiftCore.dylib (compatibility version 0.0.0, current version 0.0.0)\n"
-            .. "\t/usr/lib/revenant/org.revenant.libcxx-5fcbdd3a/libc++.1.dylib (compatibility version 1.0.0, current version 1.0.0)\n"
+            .. "\t" .. layout.lib("org.revenant.libcxx-5fcbdd3a") .. "/libc++.1.dylib (compatibility version 1.0.0, current version 1.0.0)\n"
         expect("a host that carries its Swift runtime and loads libc++ from the phone has no problem",
             #host.carried_problems({"/a/Frameworks/libswiftCore.dylib"}, carrying) == 0, "a carried runtime was refused")
         local twice = host.carried_problems({"/a/Frameworks/libswiftCore.dylib"}, listing)
@@ -259,7 +260,7 @@ function main()
             runtime_key = phone_device.runtime_key,
             runtime_audit = function (settings, roots, key)
                 asked = {settings = settings, roots = roots, key = key}
-                return {"/usr/lib/revenant/org.revenant.uniformtypeidentifiers-f72850ed/libswiftUniformTypeIdentifiers.dylib links org.revenant.swift-runtime-0a2b76cd"}, {}
+                return {layout.lib("org.revenant.uniformtypeidentifiers-f72850ed") .. "/libswiftUniformTypeIdentifiers.dylib links org.revenant.swift-runtime-0a2b76cd"}, {}
             end
         }
         local shared = {{name = "org.revenant.backports", version = "1"}, {name = "org.revenant.swift-runtime-8e5fdec8", version = "1"},
