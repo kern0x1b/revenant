@@ -130,13 +130,13 @@ No test in the tree covers the iOS 6 device path of an entry unless its Checked 
 - Stands in for: the output path of `AVAudioSession` and `AVAudioPlayer`, which SceneKit uses on the device. The OpenAL device, the ExtAudioFile
   decode, source playback and stream playback run on the macOS host and on the 6.1.3 emulator.
 - Gaps: no `AVAudioSession` category is set, so output follows the default session (mute switch, other audio). On the emulator (iPhone4,1)
-  the runtime case `frameworks/Backports/tests/runtime/cases/scenekit_audio.m` (removed in #285, it played sound on the phone) passed its positive mode: OpenAL opens an output device,
+  the runtime case `frameworks/Backports/tests/runtime/cases/scenekit_audio.m` (removed in #285, it played sound on a jailbroken iOS 6 device) passed its positive mode: OpenAL opens an output device,
   `ALC_EXT_ASA` is present, the three ASA procedures resolve through `alcGetProcAddress`, ExtAudioFile decodes a 2 s tone at 8000 Hz, and a
   source and a stream start and finish on their own. The tone fits its 3 s window with about 0.2 s of guest time to spare. The kernel reads the
   IO proc deadline (`CoreAudioHle::next_io_proc_deadline`) each time it chooses its next wakeup, so a callback in flight does not hide it; the
   IO proc keeps the grid of its start time (C22). Behaviour under host load is not checked.
 - Checked: the emulator case (positive and negative modes). The host tests of these paths no longer play sound (#285): `action_run_test.m` has no audio cases, and `audio_test.m` was removed.
-- Removal: a run on a real iPhone 4S with the mute switch set and other audio playing.
+- Removal: a run on a real jailbroken iOS 6 device with the mute switch set and other audio playing.
 
 ### C17. SCNView adopts SCNSceneRenderer; two members raise, and three properties store their value without effect
 
@@ -355,7 +355,7 @@ that are not text.
 
 - Stands in for: the latency of `VNRecognizeTextRequest` on the device, which Apple's engine provides.
 - Why: Tesseract's LSTM runs on the A5 CPU, and its page analysis runs first. The dominant cost is not profiled.
-- Behavior: on the iPhone 4S the accurate level takes seconds for a two-line fixture and tens of seconds for a 12-line page; the fast level is
+- Behavior: on a jailbroken iOS 6 device the accurate level takes seconds for a two-line fixture and tens of seconds for a 12-line page; the fast level is
   faster than the accurate one on the same fixtures.
 - Removal: a profile that names the dominant cost on the device, and a change that brings a 12-line page below a stated target with the accurate
   fixtures unchanged.
@@ -388,7 +388,7 @@ The find backport stands in for the find of WebKit behind `UIFindInteraction` (i
 - Native find on iOS 6.1.3: the `UIWebView` document view answers `findString:options:` through its `WebView`, and
   `markAllMatchesForText:caseSensitive:highlight:limit:` counts the same matches as the script. The backport does not use it; whether it scrolls
   the page is not checked.
-- Removal: a device run on the iPhone 4S with the same counts, and a check that a page script still reads its text after the search is cleared.
+- Removal: a device run on a jailbroken iOS 6 device with the same counts, and a check that a page script still reads its text after the search is cleared.
 
 ### C39. Search results come by polling, not from the page
 
@@ -504,7 +504,7 @@ The find backport stands in for the find of WebKit behind `UIFindInteraction` (i
   media server is not an exported symbol, and no AVFoundation class on the device holds one.
 - A track counts as visual when its media type is video or it has the visual characteristic. On the iPhone 4S a composition video track answers NO to
   `hasMediaCharacteristic:AVMediaCharacteristicVisual`, because it carries no format description, while its media type is video.
-- Checked: `frameworks/Backports/tests/AVFoundation/track_frame_duration_test.m` on the host and on an iPhone 4S, on a clip with unequal frame
+- Checked: `frameworks/Backports/tests/AVFoundation/track_frame_duration_test.m` on the host and on a jailbroken iOS 6 device, on a clip with unequal frame
   durations, played by a composition track, with an empty segment, stretched to twice its length, and as an audio track.
 - Removal: none for iOS 6; the system does not store the value, and no cheaper route exists.
 
@@ -643,7 +643,7 @@ The find backport stands in for the find of WebKit behind `UIFindInteraction` (i
 - Checked: the getter text was compiled against stand-in types at an iOS 7 target; the Swift overlay itself was not typechecked for iOS 6. The 6.1.3
   shared cache exports `NSURLUbiquitousItemIsDownloadedKey`, `NSURLUbiquitousItemPercentDownloadedKey`, `NSMetadataUbiquitousItemIsDownloadedKey` and
   `NSMetadataUbiquitousItemPercentDownloadedKey`, and no downloading-status key. The percent key is not used, because an iCloud item cannot be put in
-  each state on the test device to check it.
+  each state on a jailbroken iOS 6 device to check it.
 - Removal: none for iOS 6. A device check of `.current` and `.notDownloaded` against a real iCloud file would replace the assumption that the deprecated key is accurate.
 
 ### C56. The iOS 6 `NSURL` escapes what macOS keeps in a host or port, and does not split a fragment off a URL without an authority

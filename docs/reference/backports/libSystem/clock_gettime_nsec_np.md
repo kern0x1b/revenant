@@ -38,5 +38,5 @@ is replaced. A call is the trampoline's check and one system call or one `mach_a
 `frameworks/Backports/tests/libsystem_unfair/main.c` checks that each of the eight clocks answers, does not run backwards, and gains what a 30 ms
 sleep and 60 ms of work should (the sleep for the wall clocks, the work and not the sleep for the two CPU clocks). Every clock but the raw pair
 agrees with the macOS function within 50 ms (20 ms for the CPU clocks). The twelve invalid identifiers answer 0, as on macOS, and
-`CLOCK_REALTIME` agrees with `gettimeofday`. The same fixture runs on the iPhone 4S with iOS 6.1.3 through the device test, with the lock checks
+`CLOCK_REALTIME` agrees with `gettimeofday`. The same fixture runs on a jailbroken iOS 6.1.3 device through the device test, with the lock checks
 of [os_unfair_lock](os_unfair_lock.md).

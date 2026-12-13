@@ -127,7 +127,7 @@ and why, so it is not rediscovered later.
 
 - The bounded division and remainder (`revenant_quotient`, `revenant_remainder`) need a device float division with a relative
   error up to 2^-18, and results up to 2^22 in highp int, which ES 1.00 guarantees only at 16 bits. The float check covers
-  the first. The ES 2 probe's `udiv_u_i32` and `urem_u_i32` maps check both on the 4S, and the run is owed for the
+  the first. The ES 2 probe's `udiv_u_i32` and `urem_u_i32` maps check both on a jailbroken iOS 6 device, and the run is owed for the
   regenerated artefact.
 
 ## Design choices
@@ -139,14 +139,14 @@ and why, so it is not rediscovered later.
 - A buffer read at the instance id is read as uniforms of that instance's element: the uniform carries
   `instanceStride` set to the element size, and the host offsets it by the instance of each draw. A dynamic index into an
   array member of a buffer is a select chain over one uniform per element, as for a constant table. The instance probe
-  checks both on the 4S through the Metal backport.
+  checks both on a jailbroken iOS 6 device through the Metal backport.
 - A square float matrix member (`float2x2`, `float3x3`, `float4x4`) is one `uniform matN`. A load of a column, or of a lane
   of one, becomes an index into it. Metal pads a column of a float3 matrix to four floats, so the host packs only the three
-  floats of each column for `glUniformMatrix3fv`. The instance probe checks the column-major product on the 4S against a
+  floats of each column for `glUniformMatrix3fv`. The instance probe checks the column-major product on a jailbroken iOS 6 device against a
   host reference, and a transposed upload must fail the same reference.
 - A read of a texture at the thread position is a nearest fetch of the texel centre, with the size from the host. A
   logical shift right of a thread position, or of one of its lanes, by a constant is an integer division by 2^k. The
-  texture stage of the ES 2 probe checks both on the 4S: exact for the sizes it runs, which are up to 1024 by 1024.
+  texture stage of the ES 2 probe checks both on a jailbroken iOS 6 device: exact for the sizes it runs, which are up to 1024 by 1024.
 - Internal helper functions are inlined at each call site. They are not emitted as GLSL
   functions, so their sampler and texture parameters map to the caller's bindings.
 - A buffer argument with an element count that the host declares (`kBufferCaps` in `translate.cpp`). A scalar pointer

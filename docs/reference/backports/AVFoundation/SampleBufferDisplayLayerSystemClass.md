@@ -95,7 +95,7 @@ Tests: `frameworks/Backports/tests/runtime/cases/avfoundation_display_layer.m` c
 and matrix, and `frameworks/Backports/tests/avfoundation_test.lua` checks that the Backports objects define no class of the name and none of
 the system's own members.
 
-## On the iPhone 4S (iPhone4,1, iOS 6.1.3)
+## On a jailbroken iOS 6.1.3 device
 
 On the device, enqueueing `32BGRA`, `420v` and `420f` frames (64x64, `DisplayImmediately`) raises nothing, and `isReadyForMoreMediaData` is 1 before and after it.
 The device case is `frameworks/Backports/tests/runtime/cases/avfoundation_system_display_layer.m`.
