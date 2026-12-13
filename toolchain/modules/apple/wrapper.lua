@@ -49,7 +49,7 @@ function install(package, opt)
         "includes(\"" .. path.join(root, "toolchain") .. "/includes/revenant.lua\")",
         "set_config(\"apple_minimum\", \"" .. toolchain:config("deployment") .. "\")",
         "set_config(\"apple_sdk\", \"" .. sdk .. "\")",
-        "includes(\"apple-ios\")",
+        "includes(\"" .. path.join(root, "toolchain", "includes", "apple-ios") .. "\")",
     }
     for _, folder in ipairs(includes) do
         table.insert(lines, "includes(\"" .. folder .. "\")")
