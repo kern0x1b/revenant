@@ -41,7 +41,7 @@ exports both folders it uses, and links `xmake` and `xmake-global` of the cache 
 outputs are outside both folders: each `build/` and `.xmake/` that git ignores, in the main checkout, in every worktree,
 and in every framework.
 
-The firmware keeps only 6.1.3 and 6.0, and only armv7 within them; the scratch sweep (below) removes what is beyond that.
+The firmware keeps only 6.1.3 and 6.0, and only armv7 within them; the scratch of other releases is removed by hand.
 
 An emulator run clones the golden root file system. Its TMPDIR is `tmp` inside its run folder. When the run ends, pass or
 fail, its root file system clone, its TMPDIR and its runtime folders are removed, unless `--keep` is given; the run folder
@@ -49,7 +49,8 @@ keeps its results and verdict.
 
 ## How to free disk
 
-Disk use is in the two folders of [What lives where](#what-lives-where). In this order:
+Disk use is in the two folders of [What lives where](#what-lives-where). Removing is by hand, and nothing removes by age or
+by open files: you remove the folder you no longer need, when no build of it is running.
 
 1. Look at what takes the room:
 
@@ -57,66 +58,19 @@ Disk use is in the two folders of [What lives where](#what-lives-where). In this
 
    `du` counts an APFS clone at its full size, so the sum can be above what the disk holds.
 
-2. List what the sweep would remove, with the reason and the size. It reads only:
+2. Remove what is finished:
 
-       ./xmakew l -P . tools/clean.lua --dry-run
-
-3. Remove it:
-
-       ./xmakew l -P . tools/clean.lua
-
-   This removes the build outputs and the scratch of the checkouts, and the installs and build folders of the store that
-   have had no user for seven days. `--all` removes the whole cache as well (see [One clean](#one-clean)). The sweep is safe
-   while builds run. The rules are in [The package store](../reference/toolchain/store.md#the-sweep).
+   - the scratch of a finished task: `rm -rf .cache/scratch/<task>`;
+   - the build folder of a checkout, which the next build makes again: `rm -rf build`;
+   - the store, which the next `./xmakew f` installs again from the pinned sources: `rm -rf ~/.revenant/store`, only when no
+     build runs against it (see [The shared store](#the-shared-store)).
 
 Do not remove installs by hand with xmake's own clean (`require --clean`). It sees only the installs that a target links,
 so it can remove a toolchain or a binary package that a project uses.
 
-## One clean
 
-    ./xmakew l -P . tools/clean.lua [--dry-run]
-    ./xmakew l -P . tools/clean.lua --all [--dry-run]
 
-| Level | Removes | Keeps |
-| --- | --- | --- |
-| default | each worktree's ignored `.xmake` and `build`, the scratch folders of the cache, and of the store what has had no user for seven days | the rest of the store, the other folders of the cache |
-| `--all` | the build outputs, everything under the cache and its links to the store, and of the store what has had no user for seven days | the rest of the store |
 
-Only ignored and untracked build folders are removed: `git check-ignore` decides. The store is shared by every checkout
-of the machine, so `clean` removes from it only by the rules of [the package store](../reference/toolchain/store.md): never
-what a project, a tool, a running process or a kept install uses. With `--dry-run` it removes nothing and prints what of
-the store no project uses.
-
-## Scratch: kept while it is used, removed when it is not
-
-`./xmakew` sweeps the scratch of finished tasks by itself, at most once a day, and prints what it freed:
-
-    ./xmakew l -P . tools/clean.lua --scratch [--dry-run]
-
-The sweep removes a folder `scratch/<name>` only when all three hold:
-
-- no live worktree is named after it: the names come from `git worktree list` of the checkout, and the checkout's own
-  name is always kept;
-- nothing in it was modified in the last seven days (`find -mtime`);
-- no process has a file open in it (`lsof -F n` lists every open path once, and the folder is matched against them).
-
-The same run sweeps the package store, at most once a day for the whole machine
-([The package store](../reference/toolchain/store.md)), and removes the firmware that the configured releases do not
-need, with the same open-file check. If `lsof` fails, nothing is removed, and the command exits non-zero and says why.
-The sweep records its run in `.cache/.scratch-swept`, and the wrapper runs it again only when that file is more than a day old.
-
-The freed size is the change in free space on the volume, read with `df` before and after the sweep, not the sum of
-`du`. Clones share their blocks, so `du` counts a clone's full size although it frees nothing. A clone (`cp -c -p`, or
-`ditto` within one volume) takes no free space; `cp -p` takes the full size.
-
-There is no clone across volumes, so a copy from a disk image is real. Every emulator image is a clone
-(`emulator.clone` is `cp -c -R`), and the files the emulator copies into its image use `cp -c -p` too. The firmware's
-root filesystem is copied once per release out of its disk image, with `ditto`; each emulator image after that is a clone of it.
-
-Package installs clone too: the xmake patch in `packages/x/xmake/patches/` makes `os.cp` and `os.vcp` use `clonefile(2)`
-for each regular file whose two volumes are the same. A destination that must be writable, a same-content check, another
-volume, a symlink source or an existing destination uses xmake's ordinary copy. The bytes written are unchanged, so the
-patch declares no build-output change and no package key moves.
 
 ## The shared store
 
@@ -131,7 +85,7 @@ the store's package sources do not lie inside a git work tree which a ceiling do
 reason, names the `xmakew` to use, and stops before any package is installed.
 
 **The cache and the store are two folders.** `REVENANT_CACHE` may not be the store, a folder inside it, or a link into it.
-`./xmakew` refuses such a value, and `tools/clean.lua --all` would delete the store together with the cache. A cache that
+`./xmakew` refuses such a value, since removing the cache would then remove the store. A cache that
 holds an `xmake` or `xmake-global` folder of its own is refused: remove those two folders, and the next `./xmakew` makes the
 links to the store.
 
