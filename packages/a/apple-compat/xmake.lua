@@ -34,7 +34,7 @@ package("apple-compat")
             "set_config(\"apple_minimum\", \"" .. toolchain:config("deployment") .. "\")",
             "set_config(\"apple_sdk\", \"" .. package:config("apple_sdk") .. "\")",
             "set_config(\"apple_compat_only\", true)",
-            "includes(\"apple-ios\")",
+            "includes(\"" .. path.join(root, "toolchain", "includes", "apple-ios") .. "\")",
             "option(\"component\", {type = \"string\", default = \"\"})",
             "includes(\"" .. data.src("apple-compat") .. "\")",
             "set_defaultplat(\"iphoneos\")",
