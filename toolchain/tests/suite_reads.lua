@@ -669,7 +669,7 @@ local EXTRA = {
         "toolchain/tests/xmake.lua",
         "toolchain/tests/addon/fixtures.lua",
         "toolchain/tests/addon/requires_sources_test.lua",
-        "toolchain/tools/recipe_stamp.sh",
+        "toolchain/tools/recipe_stamp.lua",
         "packages/**/port/digest.lua",
     },
     data_test = {

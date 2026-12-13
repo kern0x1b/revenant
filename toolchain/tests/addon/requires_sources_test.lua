@@ -137,17 +137,17 @@ function failures(opt)
     end
 
     -- xmakew's configure: a clean configure when a recipe digest changed since the last one that succeeded
-    -- (toolchain/tools/recipe_stamp.sh), and a plain configure otherwise. wrapped = false is the plain one.
-    local helper = path.join(opt.modules, "..", "tools", "recipe_stamp.sh")
+    -- (toolchain/tools/recipe_stamp.lua), and a plain configure otherwise. wrapped = false is the plain one.
+    local helper = path.join(opt.modules, "..", "tools", "recipe_stamp.lua")
     local stamp = path.join(folder, "digests.stamp")
     local function configure(wrapped)
         local args = {"f", "-y", "-P", project}
-        if wrapped ~= false and os.execv("sh", {helper, "check", repo, stamp}, {try = true}) ~= 0 then
+        if wrapped ~= false and os.execv(os.programfile(), {"lua", helper, "check", repo, stamp}, {try = true}) ~= 0 then
             table.insert(args, "-c")
         end
         os.vrunv(os.programfile(), args, {curdir = project, envs = {XMAKE_GLOBALDIR = global, XMAKE_ADDONS_SOURCEDIRS = "{}"}})
         if wrapped ~= false then
-            os.vrunv("sh", {helper, "record", repo, stamp})
+            os.vrunv(os.programfile(), {"lua", helper, "record", repo, stamp})
         end
     end
 
