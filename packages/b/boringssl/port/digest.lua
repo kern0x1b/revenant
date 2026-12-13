@@ -1,1 +1,1 @@
-boringssl_sources_digest = "bbce692d0d835d734b207d6f60f1fc18"
+boringssl_sources_digest = "830a7781c7e5c4a00d62feb3b9871d12"

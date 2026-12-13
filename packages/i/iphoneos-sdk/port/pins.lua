@@ -1,8 +1,7 @@
 -- What defines the content of each iPhoneOS SDK: where it is downloaded from, its checksums and its patches.
 -- The recipe reads these pins, and the llvm requirement key (port/key.lua) hashes them. Editing the recipe's code,
 -- its imports or its comments leaves the key alone; editing a pin changes the key, because it changes the SDK.
-function data()
-    return {
+iphoneos_sdk_pins = {
     urls = {
         ["16.4"] = "theos/sdks/releases/download/master-146e41f/iPhoneOS16.5.sdk.tar.xz",
         ["26.2"] = "xybp888/iOS-SDKs/releases/download/iOS26.2-SDKs/iPhoneOS26.2.sdk.zip",
@@ -23,4 +22,3 @@ function data()
         sha256 = "dc8ae0c469a73c70313b13b0c5d0f7691c4627d7b1ca77adaa0a87364a961ee8",
     },
 }
-end

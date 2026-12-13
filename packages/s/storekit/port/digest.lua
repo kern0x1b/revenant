@@ -1,1 +1,1 @@
-storekit_sources_digest = "ae9c46954d29025d553374a8061a6673"
+storekit_sources_digest = "7c7939d1aef66c564b1aba096502355e"

@@ -1,1 +1,1 @@
-musickit_sources_digest = "fdd8d6d412e9e4892e27f99bef4c5b24"
+musickit_sources_digest = "f4f70eece844e2500bd86dbad128a88b"

@@ -4,7 +4,8 @@ package("iphoneos-sdk")
     set_description("The iPhoneOS SDK a build compiles and links against, fetched and verified on the machine that uses it, laid out as an Xcode developer folder with what Xcode once shipped and dropped: Csu's startup objects and libgcc_s.1 in usr/lib, and libarclite in the toolchain")
     set_license("LicenseRef-Apple-SDK")
 
-    local pins = import("pins", {rootdir = path.join(os.scriptdir(), "port"), anonymous = true}).data()
+    includes(path.join(os.scriptdir(), "port", "pins.lua"))
+    local pins = iphoneos_sdk_pins
     add_urls("https://github.com/$(version)", {version = function (version)
         return pins.urls[tostring(version)]
     end})
