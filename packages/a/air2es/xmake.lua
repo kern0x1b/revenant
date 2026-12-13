@@ -1,4 +1,3 @@
-includes("../../../toolchain/includes/revenant.lua")
 package("air2es")
     set_kind("binary")
     set_homepage("https://github.com/kern0x1b/revenant/tree/main/frameworks/Backports/src/air2es")

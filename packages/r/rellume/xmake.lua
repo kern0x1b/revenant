@@ -1,4 +1,3 @@
-includes("../../../toolchain/includes/revenant.lua")
 package("rellume")
     includes(path.join(os.scriptdir(), "port", "digest.lua"))
     add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = rellume_sources_digest, type = "string", readonly = true})

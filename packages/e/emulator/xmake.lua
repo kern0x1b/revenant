@@ -1,4 +1,3 @@
-includes("../../../toolchain/includes/revenant.lua")
 package("emulator")
     includes(path.join(os.scriptdir(), "port", "digest.lua"))
     add_configs("digest", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = emulator_sources_digest, type = "string", readonly = true})
