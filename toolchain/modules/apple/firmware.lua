@@ -7,6 +7,7 @@ import("img3")
 import("cache", {rootdir = path.join(os.scriptdir(), "..")})
 import("workspace", {rootdir = path.join(os.scriptdir(), "..")})
 import("exclusive", {rootdir = path.join(os.scriptdir(), "..")})
+import("heavy", {rootdir = path.join(os.scriptdir(), "..")})
 
 PLATFORMS = {
     armv6 = {"s5l8720x", "s5l8900x"},
@@ -26,6 +27,23 @@ LIBRARY_FOLDERS = {"usr/lib", "System/Library/Frameworks", "System/Library/Priva
 
 local function home()
     return path.directory(dyld.root())
+end
+
+-- The items another checkout can clone instead of a download (heavy.lua). A consumer asks for the one it reads;
+-- when no checkout holds it, the command downloads it as before.
+local function rootfs_complete(folder)
+    return os.isfile(path.join(folder, "System", "Library", "CoreServices", "SystemVersion.plist"))
+end
+local function kernelcache_complete(folder)
+    return os.isfile(path.join(folder, "kernel.macho"))
+end
+local ROOTFS = heavy.item("firmware/rootfs", "*/*", rootfs_complete)
+local KERNELCACHE = heavy.item("firmware/kernelcache", "*/*", kernelcache_complete)
+local CATALOG_FILE = heavy.item("firmware", "catalog.json", os.isfile)
+
+-- The entry of a device and build inside the rootfs or kernelcache folders: <identifier>/<version>_<build>.
+local function entry_of(firmware)
+    return firmware.identifier .. "/" .. firmware.version .. "_" .. firmware.build
 end
 
 local function architecture_of(platform)
@@ -201,6 +219,9 @@ end
 
 -- The catalog on disk, or nil when there is none or it was made for other sources. Reads no network.
 local function local_catalog()
+    if not os.isfile(catalog_file()) then
+        heavy.provision(CATALOG_FILE, {only = {["catalog.json"] = true}})
+    end
     local catalog = os.isfile(catalog_file()) and json.loadfile(catalog_file())
     if catalog and table.concat(catalog.sources or {}, " ") ~= table.concat(sources(), " ") then
         return nil
@@ -828,6 +849,9 @@ function architecture(platform)
 end
 
 function catalog()
+    if not os.isfile(catalog_file()) then
+        heavy.provision(CATALOG_FILE, {only = {["catalog.json"] = true}})
+    end
     local loaded = os.isfile(catalog_file()) and json.loadfile(catalog_file())
     if not loaded or table.concat(loaded.sources or {}, " ") ~= table.concat(sources(), " ") then
         loaded = refresh_catalog()
@@ -884,6 +908,7 @@ end
 function rootfs(identifier, minimum, opt)
     opt = opt or {}
     local firmware = device_firmware(identifier, minimum)
+    heavy.provision(ROOTFS, {only = {[entry_of(firmware)] = true}})
     local folder = rootfs_folder(firmware)
     if os.isfile(path.join(folder, "System", "Library", "CoreServices", "SystemVersion.plist")) then
         return folder, firmware
@@ -1002,6 +1027,7 @@ end
 
 function kernelcache(identifier, minimum)
     local firmware = device_firmware(identifier, minimum)
+    heavy.provision(KERNELCACHE, {only = {[entry_of(firmware)] = true}})
     local kernel = path.join(kernelcache_folder(firmware), "kernel.macho")
     if os.isfile(kernel) then
         return kernel, firmware

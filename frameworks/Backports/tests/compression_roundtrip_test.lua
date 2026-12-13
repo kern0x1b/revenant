@@ -14,12 +14,17 @@ local function recipe_commit(package)
     return commit
 end
 
+-- The clones are made in a folder of this run and removed with it: git makes their packs read-only,
+-- so they are made writable before the folder is removed.
+local clones
+
 local function sources()
     local lzfse, lz4, xz = os.getenv("REVENANT_LZFSE_SOURCE"), os.getenv("REVENANT_LZ4_SOURCE"), os.getenv("REVENANT_XZ_SOURCE")
     if lzfse and lz4 and xz then
         return path.absolute(lzfse), path.absolute(lz4), path.absolute(xz)
     end
-    local into = path.join(os.projectdir(), ".cache", "compression-sources")
+    clones = path.join(workspace.fresh("compression-sources"), "sources")
+    local into = clones
     checkout.pinned(into, {
         {name = "lzfse", url = "https://github.com/lzfse/lzfse.git", tag = "lzfse-1.0", commit = recipe_commit("lzfse"), sparse = {"src"}},
         {name = "lz4", url = "https://github.com/lz4/lz4.git", tag = "v1.9.2", commit = recipe_commit("lz4"), sparse = {"lib"}},
@@ -100,7 +105,7 @@ local function deterministic_bytes(count, seed)
     return table.concat(out)
 end
 
-function main()
+local function run()
     local lzfse, lz4, xz = sources()
     local work = workspace.fresh("compression-roundtrip")
     local include = shim(work, path.join(lzfse, "src"), lz4, xz)
@@ -172,4 +177,33 @@ function main()
     assert(#failures == 0, "the Compression backport and macOS libcompression disagree:\n  " .. table.concat(failures, "\n  "))
     os.tryrm(work)
     print("COMPRESSION_ROUNDTRIP_TEST passed")
+end
+
+local function remove_clones()
+    if clones and os.exists(clones) then
+        os.vrunv("chmod", {"-R", "u+w", path.directory(clones)})
+        os.tryrm(path.directory(clones))
+    end
+end
+
+function main()
+    local failure
+    try {
+        function ()
+            run()
+        end,
+        catch {
+            function (raised)
+                failure = raised
+            end
+        },
+        finally {
+            function ()
+                remove_clones()
+            end
+        }
+    }
+    if failure then
+        raise("%s", tostring(failure))
+    end
 end
