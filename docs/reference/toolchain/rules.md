@@ -7,7 +7,7 @@ The target rules and the values each one reads, the settings a port sets for the
 | Rule | Target | Reads |
 | --- | --- | --- |
 | `@addon/revenant/tweak` | a MobileSubstrate dylib | `tweak.filter`, `revenant.install`, `revenant.libraries` |
-| `@addon/revenant/daemon` | an executable in `/usr/libexec` | `revenant.install`, `revenant.libraries`; its LaunchDaemons plist through `add_installfiles` |
+| `@addon/revenant/daemon` | an executable in `/private/var/revenant/libexec` | `revenant.install` (an Apple folder, when the system must find the program there), `revenant.libraries`; its LaunchDaemons plist through `add_installfiles` |
 | `@addon/revenant/app` | `Name.app` | `app.plist-file`, `app.plist`, `app.resources`, `app.frameworks`, `app.url-scheme` |
 | `@addon/revenant/library` | a shared library an application bundles | the values on any target below; checked, stripped, signed and import-checked with the bundle |
 | `@addon/revenant/swift` | added beside one of the rules above | `swift.module` (default the target's name), `swift.flags`, `swift.application_floor` (a version such as `15`: a reference to a declaration outside the system modules is checked as if the deployment target were at least that version; system declarations are still checked against the deployment target) |
@@ -96,7 +96,7 @@ A check runs when a file it names is staged or changed, and on every run that is
 
 | Path | What is there |
 | --- | --- |
-| `/usr/libexec/` | a `daemon` executable, through `revenant.install` |
+| `/private/var/revenant/libexec/` | a `daemon` executable (its default; `revenant.install` names another folder) |
 | `/private/var/revenant/lib/<Package>/` | the shared libraries a tweak or daemon loads, of the packages named by `revenant.libraries`; only the libraries it loads |
 | `/private/var/revenant/lib/org.revenant.backports/` | the backports' libraries; one set per process |
 | `/var/lib/revenant/tessdata/` | the Vision text models that the backports read, `fast/` and `best/`, written by the backports package |
