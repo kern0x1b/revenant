@@ -29,7 +29,7 @@ local ROW_CENTRE_POINTS = 42
 local EXTERNAL_TOUCHES = {["swipe-real"] = {"drag 0.974 ROW 0.70 ROW", "tap 0.941 ROW"}}
 
 local function phone()
-    local device = import("@addon.revenant.device", {anonymous = true})
+    local device = import("device", {anonymous = true})
     local settings = device.bind(os.curdir())
     local key = settings.udid ~= "" and settings.udid
     if not key and settings.host ~= "127.0.0.1" then
@@ -103,7 +103,7 @@ local function guest_stamp()
         table.insert(digests, path.filename(file) .. "=" .. hash.sha256(file))
     end
     table.insert(digests, "daemon=" .. hash.sha256(path.join(os.projectdir(), "toolchain", "rules", "daemon", "xmake.lua")))
-    table.insert(digests, "sdk=" .. import("@addon.revenant.workspace", {anonymous = true}).sdk())
+    table.insert(digests, "sdk=" .. import("workspace", {anonymous = true}).sdk())
     table.sort(digests)
     return hash.strhash128(table.concat(digests, ";"))
 end

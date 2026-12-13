@@ -1,3 +1,4 @@
+includes("../../toolchain/includes/revenant.lua")
 local component = get_config("component")
 if component ~= "" and component ~= "Combine" then
     return
@@ -18,7 +19,7 @@ if is_plat("iphoneos") then
     target("CombineXCTest")
         set_kind("static")
         set_default(false)
-        add_rules("@addon/revenant/swift")
+        add_rules("swift")
         set_values("swift.module", "XCTest")
         add_deps("UIKitBackports", "CoreDataBackports")
         set_optimize("fastest")
@@ -27,7 +28,7 @@ if is_plat("iphoneos") then
 
     target("CombineTests")
         set_default(false)
-        add_rules("@addon/revenant/daemon", "@addon/revenant/swift")
+        add_rules("daemon", "swift")
         add_deps("CombineXCTest")
         add_packages("combine")
         add_deps("CoreFoundationBackports", "UIKitBackports", "CoreDataBackports")
@@ -55,7 +56,7 @@ if is_plat("iphoneos") then
         add_packages("combine", "swift")
         add_tests("templates")
         on_test(function (target)
-            local gyb = import("@addon.revenant.apple.gyb", {anonymous = true})
+            local gyb = import("apple.gyb", {anonymous = true})
             local swift_source = path.join(target:pkg("swift"):installdir(), "share", "swift-source")
             local header = io.readfile(sources(target, "utils", "template_header.txt")):gsub("\n$", "")
             local templates = os.files(sources(target, "Combine", "**.gyb"))
@@ -75,7 +76,7 @@ if is_plat("iphoneos") then
     target("CombineHelpersTests")
         set_default(false)
         set_kind("binary")
-        add_rules("@addon/revenant/apple-ios", "@addon/revenant/swift")
+        add_rules("apple-ios", "swift")
         add_deps("FoundationBackports")
         add_frameworks("Foundation", "CoreFoundation")
         set_optimize("fastest")

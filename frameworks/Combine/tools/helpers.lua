@@ -19,7 +19,7 @@ function locks(helpers, test, folder)
 end
 
 function autolink(install, probe, objectfile)
-    local macho = import("@addon.revenant.apple.macho", {anonymous = true})
+    local macho = import("apple.macho", {anonymous = true})
     for _, library in ipairs({"Combine", "CombineHelpers"}) do
         if table.contains(table.wrap(probe:get("links")), library) then
             raise("%s names -l%s, so the link does not show whether the objects record it", probe:name(), library)

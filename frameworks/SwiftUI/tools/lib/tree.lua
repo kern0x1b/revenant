@@ -1,4 +1,4 @@
-local shared = import("@addon.revenant.member", {anonymous = true})
+local shared = import("member", {anonymous = true})
 
 function root(...)
     return shared.root(os.scriptdir(), ...)
@@ -17,7 +17,7 @@ function api(...)
 end
 
 function workspace()
-    return import("@addon.revenant.workspace", {anonymous = true})
+    return import("workspace", {anonymous = true})
 end
 
 function sdk()
