@@ -38,7 +38,8 @@ package("emulator-guest")
     end)
 
     on_test(function (package)
+        local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
         for _, name in ipairs({"revenant-runner", "revenant-sblaunch"}) do
-            assert(os.isfile(path.join(package:installdir(), "usr", "libexec", name)))
+            assert(os.isfile(path.join(package:installdir(), layout.libexec():sub(2), name)))
         end
     end)
