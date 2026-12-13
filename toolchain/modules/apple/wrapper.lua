@@ -1,4 +1,3 @@
-import("core.package.addon")
 
 local timing = import("timing", {rootdir = os.scriptdir(), anonymous = true})
 
@@ -40,7 +39,6 @@ end
 function install(package, opt)
     local toolchain = assert(package:toolchains(), package:name() .. " is built with the apple-ios toolchain")[1]
     toolchain:load()
-    local revenant = addon.addons()[addon.dirname("revenant")] or raise("%s is built with the revenant addon's rules, and no revenant addon is installed", package:name())
     local recipes = import("package_recipes", {anonymous = true})
     local project = path.join(recipes.build_folder(package), package:name())
     os.mkdir(project)
@@ -59,7 +57,6 @@ function install(package, opt)
     table.join2(lines, opt.lines or {})
     table.join2(lines, {"set_defaultplat(\"iphoneos\")", "set_defaultarchs(\"iphoneos|" .. package:arch() .. "\")", ""})
     io.writefile(path.join(project, "xmake.lua"), table.concat(lines, "\n"))
-    io.save(path.join(project, "xmake-addons.lock"), {__meta__ = {version = "1.0"}, revenant = {version = revenant.version}})
     local label = package:name() .. " (" .. #opt.targets .. " targets)"
     timing.run("wrapper " .. label .. ": configure", function ()
         os.vrunv(os.programfile(), {"f", "-P", project, "-p", "iphoneos", "-a", package:arch(), "-m", "release", "-y"}, {curdir = project})
