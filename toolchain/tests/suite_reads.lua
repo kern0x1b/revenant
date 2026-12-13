@@ -1340,9 +1340,6 @@ local EXTRA = {
     concurrent_scratch_test = {
         "**",
     },
-    fresh_worktree_test = {
-        "**",
-    },
     light_suites_test = {
         "**",
         "toolchain/modules/**",
