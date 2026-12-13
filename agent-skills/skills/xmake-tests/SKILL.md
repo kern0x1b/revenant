@@ -74,7 +74,7 @@ printed only with `-v` or `-D`.
 The on-target test is a probe: a small program with Revenant's `daemon` rule, its own control file,
 `-fobjc-arc` on compile and link, `ok`/`FAIL` lines with `printf` and `fflush`, and a negative
 control — the skill `checks` says how to write it. It runs in the emulator with
-`xmake emulate -y -d <device> -r <release> run /usr/libexec/<probe>` (skill `emulate`: the
+`xmake emulate -y -d <device> -r <release> run /private/var/revenant/libexec/<probe>` (skill `emulate`: the
 device, the release, the cost of a run, what a verdict proves) and on the device with
 `xmake device run` (skill `device`). The verdict line is the result; record it as those skills say.
 

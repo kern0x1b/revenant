@@ -1,5 +1,6 @@
 import("core.base.json")
 import("bazel_fixture")
+local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
 
 -- No action runs Xcode's selector or names a developer directory to it. For an action whose environment names an Xcode
 -- or an SDK version, Bazel runs the selector itself, which aquery does not list.
@@ -20,7 +21,7 @@ local CARRIED = {"libc++.1.dylib", "libc++abi.1.dylib", "libswiftCore.dylib", "l
 local IMPORTED = "Prebuilt.framework/Prebuilt"
 -- Where the phone's own libraries are, the installed Backports among them.
 local PHONE = {"/usr/lib/", "/System/Library/"}
-local BACKPORTS = "/usr/lib/revenant/org.revenant.backports/libFoundationBackports.dylib"
+local BACKPORTS = layout.lib("org.revenant.backports") .. "/libFoundationBackports.dylib"
 local EMUTLS = "___emutls_get_address"
 -- The overlays whose own symbols the fixture's Swift takes, which the SDK's Foundation and CoreGraphics export too.
 local OVERLAYS = {["_$s10Foundation"] = "@rpath/libswiftFoundation.dylib",

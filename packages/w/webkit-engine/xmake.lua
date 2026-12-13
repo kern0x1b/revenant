@@ -1,6 +1,6 @@
 package("webkit-engine")
     set_homepage("https://github.com/kern0x1b/revenant/tree/main/frameworks/WebKit")
-    set_description("JavaScriptCore, WebCore and WebKitLegacy for armv7 and iOS 6, built from the webkit package's patched tree with CMake against the port's libraries: system stages the frameworks under usr/lib/rev-fw in place of the phone's own, prefixed lays them out for an application's Frameworks folder with every class renamed")
+    set_description("JavaScriptCore, WebCore and WebKitLegacy for armv7 and iOS 6, built from the webkit package's patched tree with CMake against the port's libraries: system stages the frameworks in the rev-fw folder of the device layout in place of the phone's own, prefixed lays them out for an application's Frameworks folder with every class renamed")
     set_license("LGPL-2.1-or-later AND BSD-2-Clause")
     set_policy("package.strict_compatibility", true)
     set_policy("package.links_dependencies", true)
@@ -73,9 +73,10 @@ package("webkit-engine")
             local identity = "@executable_path/Frameworks/JavaScriptCore.framework/JavaScriptCore"
             assert(os.iorunv("otool", {"-D", jsc}):find(identity, 1, true), "the prefixed JavaScriptCore is not installed as " .. identity)
         else
+            local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
             for _, framework in ipairs({"JavaScriptCore", "WebCore", "WebKit"}) do
-                assert(os.isfile(path.join(package:installdir("stage"), "usr", "lib", "rev-fw", framework .. ".framework", framework)), framework .. " is not staged")
+                assert(os.isfile(path.join(layout.within(package:installdir("stage"), layout.lib("rev-fw")), framework .. ".framework", framework)), framework .. " is not staged")
             end
-            assert(os.isfile(path.join(package:installdir("stage"), "usr", "lib", "librev-c++.1.dylib")), "the C++ runtime is not staged")
+            assert(os.isfile(path.join(layout.within(package:installdir("stage"), layout.lib("rev-fw")), "librev-c++.1.dylib")), "the C++ runtime is not staged")
         end
     end)

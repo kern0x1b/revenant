@@ -5,12 +5,13 @@ local ROOT = path.absolute(path.join(os.scriptdir(), "..", "..", "..", ".."))
 local DRIVER = path.join(os.scriptdir(), "driver.lua")
 local CASES = path.join(os.scriptdir(), "cases")
 local emulator = import("@addon.revenant.emulator", {anonymous = true})
+local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
 
 local DEVICE = "iPhone4,1"
 local RELEASE = "6.1.3"
 local BUILD = "10B329"
-local BINARY = "usr/libexec/revenant-backports-runtime"
-local INSTALL = "usr/lib/revenant/org.revenant.backports"
+local BINARY = layout.libexec():sub(2) .. "/revenant-backports-runtime"
+local INSTALL = layout.lib("org.revenant.backports"):sub(2)
 
 local shared = {}
 
@@ -134,14 +135,14 @@ local function revenant_dependencies(file)
             relative = nil
         end
         if relative then
-            raise("%s links %s, a path the guest resolves against the loading image, which the harness cannot place in the rootfs: link it by its /usr/lib/revenant install name", path.filename(file), relative)
+            raise("%s links %s, a path the guest resolves against the loading image, which the harness cannot place in the rootfs: link it by its install name under the device layout's lib folder", path.filename(file), relative)
         end
-        local name = line:match("^%s+(/usr/lib/revenant/%S+)")
+        local name = line:match("^%s+(" .. layout.pattern_of(layout.lib_root()) .. "/%S+)")
         if name == own then
             own = nil
             name = nil
         end
-        if name and not name:find("^/usr/lib/revenant/org%.revenant%.backports/") then
+        if name and not name:find("^" .. layout.pattern_of(layout.lib("org.revenant.backports")) .. "/") then
             table.insert(found, name)
         end
     end
@@ -149,7 +150,7 @@ local function revenant_dependencies(file)
 end
 
 local function locate_dependency(name, packages)
-    local folder, file = name:match("^/usr/lib/revenant/([^/]+)/(.+)$")
+    local folder, file = name:match("^" .. layout.pattern_of(layout.lib_root()) .. "/([^/]+)/(.+)$")
     local package, version = (folder or ""):match("^org%.revenant%.(.+)%-(%x+)$")
     if not package then
         raise("%s is not an install name of a package: a Backports library depends on it", name)

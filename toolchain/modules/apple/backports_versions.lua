@@ -1,6 +1,7 @@
+local layout = import("device_layout", {anonymous = true})
 local macho = import("macho", {anonymous = true})
 
-local FOLDER = "/usr/lib/revenant/org.revenant.backports"
+local FOLDER = layout.lib("org.revenant.backports")
 local VERSION = "1.0.0"
 
 function folder()

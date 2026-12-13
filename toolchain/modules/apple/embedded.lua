@@ -1,3 +1,4 @@
+local layout = import("device_layout", {anonymous = true})
 local EMBEDDABLE = {"swift-runtime", "swift-crypto", "cryptokit", "uniformtypeidentifiers"}
 
 function libraries(all, aliases)
@@ -10,7 +11,7 @@ function libraries(all, aliases)
     for _, package in ipairs(all) do
         if table.contains(aliases, package.alias) then
             taken[package.name] = true
-            for _, file in ipairs(os.files(path.join(package.root, "usr", "lib", "revenant", package.name, "*.dylib"))) do
+            for _, file in ipairs(os.files(path.join(layout.within(package.root, layout.lib(package.name)), "*.dylib"))) do
                 table.insert(embedded, {name = path.filename(file), source = file, package = package.alias})
             end
         end

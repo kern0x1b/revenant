@@ -25,9 +25,10 @@ local function toolchain(name)
 end
 
 function binary(build, framework)
+    local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
     local as = staged[framework]
     for _, candidate in ipairs({path.join(build, framework .. ".framework", framework),
-                                path.join(build, "usr", "lib", "rev-fw", as .. ".framework", as)}) do
+                                path.join(layout.within(build, layout.lib("rev-fw")), as .. ".framework", as)}) do
         if os.isfile(candidate) then
             return candidate
         end

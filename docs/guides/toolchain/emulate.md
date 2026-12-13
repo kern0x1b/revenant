@@ -37,7 +37,7 @@ Then, from the test port:
 
     xmake f -p iphoneos -a armv7 -y
     xmake emulate -d iPhone3,1 -r 6.0 install
-    xmake emulate -d iPhone3,1 -r 6.0 run /usr/libexec/backports-test
+    xmake emulate -d iPhone3,1 -r 6.0 run /private/var/revenant/libexec/backports-test
 
 `add_repositories` points at a working copy of the repository, so an edit under `modules/` or in a package reaches the test only once it is committed in that copy; see [the contributing guide](contributing.md#traps). `run` reports `pass`, `fail(exit N)`, `timeout`, `crash(signal N)` or `boot-blocked(...)` as its verdict, and its exit status is the same verdict.
 
@@ -59,9 +59,9 @@ The guest has no network unless `-n` or the target's `emulate.network` names `lo
 
 A program that crashes on the guest says only where it stopped. `debug` starts it as the guest's first process, so the report holds only the program and what it loads, and stops where it crashes:
 
-    xmake emulate debug /usr/libexec/crasher
+    xmake emulate debug /private/var/revenant/libexec/crasher
 
-    /usr/libexec/crasher stopped with signal 11 on iPhone3,1 6.0 (10A403)
+    /private/var/revenant/libexec/crasher stopped with signal 11 on iPhone3,1 6.0 (10A403)
       #0  pc     0x0000bf86  crasher`_wrong + 0x6
       #1  lr     0x0000bf7d  crasher`_main + 0x34
       #2  return 0x36e20b20  libdyld.dylib + 0x1b20

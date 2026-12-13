@@ -1,5 +1,6 @@
 import("core.base.json")
 import("fixtures")
+local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
 
 local function cache(file, architecture, exported, installed)
     installed = installed or "/usr/lib/libSystem.B.dylib"
@@ -80,7 +81,7 @@ local function malformed_trie_step(opt, dyld, found)
     local armv7 = cache(path.join(folder, "dyld_shared_cache_armv7"), "armv7", "_trie_exported")
     io.writefile(path.join(folder, "libSystem.tbd"), fixtures.system_stub("dyld_stub_binder"))
     io.writefile(path.join(folder, "trie.c"), "int trie_exported(void) { return 1; }\n")
-    local install = "/usr/lib/revenant/trie-armv7.dylib"
+    local install = layout.lib_root() .. "/trie-armv7.dylib"
     local good = fixtures.link(folder, opt.ld64, "trie-armv7.dylib", "armv7-apple-ios6.0", "trie.c", {"-dynamiclib", "-install_name", install})
     local cases = {
         {"an export trie cut short inside its first label", function (offset) return offset, 2 end, "is not terminated"},
@@ -138,7 +139,7 @@ function failures(opt)
     end
     io.writefile(path.join(folder, "provider.c"), "int arrived(void) { return 1; }\n")
     local provider = fixtures.link(folder, opt.ld64, "libprovider.dylib", "armv7-apple-ios6.0", "provider.c",
-                                   {"-dynamiclib", "-install_name", "/usr/lib/revenant/libprovider.dylib"})
+                                   {"-dynamiclib", "-install_name", layout.lib_root() .. "/libprovider.dylib"})
     io.writefile(path.join(folder, "weak.c"), "extern int arrived(void) __attribute__((weak_import));\nint use(void) { return arrived ? arrived() : 0; }\n")
     local system_first = fixtures.link(folder, opt.ld64, "system-first.dylib", "armv7-apple-ios6.0", "weak.c", {"-dynamiclib", "-lprovider"})
     fixtures.run(folder, "xcrun", {"clang", "-target", "armv7-apple-ios6.0", "-Wno-incompatible-sysroot", "-fuse-ld=" .. opt.ld64, "-nostdlib", "-L.",
@@ -146,7 +147,7 @@ function failures(opt)
     local provider_first = path.join(folder, "provider-first.dylib")
     local unprovided = fixtures.link(folder, opt.ld64, "unprovided.dylib", "armv7-apple-ios6.0", "weak.c", {"-dynamiclib"})
     local weak = fixtures.refusal(function () dyld.check(armv7, {system_first, provider}) end) or ""
-    if not weak:find("_arrived (weakly bound to /usr/lib/libSystem.B.dylib, which does not export it, while /usr/lib/revenant/libprovider.dylib does", 1, true) then
+    if not weak:find("_arrived (weakly bound to /usr/lib/libSystem.B.dylib, which does not export it, while " .. layout.lib_root() .. "/libprovider.dylib does", 1, true) then
         table.insert(found, "a weak import bound to a system library that lacks it, while a library of the build provides it, must be refused: " .. weak)
     end
     local recorded = {[path.filename(system_first)] = {_arrived = "weak.c's own test of the pointer"}}
@@ -173,7 +174,7 @@ function failures(opt)
     end
     io.writefile(path.join(folder, "checking.c"), "int _availability_version_check(unsigned count, void *versions) { return 1; }\n")
     local checking = fixtures.link(folder, opt.ld64, "libchecking.dylib", "armv7-apple-ios6.0", "checking.c",
-                                   {"-dynamiclib", "-install_name", "/usr/lib/revenant/libchecking.dylib"})
+                                   {"-dynamiclib", "-install_name", layout.lib_root() .. "/libchecking.dylib"})
     io.writefile(path.join(folder, "asking.c"),
                  "extern int _availability_version_check(unsigned, void *) __attribute__((weak_import));\n" ..
                  "int use(void *versions) { return _availability_version_check ? _availability_version_check(1, versions) : 0; }\n")

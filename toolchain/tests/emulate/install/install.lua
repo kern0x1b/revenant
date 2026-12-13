@@ -1,8 +1,9 @@
+local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
 local runs = import("runs", {rootdir = path.join(os.scriptdir(), "..", "..", "common"), anonymous = true})
 
 local PROGRAM = "emulateinstall"
 local PROJECT = "org.revenant.emulateinstall"
-local INSTALLED = path.join("/usr/libexec", PROGRAM)
+local INSTALLED = path.join(layout.libexec(), PROGRAM)
 
 function main(device, release)
     device = device or "iPhone2,1"

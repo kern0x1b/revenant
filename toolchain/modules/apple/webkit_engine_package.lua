@@ -5,9 +5,10 @@ import("signing")
 local debian = import("debian", {rootdir = path.join(os.scriptdir(), ".."), anonymous = true})
 import("byteorder", {rootdir = path.join(os.scriptdir(), "..")})
 import("shared_runtime", {alias = "staged"})
+local layout = import("device_layout", {anonymous = true})
 
 local NAME = "org.revenant.webkit-engine"
-local FOLDER = "/usr/lib/revenant/webkit-engine"
+local FOLDER = layout.lib("webkit-engine")
 local FRAMEWORKS = {"JavaScriptCore", "WebCore", "WebKitLegacy"}
 local FIELDS = {
     "Package: " .. NAME,
@@ -46,7 +47,7 @@ function needs(files, packages)
             if reference:startswith("@") then
                 raise("%s names %s by a relative install name, which no package can resolve", path.filename(file), reference)
             end
-            if reference:startswith("/usr/lib/revenant/") and not reference:startswith(FOLDER .. "/") then
+            if reference:startswith(layout.lib_root() .. "/") and not reference:startswith(FOLDER .. "/") then
                 local owner
                 for _, package in ipairs(packages) do
                     if package.held[reference] then

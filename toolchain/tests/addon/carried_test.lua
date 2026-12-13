@@ -1,4 +1,5 @@
 import("fixtures")
+local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
 
 local function fake_target(folder, values, installdir, alias)
     local package = {installdir = function () return installdir end, envs = function () return {} end}
@@ -173,22 +174,22 @@ function failures(opt)
     os.cp(built, binary)
     local target = fake_target(folder, {["revenant.libraries"] = "runtime", ["revenant.control"] = "control"}, runtime)
     local placed, runtime_images = platform.place_carried(target, root, binary)
-    local carried = path.join(root, "usr", "lib", "revenant", "org.example.carried")
+    local carried = layout.within(root, layout.lib("org.example.carried"))
     if #runtime_images ~= 0 then
         table.insert(found, "a library carried from a package that is not the runtime is the program's to answer for, and must not be exempted: " .. table.concat(runtime_images, " "))
     end
     if #placed ~= 2 or not os.isfile(path.join(carried, "libabi.1.dylib")) then
-        table.insert(found, "a tweak carries the library it loads into /usr/lib/revenant/<Package>, got " .. table.concat(placed, " "))
+        table.insert(found, "a tweak carries the library it loads into the lib folder of the device layout/<Package>, got " .. table.concat(placed, " "))
     end
     if os.isfile(path.join(carried, "libcxx.1.dylib")) then
         table.insert(found, "a library of the package that no placed image loads must not be carried")
     end
     local listed = references(folder, binary)
-    if not listed:find("/usr/lib/revenant/org.example.carried/libabi.1.dylib", 1, true) or listed:find("@rpath", 1, true) then
+    if not listed:find(layout.lib("org.example.carried") .. "/libabi.1.dylib", 1, true) or listed:find("@rpath", 1, true) then
         table.insert(found, "the tweak must load its runtime from its package's folder: " .. listed)
     end
     local identity = references(folder, path.join(carried, "libabi.1.dylib"))
-    if not identity:startswith("/usr/lib/revenant/org.example.carried/libabi.1.dylib") then
+    if not identity:startswith(layout.lib("org.example.carried") .. "/libabi.1.dylib") then
         table.insert(found, "the carried library must be identified by its installed path: " .. identity)
     end
 
@@ -198,7 +199,7 @@ function failures(opt)
     os.cp(built, runtime_binary)
     local carrying = fake_target(folder, {["revenant.libraries"] = "swift-runtime", ["revenant.control"] = "control"}, runtime, "swift-runtime")
     local _, exempted = platform.place_carried(carrying, runtime_root, runtime_binary)
-    local expected = path.join(runtime_root, "usr", "lib", "revenant", "org.example.carried", "libabi.1.dylib")
+    local expected = path.join(layout.within(runtime_root, layout.lib("org.example.carried")), "libabi.1.dylib")
     if #exempted ~= 1 or exempted[1] ~= expected then
         table.insert(found, "the copy of a library carried from the runtime package must be exempted as the runtime's image, got " .. table.concat(exempted, " "))
     end
@@ -243,10 +244,10 @@ function failures(opt)
     end
     local shared = path.join(folder, "shared-tweak.dylib")
     os.cp(built, shared)
-    local provided = {["libabi.1.dylib"] = "/usr/lib/revenant/org.example.shared/libabi.1.dylib"}
+    local provided = {["libabi.1.dylib"] = layout.lib("org.example.shared") .. "/libabi.1.dylib"}
     bundle.retarget({shared}, {}, {provided = provided})
     listed = references(folder, shared)
-    if not listed:find("/usr/lib/revenant/org.example.shared/libabi.1.dylib", 1, true) or listed:find("@rpath", 1, true) then
+    if not listed:find(layout.lib("org.example.shared") .. "/libabi.1.dylib", 1, true) or listed:find("@rpath", 1, true) then
         table.insert(found, "a program must load a library its dependency installs from that package's folder: " .. listed)
     end
     os.cp(built, shared)

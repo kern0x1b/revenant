@@ -1,4 +1,5 @@
 import("fixtures")
+local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
 
 function claim_failures(device, folder)
     local found = {}
@@ -145,14 +146,14 @@ local function runtime_failures(device, folder, opt)
         local source = "core_" .. key .. ".c"
         io.writefile(path.join(work, source), string.format("int core_%s(void) { return 1; }\n", key))
         return fixtures.link(work, opt.ld64, "libswiftCore-" .. key .. ".dylib", "armv7-apple-ios6.0", source,
-                             {"-dynamiclib", "-install_name", "/usr/lib/revenant/org.revenant.swift-runtime-" .. key .. "/libswiftCore.dylib"})
+                             {"-dynamiclib", "-install_name", layout.lib_root() .. "/org.revenant.swift-runtime-" .. key .. "/libswiftCore.dylib"})
     end
     local function consumer(package, name, key, core)
         local source = name .. "-" .. key .. ".c"
         io.writefile(path.join(work, source), string.format("extern int core_%s(void);\nint %s_%s(void) { return core_%s(); }\n", key, name, key, key))
         local library = fixtures.link(work, opt.ld64, name .. "-" .. key .. ".dylib", "armv7-apple-ios6.0", source,
-                                      {"-dynamiclib", "-install_name", "/usr/lib/revenant/" .. package .. "/" .. name .. ".dylib", core})
-        return {file = "/usr/lib/revenant/" .. package .. "/" .. name .. ".dylib",
+                                      {"-dynamiclib", "-install_name", layout.lib_root() .. "/" .. package .. "/" .. name .. ".dylib", core})
+        return {file = layout.lib_root() .. "/" .. package .. "/" .. name .. ".dylib",
                 links = device.runtime_links(fixtures.run(work, "xcrun", {"otool", "-arch", "armv7", "-L", library}))}
     end
     local old, new = runtime(OLD), runtime(NEW)
@@ -194,15 +195,15 @@ local function runtime_failures(device, folder, opt)
     if #problems ~= 1 or not problems[1]:find("not installed", 1, true) or not problems[1]:find(OLD, 1, true) then
         fail("a library that links a runtime the phone does not hold is an error: " .. table.concat(problems, " | "))
     end
-    problems = device.runtime_problems({{file = "/usr/lib/revenant/x/libX.dylib", links = {{package = "org.revenant.swift-runtime-" .. NEW, image = "libswiftCore.dylib"},
+    problems = device.runtime_problems({{file = layout.lib("x") .. "/libX.dylib", links = {{package = "org.revenant.swift-runtime-" .. NEW, image = "libswiftCore.dylib"},
                                                                                          {package = "org.revenant.swift-runtime-ui-" .. NEW, image = "libswiftUIKit.dylib"}}}}, installed, NEW)
     if #problems ~= 0 then
         fail("a library that links the runtime and its UI package of one key is no problem: " .. table.concat(problems, " | "))
     end
-    local paths = device.revenant_links(table.concat({"x.dylib:", "\t/usr/lib/revenant/org.revenant.backports/libFoundationBackports.dylib (compatibility version 1.0.0, current version 1.0.0)",
+    local paths = device.revenant_links(table.concat({"x.dylib:", "\t" .. layout.lib("org.revenant.backports") .. "/libFoundationBackports.dylib (compatibility version 1.0.0, current version 1.0.0)",
                                                       "\t/System/Library/Frameworks/UIKit.framework/UIKit (compatibility version 1.0.0, current version 1.0.0)", ""}, "\n"))
-    if #paths ~= 1 or paths[1].package ~= "org.revenant.backports" or #device.runtime_links("\t/usr/lib/revenant/org.revenant.backports/libFoundationBackports.dylib (x)") ~= 0 then
-        fail("only the packages of /usr/lib/revenant are listed, and the Backports are not a runtime")
+    if #paths ~= 1 or paths[1].package ~= "org.revenant.backports" or #device.runtime_links("\t" .. layout.lib("org.revenant.backports") .. "/libFoundationBackports.dylib (x)") ~= 0 then
+        fail("only the packages of the device layout's lib folder are listed, and the Backports are not a runtime")
     end
     return found
 end

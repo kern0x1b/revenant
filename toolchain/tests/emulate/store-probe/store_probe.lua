@@ -1,3 +1,4 @@
+local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
 local runs = import("runs", {rootdir = path.join(os.scriptdir(), "..", "..", "common"), anonymous = true})
 local here = path.absolute(os.scriptdir())
 local root = path.absolute(path.join(here, "..", "..", "..", ".."))
@@ -32,7 +33,7 @@ function main(device, release, cores, concurrent)
     if concurrent then
         table.insert(argv, "--test-concurrent-threads")
     end
-    table.join2(argv, {"run", path.join("/usr/libexec", PROGRAM)})
+    table.join2(argv, {"run", path.join(layout.libexec(), PROGRAM)})
     local ran = xmake(argv, run, {try = true})
     local printed = false
     for _, line in ipairs(runs.lines(run)) do

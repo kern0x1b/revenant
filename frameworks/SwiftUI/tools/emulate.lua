@@ -1,3 +1,4 @@
+local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
 local tree = import("lib.tree", {rootdir = os.scriptdir(), anonymous = true})
 local driver = import("driver", {rootdir = path.join(os.scriptdir(), "..", "tests", "package"), anonymous = true})
 
@@ -89,7 +90,7 @@ local function tests(arguments)
     if installed ~= 0 then
         raise("xmake emulate install failed with %s; its log is %s", installed, install_log)
     end
-    local status, folder, log = emulate(out, "run", chosen, "run", "/usr/libexec/SwiftUITests")
+    local status, folder, log = emulate(out, "run", chosen, "run", layout.libexec() .. "/SwiftUITests")
     print("the run itself exited %s", status)
     if not folder or not os.isdir(path.join(folder, "results")) then
         raise("this run named no results folder; its log is %s", log)

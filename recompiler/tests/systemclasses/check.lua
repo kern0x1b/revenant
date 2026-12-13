@@ -1,4 +1,5 @@
-local BACKPORTS = "/usr/lib/revenant/org.revenant.backports/"
+local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
+local BACKPORTS = layout.lib("org.revenant.backports")
 
 local function imports(file)
     local found, weak = {}, {}

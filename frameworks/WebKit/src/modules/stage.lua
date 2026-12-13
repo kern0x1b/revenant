@@ -1,4 +1,4 @@
-local engine_location = "usr/lib/rev-fw"
+local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
 
 local frameworks = {
     {built = "JavaScriptCore", as = "JavaScriptCore", compatibility = "1.0.0",
@@ -135,7 +135,7 @@ function verify_plists(root, location)
     local problems, checked = {}, 0
     for _, framework in ipairs(frameworks) do
         if framework.resources then
-            local plist = path.join(root, location, framework.as .. ".framework", "Info.plist")
+            local plist = path.join(layout.within(root, location), framework.as .. ".framework", "Info.plist")
             if not os.isfile(plist) then
                 table.insert(problems, plist .. " is missing, and the engine opens this framework as a bundle")
             else
@@ -167,7 +167,7 @@ end
 function system(package, ctx)
     local root = path.join(package:installdir(), "stage")
     os.tryrm(root)
-    local engine = path.join(root, engine_location)
+    local engine = layout.within(root, layout.lib("rev-fw"))
     local identities, binaries = {}, {}
     for _, framework in ipairs(frameworks) do
         local destination = path.join(engine, framework.as .. ".framework", framework.as)
@@ -180,16 +180,16 @@ function system(package, ctx)
         end
     end
     for _, library in ipairs(runtime) do
-        local destination = path.join(root, "usr", "lib", library.renamed)
+        local destination = path.join(layout.within(root, layout.lib("rev-fw")), library.renamed)
         os.mkdir(path.directory(destination))
         os.vcp(path.join(libcxx_lib(package), library.built), destination)
-        identities[destination] = "/usr/lib/" .. library.renamed
+        identities[destination] = layout.lib("rev-fw") .. "/" .. library.renamed
         binaries[destination] = false
     end
     retarget(identities)
     finish(package, binaries)
     binary_plists(root)
-    verify_plists(root, engine_location)
+    verify_plists(root, layout.lib("rev-fw"))
     batteries(package, ctx)
 end
 

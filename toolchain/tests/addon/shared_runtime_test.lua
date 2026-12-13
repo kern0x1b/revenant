@@ -22,14 +22,14 @@ function failures(opt)
                        note = "a replaceable library, its licence beside it", licenses = {path.join(folder, "LICENSE.md")}}},
                   root = root, metadata = described, strip = {"-x"}})
 
-    local top = path.join(root, "usr", "lib", "revenant", second, "libtop.1.dylib")
+    local top = path.join(root, "private", "var", "revenant", "lib", second, "libtop.1.dylib")
     local names = fixtures.run(folder, "xcrun", {"otool", "-L", top}) .. fixtures.run(folder, "xcrun", {"otool", "-D", top})
-    if not names:find("/usr/lib/revenant/" .. first .. "/libbase.1.dylib", 1, true) or
-       not names:find("/usr/lib/revenant/" .. second .. "/libtop.1.dylib", 1, true) or names:find("@rpath", 1, true) then
+    if not names:find("/private/var/revenant/lib/" .. first .. "/libbase.1.dylib", 1, true) or
+       not names:find("/private/var/revenant/lib/" .. second .. "/libtop.1.dylib", 1, true) or names:find("@rpath", 1, true) then
         table.insert(found, "a staged library must be named by its package's folder and reach the library of another package by that one's folder: " .. names)
     end
     local description = shared.metadata(described, second)
-    if description.version ~= "1.0+11111111" or description.folder ~= "/usr/lib/revenant/" .. second or
+    if description.version ~= "1.0+11111111" or description.folder ~= "/private/var/revenant/lib/" .. second or
        description.depends[1] ~= first .. " (= 1.0+11111111)" then
         table.insert(found, "what a staged package is must be left for the program that writes its Debian package: " .. table.concat(table.keys(description), " "))
     end
@@ -60,7 +60,7 @@ function failures(opt)
     os.mkdir(extracted)
     fixtures.run(extracted, "ar", {"x", written})
     local members = fixtures.run(extracted, "tar", {"tzf", "data.tar.gz"})
-    if not members:find("usr/lib/revenant/" .. second .. "/libtop.1.dylib", 1, true) or members:find(first, 1, true) then
+    if not members:find("private/var/revenant/lib/" .. second .. "/libtop.1.dylib", 1, true) or members:find(first, 1, true) then
         table.insert(found, "a package holds its own folder and nothing of another's: " .. members)
     end
     if not members:find("usr/share/doc/" .. second .. "/LICENSE.md", 1, true) then
@@ -75,7 +75,7 @@ function failures(opt)
     if not control:find("; a replaceable library, its licence beside it", 1, true) or control:find("cannot be replaced", 1, true) then
         table.insert(found, "the control file says what the package names, and not the runtime's default: " .. control)
     end
-    local inside = path.join(extracted, "usr", "lib", "revenant", second, "libtop.1.dylib")
+    local inside = path.join(extracted, "private", "var", "revenant", "lib", second, "libtop.1.dylib")
     local signed = fixtures.run(extracted, "xcrun", {"otool", "-l", inside})
     if not signed:find("LC_CODE_SIGNATURE", 1, true) then
         table.insert(found, "the library of a written package must be signed")

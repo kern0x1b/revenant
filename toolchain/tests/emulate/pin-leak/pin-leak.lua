@@ -1,3 +1,4 @@
+local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
 local runs = import("runs", {rootdir = path.join(os.scriptdir(), "..", "..", "common"), anonymous = true})
 
 local PROGRAM = "pin-leak"
@@ -45,7 +46,7 @@ function main(device, release)
 
     local run = path.join(out, "run.log")
     local ran = os.execv("/bin/sh", {"-c", 'ulimit -n "$0"; exec "$@"', DESCRIPTORS, os.programfile(), "emulate", "-d", device,
-                                     "-r", release, "-s", "300", "-t", "1500", "run", path.join("/usr/libexec", PROGRAM), GUEST_FOLDER},
+                                     "-r", release, "-s", "300", "-t", "1500", "run", path.join(layout.libexec(), PROGRAM), GUEST_FOLDER},
                          {curdir = out, stdout = run, stderr = run, try = true})
     for _, line in ipairs(runs.lines(run)) do
         if line:startswith("FAIL") then

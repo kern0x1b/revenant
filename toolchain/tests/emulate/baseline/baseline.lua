@@ -1,5 +1,6 @@
 import("core.base.json")
 
+local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
 local runs = import("runs", {rootdir = path.join(os.scriptdir(), "..", "..", "common"), anonymous = true})
 
 local PROGRAM = "emulatebaseline"
@@ -50,7 +51,7 @@ function main(device, release)
     local marker = path.join(out, ".marked")
     io.writefile(marker, "")
     local log = path.join(out, "run.log")
-    local ran = xmake({"emulate", "-d", device, "-r", release, "-s", "60", "-t", "900", "run", "/usr/libexec/" .. PROGRAM}, log, {try = true})
+    local ran = xmake({"emulate", "-d", device, "-r", release, "-s", "60", "-t", "900", "run", layout.libexec() .. "/" .. PROGRAM}, log, {try = true})
     print("the run itself exited " .. tostring(ran))
 
     local verdicts = written_since(device, marker)

@@ -19,8 +19,8 @@ the new engine first.
 | Artifact | On device | Built by | Role |
 | --- | --- | --- | --- |
 | Loader | `/Library/MobileSubstrate/DynamicLibraries/RevSafari.dylib` | `frameworks/WebKit/src/platform/safari/rev-safari-tweak.c`, the `RevSafari` target in `frameworks/WebKit/src/platform/safari/xmake.lua` | Re-execs an enabled app with the engine's `DYLD_*` set, skips SpringBoard |
-| Engine | `/usr/lib/rev-fw/{JavaScriptCore,WebCore,WebKit}.framework` | the `webkit-engine` package, which lays it out under the system's names | The WebKit build itself |
-| Compat | `/usr/lib/rev-safari-compat.dylib` | `frameworks/WebKit/src/platform/safari/safari-compat.mm`, the `rev-safari-compat` target in `frameworks/WebKit/xmake.lua` | The ABI iOS 6 predates, the bookmarks start page, WebAssembly, preference reads |
+| Engine | `/private/var/revenant/lib/rev-fw/{JavaScriptCore,WebCore,WebKit}.framework` | the `webkit-engine` package, which lays it out under the system's names | The WebKit build itself |
+| Compat | `/private/var/revenant/lib/rev-safari/rev-safari-compat.dylib` | `frameworks/WebKit/src/platform/safari/safari-compat.mm`, the `rev-safari-compat` target in `frameworks/WebKit/xmake.lua` | The ABI iOS 6 predates, the bookmarks start page, WebAssembly, preference reads |
 
 The WKWebView host loads a separate, prefixed build of the same engine, described in
 [The WKWebView host](#the-wkwebview-host).
@@ -50,8 +50,8 @@ The loader's constructor sets, in order:
 ```c
 setenv("REV_SAFARI_ACTIVE", "1", 1);          /* guards the second pass */
 setenv("DYLD_FORCE_FLAT_NAMESPACE", "1", 1);
-setenv("DYLD_INSERT_LIBRARIES", "/usr/lib/rev-fw/JavaScriptCore.framework/JavaScriptCore:/usr/lib/rev-fw/WebCore.framework/WebCore:/usr/lib/rev-fw/WebKit.framework/WebKit:/usr/lib/rev-safari-compat.dylib:/usr/lib/rev-TLS.dylib", 1);
-setenv("DYLD_FRAMEWORK_PATH", "/usr/lib/rev-fw", 1);
+setenv("DYLD_INSERT_LIBRARIES", "/private/var/revenant/lib/rev-fw/JavaScriptCore.framework/JavaScriptCore:/private/var/revenant/lib/rev-fw/WebCore.framework/WebCore:/private/var/revenant/lib/rev-fw/WebKit.framework/WebKit:/private/var/revenant/lib/rev-safari/rev-safari-compat.dylib:/private/var/revenant/lib/rev-safari/rev-TLS.dylib", 1);
+setenv("DYLD_FRAMEWORK_PATH", "/private/var/revenant/lib/rev-fw", 1);
 execv(path, *_NSGetArgv());                    /* path: the current executable */
 ```
 
@@ -91,7 +91,7 @@ same treatment.
 Apps that use `WKWebView` do not go through the Safari substitution. The backport's
 `WKWebView` runs its own host on the same engine: a prefixed (`Rev*`) WebKit1 build
 that the `org.revenant.webkit-engine` package installs under
-`/usr/lib/revenant/webkit-engine/`. `RevenantWebEngine` opens each framework with
+`/private/var/revenant/lib/webkit-engine/`. `RevenantWebEngine` opens each framework with
 `dlopen`, resolves the C symbols with `dlsym` and looks classes up by name, so the
 backport links no engine symbol. `REVENANT_WEBKIT_ENGINE` names another folder. When
 the engine is missing, the host raises an error that names the folder it expected.
