@@ -1,4 +1,4 @@
-# Running Hermes bytecode on the iPhone 4S
+# Running Hermes bytecode on an armv7 iOS 6 device
 
 The probe loads a Hermes bytecode file, runs it, and prints the time and memory of each step. It is built from `toolchain/tests/packages/hermes/probe.cpp` against `packages/h/hermes`, for armv7 iOS 6.0. The reference of the package is [the Hermes reference](../../reference/react-native/hermes.md).
 
