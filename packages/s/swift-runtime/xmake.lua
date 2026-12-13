@@ -37,16 +37,28 @@ package("swift-runtime")
         local sdk = assert(package:toolchains(), "swift-runtime is built with the apple-ios toolchain")[1]:config("sdk")
         package:add("deps", "revenant@apple-compat", {alias = "apple-compat", configs = {apple_sdk = sdk}})
         package:add("deps", "revenant@libcxx", {alias = "libcxx", configs = {packaged = package:config("shared") or nil}})
-        package:add("links", "swiftCore")
+        package:data_set("mark", "revenant_swift_runtime_" .. package:buildhash())
+    end)
+
+    -- The linkdirs and links live on the components. xmake's installed-package lookup keeps a root linkdir only when
+    -- a library named in the root's links is found in it, so the UI folder, which holds no swiftCore, dropped out of
+    -- the link of every program that did not name it, and the UIKit overlay's symbols stayed undefined. A component
+    -- passes its own linkdirs and links through unfiltered. "ui" is not default: a program gets it only by naming it.
+    add_components("core", {default = true})
+    add_components("ui", {deps = "core"})
+
+    on_component(function (package, component)
+        local ui = component:name() == "ui"
+        local kind = ui and "swift-runtime-ui" or "swift-runtime"
         if package:config("shared") then
             local runtime = import("@addon.revenant.apple.shared_runtime", {anonymous = true})
-            for _, kind in ipairs({"swift-runtime", "swift-runtime-ui"}) do
-                package:add("linkdirs", path.join("share", "root", "usr", "lib", "revenant", runtime.package_name(kind, runtime.identity(package))))
-            end
+            component:add("linkdirs", path.join("share", "root", "usr", "lib", "revenant", runtime.package_name(kind, runtime.identity(package))))
         else
-            package:add("linkdirs", path.join("lib", "swift", "iphoneos"))
+            component:add("linkdirs", path.join("lib", "swift", "iphoneos"))
         end
-        package:data_set("mark", "revenant_swift_runtime_" .. package:buildhash())
+        for _, library in ipairs(ui and {"swiftUIKit", "swiftQuartzCore"} or {"swiftCore"}) do
+            component:add("links", library)
+        end
     end)
 
     on_install("iphoneos", function (package)
