@@ -17,7 +17,7 @@ local FIELDS = {
     "Architecture: iphoneos-arm",
     "Section: System",
 }
-local VISION = "with the Vision text models in /var/lib/revenant/tessdata"
+local VISION = "with the Vision text models in /" .. import("vision_text", {anonymous = true}).folder()
 local CLOSING = "an application that links one of them depends on this package, and only an application that links a library loads it"
 local REVENANT = "revenant"
 

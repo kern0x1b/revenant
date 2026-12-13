@@ -5,6 +5,8 @@ local NAME = "org.revenant.backports"
 local FOLDER = layout.lib_root() .. "/" .. NAME
 local BASE = "org.example.base-11111111"
 local REVENANT = "usr/share/doc/" .. NAME .. "/licenses/revenant/LICENSE"
+local vision_text = import("@addon.revenant.apple.vision_text", {anonymous = true})
+local MODEL = vision_text.folder() .. "/best/eng.traineddata"
 
 local function members(deb)
     local content = io.readfile(deb, {encoding = "binary"})
@@ -27,11 +29,24 @@ end
 
 local function unpack(deb, folder)
     local parts = members(deb)
-    os.mkdir(folder)
-    io.writefile(path.join(folder, "control.tar.gz"), parts["control.tar.gz"], {encoding = "binary"})
-    io.writefile(path.join(folder, "data.tar.gz"), parts["data.tar.gz"], {encoding = "binary"})
-    os.runv("tar", {"-xzf", path.join(folder, "control.tar.gz"), "-C", folder})
-    os.runv("tar", {"-xzf", path.join(folder, "data.tar.gz"), "-C", folder})
+    local archives, control, tree = path.join(folder, "archives"), path.join(folder, "control"), path.join(folder, "tree")
+    os.mkdir(archives)
+    os.mkdir(control)
+    os.mkdir(tree)
+    io.writefile(path.join(archives, "control.tar.gz"), parts["control.tar.gz"], {encoding = "binary"})
+    io.writefile(path.join(archives, "data.tar.gz"), parts["data.tar.gz"], {encoding = "binary"})
+    os.runv("tar", {"-xzf", path.join(archives, "control.tar.gz"), "-C", control})
+    os.runv("tar", {"-xzf", path.join(archives, "data.tar.gz"), "-C", tree})
+    return tree, control
+end
+
+local function tree_files(tree)
+    local files = {}
+    for _, file in ipairs(os.files(path.join(tree, "**"))) do
+        table.insert(files, path.relative(file, tree))
+    end
+    table.sort(files)
+    return files
 end
 
 function failures(opt)
@@ -85,12 +100,8 @@ function failures(opt)
         table.insert(found, "dpkg reads debian-binary, control and data in that order, got " .. table.concat(order, ","))
     end
     local extracted = path.join(folder, "extracted")
-    os.mkdir(extracted)
-    io.writefile(path.join(extracted, "control.tar.gz"), parts["control.tar.gz"], {encoding = "binary"})
-    io.writefile(path.join(extracted, "data.tar.gz"), parts["data.tar.gz"], {encoding = "binary"})
-    os.runv("tar", {"-xzf", path.join(extracted, "control.tar.gz"), "-C", extracted})
-    os.runv("tar", {"-xzf", path.join(extracted, "data.tar.gz"), "-C", extracted})
-    local control = io.readfile(path.join(extracted, "control"))
+    local tree, control_folder = unpack(written.deb, extracted)
+    local control = io.readfile(path.join(control_folder, "control"))
     for _, expected in ipairs({"Package: " .. NAME, "Architecture: iphoneos-arm", "\nVersion: " .. written.version .. "\n",
                                "\nDepends: " .. BASE .. " (= 1.0+11111111)\n", "\nInstalled-Size: ", "\nMaintainer: kern0x1b\n"}) do
         if not control:find(expected, 1, true) then
@@ -98,11 +109,7 @@ function failures(opt)
         end
     end
 
-    local files = {}
-    for _, file in ipairs(os.files(path.join(extracted, "usr", "**"))) do
-        table.insert(files, path.relative(file, extracted))
-    end
-    table.sort(files)
+    local files = tree_files(tree)
     local expected = {layout.lib_root():sub(2) .. "/" .. NAME .. "/libBarBackports.dylib", layout.lib_root():sub(2) .. "/" .. NAME .. "/libFooBackports.dylib", REVENANT}
     table.sort(expected)
     if table.concat(files, ",") ~= table.concat(expected, ",") then
@@ -113,7 +120,7 @@ function failures(opt)
         table.insert(found, "a package that carries no Vision model and no FFmpeg decoder does not describe them: " .. control)
     end
 
-    local foo = path.join(layout.within(extracted, layout.lib(NAME)), "libFooBackports.dylib")
+    local foo = path.join(layout.within(tree, layout.lib(NAME)), "libFooBackports.dylib")
     local names = fixtures.run(folder, "xcrun", {"otool", "-L", foo}) .. fixtures.run(folder, "xcrun", {"otool", "-D", foo})
     if not names:find(layout.lib_root() .. "/" .. NAME .. "/libFooBackports.dylib", 1, true) or
        not names:find(layout.lib_root() .. "/" .. BASE .. "/libbase.1.dylib", 1, true) or names:find("@rpath", 1, true) then
@@ -172,14 +179,9 @@ function failures(opt)
     local vision = path.join(folder, "libVisionFixture.dylib")
     local withRuntime = backports.write({targets = {target("VisionBackports", vision)}, ldid = opt.ldid, packages = {}, provided = {},
                                         carried = carried, workdir = path.join(folder, "runtime-work"), outputdir = path.join(folder, "runtime-debs")})
-    local unpacked = path.join(folder, "runtime-unpacked")
-    unpack(withRuntime.deb, unpacked)
-    local dir = layout.within(unpacked, layout.lib(NAME))
-    local listed = {}
-    for _, file in ipairs(os.files(path.join(unpacked, "usr", "**"))) do
-        table.insert(listed, path.relative(file, unpacked))
-    end
-    table.sort(listed)
+    local tree = unpack(withRuntime.deb, path.join(folder, "runtime-unpacked"))
+    local dir = layout.within(tree, layout.lib(NAME))
+    local listed = tree_files(tree)
     local expected = {layout.lib_root():sub(2) .. "/" .. NAME .. "/libVisionFixture.dylib", layout.lib_root():sub(2) .. "/" .. NAME .. "/libc++.1.dylib", layout.lib_root():sub(2) .. "/" .. NAME .. "/libc++abi.1.dylib", REVENANT}
     table.sort(expected)
     if table.concat(listed, ",") ~= table.concat(expected, ",") then
@@ -199,7 +201,7 @@ function failures(opt)
         table.insert(found, "the carried libc++abi is named by the package's folder: " .. abi_names)
     end
     for _, file in ipairs({"libVisionFixture.dylib", "libc++.1.dylib", "libc++abi.1.dylib"}) do
-        if not fixtures.run(unpacked, "xcrun", {"otool", "-l", path.join(dir, file)}):find("LC_CODE_SIGNATURE", 1, true) then
+        if not fixtures.run(tree, "xcrun", {"otool", "-l", path.join(dir, file)}):find("LC_CODE_SIGNATURE", 1, true) then
             table.insert(found, "the carried runtime is signed like the libraries: " .. file)
         end
     end
@@ -299,35 +301,30 @@ function failures(opt)
     local decoded = backports.write({targets = {target("DecoderBackports", path.join(folder, "libDecoderBackports.dylib"))},
                                      ldid = opt.ldid, packages = {}, provided = {},
                                      carried = {{leaf = "libavcodec.1.dylib", file = path.join(folder, "libavcodec.1.dylib")}},
-                                     models = {{source = path.join(models, "best", "eng.traineddata"), destination = "var/lib/revenant/tessdata/best/eng.traineddata"}},
+                                     models = {{source = path.join(models, "best", "eng.traineddata"), destination = MODEL}},
                                      licenses = {{component = "tessdata", file = path.join(models, "LICENSE")}},
                                      notices = {{component = "fixture-static", files = {{file = path.join(models, "LICENSE"), name = "nested/LICENSE"}}}},
                                      workdir = path.join(folder, "data-work"), outputdir = path.join(folder, "data-debs")})
-    local data = path.join(folder, "data-unpacked")
-    unpack(decoded.deb, data)
+    local tree, control_folder = unpack(decoded.deb, path.join(folder, "data-unpacked"))
     if decoded.depends[1] ~= nil then
         table.insert(found, "the FFmpeg decoder and the Vision models add no Depends, got " .. table.concat(decoded.depends, ", "))
     end
-    local listed = {}
-    for _, file in ipairs(table.join(os.files(path.join(data, "usr", "**")), os.files(path.join(data, "var", "**")))) do
-        table.insert(listed, path.relative(file, data))
-    end
-    table.sort(listed)
+    local listed = tree_files(tree)
     local wanted = {layout.lib_root():sub(2) .. "/" .. NAME .. "/libDecoderBackports.dylib", layout.lib_root():sub(2) .. "/" .. NAME .. "/libavcodec.1.dylib",
-                    "usr/share/doc/" .. NAME .. "/licenses/tessdata/LICENSE", "var/lib/revenant/tessdata/best/eng.traineddata",
+                    "usr/share/doc/" .. NAME .. "/licenses/tessdata/LICENSE", MODEL,
                     REVENANT, "usr/share/doc/" .. NAME .. "/licenses/fixture-static/nested/LICENSE"}
     table.sort(wanted)
     if table.concat(listed, ",") ~= table.concat(wanted, ",") then
         table.insert(found, "the package carries the FFmpeg decoder, the Vision model and the tessdata license in its own folders: " .. table.concat(listed, ","))
     end
-    local control_data = io.readfile(path.join(data, "control"))
-    if not control_data:find("with the Vision text models in /var/lib/revenant/tessdata", 1, true) or control_data:find("FFmpeg", 1, true) then
+    local control_data = io.readfile(path.join(control_folder, "control"))
+    if not control_data:find("with the Vision text models in /" .. vision_text.folder(), 1, true) or control_data:find("FFmpeg", 1, true) then
         table.insert(found, "a package that carries the Vision models describes them, and no FFmpeg decoder it does not carry: " .. control_data)
     end
     if control_data:find("\nDepends:", 1, true) then
         table.insert(found, "the package names no Depends for a library it carries: " .. control_data)
     end
-    local decoder_names = fixtures.run(folder, "xcrun", {"otool", "-L", path.join(layout.within(data, layout.lib(NAME)), "libDecoderBackports.dylib")})
+    local decoder_names = fixtures.run(folder, "xcrun", {"otool", "-L", path.join(layout.within(tree, layout.lib(NAME)), "libDecoderBackports.dylib")})
     if not decoder_names:find(FOLDER .. "/libavcodec.1.dylib", 1, true) or decoder_names:find("org.example.ffmpeg", 1, true) then
         table.insert(found, "a Backports library names the FFmpeg decoder it carries in the package's folder: " .. decoder_names)
     end

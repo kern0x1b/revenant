@@ -13,6 +13,10 @@ local function known(code)
     return table.contains(CODES, code)
 end
 
+function folder()
+    return FOLDER
+end
+
 function destinations()
     local found = {}
     for _, level in ipairs(LEVELS) do
