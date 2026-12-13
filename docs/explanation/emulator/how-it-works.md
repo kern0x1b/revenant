@@ -43,5 +43,4 @@ each job from the job's `UserName` (`job_postfork_become_user` in upstream launc
   the devices and frameworks the guest talks to; `src/host/` is what they use on the Mac.
 - `src/debug/`: the gdb remote stub (`--gdb PORT`): registers, memory, software breakpoints, all processes as
   `pPID.TID`.
-- `tests/guest/dns-probe/`: the guest-side DNS probe, built only with a root filesystem and an ARMv6 linker.
 - `src/glsl/`: the host tool that compiles the Vulkan shaders to the word lists the renderer includes.
