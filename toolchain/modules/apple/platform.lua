@@ -16,6 +16,7 @@ import("shared_runtime", {alias = "staged"})
 import("backports_package")
 import("webkit_engine_package")
 import("vision_text")
+local layout = import("device_layout", {anonymous = true})
 
 function waivers(target)
     local waived = {}
@@ -169,7 +170,7 @@ function shared_packages(target, aliases)
         end
         for _, entry in ipairs(package and table.wrap((package:envs() or {}).REVENANT_SHARED_PACKAGE)[1] and table.wrap((package:envs() or {}).REVENANT_SHARED_PACKAGE)[1]:split(";") or {}) do
             local name, needs = entry:match("^([^=]+)=?(.*)$")
-            local folder = "/usr/lib/revenant/" .. name
+            local folder = layout.lib(name)
             local root = path.join(package:installdir(), "share", "root")
             local described = staged.metadata(path.join(package:installdir(), "share", "shared-packages"), name)
             local held = {}
@@ -234,7 +235,7 @@ function shared_runtime(target)
     return {packages = listed, identities = identities, libraries = provided, embedded = embedded}
 end
 
-local PLATFORM_FOLDER = "/usr/lib/revenant/org.revenant.backports/"
+local PLATFORM_FOLDER = layout.lib("org.revenant.backports") .. "/"
 
 function platform_libraries(target)
     local libraries, seen = {}, {}
@@ -580,14 +581,14 @@ end
 function carried_folder(target)
     local control = target:values("revenant.control")
     if not control then
-        raise("target(%s) carries %s, and a tweak or daemon keeps what it carries in /usr/lib/revenant/<Package>; name the package with set_values(\"revenant.control\", ...)", target:name(), table.concat(table.wrap(target:values("revenant.libraries")), ", "))
+        raise("target(%s) carries %s, and a tweak or daemon keeps what it carries in %s/<Package>; name the package with set_values(\"revenant.control\", ...)", target:name(), table.concat(table.wrap(target:values("revenant.libraries")), ", "), layout.lib_root())
     end
     local debian = import("debian", {rootdir = path.join(os.scriptdir(), ".."), anonymous = true})
     local package = debian.control_fields(path.absolute(control, target:scriptdir())).Package
     if not package or package == "" then
         raise("%s has no Package field to name the folder target(%s) carries its libraries in", control, target:name())
     end
-    return "/usr/lib/revenant/" .. package
+    return layout.lib(package)
 end
 
 local function carries_runtime(library)

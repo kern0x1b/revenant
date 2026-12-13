@@ -6,7 +6,13 @@ rule("tweak")
         target:set("prefixname", "")
         target:set("extension", ".dylib")
         target:add("packages", "ldid", "firmware-tools")
-        local installed = target:values("revenant.install") or "/Library/MobileSubstrate/DynamicLibraries"
+        local installed = target:values("revenant.install")
+        if not installed then
+            local layout = import("@self.apple.device_layout", {anonymous = true})
+            -- a library of revenant's own names its folder under the device root; a tweak takes Apple's folder for tweaks
+            local library = target:values("revenant.library")
+            installed = library and layout.lib(library) or layout.system_folder("tweaks")
+        end
         target:data_set("revenant.install", installed)
         target:add("shflags", "-install_name", installed .. "/" .. target:filename(), {force = true})
     end)

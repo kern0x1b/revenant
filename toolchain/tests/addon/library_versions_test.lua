@@ -1,6 +1,7 @@
 import("fixtures")
 
 local check = import("@addon.revenant.apple.library_versions", {anonymous = true})
+local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
 
 local ARMV7 = {12, 9}
 local ARMV7S = {12, 11}
@@ -124,7 +125,7 @@ function failures()
     -- A provider named by an absolute install name (as the runtime's own copies are) is matched by the @rpath name a requirer uses
     os.tryrm(folder)
     folder = fixtures.scratch()
-    write_dylib(folder, "libA.dylib", {"/usr/lib/revenant/org.example/libA.dylib", 0, 0}, {})
+    write_dylib(folder, "libA.dylib", {layout.lib("org.example") .. "/libA.dylib", 0, 0}, {})
     write_dylib(folder, "libB.dylib", {"@rpath/libB.dylib", one, one}, {{"@rpath/libA.dylib", one, one}})
     local absolute = check.problems({folder})
     expect("a provider with an absolute install name is matched by the @rpath name a requirer uses and refused when too low",
@@ -172,8 +173,8 @@ function failures()
     -- An absolute name that a library of the set has exactly is checked against that library
     os.tryrm(folder)
     folder = fixtures.scratch()
-    write_dylib(folder, "libA.dylib", {"/usr/lib/revenant/org.example/libA.dylib", one, one}, {})
-    write_dylib(folder, "libB.dylib", {"@rpath/libB.dylib", one, one}, {{"/usr/lib/revenant/org.example/libA.dylib", two, two}})
+    write_dylib(folder, "libA.dylib", {layout.lib("org.example") .. "/libA.dylib", one, one}, {})
+    write_dylib(folder, "libB.dylib", {"@rpath/libB.dylib", one, one}, {{layout.lib("org.example") .. "/libA.dylib", two, two}})
     local exact = check.problems({folder})
     expect("an absolute name that a library of the set has exactly is checked against that library",
         #exact == 1 and exact[1]:find("libB.dylib", 1, true) ~= nil and exact[1]:find("libA.dylib", 1, true) ~= nil,

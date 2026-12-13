@@ -1,4 +1,5 @@
 import("fixtures")
+local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
 
 function failures(opt)
     local root = path.join(path.directory(opt.modules), "..")
@@ -23,19 +24,19 @@ function failures(opt)
         table.insert(found, "stop must end the process of its own launchd label and never use killall: " .. stop)
     end
 
-    local listing ="RNHost:\n\t/usr/lib/revenant/org.revenant.backports/libUIKitBackports.dylib (compatibility version 1.0.0)\n\t/usr/lib/revenant/org.revenant.backports/libSystemBackports.dylib (compatibility version 1.0.0)\n\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0)\n"
+    local listing ="RNHost:\n\t" .. layout.lib("org.revenant.backports") .. "/libUIKitBackports.dylib (compatibility version 1.0.0)\n\t" .. layout.lib("org.revenant.backports") .. "/libSystemBackports.dylib (compatibility version 1.0.0)\n\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0)\n"
     local arguments = install.change_arguments(listing, {"libUIKitBackports", "libWebKitBackports", "libSystemBackports"})
-    local expected = {"-change", "/usr/lib/revenant/org.revenant.backports/libUIKitBackports.dylib", "@executable_path/Frameworks/libUIKitBackports.dylib",
-                      "-change", "/usr/lib/revenant/org.revenant.backports/libSystemBackports.dylib", "@executable_path/Frameworks/libSystemBackports.dylib"}
+    local expected = {"-change", layout.lib("org.revenant.backports") .. "/libUIKitBackports.dylib", "@executable_path/Frameworks/libUIKitBackports.dylib",
+                      "-change", layout.lib("org.revenant.backports") .. "/libSystemBackports.dylib", "@executable_path/Frameworks/libSystemBackports.dylib"}
     if table.concat(arguments, " ") ~= table.concat(expected, " ") then
         table.insert(found, "only the backports libraries a file names are retargeted, got " .. table.concat(arguments, " "))
     end
     if #install.change_arguments("/usr/lib/libSystem.B.dylib (x)", {"libUIKitBackports"}) ~= 0 then
         table.insert(found, "a file that names no backports library must not change")
     end
-    local mapkit = "RNHost:\n\t/usr/lib/revenant/org.revenant.backports/libMapKitBackports.dylib (compatibility version 1.0.0)\n"
+    local mapkit = "RNHost:\n\t" .. layout.lib("org.revenant.backports") .. "/libMapKitBackports.dylib (compatibility version 1.0.0)\n"
     if not table.contains(install.backports_libraries(), "libMapKitBackports") or
-       table.concat(install.change_arguments(mapkit, install.backports_libraries()), " ") ~= "-change /usr/lib/revenant/org.revenant.backports/libMapKitBackports.dylib @executable_path/Frameworks/libMapKitBackports.dylib" then
+       table.concat(install.change_arguments(mapkit, install.backports_libraries()), " ") ~= "-change " .. layout.lib("org.revenant.backports") .. "/libMapKitBackports.dylib @executable_path/Frameworks/libMapKitBackports.dylib" then
         table.insert(found, "the MapKit backports library is packed and retargeted with the host")
     end
     local folder = path.join(fixtures.scratch(), "libraries")

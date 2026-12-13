@@ -4,6 +4,7 @@ import("dyld")
 import("located")
 import("core.base.json")
 import("byteorder", {rootdir = path.join(os.scriptdir(), "..")})
+local layout = import("device_layout", {anonymous = true})
 
 local ADDON = path.join(os.scriptdir(), "..", "..", "..", "addons", "r", "revenant", "xmake.lua")
 
@@ -38,11 +39,11 @@ function package_version(buildhash)
             released = version
         end
     end
-    return assert(released, "the addon recipe names no Revenant release") .. "+" .. buildhash:sub(1, 8)
+    return assert(released, "the addon recipe names no Revenant release") .. "+" .. hash.strhash128(buildhash .. ";" .. layout.root()):sub(1, 8)
 end
 
 function folder_of(name)
-    return "/usr/lib/revenant/" .. name
+    return layout.lib(name)
 end
 
 function unbound_dependencies(image, architecture)

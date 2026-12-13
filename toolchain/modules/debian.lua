@@ -167,7 +167,23 @@ local function restart_postinst(processes)
     return table.concat(lines, "\n") .. "\n"
 end
 
+-- The system partition holds a package's few files; the rest of it belongs under the device root of revenant's files, so
+-- a package whose non-exempt files under /usr, /Library or /System are over the budget is refused, and the files are named.
+local function check_budget(root)
+    local layout = import("apple.device_layout")
+    local offending, total = layout.over_budget(root)
+    if total > layout.budget() then
+        local named = {}
+        for _, file in ipairs(offending) do
+            table.insert(named, string.format("%s (%d bytes)", file.name, file.size))
+        end
+        raise("the package puts %d bytes under /usr, /Library or /System, over the %d byte budget: move these under %s, or into the folder of a tweak, preference bundle or launch daemon: %s",
+              total, layout.budget(), layout.root(), table.concat(named, ", "))
+    end
+end
+
 function write(opt)
+    check_budget(opt.root)
     local fields, control = control_text(opt.control, opt.version, opt.root, opt.depends)
     local control_members = {{name = "./", directory = true}, {name = "./control", mode = 420, data = control}}
     local script_names = {["./control"] = true}

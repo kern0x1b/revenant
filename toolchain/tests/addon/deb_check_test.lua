@@ -1,12 +1,13 @@
 import("fixtures")
+local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
 
 local DEMO = "space.kern0x1b.swiftui"
 local PLATFORM = "org.revenant.backports"
 local VERSION = "0.8.18+2396e86d"
 local FFMPEG_PACKAGE = "org.revenant.ffmpeg-hevc-510a18e9"
 local FFMPEG_VERSION = "0.8.18+510a18e9"
-local FOLDER = "usr/lib/revenant/" .. PLATFORM .. "/"
-local FFMPEG_FOLDER = "usr/lib/revenant/" .. FFMPEG_PACKAGE .. "/"
+local FOLDER = layout.lib_root():sub(2) .. "/" .. PLATFORM .. "/"
+local FFMPEG_FOLDER = layout.lib_root():sub(2) .. "/" .. FFMPEG_PACKAGE .. "/"
 local FFMPEG_DEPENDS = FFMPEG_PACKAGE .. " (= " .. FFMPEG_VERSION .. ")"
 local DOCS = "usr/share/doc/" .. PLATFORM .. "/licenses/"
 local APPLICATION = {"Applications/SwiftUIDemo.app/SwiftUIDemo", "Applications/SwiftUIDemo.app/Info.plist"}

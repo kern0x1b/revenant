@@ -1,10 +1,11 @@
+local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
 local here = path.absolute(os.scriptdir())
 local revenant = path.directory(path.directory(path.directory(here)))
 
 local DYLIBS = {["swift-crypto"] = "libswiftCrypto.dylib", cryptokit = "libswiftCryptoKit.dylib",
                 uniformtypeidentifiers = "libswiftUniformTypeIdentifiers.dylib"}
 local BINDS_RUNTIME = {["swift-crypto"] = true, uniformtypeidentifiers = true}
-local SHARED_NAME = "^/usr/lib/revenant/org%.revenant%.swift%-runtime%-%x+/libswift[%w_]+%.dylib$"
+local SHARED_NAME = "^" .. layout.pattern_of(layout.lib_root()) .. "/org%.revenant%.swift%-runtime%-%x+/libswift[%w_]+%.dylib$"
 
 local function fail(message)
     raise("shared packages: %s", message)
@@ -67,7 +68,7 @@ function main(build)
             fail(name .. " writes " .. #descriptions .. " shared-packages descriptions instead of one")
         end
         local package = path.basename(descriptions[1])
-        local identity = "/usr/lib/revenant/" .. package .. "/" .. leaf
+        local identity = layout.lib_root() .. "/" .. package .. "/" .. leaf
         if not package:find("^org%.revenant%." .. name:gsub("%-", "%%-") .. "%-%x+$") then
             fail(name .. " is staged as " .. package)
         end

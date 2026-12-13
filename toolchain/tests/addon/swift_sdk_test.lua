@@ -1,5 +1,6 @@
 import("core.base.json")
 import("fixtures")
+local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
 
 -- The alias of backports differs from the one in the bundle's own project: the bundle finds the package by its name.
 local CONSUMER = [[
@@ -97,7 +98,7 @@ end
 local function absent_libraries(device, settings, folder, product)
     local absent = {}
     for line in fixtures.run(folder, "xcrun", {"otool", "-L", product}):gmatch("[^\n]+") do
-        local library, package = line:match("^%s+(/usr/lib/revenant/([^/]+)/%S+)")
+        local library, package = line:match("^%s+(" .. layout.pattern_of(layout.lib_root()) .. "/([^/]+)/%S+)")
         if library and not line:find(", weak)", 1, true)
             and device.run(settings, "test -f " .. library .. " && echo present || echo absent", {capture = true}):trim() ~= "present" then
             table.insert(absent, "the phone lacks " .. library .. ", which the product links: install the package " .. package .. " on it")
@@ -179,7 +180,7 @@ function failures(opt)
         table.insert(found, "the product must carry the rpath @loader_path/, but its load commands say " .. commands)
     end
     local libraries = fixtures.run(folder, "xcrun", {"otool", "-L", product})
-    if not libraries:find("/usr/lib/revenant/org.revenant.backports/libFoundationBackports.dylib", 1, true) then
+    if not libraries:find(layout.lib("org.revenant.backports") .. "/libFoundationBackports.dylib", 1, true) then
         table.insert(found, "the product must link libFoundationBackports of org.revenant.backports, but it names " .. libraries)
     end
     local named = {}
