@@ -157,12 +157,104 @@ function control_text(control, version, root, depends)
     return fields, text .. "\nVersion: " .. version .. "\nInstalled-Size: " .. installed_size(root) .. "\n"
 end
 
-local function restart_postinst(processes)
-    local lines = {"#!/bin/sh"}
+local function restart_lines(processes)
+    local lines = {}
     for _, process in ipairs(processes) do
         assert(process:match("^[%w_-]+$"), "%q is not a process name", process)
-        table.insert(lines, string.format("killall %s 2>/dev/null || true", process))
+        table.insert(lines, string.format("killall %s || true", process))
     end
+    return lines
+end
+
+local function relocate_applications(root)
+    local layout = import("apple.device_layout")
+    local names = {}
+    local folder = path.join(root, layout.system_applications():sub(2))
+    for _, bundle in ipairs(os.dirs(path.join(folder, "*.app"))) do
+        local name = path.filename(bundle)
+        if not os.islink(bundle) then
+            if not name:match("^[%w%._%-]+%.app$") then
+                raise("%s is not an application bundle name the device accepts: name it Name.app with letters, digits, dots, dashes or underscores", name)
+            end
+            local target = path.join(layout.within(root, layout.applications()), name)
+            os.mkdir(path.directory(target))
+            os.mv(bundle, target)
+            os.ln(layout.applications() .. "/" .. name, bundle)
+            table.insert(names, name)
+        end
+    end
+    return names
+end
+
+local function link_scripts(names, version)
+    local layout = import("apple.device_layout")
+    assert(tostring(version):match("^[%w%.%+%-~:]+$"), "%s is not a version a maintainer script can compare", tostring(version))
+    local apps = {}
+    for _, name in ipairs(names) do
+        table.insert(apps, string.format("%s/%s", layout.system_applications(), name))
+    end
+    local list = table.concat(apps, " ")
+    local restore = {
+        "restore() {",
+        "    if [ -d \"$1.revenant-old\" ]; then",
+        "        if [ -L \"$1\" ]; then rm -f \"$1\"; fi",
+        "        if [ ! -e \"$1\" ]; then mv \"$1.revenant-old\" \"$1\"; fi",
+        "    fi",
+        "}",
+    }
+    local preinst = {}
+    table.join2(preinst, restore)
+    table.join2(preinst, {
+        "case \"$1\" in",
+        "    upgrade)",
+        string.format("        for app in %s; do", list),
+        "            if [ -d \"$app\" ] && [ ! -L \"$app\" ]; then",
+        "                rm -rf \"$app.revenant-old\"",
+        "                mv \"$app\" \"$app.revenant-old\"",
+        "            fi",
+        "        done",
+        "        ;;",
+        "    abort-upgrade)",
+        string.format("        for app in %s; do restore \"$app\"; done", list),
+        "        ;;",
+        "esac",
+    })
+    local postinst = {
+        "case \"$1\" in",
+        "    configure)",
+        string.format("        for app in %s; do", list),
+        "            if [ -L \"$app\" ]; then rm -rf \"$app.revenant-old\"; fi",
+        "        done",
+        "        su mobile -c uicache",
+        "        ;;",
+        "esac",
+    }
+    local postrm = {}
+    table.join2(postrm, restore)
+    table.join2(postrm, {
+        "case \"$1\" in",
+        "    failed-upgrade|abort-install|abort-upgrade)",
+        string.format("        for app in %s; do restore \"$app\"; done", list),
+        "        ;;",
+        "esac",
+    })
+    local prerm = {
+        "case \"$1\" in",
+        "    upgrade)",
+        string.format("        if dpkg --compare-versions \"$2\" lt \"%s\"; then", version),
+        string.format("            for app in %s; do", list),
+        "                if [ -L \"$app\" ]; then rm -f \"$app\"; fi",
+        "            done",
+        "        fi",
+        "        ;;",
+        "esac",
+    }
+    return {preinst = preinst, postinst = postinst, prerm = prerm, postrm = postrm}
+end
+
+local function script(body)
+    local lines = {"#!/bin/sh", "set -e"}
+    table.join2(lines, body)
     table.insert(lines, "exit 0")
     return table.concat(lines, "\n") .. "\n"
 end
@@ -183,6 +275,7 @@ local function check_budget(root)
 end
 
 function write(opt)
+    local applications = relocate_applications(opt.root)
     check_budget(opt.root)
     local fields, control = control_text(opt.control, opt.version, opt.root, opt.depends)
     local control_members = {{name = "./", directory = true}, {name = "./control", mode = 420, data = control}}
@@ -201,8 +294,15 @@ function write(opt)
             add_script("./" .. path.filename(script), io.readfile(script, {encoding = "binary"}))
         end
     end
+    local bodies = #applications > 0 and link_scripts(applications, opt.version) or {}
     if opt.restart and #opt.restart > 0 then
-        add_script("./postinst", restart_postinst(opt.restart))
+        bodies.postinst = bodies.postinst or {}
+        table.join2(bodies.postinst, restart_lines(opt.restart))
+    end
+    for _, name in ipairs({"preinst", "postinst", "prerm", "postrm"}) do
+        if bodies[name] then
+            add_script("./" .. name, script(bodies[name]))
+        end
     end
     local parts = {
         {"debian-binary", "2.0\n"},

@@ -11,15 +11,16 @@ local layout = import("device_layout", {anonymous = true})
 
 local NAME = "org.revenant.backports"
 local FOLDER = layout.lib(NAME)
-local MAINTAINER = "kern0x1b"
 local FIELDS = {
     "Package: " .. NAME,
     "Name: Revenant Backports",
     "Architecture: iphoneos-arm",
     "Section: System",
-    "Maintainer: " .. MAINTAINER,
+    "Maintainer: kern0x1b",
+    "Author: kern0x1b",
+    "Depiction: https://kern0x1b.github.io/cydia/depictions/revenant.html",
 }
-local VISION = "with the Vision text models in /var/lib/revenant/tessdata"
+local VISION = "with the Vision text models in /" .. import("vision_text", {anonymous = true}).folder()
 local CLOSING = "an application that links one of them depends on this package, and only an application that links a library loads it"
 local REVENANT = "revenant"
 

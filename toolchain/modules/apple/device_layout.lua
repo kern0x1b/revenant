@@ -63,6 +63,10 @@ function applications()
     return ROOT .. "/Applications"
 end
 
+function system_applications()
+    return "/Applications"
+end
+
 -- The folder of the daemon programs revenant installs, which the daemon rule uses by default. A daemon that the system
 -- itself must find in /usr/libexec names that folder through revenant.install, with the reason in its xmake.lua.
 function libexec()
@@ -85,14 +89,24 @@ function exempt(relative)
     return false
 end
 
--- The files of a package root that sit under /usr, /Library or /System, outside the exemptions, with their sizes,
--- by name, and their total. The package writer refuses a package whose total is over the budget and names them.
+local function through_link(files_root, relative)
+    local prefix = ""
+    for part in relative:gmatch("[^/]+") do
+        prefix = prefix == "" and part or prefix .. "/" .. part
+        if os.islink(path.join(files_root, prefix)) then
+            return true
+        end
+    end
+    return false
+end
+
 function over_budget(files_root)
     local sizes, names, total = {}, {}, 0
     for _, file in ipairs(os.files(path.join(files_root, "**"))) do
         local relative = path.relative(file, files_root)
         local top = relative:match("^([^/]+)/")
-        if (top == "usr" or top == "Library" or top == "System") and not exempt(relative) then
+        if (top == "usr" or top == "Library" or top == "System" or top == "Applications") and not exempt(relative)
+           and not through_link(files_root, relative) then
             sizes[relative] = os.filesize(file)
             total = total + sizes[relative]
             table.insert(names, relative)

@@ -85,8 +85,8 @@ dpkg-deb -c build/<Package>_<Version>_iphoneos-arm.deb
   that links the Backports libraries has no package at all today: the one that installs them is
   not written, so the packaging stops and names the target.
 
-In `-c`, check: `./Applications/<Name>.app/` with `<Name>` (the executable), `Info.plist` and the
-app's resources; nothing under `/usr/lib/revenant/org.revenant.backports/` (the backports are
+In `-c`, check: `./private/var/revenant/Applications/<Name>.app/` with `<Name>` (the executable), `Info.plist` and the
+app's resources, and `./Applications/<Name>.app` as a symlink to that folder (`dpkg-deb -c` lists it with `->`); nothing under `/usr/lib/revenant/org.revenant.backports/` (the backports are
 **not** in the app's package; they come in their own); no source, no build artefact, nothing of
 Apple's.
 

@@ -770,16 +770,17 @@ end
 
 function identity_conflicts(settings, stage)
     import("apple.bundle")
+    local layout = import("apple.device_layout")
     local conflicts = {}
-    for _, plist in ipairs(os.files(path.join(stage, "Applications", "*.app", "Info.plist"))) do
+    for _, plist in ipairs(os.files(path.join(layout.within(stage, layout.applications()), "*.app", "Info.plist"))) do
         local packaged = bundle.read_plist(plist).CFBundleIdentifier
-        local relative = path.relative(plist, stage)
+        local folder = path.join(layout.system_applications(), path.basename(path.directory(plist)))
         local fetched = os.tmpfile() .. ".plist"
-        if fetch(settings, "/" .. relative, fetched) and os.isfile(fetched) then
+        if fetch(settings, folder .. "/Info.plist", fetched) and os.isfile(fetched) then
             local installed = bundle.read_plist(fetched).CFBundleIdentifier
             os.rm(fetched)
             if installed ~= packaged then
-                table.insert(conflicts, string.format("/%s on the phone is %s, and this package installs %s over it; SpringBoard would lose the app until a reboot, so remove the installed one first", path.directory(relative), tostring(installed), tostring(packaged)))
+                table.insert(conflicts, string.format("%s on the phone is %s, and this package installs %s over it; SpringBoard would lose the app until a reboot, so remove the installed one first", folder, tostring(installed), tostring(packaged)))
             end
         end
     end
