@@ -1,3 +1,4 @@
+includes("../toolchain/includes/revenant.lua")
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
@@ -127,7 +128,7 @@ target("emulator_io_proc_timeline_test")
     add_tests("default")
     add_tests("negative", {runargs = {"--negative"}, expect_failure = true})
     on_test(function (target, opt)
-        return import("@addon.revenant.host_test", {anonymous = true}).run(target, opt)
+        return import("host_test", {anonymous = true}).run(target, opt)
     end)
 
 target("emulator_machine_image_region_test")
@@ -200,8 +201,8 @@ target("emulator_shared_file_clone_test")
     add_deps("emulator_foundation")
     add_tests("shared_file_clone")
     on_test(function (target, opt)
-        opt.runargs = {import("@addon.revenant.workspace", {anonymous = true}).fresh("shared-file-clone")}
-        return import("@addon.revenant.host_test", {anonymous = true}).run(target, opt)
+        opt.runargs = {import("workspace", {anonymous = true}).fresh("shared-file-clone")}
+        return import("host_test", {anonymous = true}).run(target, opt)
     end)
 
 target("emulator_fault_dump_test")
