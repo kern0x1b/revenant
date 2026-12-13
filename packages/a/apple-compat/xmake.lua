@@ -24,8 +24,6 @@ package("apple-compat")
         local toolchain = package:toolchains()[1]
         toolchain:load()
         local data = import("data", {anonymous = true})
-        import("core.package.addon")
-        local revenant = addon.addons()[addon.dirname("revenant")] or raise("apple-compat is built with the revenant addon's rules, and no revenant addon is installed")
         local root = path.translate(path.join(package:scriptdir(), "..", "..", ".."))
         local recipes = import("package_recipes", {anonymous = true})
         local project = recipes.compat_project(package)
@@ -42,7 +40,6 @@ package("apple-compat")
             "set_defaultplat(\"iphoneos\")",
             "set_defaultarchs(\"iphoneos|" .. package:arch() .. "\")",
             ""}, "\n"))
-        io.save(path.join(project, "xmake-addons.lock"), {__meta__ = {version = "1.0"}, revenant = {version = revenant.version}})
         if #(package:data("provided") or {}) > 0 then
             os.vrunv(os.programfile(), {"f", "-P", project, "-p", "iphoneos", "-a", package:arch(), "-m", "release", "-y"}, {curdir = project})
             os.vrunv(os.programfile(), {"build", "-P", project, "-y", "apple-compat"}, {curdir = project, envs = {REVENANT_RELEASE = "1"}})

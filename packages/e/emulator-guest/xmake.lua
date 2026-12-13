@@ -14,8 +14,6 @@ package("emulator-guest")
     on_install("iphoneos", function (package)
         local toolchain = assert(package:toolchains(), "emulator-guest is built with the apple-ios toolchain")[1]
         toolchain:load()
-        import("core.package.addon")
-        local revenant = addon.addons()[addon.dirname("revenant")] or raise("emulator-guest is built with the revenant addon's rules, and no revenant addon is installed")
         local root = path.translate(path.join(package:scriptdir(), "..", "..", ".."))
         local recipes = import("package_recipes", {anonymous = true})
         local project = path.join(recipes.build_folder(package), "guest")
@@ -30,7 +28,6 @@ package("emulator-guest")
             "set_defaultplat(\"iphoneos\")",
             "set_defaultarchs(\"iphoneos|" .. package:arch() .. "\")",
             ""}, "\n"))
-        io.save(path.join(project, "xmake-addons.lock"), {__meta__ = {version = "1.0"}, revenant = {version = revenant.version}})
         os.vrunv(os.programfile(), {"f", "-P", project, "-p", "iphoneos", "-a", package:arch(), "-m", "release", "-y"}, {curdir = project})
         os.vrunv(os.programfile(), {"build", "-P", project, "-y", "revenant-runner", "revenant-sblaunch"}, {curdir = project, envs = {REVENANT_RELEASE = "1"}})
         os.vrunv(os.programfile(), {"install", "-P", project, "-y", "-o", package:installdir(), "revenant-runner", "revenant-sblaunch"}, {curdir = project})
