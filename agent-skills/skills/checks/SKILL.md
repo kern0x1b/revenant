@@ -134,7 +134,7 @@ sources for the part under test. It builds its screens, drives them through the 
 reports like a probe.
 
 - **Its report is a file, not `NSLog`.** The user starts the stand by tapping its icon. Its `NSLog`
-  lines do reach the device's system log (measured on iPhone 4S 6.1.3), but that log is read over
+  lines do reach the device's system log (measured on a jailbroken iOS 6.1.3 device), but that log is read over
   USB, only while it streams, and among every other app's lines; a file holds the stand's lines
   alone, in order, and is read over SSH whenever you look. At start, reopen
   standard output onto a file the `mobile` user can write — `freopen(path, "w", stdout)` then

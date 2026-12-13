@@ -209,8 +209,8 @@ read or the user's own words on what they saw. Then, if the app is also publishe
 - `device.env` committed → it holds the root password; `.gitignore` it before it exists.
 - Expecting `xmake device` to launch, tap or take a shot → it cannot; the user taps, and you read the
   app's log file.
-- `NSLog` as the app's report → after a tap it does reach the system log (measured on iPhone 4S
-  6.1.3), but only the streamed log, over USB, among every other app's lines; read the app's own
+- `NSLog` as the app's report → after a tap it does reach the system log (measured on a jailbroken iOS
+  6.1.3 device), but only the streamed log, over USB, among every other app's lines; read the app's own
   `printf` file instead, and filter `xmake device -s 30 log <TEXT>` by the app's name when you
   need the log.
 - An app that dies at launch with no crash report → run the executable as mobile once (step 4);

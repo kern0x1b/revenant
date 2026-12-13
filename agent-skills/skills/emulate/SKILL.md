@@ -34,7 +34,7 @@ shows: the app came up, drew, and took the taps you sent.
   an iPhone 4S emulates 6.1 (10B142), not 6.1.3. Pass the exact release from `PROJECT.md`; the
   line the run prints names the version and build actually emulated, record that one.
 - No audio for a program `run` starts: `AudioSessionInitialize` answers `'ini?'` and the log says
-  `Couldn't connect to com.apple.audio.AudioSession` (measured on iPhone 4S 6.1.3), because the
+  `Couldn't connect to com.apple.audio.AudioSession` (measured on a jailbroken iOS 6.1.3 device), because the
   audio server is not running yet (§4). Audio is unchecked here, not the app's fault. No network
   unless asked (§3), no camera, no GPS, no cellular. The display is drawn in software.
 
@@ -94,7 +94,7 @@ A fresh clone of the installed image boots; launchd starts `revenant-runner` (fr
 `/etc/launchd.conf` up to iOS 6.x, from a LaunchDaemon from iOS 7), which starts
 the command **as root** with a deadline of `-s` seconds (default 60). Up to iOS 6.x it starts
 early in the boot: when it runs, the guest holds only launchd, launchctl, the runner and the
-command (measured on iPhone 4S 6.1.3), so an API that needs a system daemon (the audio server
+command (measured on a jailbroken iOS 6.1.3 device), so an API that needs a system daemon (the audio server
 among them) finds none. The runner writes the command's exit status and output into the guest. The boot is stopped as soon as the
 verdict exists, and killed after `-t` seconds (default 900) whatever happens. Expect several host
 minutes per run.
@@ -198,7 +198,7 @@ version, build and scale) and the path of the copied `verdict.json`/frame. Then 
   (per-image lock); several projects may emulate at once, each boot takes one of the machine's
   slots (`min(cores/3, RAM/5 GB)`) and waits for a free one.
 - Results written with `NSLog` → they do reach what `run` prints, through standard error
-  (`results/test.stderr`, found by `log`; measured on iPhone 4S 6.1.3), but after the standard
+  (`results/test.stderr`, found by `log`; measured on a jailbroken iOS 6.1.3 device), but after the standard
   output and with a timestamp prefix; write the `ok`/`FAIL` lines with `printf` and
   `fflush(stdout)` so they stay in order and survive a crash.
 - Launching the app some other way (a hand-written LaunchDaemon for it, a launcher copied into the
