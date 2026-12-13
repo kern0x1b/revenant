@@ -521,7 +521,7 @@ function probe_header(root)
         string.format('add_repositories("revenant %s")', root),
         string.format('add_moduledirs("%s/modules")', path.join(root, "toolchain")),
         'set_config("apple_minimum", "6.0")',
-        'includes("../../../toolchain/includes/apple-ios")'}
+        string.format('includes(%q)', path.join(root, "toolchain", "includes", "apple-ios"))}
 end
 
 function react_native_probe_text(root)

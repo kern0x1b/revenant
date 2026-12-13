@@ -88,7 +88,7 @@ function install_packages()
         string.format('add_repositories("revenant %s")', checkout()),
         string.format('add_moduledirs("%s/modules")', path.join(checkout(), "toolchain")),
         'set_config("apple_minimum", "6.0")',
-        'includes("../../../toolchain/includes/apple-ios")'
+        string.format('includes(%q)', path.join(checkout(), "toolchain", "includes", "apple-ios"))
     }
     local names = {}
     for _, item in ipairs(PROBE_REQUIRES) do
@@ -130,9 +130,9 @@ function swift_header(spec)
         string.format("set_project(%q)", "rninputs-" .. spec.name),
         'set_xmakever("3.1.2")',
         string.format('add_repositories("revenant %s")', checkout()),
-        string.format('includes("../../../toolchain/includes/revenant.lua")', path.join(checkout(), "toolchain")),
+        string.format('includes(%q)', path.join(checkout(), "toolchain", "includes", "revenant.lua")),
         'set_config("apple_minimum", "6.0")',
-        'includes("../../../toolchain/includes/apple-ios")'
+        string.format('includes(%q)', path.join(checkout(), "toolchain", "includes", "apple-ios"))
     }
     local requires = {}
     for _, target in ipairs(spec.targets) do
