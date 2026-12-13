@@ -42,6 +42,7 @@ local LC_MAIN = 0x80000028
 local LC_CODE_SIGNATURE = 0x1D
 local MH_TWOLEVEL = 0x80
 local PAGE_SIZE = 0x1000
+local PAGE_SIZE_ARM64 = 0x4000
 
 local LIBRARY_COMMANDS = {
     [LC_LOAD_DYLIB] = true, [LC_LOAD_WEAK_DYLIB] = true, [LC_REEXPORT_DYLIB] = true,
@@ -845,23 +846,25 @@ local function patched(data, edits)
     return table.concat(pieces)
 end
 
-local function linkedit_ranges(entry)
+-- {offset field, count field, bytes per counted item} of the link edit data a load command points to. A 64-bit image
+-- has 16-byte nlist entries and 56-byte module table entries, a 32-bit one 12 and 52.
+local function linkedit_ranges(entry, wide)
     if entry.command == LC_DYLD_INFO or entry.command == LC_DYLD_INFO_ONLY then
         return {{8, 12, 1}, {24, 28, 1}, {32, 36, 1}, {40, 44, 1}}
     elseif entry.command == LC_SYMTAB then
-        return {{8, 12, 12}, {16, 20, 1}}
+        return {{8, 12, wide and 16 or 12}, {16, 20, 1}}
     elseif entry.command == LC_DYSYMTAB then
-        return {{32, 36, 8}, {40, 44, 52}, {48, 52, 4}, {56, 60, 4}, {64, 68, 8}, {72, 76, 8}}
+        return {{32, 36, 8}, {40, 44, wide and 56 or 52}, {48, 52, 4}, {56, 60, 4}, {64, 68, 8}, {72, 76, 8}}
     elseif LINKEDIT_DATA[entry.command] then
         return {{8, 12, 1}}
     end
     return {}
 end
 
-local function linkedit_reach(commands)
+local function linkedit_reach(commands, wide)
     local reach = 0
     for _, entry in ipairs(commands) do
-        for _, range in ipairs(linkedit_ranges(entry)) do
+        for _, range in ipairs(linkedit_ranges(entry, wide)) do
             local offset, count = string.unpack("<I4I4", entry.bytes, range[1] + 1)
             if offset ~= 0 and count > 0 then
                 reach = math.max(reach, offset + count * range[3])
@@ -873,17 +876,20 @@ end
 
 function rebind(file, moves, libraries)
     local data = read(file)
-    if data:sub(1, 4) ~= MAGIC32 then
-        raise("%s is not a thin 32-bit Mach-O, so its imports cannot be rebound: rebind takes the armv7 slice of an image", file)
+    local magic = data:sub(1, 4)
+    if magic ~= MAGIC32 and magic ~= MAGIC64 then
+        raise("%s is not a thin Mach-O image, so its imports cannot be rebound: rebind takes one architecture's slice", file)
     end
     local found = image(data, 0)
-    if found.cputype ~= ARM then
-        raise("%s is not an armv7 image, so its imports cannot be rebound here", file)
+    local wide = found.wide
+    if found.cputype ~= (wide and ARM64 or ARM) then
+        raise("%s is not an armv7 or arm64 image, so its imports cannot be rebound here", file)
     end
     if found.flags & MH_TWOLEVEL == 0 then
         raise("%s is a flat-namespace image, which names no library for an import, so there is nothing to rebind", file)
     end
-    local header_end = 28 + string.unpack("<I4", data, 21)
+    local header_size = wide and 32 or 28
+    local header_end = header_size + string.unpack("<I4", data, 21)
     local commands, dyld_info, linkedit, signature = {}, nil, nil, nil
     for index, at in ipairs(found.command_at) do
         local command, size = string.unpack("<I4I4", data, at + 1)
@@ -891,7 +897,7 @@ function rebind(file, moves, libraries)
         commands[index] = entry
         if command == LC_DYLD_INFO or command == LC_DYLD_INFO_ONLY then
             dyld_info = entry
-        elseif command == LC_SEGMENT and string.unpack("<c16", data, at + 9):gsub("%z+$", "") == "__LINKEDIT" then
+        elseif command == (wide and LC_SEGMENT_64 or LC_SEGMENT) and string.unpack("<c16", data, at + 9):gsub("%z+$", "") == "__LINKEDIT" then
             linkedit = entry
         elseif command == LC_CODE_SIGNATURE then
             signature = entry
@@ -917,7 +923,7 @@ function rebind(file, moves, libraries)
         end
         limit = dataoff
     end
-    limit = math.min(limit, linkedit_reach(commands))
+    limit = math.min(limit, linkedit_reach(commands, wide))
     local first = #data
     for _, section in ipairs(found.sections) do
         if section.offset > 0 and section.size > 0 then
@@ -952,7 +958,9 @@ function rebind(file, moves, libraries)
             raise("%s is rebound to %s, whose current and compatibility versions are not given", file, install)
         end
         local name = install .. "\0"
-        local size = (24 + #name + 3) & ~3
+        -- load commands are 8-byte aligned in a 64-bit image, 4-byte in a 32-bit one
+        local align = wide and 8 or 4
+        local size = (24 + #name + align - 1) & ~(align - 1)
         table.insert(additions, string.pack("<I4I4I4I4I4I4", LC_LOAD_DYLIB, size, 24, 2, version.current, version.compatibility)
                                 .. name .. string.rep("\0", size - 24 - #name))
         added_bytes = added_bytes + size
@@ -969,8 +977,9 @@ function rebind(file, moves, libraries)
     local edits, rewrite = {}, false
     local symoff, nsyms, stroff = found.symtab[1], found.symtab[2], found.symtab[3]
     local imported = {}
+    local nlist_size = wide and 16 or 12
     for index = 0, nsyms - 1 do
-        local at = symoff + index * 12
+        local at = symoff + index * nlist_size
         local strx, kind, _, desc = string.unpack("<I4BBI2", data, at + 1)
         local name = kind & 0xE0 == 0 and kind & 0x0E == 0 and kind & 0x01 ~= 0 and cstring(data, stroff + strx) or nil
         local install = name and moves[name]
@@ -1073,11 +1082,8 @@ function rebind(file, moves, libraries)
             if rewrite then
                 bytes = bytes:sub(1, 16) .. string.pack("<I4I4", cut_at, tail_size) .. bytes:sub(25)
             end
-        elseif entry.command == LC_SYMTAB then
-            bytes = shifted(bytes, 8, 12, 12)
-            bytes = shifted(bytes, 16, 20, 1)
-        elseif entry.command == LC_DYSYMTAB then
-            for _, field in ipairs({{32, 36, 8}, {40, 44, 52}, {48, 52, 4}, {56, 60, 4}, {64, 68, 8}, {72, 76, 8}}) do
+        elseif entry.command == LC_SYMTAB or entry.command == LC_DYSYMTAB then
+            for _, field in ipairs(linkedit_ranges(entry, wide)) do
                 bytes = shifted(bytes, field[1], field[2], field[3])
             end
         elseif LINKEDIT_DATA[entry.command] then
@@ -1086,8 +1092,12 @@ function rebind(file, moves, libraries)
         return bytes
     end
     local filesize = limit + grown - linkedit_segment.fileoff
-    local vmsize = math.max(linkedit_segment.vmsize, (filesize + PAGE_SIZE - 1) & ~(PAGE_SIZE - 1))
-    local linkedit_bytes = linkedit.bytes:sub(1, 28) .. string.pack("<I4", vmsize) .. linkedit.bytes:sub(33, 36) .. string.pack("<I4", filesize) .. linkedit.bytes:sub(41)
+    local page = wide and PAGE_SIZE_ARM64 or PAGE_SIZE
+    local vmsize = math.max(linkedit_segment.vmsize, (filesize + page - 1) & ~(page - 1))
+    -- segment_command: vmsize and filesize are 4-byte fields at 28 and 36; in segment_command_64, 8-byte fields at 32 and 48
+    local linkedit_bytes = wide
+        and linkedit.bytes:sub(1, 32) .. string.pack("<I8", vmsize) .. linkedit.bytes:sub(41, 48) .. string.pack("<I8", filesize) .. linkedit.bytes:sub(57)
+        or linkedit.bytes:sub(1, 28) .. string.pack("<I4", vmsize) .. linkedit.bytes:sub(33, 36) .. string.pack("<I4", filesize) .. linkedit.bytes:sub(41)
     local parts = {}
     for _, entry in ipairs(commands) do
         if entry == linkedit then
@@ -1103,7 +1113,7 @@ function rebind(file, moves, libraries)
     end
     table.join2(parts, additions)
     local body = table.concat(parts)
-    local head = data:sub(1, 16) .. string.pack("<I4I4", #parts, #body) .. data:sub(25, 28) .. body
+    local head = data:sub(1, 16) .. string.pack("<I4I4", #parts, #body) .. data:sub(25, header_size) .. body
     local prefix = math.max(header_end, #head)
     local edited = patched(data, edits)
     local output = head .. string.rep("\0", prefix - #head) .. edited:sub(prefix + 1, cut_at) .. tail .. edited:sub(cut_end + 1, limit)
