@@ -136,6 +136,10 @@ function failures(opt)
     local nested = os.iorunv(os.programfile(), {"l", "-P", root, path.join(root, "toolchain", "tests", "light_suites.lua"), "tmp_use_test"},
                              {envs = {REVENANT_LIGHT_CHILD = ""}})
     check("a run of the orchestrator reports its suites", nested:find("light suites: 1 passed", 1, true) ~= nil, true)
+    -- The total of the outer run counts the exit status of its children, never the summaries they print: a nested
+    -- run prints one total line of its own, and it must stay the only one, so the outer count cannot take it.
+    local _, totals = nested:gsub("light suites: %d+ passed", "")
+    check("a nested run prints exactly one total line, which the outer count does not take", totals, 1)
     for _, folder in ipairs(os.dirs(path.join(workspace.run(), "light-suites.*"))) do
         check("the orchestrator removes its folder and the scratch of its children " .. path.filename(folder), leaked[folder], true)
     end

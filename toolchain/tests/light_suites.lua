@@ -207,6 +207,7 @@ local function run_in_children(names, count, recalled)
         end
         if status ~= 0 then
             failed = failed + 1
+            print(string.format("%s exited with status %s", child.suite, tostring(status)))
         end
         total = total + child.count
     end
@@ -225,7 +226,7 @@ local function run_in_children(names, count, recalled)
                 end
                 table.join2(command, arguments)
                 local child = process.openv(command[1], table.slice(command, 2), {outpath = log, errpath = log, envs = envs})
-                table.insert(children, {process = child, log = log, count = 1, done = false})
+                table.insert(children, {process = child, log = log, count = 1, done = false, suite = suite})
                 if #children >= count then
                     wait_first()
                 end
