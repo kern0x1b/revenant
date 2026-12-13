@@ -3,7 +3,7 @@ import("fixtures")
 local SCANNED = {"packages", "toolchain", "frameworks", "emulator", "tools"}
 local VERBS = {"f", "build", "install", "require"}
 
-local COMPAT_NEEDS = {"iphoneos-sdk", "ld64", "llvm"}
+local COMPAT_NEEDS = {"iphoneos-sdk", "ld64", "llvm", "strip"}
 local COMPAT_LISTING = [[
 import("core.project.config")
 import("core.project.project")
