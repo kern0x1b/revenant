@@ -171,9 +171,13 @@ function main()
     local present = {}
     local folders = {}
     local recipes = {}
+    local has_inputs = {}
     for file in files:gmatch("[^\n]+") do
         present[file] = true
         local parts = path.split(file)
+        if parts[1] == "packages" and #parts > 4 and (parts[4] == "patches" or parts[4] == "port") then
+            has_inputs[parts[1] .. "/" .. parts[2] .. "/" .. parts[3]] = true
+        end
         if file:match("^frameworks/[^/]+/tools/lib/tree%.lua$") then
             local text = io.readfile(path.join(root, file))
             if not text:find('"member"', 1, true) then
@@ -297,6 +301,12 @@ function main()
         else
             local name = path.filename(recipe)
             local text = io.readfile(path.join(root, recipe, "xmake.lua"))
+            -- A recipe whose patches/ or port/ can change its package must give the package a digest config, so a
+            -- changed patch or port file is a different install (see toolchain/modules/digest.lua).
+            if has_inputs[recipe] and not (text:find('path.join(os.scriptdir(), "port", "digest.lua")', 1, true)
+                and text:find("readonly = true", 1, true)) then
+                wrong(recipe, "has patches/ or port/ but no digest config: include port/digest.lua and add a readonly sources or digest config with its variable")
+            end
             if text:find("add_urls", 1, true) then
                 if from_the_user[name] then
                     wrong(recipe, "has a url, so it is not listed in FROM_THE_USER any more: remove it from the list")
