@@ -26,7 +26,7 @@ local function frameworks(sdk)
 end
 
 local function stated(file)
-    return string.format("%s %d %d", file, os.filesize(file), os.mtime(file))
+    return string.format("%s %d %.9f", file, os.filesize(file), os.mtime(file))
 end
 
 local function key_of(sdk, stubs, libraries)
