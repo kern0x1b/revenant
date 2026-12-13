@@ -251,12 +251,15 @@ export TMPDIR
 jobs=${XMAKE_MAX_JOBS:-$(getconf _NPROCESSORS_ONLN)}
 
 run_xmake() {
+    # the command is the first argument, whether or not -P is given: the recipe-digest stamp and the jobs below depend on it
     command=""
+    if [ "$#" -gt 0 ] && [ "${1#-}" = "$1" ]; then
+        command=$1
+    fi
     case " $* " in
         *" -P "* | *" --project"*) ;;
         *)
-            if [ "$#" -gt 0 ] && [ "${1#-}" = "$1" ]; then
-                command=$1
+            if [ -n "$command" ]; then
                 shift
                 set -- "$command" -P "$root" "$@"
             else
@@ -277,7 +280,8 @@ run_xmake() {
     # A recipe's digest changed: configure clean, so the package is reinstalled (see toolchain/tools/recipe_stamp.lua).
     # The record is written only after a configure that succeeded.
     if [ "$command" = f ] || [ "$command" = config ]; then
-        stamp="$root/.xmake/revenant-recipe-digests"
+        # REVENANT_RECIPE_STAMP moves the record for a test (requires_sources_test); the default is the checkout's
+        stamp="${REVENANT_RECIPE_STAMP:-$root/.xmake/revenant-recipe-digests}"
         case " $* " in
             *" -c "*) ;;
             *)
