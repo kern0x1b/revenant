@@ -51,7 +51,7 @@ The platform is proven on an application written for the current SDK and run on 
 - Its build runs outside the repository: a driver there calls revenant's generic tools, such as the Bazel toolchain and the `device` task. The repository holds the tools, not the driver and not a checkout of the application.
 - A blocker the test hits is fixed in one of revenant's own layers (a component, a package or the addon), as a generic change that any application could use. It is never fixed by editing the application's source. A change that is needed only to build one application shows that the fix belongs in a layer, and the layer stays generic: the repository carries no code for one application.
 
-`repository/layout` (`tools/layout.lua`) refuses any tracked path that contains the application's name, so its sources cannot be committed under that name. The repository cannot check two things: that no copy of the source is committed under another name, and that the driver stays outside the repository.
+Nothing in the repository refuses a tracked path that contains the application's name. The repository cannot check two things: that no copy of the source is committed under another name, and that the driver stays outside the repository.
 
 ## What is worked on
 

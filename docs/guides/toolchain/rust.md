@@ -67,4 +67,4 @@ The shims answer what iOS 6 can do safely. `std::fs::remove_dir_all` recurses th
 
 ## Changing the nightly
 
-The nightly is the package's `channel` config and its version. A new nightly needs a new `add_versions` key with the rustup-init checksum that the recipe pins, and the spec must still load under it: `toolchain_light/rust_test` and the package's own test run `rustc --print cfg` on the spec. A new nightly is a new version of `revenant@rust`, so a port that requires the old one keeps it.
+The nightly is the package's `channel` config and its version. A new nightly needs a new `add_versions` key with the rustup-init checksum that the recipe pins, and the spec must still load under it. A new nightly is a new version of `revenant@rust`, so a port that requires the old one keeps it.

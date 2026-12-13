@@ -426,7 +426,7 @@ value snap in the value-changed action. Not started.
 ## Emulate cases are not `xmakew test` cases
 
 The emulate cases are not xmake tests. They are the directories `toolchain/tests/emulate/baseline`, `classpair`, `fontapp`,
-`install`, `launchd`, `nsdata`, `output`, `pin-leak`, `shims` and `store-probe`. Each one boots a firmware image for minutes, so each run is by hand, as [the tests reference](../reference/toolchain/tests.md)
+`install`, `launchd`, `nsdata`, `output`, `pin-leak` and `shims`. Each one boots a firmware image for minutes, so each run is by hand, as [the tests reference](../reference/toolchain/tests.md)
 describes. Registering them in `./xmakew test -P .` needs a device and release for each case and a CI slot for it.
 
 ## dyld `__interpose` from a launch-linked dylib

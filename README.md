@@ -34,7 +34,7 @@ On macOS arm64 with Xcode 26.6 selected:
 
 Packages are built on this machine and reused from the shared store. The first configure on a machine builds LLVM,
 Swift and ld64 from source, which takes hours. `./xmakew test -P .` runs every host test. The repository checks run in
-seconds; the light toolchain suites need no package builds. `./xmakew test -P . 'repository/*'` runs the layout,
+seconds; the light toolchain suites need no package builds. `./xmakew test -P . 'repository/*'` runs the
 copied-text and credential checks. The suites and what runs where:
 [the toolchain's tests](docs/reference/toolchain/tests.md). The same steps, from a clean clone to a built Backports library, are in [the getting-started guide](docs/guides/getting-started.md).
 
@@ -53,7 +53,6 @@ a C compiler, and builds again when the recipe changes.
 | --- | --- |
 | `xmakew` | the pinned and patched xmake, built on first use (above) |
 | `packages/<letter>/<name>/` | an xmake package: third-party code as the upstream by url and commit or checksum, our changes in `patches/` applied in order by `add_patches`, and the build files of an upstream that has none in `port/` |
-| `tools/layout.lua` | `./xmakew l -P . tools/layout.lua`: the layout of AGENTS.md, which `./xmakew test -P .` runs as `repository/layout` |
 | `tools/publish.lua` | `./xmakew l -P . tools/publish.lua <member>`: a member's history as a repository of its own (below) |
 
 The three layers (components, the package repository, the addon and toolchain), what each folder is, and how an app

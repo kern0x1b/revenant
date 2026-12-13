@@ -79,30 +79,25 @@ The rules behind this layout, and the check that enforces each, are in [placemen
 
 ## Placement rules
 
-The layout check (`./xmakew test -P . repository/layout`, the code in `tools/layout.lua`) enforces these rules. A rule without a check says so.
+No tool checks these rules; review holds a change to them.
 
-- **Top-level folders.** Only the folders the check lists are allowed at the top. A new one is added to that list, so the change is visible in review.
+- **Top-level folders.** Only the folders the repository already has are allowed at the top. A new one is a deliberate change, visible in review.
 - **Recipes.** `packages/<letter>/<name>/` holds `xmake.lua`, `patches/` (`.patch` files only) and `port/` (build files only: `project.lua`, `config.h`, Lua files and `.exp` lists, no folders). `addons/<letter>/<name>/` holds `xmake.lua` only.
 - **Scripts.** No tracked file ends in `.py`, and there is no shell script or `Makefile`. Apart from `xmakew`, a file that starts with `#!` is refused; a maintainer script under a `DEBIAN/` folder is exempt.
 - **Tools and tests** are Lua, run as `./xmakew l -P . <script>` and `./xmakew test -P .`. A script that needs a system program calls it with `os.iorunv` or `os.execv`. No check reads this rule.
-- **Addon modules.** Outside `toolchain/`, a file imports an addon module as `import("@addon.revenant.<module>")`. The check fails on an import that names no file in `toolchain/modules/`, and on a `.lua` file outside `toolchain/` that names the addon's folder by path. Code inside `toolchain/` imports its own modules by path.
-- **Member helpers.** `toolchain/modules/member.lua`, imported as `@addon.revenant.member`, holds `root(folder, ...)`, `checkout(member_root, ...)` and `arguments(argv, flags)`. Each `frameworks/<Framework>/tools/lib/tree.lua` imports it as `shared`, keeps its own bindings (`root` or `member`, and `revenant`) and its member-specific functions, and delegates `arguments` to it. The check fails when a member's `tree.lua` does not import the module, or defines `arguments` without delegating. The helpers take the calling tool's folder as an argument, because a module under `toolchain/modules` cannot tell which member imported it. Every member uses these names, so they stay stable.
+- **Addon modules.** Outside `toolchain/`, a file imports an addon module as `import("@addon.revenant.<module>")`. Code inside `toolchain/` imports its own modules by path.
+- **Member helpers.** `toolchain/modules/member.lua`, imported as `@addon.revenant.member`, holds `root(folder, ...)`, `checkout(member_root, ...)` and `arguments(argv, flags)`. Each `frameworks/<Framework>/tools/lib/tree.lua` imports it as `shared`, keeps its own bindings (`root` or `member`, and `revenant`) and its member-specific functions, and delegates `arguments` to it. The helpers take the calling tool's folder as an argument, because a module under `toolchain/modules` cannot tell which member imported it. Every member uses these names, so they stay stable.
 
 ## Upstream builds
 
 A package builds an upstream with what the upstream ships for its own build: its build system (meson, autotools, cmake), its scripts in any language (Python, shell, perl) and the helper tools it documents. The package runs them through xmake's package tools, with the interpreters they need. `packages/d/dav1d` is a meson build (`package.tools.meson`), and Swift's `.gyb` templates are expanded by Swift's own `utils/gyb.py`, which `toolchain/modules/apple/gyb.lua` runs with python3.
 
-The placement rules above still hold for what this repository writes itself: its tools, tests, build logic and local overlays are Lua, with no shell script and no Python of its own. A script of an upstream is not ported to Lua. An upstream that needs Python, perl or a shell needs it on the build machine, as it needs its other build tools. The layout check does not read fetched sources.
+The placement rules above still hold for what this repository writes itself: its tools, tests, build logic and local overlays are Lua, with no shell script and no Python of its own. A script of an upstream is not ported to Lua. An upstream that needs Python, perl or a shell needs it on the build machine, as it needs its other build tools.
+## What is not converted yet
 
-## What the layout check lists
+- `webkit-engine` is the one recipe with no url that is not a thin wrapper of a component. Every other such recipe is one: `apple-compat`, the Swift backports, `swift-embedded` (its Swift module and Unicode tables are built by a target of `toolchain/src/swift-embedded`). The `webkit-engine` recipe in `packages/w/webkit-engine` builds the engine with CMake and reads `frameworks/WebKit/src/modules` and `src/compat` by path. It stays so until WebKit owns the engine build as a target and the recipe becomes a thin wrapper of it.
+- `metal-toolchain` installs Apple's `metal` and `metallib` from the exported toolchain image that `REVENANT_METAL_TOOLCHAIN_DMG` names, a file the user supplies.
+- `swift-runtime` is the one recipe that reaches into a component folder: it reads the Foundation overlays in `toolchain/src/swift-runtime/overlay` by a relative path. No other recipe does. The RealityFoundation, RealityKit, Spatial, CloudKit, WeatherKit, UniformTypeIdentifiers, CryptoKit and Network overlays are Swift targets of the Backports component, shared libraries built against the runtime with the runtime's own resource dir, and each has a thin wrapper package. The SceneKit apinotes merge the overlays need lives in `frameworks/Backports/tools/apinotes.lua`, and the Spatial `Float` twins are generated by the component's target from the Double sources.
 
-The layout check lists what is not converted yet, in `tools/layout.lua`:
-
-- `UNCONVERTED`: `webkit-engine` alone. Every other recipe with no url is a thin wrapper of a component: `apple-compat`, the Swift backports, `swift-embedded` (its Swift module and Unicode tables are built by a target of `toolchain/src/swift-embedded`). The `webkit-engine` recipe in `packages/w/webkit-engine` builds the engine with CMake and reads `frameworks/WebKit/src/modules` and `src/compat` by path, so it is not a thin wrapper yet. It stays listed until WebKit owns the engine build as a target and the recipe becomes a thin wrapper of it.
-- `FROM_THE_USER`: `metal-toolchain` alone, which installs Apple's `metal` and `metallib` from the exported toolchain image that `REVENANT_METAL_TOOLCHAIN_DMG` names.
-- `REACHING`: `swift-runtime` alone. Its recipe reads the Foundation overlays in `toolchain/src/swift-runtime/overlay` by a relative path, and the check fails when it stops doing so. No other recipe reaches into a component folder. The RealityFoundation, RealityKit, Spatial, CloudKit, WeatherKit, UniformTypeIdentifiers, CryptoKit and Network overlays are Swift targets of the Backports component, shared libraries built against the runtime with the runtime's own resource dir, and each has a thin wrapper package. The SceneKit apinotes merge the overlays need lives in `frameworks/Backports/tools/apinotes.lua`, and the Spatial `Float` twins are generated by the component's target from the Double sources.
-
-A recipe that converts while still listed fails the check, and so does a listed recipe that no longer needs to be.
 
 The swift rule installs the `.swiftmodule` of a static or a shared Swift target into `lib/swift/iphoneos`, so a wrapper of a Swift target hands its module to a consumer.
-
