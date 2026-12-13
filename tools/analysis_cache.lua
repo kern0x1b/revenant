@@ -1,6 +1,6 @@
 import("core.base.process")
 
-local analysis = import("analysis_cache", {anonymous = true})
+local analysis = import("analysis_cache", {rootdir = path.join(os.scriptdir(), "..", "toolchain", "modules"), anonymous = true})
 
 local root = path.absolute(path.directory(os.scriptdir()))
 
