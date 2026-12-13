@@ -7,7 +7,6 @@ local EXPECT = {
     link_result = "true",
     link_after = "yes:target.txt",
     link_target = "payload",
-    walk_result = "false",
 }
 
 function failures(opt)

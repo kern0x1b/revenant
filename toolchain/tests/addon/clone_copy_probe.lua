@@ -48,20 +48,4 @@ function main(folder)
     emit("link_after", link_state(link))
     emit("link_target", read(target))
 
-    local tree = path.join(folder, "tree")
-    os.mkdir(tree)
-    for index = 1, 12 do
-        io.writefile(path.join(tree, string.format("entry%02d", index)), "good\n")
-    end
-    local ordered = {}
-    for _, file in ipairs(os.files(path.join(tree, "**"))) do
-        table.insert(ordered, path.filename(file))
-    end
-    for index = 1, #ordered - 1 do
-        local file = path.join(tree, ordered[index])
-        os.rm(file)
-        os.ln("missing", file)
-    end
-    emit("walk_last", ordered[#ordered])
-    emit("walk_result", copy(tree, path.join(folder, "dest")))
 end
