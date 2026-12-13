@@ -266,14 +266,14 @@ run_xmake() {
             esac
             ;;
     esac
-    # A recipe's digest changed: configure clean, so the package is reinstalled (see toolchain/tools/recipe_stamp.sh).
+    # A recipe's digest changed: configure clean, so the package is reinstalled (see toolchain/tools/recipe_stamp.lua).
     # The record is written only after a configure that succeeded.
     if [ "$command" = f ] || [ "$command" = config ]; then
         stamp="$root/.xmake/revenant-recipe-digests"
         case " $* " in
             *" -c "*) ;;
             *)
-                if ! sh "$root/toolchain/tools/recipe_stamp.sh" check "$root" "$stamp"; then
+                if ! "$prefix/bin/xmake" lua "$root/toolchain/tools/recipe_stamp.lua" check "$root" "$stamp" >/dev/null 2>&1; then
                     set -- "$@" -c
                 fi
                 ;;
@@ -285,7 +285,7 @@ run_xmake() {
             "$prefix/bin/xmake" "$@" || rc=$?
         fi
         if [ "$rc" -eq 0 ]; then
-            sh "$root/toolchain/tools/recipe_stamp.sh" record "$root" "$stamp"
+            "$prefix/bin/xmake" lua "$root/toolchain/tools/recipe_stamp.lua" record "$root" "$stamp"
         fi
         exit "$rc"
     fi
