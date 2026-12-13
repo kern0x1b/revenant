@@ -1,4 +1,4 @@
-import("lib.detect.find_tool")
+import("lib.detect.find_program")
 import("byteorder")
 import("workspace")
 
@@ -57,14 +57,15 @@ function tar(members)
 end
 
 function gzip(content)
-    local tool = assert(find_tool("gzip"), "gzip is part of macOS; a .deb cannot be written without it")
+    -- find_program, not find_tool: find_tool's gzip detector (version check) returns nothing inside a light suite
+    local gzip_program = assert(find_program("gzip"), "gzip is part of macOS; a .deb cannot be written without it")
     local folder = workspace.fresh("gzip")
     local input = path.join(folder, "content")
     local compressed, failure
     try {
         function ()
             io.writefile(input, content, {encoding = "binary"})
-            os.vrunv(tool.program, {"-n", "-9", "-f", input})
+            os.vrunv(gzip_program, {"-n", "-9", "-f", input})
             compressed = io.readfile(input .. ".gz", {encoding = "binary"})
         end,
         catch {

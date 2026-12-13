@@ -135,7 +135,7 @@ local function problems(recipe, files)
         end
     end
     for _, file in ipairs(files) do
-        if file ~= "xmake.lua" and file ~= path.join("port", "inputs.lua") then
+        if file ~= "xmake.lua" and file ~= path.join("port", "inputs.lua") and file ~= path.join("port", "digest.lua") then
             table.insert(found, string.format("packages/l/llvm/%s is a file of the recipe that the digest does not read: put what the build reads in port/inputs.lua", file))
         end
     end

@@ -1109,6 +1109,8 @@ local EXTRA = {
         "tools/**",
         "tools/ci/log.lua",
         "tools/snapshot/decode.lua",
+        "packages/i/iphoneos-sdk/port/key.lua",
+        "packages/i/iphoneos-sdk/port/pins.lua",
     },
     nsdata_fallback_test = {
         "packages/s/swift-runtime/patches/overlays/the-overlay-of-foundation-asks-for-ios-7-where-it-reaches-ios-7.patch",

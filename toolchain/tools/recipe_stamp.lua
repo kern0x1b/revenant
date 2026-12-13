@@ -9,9 +9,11 @@
 --   xmake lua toolchain/tools/recipe_stamp.lua check  <root> <stamp>   exit 0: unchanged, exit 1: clean configure needed
 --   xmake lua toolchain/tools/recipe_stamp.lua record <root> <stamp>   record the digests after a successful configure
 
+local byteorder = import("byteorder", {rootdir = path.join(os.scriptdir(), "..", "modules"), anonymous = true})
+
 local function digests(root)
     local files = os.files(path.join(root, "packages", "*", "*", "port", "digest.lua"))
-    table.sort(files)
+    byteorder.sort(files)
     local parts = {}
     for _, file in ipairs(files) do
         table.insert(parts, file:sub(#root + 2))

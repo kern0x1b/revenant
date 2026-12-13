@@ -1,4 +1,5 @@
 import("bundle")
+import("byteorder", {rootdir = path.join(os.scriptdir(), ".."), anonymous = true})
 import("shared_runtime")
 
 -- The key of a shared package: its own build hash and the build hash of each dependency, in package:deps(). A
@@ -9,7 +10,7 @@ function key_of(package)
     for name, dependency in pairs(package:deps() or {}) do
         table.insert(parts, name .. "=" .. dependency:buildhash())
     end
-    table.sort(parts)
+    byteorder.sort(parts)
     return hash.strhash128(table.concat(table.join({package:buildhash()}, parts), ";"))
 end
 

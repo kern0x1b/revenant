@@ -178,7 +178,7 @@ local function derived(root, explicit)
                 end
             end
             if #extra > 0 then
-                table.sort(extra)
+                byteorder.sort(extra)
                 for _, input in ipairs(extra) do
                     table.insert(inputs, input)
                 end
@@ -186,7 +186,7 @@ local function derived(root, explicit)
             end
         end
     end
-    table.sort(entries, function (left, right) return left.folder < right.folder end)
+    table.sort(entries, function (left, right) return byteorder.less(left.folder, right.folder) end)
     return entries
 end
 

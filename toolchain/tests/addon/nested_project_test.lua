@@ -71,7 +71,7 @@ function failures(opt)
         "includes(\"" .. path.absolute(path.join(repository, "toolchain")) .. "/includes/revenant.lua\")",
         "set_config(\"apple_minimum\", \"6.1.3\")",
         "set_config(\"apple_compat_only\", true)",
-        "includes(\"apple-ios\")",
+        "includes(\"" .. path.absolute(path.join(repository, "toolchain", "includes", "apple-ios")) .. "\")",
         "set_defaultplat(\"iphoneos\")",
         "set_defaultarchs(\"iphoneos|armv7\")",
         ""}, "\n"))
