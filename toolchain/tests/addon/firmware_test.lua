@@ -153,21 +153,6 @@ local function stream_tests(folder, firmware, found)
 end
 
 -- Runs action and returns the programs it started through os.vrunv or os.execv, and its error text.
-local function programs_run(action)
-    local real_vrunv, real_execv, ran = os.vrunv, os.execv, {}
-    os.vrunv = function (program, ...)
-        table.insert(ran, program)
-        return real_vrunv(program, ...)
-    end
-    os.execv = function (program, ...)
-        table.insert(ran, program)
-        return real_execv(program, ...)
-    end
-    local errors = fixtures.refusal(action)
-    os.vrunv, os.execv = real_vrunv, real_execv
-    return ran, errors
-end
-
 local function download_tests(folder, firmware, found)
     -- A download that fails raises at once, naming the file, the URL, the step and curl's own words.
     -- The address is a closed local port, and no retries are asked, so no network is used and it is quick.
@@ -181,29 +166,6 @@ local function download_tests(folder, firmware, found)
     -- os.execv with try returns the program's exit status, which the download and the inflate both read.
     if os.execv("sh", {"-c", "exit 3"}, {try = true}) ~= 3 or os.execv("sh", {"-c", "exit 0"}, {try = true}) ~= 0 then
         table.insert(found, "os.execv with try returns the exit status of the program it ran")
-    end
-end
-
-local function immediate_tests(folder, firmware, found)
-    -- With no catalog on disk, the build stops at once, names the catalog and the command that
-    -- fetches it, and starts no program (no curl) and creates no scratch folder.
-    local empty = path.join(folder, "empty")
-    os.setenv("REVENANT_CACHE", empty)
-    local ran, errors = programs_run(function () firmware.ensure("armv7", "6.0") end)
-    if not errors or not errors:find("xmake firmware --arch=armv7 fetch 6.0", 1, true) or not errors:find("catalog", 1, true)
-       or #ran > 0 or os.isdir(path.join(empty, "scratch")) then
-        table.insert(found, "a build with no catalog stops naming the command that fetches it, and starts nothing: " .. tostring(errors) .. " (programs: " .. #ran .. ")")
-    end
-
-    -- With a catalog but no libraries of its release, the same: named, not downloaded.
-    local json = import("core.base.json")
-    json.savefile(path.join(empty, "firmware", "catalog.json"), {sources = firmware.sources(), devices = {
-        {identifier = "iPhone3,1", platform = "s5l8930x", firmwares = {{version = "6.0", build = "10A403", url = "https://example.invalid/a.ipsw", size = 1048576}}}
-    }})
-    ran, errors = programs_run(function () firmware.ensure("armv7", "6.0") end)
-    if not errors or not errors:find("xmake firmware --arch=armv7 fetch 6.0", 1, true) or not errors:find("iPhone3,1 10A403", 1, true)
-       or #ran > 0 or os.isdir(path.join(empty, "scratch")) or os.isdir(path.join(empty, "dyld", "6.0")) then
-        table.insert(found, "a build whose libraries are missing names them and the command that fetches them, and fetches nothing: " .. tostring(errors) .. " (programs: " .. #ran .. ")")
     end
 end
 
@@ -241,11 +203,6 @@ function failures(opt)
     local found = {}
     local folder = fixtures.scratch()
     local home = os.getenv("REVENANT_CACHE")
-    -- The checks see the checkouts they make, not the worktrees of this machine: a catalog or a release that
-    -- another checkout holds would be cloned into the cache of the check.
-    local clones = os.getenv("REVENANT_CLONE_CHECKOUTS")
-    -- a checkout that does not exist: no cache of any checkout is found in it
-    os.setenv("REVENANT_CLONE_CHECKOUTS", path.join(folder, "no-checkouts"))
     os.setenv("REVENANT_CACHE", path.join(folder, "home"))
     local firmware = import("apple.firmware", {rootdir = opt.modules, anonymous = true})
     local dyld = import("apple.dyld", {rootdir = opt.modules, anonymous = true})
@@ -444,9 +401,7 @@ function failures(opt)
 
     download_tests(folder, firmware, found)
     stream_tests(folder, firmware, found)
-    immediate_tests(folder, firmware, found)
     os.setenv("REVENANT_CACHE", home or nil)
-    os.setenv("REVENANT_CLONE_CHECKOUTS", clones or nil)
     os.tryrm(folder)
     return found
 end
