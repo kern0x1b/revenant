@@ -50,7 +50,7 @@ ls build/*.deb                                 # the file names the writer print
 
 To install on the phone that `device.env` names, copy each package and run `dpkg` on the phone. `./xmakew device install -P .` does the
 same for every package the root project writes, which includes the test probes and the tweaks, so it is not the way to install only the
-Backports package. Set the claim holder for the shell first, then claim the phone:
+Backports package. Set the claim holder for the shell first, then claim the device:
 
 ```sh
 export REVENANT_DEVICE_HOLDER=<name>
