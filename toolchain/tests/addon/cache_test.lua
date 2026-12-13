@@ -51,9 +51,15 @@ function failures(arguments)
     if root ~= named then
         table.insert(found, "REVENANT_CACHE names the cache root: " .. tostring(root))
     end
-    root = with_env(ROOT_VARIABLE, "", function () return cache.root() end)
-    if root ~= path.join(cache.checkout(), ".cache") then
-        table.insert(found, "without REVENANT_CACHE the cache is .cache of the main checkout: " .. tostring(root))
+    -- ./xmakew gives a linked worktree its own cache, and without it a checkout still has its own .cache:
+    -- the cache is never the main checkout's, so a worktree's scratch and its own downloads stay apart.
+    root = with_env(ROOT_VARIABLE, "", function () return cache.root_of(linked) end)
+    if root ~= path.join(real(linked), ".cache") then
+        table.insert(found, "without REVENANT_CACHE a linked worktree's cache is its own .cache: " .. tostring(root))
+    end
+    root = with_env(ROOT_VARIABLE, "", function () return cache.root_of(repository) end)
+    if root ~= path.join(real(repository), ".cache") then
+        table.insert(found, "without REVENANT_CACHE the main checkout's cache is its own .cache: " .. tostring(root))
     end
     local repo = path.directory(path.directory(path.absolute(arguments.modules)))
     if os.execv("git", {"-C", repo, "check-ignore", "-q", ".cache/probe"}, {try = true}) ~= 0 then

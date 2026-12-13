@@ -23,12 +23,29 @@ function checkout(from)
     return resolved.checkout
 end
 
-function root()
+-- The top folder of the working tree that holds `from` (by default the one this file is in): a linked
+-- worktree is its own checkout here, not the main one.
+local function working_tree_of(from)
+    local top = try { function () return os.iorunv("git", {"-C", from, "rev-parse", "--show-toplevel"}):trim() end }
+    if top and top ~= "" then
+        return path.normalize(top)
+    end
+    return path.directory(path.directory(path.normalize(path.absolute(from))))
+end
+
+-- The cache of a checkout: its own .cache, as ./xmakew sets REVENANT_CACHE for a linked worktree. Each
+-- checkout writes its scratch, its downloads and its device caches there. What is heavy and never
+-- changes (the dyld releases) is cloned in from another checkout by dyld_caches.provision at configure.
+function root_of(from)
     local named = os.getenv(ROOT_VARIABLE)
     if named and named ~= "" then
         return path.absolute(named)
     end
-    return path.join(checkout(), ".cache")
+    return path.join(working_tree_of(from or os.scriptdir()), ".cache")
+end
+
+function root()
+    return root_of()
 end
 
 function store()
