@@ -20,6 +20,10 @@ The rules are `AGENTS.md`. Work goes through issues and pull requests, checked f
 
 revenant stays one repository with clear components (toolchain and SDK, frameworks, emulator, recompiler); one worker works in one component.
 
+## Before every decision
+
+Before you do anything, decide anything or approve a worker's approach, ask: is this a crutch? A crutch is a script or step that does by pattern what should be done by reading, a workaround instead of the cause, a hard-coded value, a special case, a copy of what a standard tool already does, a manual step that hides a broken one, or a check loosened to pass. When the answer is yes, find another way before going on, and ask the same of the worker's plan.
+
 ## Start
 
 Nothing you need is in a previous conversation. Read the open issues and pull requests (with their comments) and the rules, then tell the owner in a few lines what is open and what you take next. You decide, do and report; only cost or a secret goes to the owner first. When nothing is open, take the next step of the direction.
