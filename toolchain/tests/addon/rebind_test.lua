@@ -1,14 +1,15 @@
 import("fixtures")
+local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
 
 -- Every case runs for each architecture a universal build rebinds: armv7 (iOS 6) and arm64 (iOS 7, the first release
 -- an arm64 device runs).
 local ARCHITECTURES = {{name = "armv7", triple = "armv7-apple-ios6.0"}, {name = "arm64", triple = "arm64-apple-ios7.0"}}
 local AVFOUNDATION = "/System/Library/Frameworks/AVFoundation.framework/AVFoundation"
 local SYSTEM = "/usr/lib/libSystem.B.dylib"
-local SHIM = "/usr/lib/revenant/libSystemShim.dylib"
-local PROVIDER = "/usr/lib/revenant/org.revenant.backports/libAVFoundationBackports.dylib"
-local MARKED = "/usr/lib/revenant/org.revenant.backports/libMarked.dylib"
-local UNMARKED = "/usr/lib/revenant/org.revenant.backports/libUnmarked.dylib"
+local SHIM = layout.lib_root() .. "/libSystemShim.dylib"
+local PROVIDER = layout.lib("org.revenant.backports") .. "/libAVFoundationBackports.dylib"
+local MARKED = layout.lib("org.revenant.backports") .. "/libMarked.dylib"
+local UNMARKED = layout.lib("org.revenant.backports") .. "/libUnmarked.dylib"
 local GETPID = "_getpid"
 local AMBIENT = "_AVAudioSessionCategoryAmbient"
 local DATA = "_AVAudioSessionMediaServicesWereLostNotification"

@@ -4,7 +4,10 @@
 NSString *const RevenantWebEngineErrorDomain = @"org.revenant.WebEngine";
 NSString *const RevenantWebActionNavigationTypeKey = @"WebActionNavigationTypeKey";
 
-static NSString *const RevenantWebEngineDefaultRoot = @"/usr/lib/revenant/webkit-engine";
+#ifndef REVENANT_WEBKIT_ENGINE_ROOT
+#error "REVENANT_WEBKIT_ENGINE_ROOT names the engine folder from the device layout rule"
+#endif
+static NSString *const RevenantWebEngineDefaultRoot = @REVENANT_WEBKIT_ENGINE_ROOT;
 static NSString *const RevenantWebEngineRootVariable = @"REVENANT_WEBKIT_ENGINE";
 static const char *const RevenantWebEngineFrameworkNames[] = {"JavaScriptCore", "WebCore", "WebKitLegacy"};
 static const NSUInteger RevenantWebEngineFrameworkCount = sizeof RevenantWebEngineFrameworkNames / sizeof RevenantWebEngineFrameworkNames[0];

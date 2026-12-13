@@ -7,7 +7,7 @@ The target rules and the values each one reads, the settings a port sets for the
 | Rule | Target | Reads |
 | --- | --- | --- |
 | `@addon/revenant/tweak` | a MobileSubstrate dylib | `tweak.filter`, `revenant.install`, `revenant.libraries` |
-| `@addon/revenant/daemon` | an executable in `/usr/libexec` | `revenant.install`, `revenant.libraries`; its LaunchDaemons plist through `add_installfiles` |
+| `@addon/revenant/daemon` | an executable in `/private/var/revenant/libexec` | `revenant.install` (an Apple folder, when the system must find the program there), `revenant.libraries`; its LaunchDaemons plist through `add_installfiles` |
 | `@addon/revenant/app` | `Name.app` | `app.plist-file`, `app.plist`, `app.resources`, `app.frameworks`, `app.url-scheme` |
 | `@addon/revenant/library` | a shared library an application bundles | the values on any target below; checked, stripped, signed and import-checked with the bundle |
 | `@addon/revenant/swift` | added beside one of the rules above | `swift.module` (default the target's name), `swift.flags`, `swift.application_floor` (a version such as `15`: a reference to a declaration outside the system modules is checked as if the deployment target were at least that version; system declarations are still checked against the deployment target) |
@@ -17,7 +17,7 @@ The target rules and the values each one reads, the settings a port sets for the
 
 `rust` needs `revenant@rust` (see [packages](packages.md)) and an armv7 target with `apple_minimum` 6.0. It builds the crate with the pinned nightly's cargo for [the armv7 iOS 6 spec](../../../toolchain/src/rust/armv7-apple-ios6.json), `-Zbuild-std` over core, alloc, std and panic_abort, and the apple-ios toolchain's clang for the crate's C code. Its archive is a static library, so a target that `add_deps()` it links it, and the public `links` and `linkdirs` it sets reach that target. The how-to is in [build a Rust crate](../../guides/toolchain/rust.md).
 
-`revenant.libraries` names the packages whose shared libraries the target loads. A tweak or daemon finds them in `/usr/lib/revenant/<Package>/`; an application carries them in its bundle with `app.frameworks`.
+`revenant.libraries` names the packages whose shared libraries the target loads. A tweak or daemon finds them in `/private/var/revenant/lib/<Package>/`; an application carries them in its bundle with `app.frameworks`.
 
 `revenant.embed` on an application names shared packages it links and carries itself, of `swift-runtime`, `swift-crypto`, `cryptokit` and `uniformtypeidentifiers`: the libraries it reaches are copied into `Frameworks`, named `@executable_path/Frameworks/<name>` and signed, and no package of those is asked of the device. A package left on the device that is linked against an embedded one stops the build. A tweak or daemon refuses it.
 
@@ -51,7 +51,7 @@ A package's `add_configs("revision", {default = "2", readonly = true})` is raise
 
 ## The apple-ios rule
 
-`apple.objc_bool` set to `bool` adds `-U__OBJC_BOOL_IS_BOOL -D__OBJC_BOOL_IS_BOOL=1` to the target's Objective-C and Objective-C++ flags, so `BOOL` is `_Bool`. The undefine comes first because clang predefines the macro, and a bare define is a redefinition warning, which `-Werror` makes an error; the pair raises no warning and hides none. So `BOOL` is `_Bool` here, as on arm64, the architecture the source was written for. On armv7 `BOOL` is `signed char`, and the two differ in two places. A one-bit signed bitfield, `BOOL on : 1`, stores YES as -1 under `signed char`, which changes the value read back; the flag removes that difference. And `@encode(BOOL)` is `c` under `signed char` and `B` under `_Bool`. Calls in both directions pass one byte that holds 0 or 1, so the flag changes no call, only the type encodings. Methods of a class compiled this way carry `B` in their encodings, so the KVC and `NSInvocation` paths that read those encodings on a BOOL property must be checked on iOS 6 before a port relies on them. `toolchain/tests/objc_bool/runtime_check.m` is that check, to run in the emulator with the flag set; it has not been run yet. The compile-time half, the bitfield under `-Werror` and the encoding in the IR, is `objc_bool_test`.
+`apple.objc_bool` set to `bool` adds `-U__OBJC_BOOL_IS_BOOL -D__OBJC_BOOL_IS_BOOL=1` to the target's Objective-C and Objective-C++ flags, so `BOOL` is `_Bool`. The undefine comes first because clang predefines the macro, and a bare define is a redefinition warning, which `-Werror` makes an error; the pair raises no warning and hides none. So `BOOL` is `_Bool` here, as on arm64, the architecture the source was written for. On armv7 `BOOL` is `signed char`, and the two differ in two places. A one-bit signed bitfield, `BOOL on : 1`, stores YES as -1 under `signed char`, which changes the value read back; the flag removes that difference. And `@encode(BOOL)` is `c` under `signed char` and `B` under `_Bool`. Calls in both directions pass one byte that holds 0 or 1, so the flag changes no call, only the type encodings. Methods of a class compiled this way carry `B` in their encodings, so the KVC and `NSInvocation` paths that read those encodings on a BOOL property must be checked on iOS 6 before a port relies on them. `objc_bool_test` checks the compile-time half: the bitfield under `-Werror` and the encoding in the IR.
 
 The rule passes no flag for the sysroot. Clang warns `-Wincompatible-sysroot` when the target's triple is not one the SDK lists in `SupportedTargets.iphoneos.Archs` of its `SDKSettings.json`, which is the only file clang reads the architectures from. The installed `revenant@iphoneos-sdk` lists `arm64e,arm64,armv6k,armv7,armv7s` (clang names the `armv6` target `armv6k`), so an armv6, armv7 or armv7s compile or link against it does not warn. A warning back for a 32-bit target means that list changed, not that the flag should come back.
 
@@ -96,9 +96,9 @@ A check runs when a file it names is staged or changed, and on every run that is
 
 | Path | What is there |
 | --- | --- |
-| `/usr/libexec/` | a `daemon` executable, through `revenant.install` |
-| `/usr/lib/revenant/<Package>/` | the shared libraries a tweak or daemon loads, of the packages named by `revenant.libraries`; only the libraries it loads |
-| `/usr/lib/revenant/org.revenant.backports/` | the backports' libraries; one set per process |
+| `/private/var/revenant/libexec/` | a `daemon` executable (its default; `revenant.install` names another folder) |
+| `/private/var/revenant/lib/<Package>/` | the shared libraries a tweak or daemon loads, of the packages named by `revenant.libraries`; only the libraries it loads |
+| `/private/var/revenant/lib/org.revenant.backports/` | the backports' libraries; one set per process |
 | `/var/lib/revenant/tessdata/` | the Vision text models that the backports read, `fast/` and `best/`, written by the backports package |
 | `/Applications/<Name>.app` | an application; its `Frameworks` folder holds `app.frameworks` |
 | `/usr/share/doc/<Package>/` | the licences named by `revenant.licenses` |

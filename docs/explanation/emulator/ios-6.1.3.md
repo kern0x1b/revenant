@@ -33,7 +33,7 @@ On 6.1.3 a LaunchDaemon added to `/System/Library/LaunchDaemons` is never starte
 the cache inside the dyld shared cache (`xpcd_cache.dylib`) and only stats the plists that cache lists. A device behaves
 the same. `/etc/launchd.conf` is read at boot, and its `bsexec` line starts a program without a job plist:
 
-    bsexec .. /usr/libexec/revenant-runner --job /private/var/revenant/job
+    bsexec .. /private/var/revenant/libexec/revenant-runner --job /private/var/revenant/job
 
 The toolchain's emulator module writes this line (`toolchain/modules/emulator.lua`). The runner forks, and its parent exits
 so that `launchctl` returns.

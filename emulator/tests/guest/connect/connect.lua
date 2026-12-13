@@ -1,3 +1,4 @@
+local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
 local runs = import("runs", {rootdir = path.join(os.scriptdir(), "..", "..", "..", "..", "toolchain", "tests", "common"), anonymous = true})
 local here = path.absolute(os.scriptdir())
 local root = path.absolute(path.join(here, "..", "..", "..", ".."))
@@ -36,7 +37,7 @@ function main(device, release, probe)
     xmake({"emulate", "-d", device, "-r", release, "install"}, path.join(out, "install.log"))
 
     local run = path.join(out, "run.log")
-    local ran = xmake({"emulate", "-d", device, "-r", release, "-n", chosen.network, "-s", "240", "-t", "1500", "run", path.join("/usr/libexec", chosen.program)},
+    local ran = xmake({"emulate", "-d", device, "-r", release, "-n", chosen.network, "-s", "240", "-t", "1500", "run", path.join(layout.libexec(), chosen.program)},
                       run, {try = true})
     local lines = {}
     for _, line in ipairs(runs.lines(run)) do

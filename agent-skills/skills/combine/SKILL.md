@@ -152,7 +152,7 @@ in the runtime's Foundation overlay while bridging a dictionary during a JSON de
 - **Package:** a Combine app carries the runtime, and at the pin a carried runtime does not pass
   `xmake deb` (skill `xmake-swift` §4). Measured on a daemon: `error: these imports are not exported
   by the device's iOS:`, a line per runtime library, and the program's own line
-  `usr/libexec/<name>  weakly imports 2 symbols … _CFRunLoopTimerSetTolerance __availability_version_check`.
+  `private/var/revenant/libexec/<name>  weakly imports 2 symbols … _CFRunLoopTimerSetTolerance __availability_version_check`.
   `_CFRunLoopTimerSetTolerance` is Combine's: its `libCombine.a` imports it (`nm -u`), behind the
   `#available` of `Portability.swift:74-95`, so every program that links Combine has it;
   `__availability_version_check` came from the probe's own `#available`. Tell the user; do not

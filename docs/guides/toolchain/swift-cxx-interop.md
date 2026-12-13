@@ -115,8 +115,6 @@ Both tests live in the device group with `swift_test` and share `toolchain/tests
 fixture (`toolchain/tests/swift_cxx/std` or `thread_local`) through `swift.runtime_flags`, which adds the interop mode for
 `cxx_headers`, links it against the installed `swift-runtime` and `libcxx`, and checks the minimum version, the libraries
 it must load, and the dyld imports for iOS 6.0. The `thread_local` fixture is a class template (`Tls<int>`).
-`swift_flags_test` (`toolchain_light`, host) checks the interop flag with and without `cxx_headers`, the `-femulated-tls`
-pass-through and the emulated TLS value per architecture.
 `swift_cxx_thread_local_test` also checks that the binary imports `___emutls_get_address` and not `__tlv_bootstrap`, that
 the bundled libc++abi exports `___emutls_get_address`, and that the dyld check binds the import through that libc++abi,
 which it passes to the check as a provided binary. No binary runs. Both need the packages installed for iphoneos first:

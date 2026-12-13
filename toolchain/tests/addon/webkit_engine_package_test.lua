@@ -1,7 +1,8 @@
 import("fixtures")
+local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
 
 local NAME = "org.revenant.webkit-engine"
-local FOLDER = "/usr/lib/revenant/webkit-engine"
+local FOLDER = layout.lib_root() .. "/webkit-engine"
 local LIBCXX = "org.example.libcxx-11111111"
 local TRIPLE = "armv7-apple-ios6.0"
 local FRAMEWORKS = {"JavaScriptCore", "WebCore", "WebKitLegacy"}
@@ -53,7 +54,7 @@ function failures(opt)
         os.vcp(path.join(build, framework .. ".framework"), deb .. "/")
     end
 
-    local held = "/usr/lib/revenant/" .. LIBCXX .. "/libc++.1.dylib"
+    local held = layout.lib_root() .. "/" .. LIBCXX .. "/libc++.1.dylib"
     local packages = {{name = LIBCXX, version = "1.0+11111111", held = {[held] = true}}}
     local provided = {["libc++.1.dylib"] = held}
     local outputs = path.join(folder, "debs")
@@ -105,7 +106,7 @@ function failures(opt)
     table.sort(files)
     local expected = {}
     for _, framework in ipairs(FRAMEWORKS) do
-        table.insert(expected, "usr/lib/revenant/webkit-engine/" .. framework .. ".framework/" .. framework)
+        table.insert(expected, layout.lib("webkit-engine"):sub(2) .. "/" .. framework .. ".framework/" .. framework)
     end
     table.sort(expected)
     if table.concat(files, ",") ~= table.concat(expected, ",") then
@@ -113,7 +114,7 @@ function failures(opt)
     end
 
     for _, framework in ipairs(FRAMEWORKS) do
-        local binary = path.join(extracted, "usr", "lib", "revenant", "webkit-engine", framework .. ".framework", framework)
+        local binary = path.join(layout.within(extracted, layout.lib("webkit-engine")), framework .. ".framework", framework)
         local names = fixtures.run(folder, "xcrun", {"otool", "-D", binary})
         if not names:find(FOLDER .. "/" .. framework .. ".framework/" .. framework, 1, true) or names:find("@", 1, true) then
             table.insert(found, "a framework is named by its folder under the package: " .. framework .. " " .. names)
@@ -122,7 +123,7 @@ function failures(opt)
             table.insert(found, "the frameworks of a written package are signed: " .. framework)
         end
     end
-    local webkit = path.join(extracted, "usr", "lib", "revenant", "webkit-engine", "WebKitLegacy.framework", "WebKitLegacy")
+    local webkit = path.join(layout.within(extracted, layout.lib("webkit-engine")), "WebKitLegacy.framework", "WebKitLegacy")
     local webkit_names = fixtures.run(folder, "xcrun", {"otool", "-L", webkit})
     for _, wanted in ipairs({FOLDER .. "/WebCore.framework/WebCore", FOLDER .. "/JavaScriptCore.framework/JavaScriptCore", held}) do
         if not webkit_names:find(wanted, 1, true) then
