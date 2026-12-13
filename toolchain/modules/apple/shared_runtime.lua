@@ -7,8 +7,28 @@ import("byteorder", {rootdir = path.join(os.scriptdir(), "..")})
 
 local ADDON = path.join(os.scriptdir(), "..", "..", "..", "addons", "r", "revenant", "xmake.lua")
 
-function package_name(kind, buildhash)
-    return "org.revenant." .. kind .. "-" .. buildhash:sub(1, 8)
+-- The identity of a runtime package, the same for every architecture of one build: a universal app ships one fat
+-- library under one install name, so the name cannot be xmake's buildhash, which folds in the architecture. It is the
+-- package's name, version and configs, with the deployment minimum taken out of the toolchain config, because each
+-- architecture derives its own (armv7 6.0, arm64 7.0). What a dependency contributes is a config of the package itself
+-- (a package passes down the dependency configs that matter, #268), so the configs cover it, and the identity is the
+-- same in on_load, before the dependencies are resolved, as in on_install.
+function identity(package)
+    local parts = {package:name(), package:version_str() or ""}
+    local configs = package:configs() or {}
+    for _, name in ipairs(table.orderkeys(configs)) do
+        local value = configs[name]
+        value = type(value) == "table" and string.serialize(value, {strip = true, indent = false, orderkeys = true}) or tostring(value)
+        if name == "toolchains" then
+            value = value:gsub("minimum=[^,%]]*,?", "")
+        end
+        table.insert(parts, name .. "=" .. value)
+    end
+    return hash.strhash128(table.concat(parts, ";"))
+end
+
+function package_name(kind, key)
+    return "org.revenant." .. kind .. "-" .. key:sub(1, 8)
 end
 
 function package_version(buildhash)

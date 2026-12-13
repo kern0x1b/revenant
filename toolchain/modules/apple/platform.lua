@@ -260,6 +260,31 @@ end
 -- the images a target's binaries load from packages: the shared runtime, the C++ runtime the Backports package carries
 -- (backports_runtime, whose images keep their own install names), and the FFmpeg decoder the Backports libraries link,
 -- which the package the deb writes beside them provides (linked_packages), so the check sees each of them as provided
+-- What a slice of a universal build provides, for the build of the main architecture, which merges the slices: the
+-- libraries this slice's binaries are checked against, and the folder each runtime package it carries is staged in,
+-- whose libraries become the slice's half of the package's fat libraries.
+function slice_file(builddir, target)
+    return path.join(builddir, ".revenant", "slice", target:name() .. ".json")
+end
+
+function write_slice(target)
+    local shared = shared_runtime(target)
+    local runtimes = {}
+    for _, described in ipairs(shared and shared.packages or {}) do
+        table.insert(runtimes, {name = described.name, version = described.version, root = described.root})
+    end
+    import("core.base.json").savefile(slice_file(config.builddir(), target),
+                                      {architecture = target:arch(), provided = provided_libraries(target), runtimes = runtimes})
+end
+
+function read_slice(builddir, target)
+    local file = slice_file(builddir, target)
+    if not os.isfile(file) then
+        raise("the slice built into %s wrote no %s: the slice build of target(%s) did not finish its bundle", builddir, file, target:name())
+    end
+    return import("core.base.json").loadfile(file)
+end
+
 function provided_libraries(target)
     local shared = shared_runtime(target)
     local _, _, linked = shared_packages(target, {LINKED})
@@ -831,7 +856,9 @@ function application(target)
     for index = #binaries, 1, -1 do
         sign(target, binaries[index], binaries[index] == executable and target:values("revenant.entitlements") or nil)
     end
-    if not os.getenv("REVENANT_SLICE") then
+    if os.getenv("REVENANT_SLICE") then
+        write_slice(target)
+    else
         local source = imports_source(target)
         local provided = provided_libraries(target)
         dyld.check(source, table.join(binaries, provided), folder, import_options(target, provided, runtime))

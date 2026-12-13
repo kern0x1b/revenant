@@ -10,6 +10,8 @@ package("ffmpeg-hevc")
     add_urls("https://github.com/FFmpeg/FFmpeg/archive/38b88335f99e76ed89ff3c93f877fdefce736c13.tar.gz")
     add_versions("8.1.2", "2ae7e42343cfffb811d15cfe98b6d005f082595fcdf034d30a4ff90cfed9f9c6")
 
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("recipe", {description = "The digest of this recipe and of the module that names its package, so a changed build or package name is a different decoder.", default = ffmpeg_hevc_sources_digest, type = "string", readonly = true})
     add_configs("shared", {description = "The libraries are the shared pair a Backports library links dynamically, installed in a package of their own, so the library is replaceable as LGPL-2.1 requires.", default = true, type = "boolean", readonly = true})
 
     if is_plat("iphoneos") then
@@ -32,7 +34,7 @@ package("ffmpeg-hevc")
             end
         end
         local cc = chosen:tool("cc") .. " " .. target .. " " .. table.concat(linker_version, " ")
-        local name = shared.package_name("ffmpeg-hevc", package:buildhash())
+        local name = shared.package_name("ffmpeg-hevc", shared.identity(package))
         local envs = {SOURCE_DATE_EPOCH = "0", IPHONEOS_DEPLOYMENT_TARGET = deployment}
         local options = {"--prefix=" .. package:installdir(), "--target-os=darwin", "--arch=" .. package:arch(),
             "--cc=" .. cc, "--as=" .. cc .. " -c", "--enable-cross-compile",
@@ -56,8 +58,8 @@ package("ffmpeg-hevc")
                 table.insert(held, {source = file, leaf = path.filename(macho.images(macho.read(file))[1].identity)})
             end
         end
-        shared.stage({packages = {{name = name, version = shared.package_version(package:buildhash()),
-                                   title = "FFmpeg HEVC decoder " .. package:buildhash():sub(1, 8),
+        shared.stage({packages = {{name = name, version = shared.package_version(shared.identity(package)),
+                                   title = "FFmpeg HEVC decoder " .. shared.identity(package):sub(1, 8),
                                    description = "libavcodec and libavutil of FFmpeg 8.1.2 (upstream n8.1.2 commit 38b88335) with the hevc decoder and parser",
                                    note = "named after the build that holds it, so another build is another folder; the library is LGPL-2.1-or-later and replaceable, and its licence is in /usr/share/doc/" .. name .. "/",
                                    licenses = {package:installdir("licenses", "LICENSE.md")},
@@ -69,7 +71,7 @@ package("ffmpeg-hevc")
 
     on_test(function (package)
         local shared = import("@addon.revenant.apple.shared_runtime", {anonymous = true})
-        local name = shared.package_name("ffmpeg-hevc", package:buildhash())
+        local name = shared.package_name("ffmpeg-hevc", shared.identity(package))
         for _, library in ipairs({"avcodec", "avutil"}) do
             assert(os.isfile(path.join(package:installdir("lib"), "lib" .. library .. ".dylib")), "lib" .. library .. ".dylib is not installed")
         end
