@@ -82,7 +82,8 @@ SwiftUI, the coding library `RevenantCoding`, the CloudKit wrapper `RevenantCKWe
 The `frameworks/Backports` component builds one shared library per framework it backports. Each target is
 named `<Name>Backports` and listed in `frameworks/Backports/xmake.lua`, with the frameworks it weakly imports
 and the other Backports libraries it depends on. Each library installs under
-`/usr/lib/revenant/org.revenant.backports/`.
+`/private/var/revenant/lib/org.revenant.backports/`. Every device path comes from the rule in
+[`device_layout.lua`](../../../toolchain/modules/apple/device_layout.lua), which packages read instead of writing their own.
 
 Inside the project a target depends on a library with `add_deps`. The configure and build commands are in
 [the component's README](../../../frameworks/Backports/README.md).
@@ -90,14 +91,14 @@ Inside the project a target depends on a library with `add_deps`. The configure 
 ### Packaging
 
 `./xmakew deb -P .` writes one package for them, `org.revenant.backports_<version>_iphoneos-arm.deb`: every Backports
-library built for the configured architecture, installed under `/usr/lib/revenant/org.revenant.backports/`, and the Vision text
+library built for the configured architecture, installed under `/private/var/revenant/lib/org.revenant.backports/`, and the Vision text
 models under `/var/lib/revenant/tessdata/{fast,best}`. The FFmpeg HEVC decoder those libraries link is a package of its own,
-`org.revenant.ffmpeg-hevc-<build>`, installed under `/usr/lib/revenant/org.revenant.ffmpeg-hevc-<build>/`, which the Backports
+`org.revenant.ffmpeg-hevc-<build>`, installed under `/private/var/revenant/lib/org.revenant.ffmpeg-hevc-<build>/`, which the Backports
 package names in `Depends` at its exact version; `./xmakew deb -P .` writes it beside the Backports package. Its documents are the
 licences of the tessdata models and of the decoder, under `/usr/share/doc/org.revenant.backports/licenses/`.
 The CI check of the package, `./xmakew l -P . toolchain/tools/deb_check.lua build <demo> org.revenant.backports`, accepts
 exactly these files and no others, and refuses any other by name: the Backports libraries under
-`/usr/lib/revenant/org.revenant.backports/`; the C++ runtime, `libc++.1.dylib` and `libc++abi.1.dylib`, both or neither;
+`/private/var/revenant/lib/org.revenant.backports/`; the C++ runtime, `libc++.1.dylib` and `libc++abi.1.dylib`, both or neither;
 the FFmpeg decoder is not carried: the package must depend on an `org.revenant.ffmpeg-hevc-*` package at its exact version, and
 that package must carry `libavcodec.62.dylib` and `libavutil.60.dylib` under its own folder; the Vision text models
 that `toolchain/modules/apple/vision_text.lua` lists, 28 language codes at each of the `fast` and `best` levels, under
@@ -123,11 +124,7 @@ Each `packages/<letter>/<name>/` is one of three things:
 
 - **An upstream.** Its `xmake.lua` names the source by `add_urls` and `add_versions`. Our changes are `patches/NNNN-name.patch`, applied in the order of their names. The build glue of an upstream without build files is in `port/` (`project.lua`, `config.h`, generated Lua, `.exp` lists). `port/` holds build files only; the sources a package builds are in its component's `src/`.
 - **A thin wrapper.** It holds no sources. It includes one component's build and installs that component's targets. It is recognised by `@addon.revenant.apple.wrapper`, or by an `includes` of the component followed by `install`. The component's sources are the sources of the wrapper.
-- **A file the user names.** An upstream that nothing may download for the user, such as Apple's Metal toolchain (`metal-toolchain`). The recipe installs from the file that the environment variable `REVENANT_METAL_TOOLCHAIN_DMG` names, accepts only the one checksum it pins, and is listed in `FROM_THE_USER` in `tools/layout.lua`.
-
-A package with none of these shapes fails the layout check (`tools/layout.lua`), unless it is listed in `UNCONVERTED`. That list is the packages which have none of the shapes yet; it holds `webkit-engine` today. The check also fails a listed package that gains a url or becomes a thin wrapper, so the list shrinks as packages are converted.
-
-`REACHING` in the same file lists the packages that reach into a component folder by a relative path (`swift-runtime` today). The check fails a reach that is not listed, and a listed package that no longer reaches.
+- **A file the user names.** An upstream that nothing may download for the user, such as Apple's Metal toolchain (`metal-toolchain`). The recipe installs from the file that the environment variable `REVENANT_METAL_TOOLCHAIN_DMG` names, accepts only the one checksum it pins.
 
 ## The build hash
 
@@ -178,4 +175,4 @@ Limits, which are not implemented:
 - A recipe that reads `package:buildhash()`, `package:installdir()` or `package:manifest_load()` in `on_load` sees the value without the strict-dependency term. `swift-runtime` takes its link mark in `on_load`, so a runtime built against a `libcxx` other than the one it asks for can carry the mark of the plain one.
 - Two projects that name different iPhoneOS SDKs share the keys of what depends on `apple-compat`, since `apple_sdk` has no default. A machine builds with one SDK today.
 
-The tests are `toolchain/tests/addon/dependency_keys_test.lua` (keys of the dependents that differ and that do not), `digest_test.lua` (the declarations leave the digest alone) and `dependency_images_test.lua` (the five keys of `libcxx`'s two values differ, and the static libraries share one key).
+The test is `toolchain/tests/addon/dependency_images_test.lua` (the five keys of `libcxx`'s two values differ, and the static libraries share one key).

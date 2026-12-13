@@ -37,7 +37,7 @@ if is_plat("iphoneos") then
 
     target("rev-safari-compat")
         add_rules("@addon/revenant/tweak")
-        set_values("revenant.install", "/usr/lib")
+        set_values("revenant.library", "rev-safari")
         add_files("src/platform/safari/safari-compat.mm", "src/platform/safari/RevWasm.m")
         add_packages("wasm3")
         add_mflags("-Wall", "-fno-objc-arc", "-Wno-deprecated-declarations", "-Wno-unused")
@@ -51,7 +51,7 @@ if is_plat("iphoneos") then
 
     target("rev-TLS")
         add_rules("@addon/revenant/tweak")
-        set_values("revenant.install", "/usr/lib")
+        set_values("revenant.library", "rev-safari")
         add_files("src/platform/safari/tls-openssl.c")
         add_packages("openssl")
         add_cflags("-Wall")

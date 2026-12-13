@@ -4,13 +4,16 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifndef REVENANT_BACKPORTS_LIB
+#error "REVENANT_BACKPORTS_LIB names the Backports folder from the device layout rule"
+#endif
 
 typedef void (*revenant_case_function)(int negative);
 
 static inline Class revenant_backport_class(const char *library, const char *name)
 {
     char path[256];
-    snprintf(path, sizeof path, "/usr/lib/revenant/org.revenant.backports/lib%sBackports.dylib", library);
+    snprintf(path, sizeof path, "%s/lib%sBackports.dylib", REVENANT_BACKPORTS_LIB, library);
     void *handle = dlopen(path, RTLD_LAZY | RTLD_NOLOAD);
     char symbol[128];
     snprintf(symbol, sizeof symbol, "OBJC_CLASS_$_%s", name);

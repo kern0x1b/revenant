@@ -131,8 +131,8 @@ Boundary: the export of a private RSA key made from data (`SecKeyCopyExternalRep
 private bytes back (`SecKeyCopyPublicBytes` returns the public key for both classes; the attribute dictionary's `v_Data` is empty for a private
 key), so the backport fails with -4. macOS returns the PKCS#1 DER. The SDK does not call it.
 
-Verification: `tests/security_key_test.lua` runs the `keydata` program on macOS and on the emulation (EC lines must equal `ec.txt`, the macOS RSA
-lines must equal `rsa.txt`).
+Verification: the `keydata` program (`tests/Security/keydata/main.c`) compares `SecKeyCreateWithData` with macOS on fixtures that its
+`SecurityKeyDataProbe` target generates at build time (`tests/Security/keydata/generate.lua`).
 
 ## Keychain on iOS 6
 

@@ -69,7 +69,7 @@ Paths in this table are relative to `frameworks/Combine/`.
   `./xmakew f -P . -p iphoneos -a armv7`) builds the module;
   `./xmakew build -P . CombineTests` the tests. Configured with `--emulate=y` as
   well, `./xmakew emulate -P . -d iPhone4,1 -r 6.1.3 install` and
-  `./xmakew emulate -P . -d iPhone4,1 -r 6.1.3 run /usr/libexec/CombineTests` start
+  `./xmakew emulate -P . -d iPhone4,1 -r 6.1.3 run /private/var/revenant/libexec/CombineTests` start
   them in the guest; the repository's skill `emulator-session` says how to use the emulator.
 - `./xmakew test -P . CombineGenerated` expands each `*.swift.gyb` with the `gyb.py` of
   `revenant@swift` and checks the `GENERATED-*` file beside it.

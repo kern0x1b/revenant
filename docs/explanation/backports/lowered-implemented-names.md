@@ -43,7 +43,7 @@ is left alone.
 A case whose initialiser is only the name of another case of the same enum is lowered with that case. `enumerator_alias`
 reads the initialiser, and the lowering repeats until no case names a lowered case. For example `PHImageContentModeDefault`
 is `PHImageContentModeAspectFit`, so it loses the availability of `AspectFit`. A case that names nothing lowered keeps its own.
-`toolchain/tests/addon/lowered_device_macros_test.lua` and `frameworks/Backports/tests/lowering_test.lua` cover these rules.
+`frameworks/Backports/tests/lowering_test.lua` covers these rules.
 
 ## A class that a macro implements
 
@@ -107,7 +107,7 @@ returns `nil` for the empty identifier only, so `UTType(importedAs: "")` stops a
 The overlay is built with `-import-underlying-module`, as the `SceneKit`, `Vision` and `CoreML` modules are. The dylib overlay
 `swiftUniformTypeIdentifiers` refers to `_OBJC_CLASS_$_UTType`, which the library `libUIKitBackports.dylib` defines.
 `frameworks/Backports/src/Swift/uti_stub.lua` lists the class, and the overlay passes `stub = "uti_stub"`, which generates a
-`libUIKitBackports.tbd` with the install name `/usr/lib/revenant/org.revenant.backports/libUIKitBackports.dylib`. The
+`libUIKitBackports.tbd` with the install name `/private/var/revenant/lib/org.revenant.backports/libUIKitBackports.dylib`. The
 `UIKitBackports` target checks after its build that the library exports `_OBJC_CLASS_$_UTType`. A port that links
 `libswiftUniformTypeIdentifiers.dylib` therefore loads `libUIKitBackports.dylib` with it.
 
@@ -148,7 +148,6 @@ exported, and neither needs source in `src/`:
 - A class member that the release implements and the SDK marks later is in `frameworks/Backports/tools/device-members.txt`,
   which `frameworks/Backports/tools/device_members.lua` writes from the release's dyld inventory. The reader in
   `lowered.lua` (`device_members_in`) reads `API_AVAILABLE`, `__IPHONE_x_y`, `NS_AVAILABLE(x_y, z_w)` and `NS_AVAILABLE_IOS(z_w)`.
-  `toolchain/tests/addon/lowered_device_macros_test.lua` checks these forms.
 - A C function has no inventory entry, so a record in `MEMBERS` of `lowered.lua` names the exact header text to change. For
   example `CGPathCreateWithRoundedRect` and `CGPathAddRoundedRect` are records there: the SDK marks both iOS 7, and CoreGraphics
   exports both on iOS 6.
@@ -167,7 +166,7 @@ The match is by name, so an overload that shares a lowered name is lowered with 
 
 The CoreGraphics overlay is built against the lowered headers, so `CGMutablePath.addRoundedRect(in:cornerWidth:cornerHeight:transform:)`
 carries no `@available`. The `@end` at the front of a doc comment's `@endcode` does not end an `@interface`: `block_end_of` ends a
-block only at the word `@end` (`toolchain/tests/addon/lowered_doc_comment_test.lua`).
+block only at the word `@end`.
 
 ## Availability behind a preprocessor conditional
 

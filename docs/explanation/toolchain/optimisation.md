@@ -27,7 +27,6 @@ Times come only from the device.
 - **Codegen reproducers are pinned.** `toolchain/tests/data/optimisation/codegen.c` holds two cases where the A9 code is worse
   than it could be: a 64-bit carry chain that misses `umaal`, and a 16-byte byte loop that is not vectorised because its stores
   may alias. Two controls beside them (a `restrict` loop and a 32-bit carry chain) show the code the backend does produce.
-  `toolchain/tests/addon/optimisation_test.lua` checks each case against its current code. A case fails when its code changes, so the pin is moved when a fix lands.
 
 ## Open work
 

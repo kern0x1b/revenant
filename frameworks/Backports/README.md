@@ -135,7 +135,7 @@ proxy inherits too.
   `report`. It fails when a public symbol or method is missing, or when two libraries export the same class, function,
   global or method.
 - `./xmakew f -P . -p iphoneos -a armv7 --component=Backports` then `./xmakew build -P . FoundationBackports`: one shared
-  library per library, `lib<Name>.dylib` with its install name under `/usr/lib/revenant/org.revenant.backports`. Each
+  library per library, `lib<Name>.dylib` with its install name under `/private/var/revenant/lib/org.revenant.backports`. Each
   compiles `frameworks/Backports/src/<Framework>`, `frameworks/Backports/src/attach.c` and the skeleton of its framework. The build's deployment target is the only
   minimum, with no bands. The component option configures only this component and what it needs; the build reads the
   iOS 26.2 SDK.
@@ -330,7 +330,7 @@ it fails to compile against the backport rather than running with a fake:
 
 WebKit (`frameworks/Backports/src/WebKit`, Objective-C, not a Swift wrapper): the `WK*` classes and protocols that the consumer's Swift uses on
 armv7 are native. The page is hosted by the modern WebKit engine, not by `UIWebView`: `RevenantEngineHost` drives the
-WebKit1 `WebView` of the `webkit-engine` package, which is loaded at runtime from `/usr/lib/revenant/webkit-engine`
+WebKit1 `WebView` of the `webkit-engine` package, which is loaded at runtime from `/private/var/revenant/lib/webkit-engine`
 (`RevenantWebEngine.m`), so the library has no link-time dependency on the engine. Navigation policy goes through the
 WebKit1 policy delegate and frame loads through the frame-load delegate. Page messages (`window.webkit.messageHandlers`)
 arrive through the bridge URL that the policy delegate intercepts. The shim and the document-start `WKUserScript`s are

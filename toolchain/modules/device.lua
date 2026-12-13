@@ -3,6 +3,11 @@ import("core.base.process")
 import("lib.detect.find_tool")
 import("byteorder")
 import("workspace")
+local layout = import("apple.device_layout")
+
+-- The folder of the packages revenant installs and the pattern that names a file under it, as the rule gives them.
+local LIB = layout.lib_root()
+local LIB_PATTERN = layout.pattern_of(LIB)
 
 CHOSEN = "REVENANT_DEVICE"
 
@@ -564,7 +569,7 @@ local function install_file(settings, localfile, remote)
         raise("%s is not a file, so it cannot be installed at %s", localfile, remote)
     end
     if not plain_path(remote) then
-        raise("%s is not a plain destination for a support file: give its exact path, such as /usr/lib/revenant/org.revenant.backports/libName.dylib", remote)
+        raise("%s is not a plain destination for a support file: give its exact path, such as %s/libName.dylib", remote, layout.lib("org.revenant.backports"))
     end
     local folder = staging()
     run(settings, "mkdir -p " .. folder)
@@ -631,7 +636,7 @@ end
 function revenant_links(listing)
     local links = {}
     for line in listing:gmatch("[^\r\n]+") do
-        local package, image = line:match("^%s*/usr/lib/revenant/([^/%s]+)/([^/%s]+)")
+        local package, image = line:match("^%s*" .. LIB_PATTERN .. "/([^/%s]+)/([^/%s]+)")
         if package then
             table.insert(links, {package = package, image = image})
         end
@@ -715,7 +720,7 @@ function runtime_scan(settings, roots)
     local function files_of(command)
         local files = {}
         for line in run(settings, command, {capture = true}):gmatch("[^\r\n]+") do
-            if line:match("^/usr/lib/revenant/[^/]+/[^/]+%.dylib$") then
+            if line:match("^" .. LIB_PATTERN .. "/[^/]+/[^/]+%.dylib$") then
                 table.insert(files, line)
             end
         end
@@ -723,11 +728,12 @@ function runtime_scan(settings, roots)
     end
     local function scan(file)
         local listing = listing_of(settings, file)
-        table.insert(scanned, {file = file, package = file:match("^/usr/lib/revenant/([^/]+)/"), links = runtime_links(listing)})
+        table.insert(scanned, {file = file, package = file:match("^" .. LIB_PATTERN .. "/([^/]+)/"), links = runtime_links(listing)})
         return revenant_links(listing)
     end
     if not roots then
-        for _, file in ipairs(files_of([[for d in /usr/lib/revenant/org.revenant.*-*; do case "$d" in */org.revenant.swift-runtime-[0-9a-f]*|*/org.revenant.libcxx-*) ;; *) grep -l 'org.revenant.swift-runtime-' "$d"/*.dylib 2>/dev/null;; esac; done; true]])) do
+        local scan_command = "for d in " .. LIB .. [[/org.revenant.*-*; do case "$d" in */org.revenant.swift-runtime-[0-9a-f]*|*/org.revenant.libcxx-*) ;; *) grep -l 'org.revenant.swift-runtime-' "$d"/*.dylib 2>/dev/null;; esac; done; true]]
+        for _, file in ipairs(files_of(scan_command)) do
             scan(file)
         end
         return scanned
@@ -741,7 +747,7 @@ function runtime_scan(settings, roots)
         index = index + 1
         if not seen[package] and followed(package) then
             seen[package] = true
-            for _, file in ipairs(files_of(string.format("ls /usr/lib/revenant/%s/*.dylib 2>/dev/null; true", package))) do
+            for _, file in ipairs(files_of(string.format("ls %s/%s/*.dylib 2>/dev/null; true", LIB, package))) do
                 for _, link in ipairs(scan(file)) do
                     if link.package ~= package then
                         queue[#queue + 1] = link.package

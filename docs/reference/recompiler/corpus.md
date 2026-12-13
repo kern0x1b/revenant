@@ -41,7 +41,7 @@ A check that also has a device part is run by hand, with the output folder as it
 A check translates with the `xlate` and `xlgen` that are in `build/`, and a script run with `./xmakew l -P .` does not build them
 (`./xmakew test -P .` does, they are dependencies of the targets). `env.lua` therefore stops a run whose `xlate` or `xlgen` is older
 than one of its sources (the files of the target, and for `xlate` the headers of `recompiler/src/xlate`), naming the command to run:
-`./xmakew build -P . xlate xlgen`. `toolchain/tests/addon/recompiler_fresh_test.lua` tests the comparison.
+`./xmakew build -P . xlate xlgen`.
 
 The checks that go to the phone need a claimed device (the skill `device-session`) and the claim held. They reach the device through
 Revenant's `device` module. Without an argument, output goes to `build/recompiler/corpus/<name>`.

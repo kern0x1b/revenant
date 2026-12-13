@@ -39,7 +39,7 @@ A minimal `xmake.lua` for a tweak:
 
 The toolchain binds a target through the revenant rule it names, so an iphoneos target that names none would build without the revenant toolchain. The `on_config` line in the example makes that a configuration error: it names each iphoneos target that no revenant rule binds, and the configure fails until each one names a rule. Keep it in the project's main `xmake.lua`; xmake runs `on_config` only there, not from an included file.
 
-Pick the target kind to match what the program is: a MobileSubstrate dylib (`tweak`), an executable in `/usr/libexec` (`daemon`), an application bundle (`app`), or a shared library an application bundles (`library`). The values each one reads are in the reference.
+Pick the target kind to match what the program is: a MobileSubstrate dylib (`tweak`), an executable in `/private/var/revenant/libexec` (`daemon`), an application bundle (`app`), or a shared library an application bundles (`library`). The values each one reads are in the reference.
 
 ## Build, package and install
 

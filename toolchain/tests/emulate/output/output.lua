@@ -1,5 +1,6 @@
 import("core.base.json")
 
+local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
 local runs = import("runs", {rootdir = path.join(os.scriptdir(), "..", "..", "common"), anonymous = true})
 
 local KNOWN = "revenant-emulate-output"
@@ -69,9 +70,9 @@ function main(device, release)
         end
 
         io.writefile(marker, "")
-        local run = {"emulate", "-d", device, "-r", release, "-s", "60", "-t", "900", "run", "/usr/libexec/emulateoutput"}
+        local run = {"emulate", "-d", device, "-r", release, "-s", "60", "-t", "900", "run", layout.libexec() .. "/emulateoutput"}
         if mode == "hang" then
-            run = {"emulate", "-d", device, "-r", release, "-s", "6", "-t", "900", "run", "/usr/libexec/emulateoutput", "--hang"}
+            run = {"emulate", "-d", device, "-r", release, "-s", "6", "-t", "900", "run", layout.libexec() .. "/emulateoutput", "--hang"}
         end
         local ran = xmake(run, log, {try = true})
         print(mode .. ": the run itself exited " .. ran)

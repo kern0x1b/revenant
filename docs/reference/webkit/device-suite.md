@@ -24,8 +24,7 @@ modifiers and ZWJ sequences. `emoji-font-covers-these-sequences` states that dep
 device without a newer emoji font it fails, together with the three composition checks, and the page
 says why. Grapheme rules and `font-weight` do not depend on the font.
 
-Memory is not checked by a page. It is a property of a whole process, and `sweep.lua` reports it
-(see [sweep.lua](#sweeplua)).
+Memory is not checked by a page. It is a property of a whole process, and no page reports it.
 
 ## Known limitation: blend modes on elements
 

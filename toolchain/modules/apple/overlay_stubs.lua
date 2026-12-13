@@ -1,3 +1,4 @@
+local layout = import("device_layout", {anonymous = true})
 -- The framework stubs an application links against: the flat-class cuts of flat_classes, and a move to the Swift
 -- runtime the project carries for every symbol which one of its libraries and one of the SDK's frameworks both export.
 local flat = import("flat_classes", {rootdir = os.scriptdir(), anonymous = true})
@@ -14,7 +15,7 @@ local WRITTEN = {}
 
 function runtime_libraries(installdir)
     local found = table.join(os.files(path.join(installdir, "lib", "swift", "iphoneos", "*.dylib")),
-                             os.files(path.join(installdir, "share", "root", "usr", "lib", "revenant", "*", "*.dylib")))
+                             os.files(path.join(layout.within(path.join(installdir, "share", "root"), layout.lib_root()), "*", "*.dylib")))
     byteorder.sort(found)
     return found
 end

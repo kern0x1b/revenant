@@ -1,6 +1,7 @@
 local vision_text = import("apple.vision_text", {rootdir = path.join(os.scriptdir(), "..", "modules"), anonymous = true})
 
-local BACKPORTS = "./usr/lib/revenant/org.revenant.backports/"
+local layout = import("apple.device_layout", {rootdir = path.join(os.scriptdir(), "..", "modules"), anonymous = true})
+local BACKPORTS = "." .. layout.lib("org.revenant.backports") .. "/"
 local LINKED = {"libUIKitBackports.dylib", "libCoreDataBackports.dylib"}
 local RUNTIME = {["libc++.1.dylib"] = true, ["libc++abi.1.dylib"] = true}
 local FFMPEG = {"libavcodec.62.dylib", "libavutil.60.dylib"}
@@ -131,7 +132,7 @@ function main(dir, demo, platform)
             raise("%s carries no %s, and the demo links it", platform, library)
         end
     end
-    local ffmpeg_folder = "./usr/lib/revenant/" .. field(ffmpeg_control, "Package") .. "/"
+    local ffmpeg_folder = "." .. layout.lib(field(ffmpeg_control, "Package")) .. "/"
     local held = members(ffmpeg_listing)
     for _, library in ipairs(FFMPEG) do
         if not held[ffmpeg_folder .. library] then

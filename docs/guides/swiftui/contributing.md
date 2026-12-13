@@ -48,7 +48,7 @@ From the top of revenant:
 
 `emulate.lua` drives revenant's emulator (skill `emulator-session`): it configures the project with `-c` (so the package
 the pin names is the one installed) and `--emulate=y`, then runs `./xmakew emulate -P . install` and
-`emulate run /usr/libexec/SwiftUITests`, or `emulate launch space.kern0x1b.swiftui.snapshots until-exit`. The scenarios
+`emulate run /private/var/revenant/libexec/SwiftUITests`, or `emulate launch space.kern0x1b.swiftui.snapshots until-exit`. The scenarios
 need a key window, so they run in the application, through SpringBoard; the engine tests are a console binary and go
 through `run`. Its logs, the run's results and the pictures go to a fresh folder under the run folder, which it
 prints.

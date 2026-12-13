@@ -27,7 +27,7 @@ A library for an app that ships the Backports is translated with `BACKPORTS_DIR`
 (`NSURLComponents`, `NSURLQueryItem`, `NSURLSession`, `NSISO8601DateFormatter`, `WKWebView`, `NSDateInterval`, the `NSURL*Key` constants and
 the like) is left unbound and is nil or zero on the phone, even though the app carries the class; the translation lists them in
 `weak-absent.txt` and, for classes, in `uncovered-classes.txt`. With it the library gets one load command for each Backports library it uses
-(`-dead_strip_dylibs` drops the others), by that library's install name, `/usr/lib/revenant/org.revenant.backports/lib<Name>Backports.dylib`;
+(`-dead_strip_dylibs` drops the others), by that library's install name, `/private/var/revenant/lib/org.revenant.backports/lib<Name>Backports.dylib`;
 the app has to have those files. The registry and the loader do not change.
 
 A class reference is covered, and bound strongly, when it is bound to a Backports library, or to a system library whose copy in the iOS 6.0 cache

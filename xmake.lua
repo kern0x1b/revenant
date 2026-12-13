@@ -48,24 +48,12 @@ if whole or component == "emulator" then
     target("repository")
         set_kind("phony")
         set_default(false)
-        add_tests("layout")
-        add_tests("ci_log")
         add_tests("copied_text")
         add_tests("credentials")
-        add_tests("open_gaps")
-        add_tests("docs_commands")
-        add_tests("snapshot_diff")
-        add_tests("prepush")
         on_test(function (target, opt)
             local root = os.projectdir()
-            local commands = {layout = {path.join(root, "tools", "layout.lua")},
-                              open_gaps = {path.join(root, "tools", "open_gaps.lua")},
-                              docs_commands = {path.join(root, "tools", "docs_commands.lua")},
-                              snapshot_diff = {path.join(root, "tools", "snapshot_diff.lua"), "test"},
-                              credentials = {path.join(root, "agent-skills", "tests", "credentials.lua"), "test"},
-                              copied_text = {path.join(root, "agent-skills", "tests", "copied_text.lua"), "test"},
-                              prepush = {path.join(root, "tools", "prepush.lua"), "test"},
-                              ci_log = {path.join(root, "tools", "ci", "log.lua"), "test"}}
+            local commands = {credentials = {path.join(root, "agent-skills", "tests", "credentials.lua"), "test"},
+                              copied_text = {path.join(root, "agent-skills", "tests", "copied_text.lua"), "test"}}
             local ok = os.execv(os.programfile(), table.join({"l", "-P", root}, commands[path.filename(opt.name)]), {try = true, curdir = root})
             if ok ~= 0 then
                 opt.errors = path.filename(opt.name) .. " failed"

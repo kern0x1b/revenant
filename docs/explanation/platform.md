@@ -34,7 +34,11 @@ iOS, including applications this toolchain did not build. No device run covers t
 - An application built by today's Xcode is arm64 only, and these devices are 32-bit ARM. Such a binary runs
   there through the recompiler, which binds its imports to the backports libraries when it translates it.
   An application this toolchain builds links them directly.
-- The libraries live in `/usr/lib/revenant/org.revenant.backports/`, never over a system file, so the same package stays correct on a
+- The libraries live in `/private/var/revenant/lib/org.revenant.backports/`, never over a system file, so the same package stays correct on a
+  later iOS that has the real framework. Every device path is written by one rule, [`device_layout.lua`](../../toolchain/modules/apple/device_layout.lua):
+  the root, the `lib/<name>` folder of a package and the Applications folder. The system's own folders (tweaks, preference bundles,
+  launch daemons) are the only ones a package may fill under `/usr`, `/Library` or `/System`, and a deb that puts more than 1 MB there is refused.
+  The rest of this bullet follows.
   later iOS that has the real framework. Only an application that links a library loads it.
 - Where the system has its own implementation it wins at run time: Objective-C through the class alias, which is built. The
   forwarder for C and Swift is not built yet. How, and what is still to measure: `backports-loading.md`.
@@ -47,7 +51,7 @@ The platform is proven on an application written for the current SDK and run on 
 - Its build runs outside the repository: a driver there calls revenant's generic tools, such as the Bazel toolchain and the `device` task. The repository holds the tools, not the driver and not a checkout of the application.
 - A blocker the test hits is fixed in one of revenant's own layers (a component, a package or the addon), as a generic change that any application could use. It is never fixed by editing the application's source. A change that is needed only to build one application shows that the fix belongs in a layer, and the layer stays generic: the repository carries no code for one application.
 
-`repository/layout` (`tools/layout.lua`) refuses any tracked path that contains the application's name, so its sources cannot be committed under that name. The repository cannot check two things: that no copy of the source is committed under another name, and that the driver stays outside the repository.
+Nothing in the repository refuses a tracked path that contains the application's name. The repository cannot check two things: that no copy of the source is committed under another name, and that the driver stays outside the repository.
 
 ## What is worked on
 

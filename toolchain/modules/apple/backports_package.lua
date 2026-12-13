@@ -7,9 +7,10 @@ local debian = import("debian", {rootdir = path.join(os.scriptdir(), ".."), anon
 import("byteorder", {rootdir = path.join(os.scriptdir(), "..")})
 local data = import("@addon.revenant.data", {anonymous = true})
 import("shared_runtime", {alias = "staged"})
+local layout = import("device_layout", {anonymous = true})
 
 local NAME = "org.revenant.backports"
-local FOLDER = "/usr/lib/revenant/" .. NAME
+local FOLDER = layout.lib(NAME)
 local MAINTAINER = "kern0x1b"
 local FIELDS = {
     "Package: " .. NAME,
@@ -107,7 +108,7 @@ function needs(files, packages)
             if reference:startswith("@") then
                 raise("%s names %s by a relative install name, which no package can resolve", path.filename(file), reference)
             end
-            if reference:startswith("/usr/lib/revenant/") and not reference:startswith(FOLDER .. "/") then
+            if reference:startswith(layout.lib_root() .. "/") and not reference:startswith(FOLDER .. "/") then
                 local owner
                 for _, package in ipairs(packages) do
                     if package.held[reference] then

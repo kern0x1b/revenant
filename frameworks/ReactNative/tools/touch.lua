@@ -44,8 +44,6 @@ function command(words)
     return table.concat(words, " ")
 end
 
-local SHOT = "/usr/libexec/revenant-shot"
-
 function application_name(bundle_id)
     return bundle_id:match("([^%.]+)$")
 end
@@ -64,7 +62,8 @@ function send(line, holder, bundle_id)
 end
 
 local function shot(device, settings, file)
-    device.run(settings, SHOT .. " /tmp/screenshot.png")
+    local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
+    device.run(settings, layout.libexec() .. "/revenant-shot /tmp/screenshot.png")
     if not device.fetch(settings, "/tmp/screenshot.png", file) then
         raise("the screenshot could not be fetched to %s", file)
     end

@@ -104,13 +104,8 @@ are found with `dlopen` and `dlsym` on the OpenGLES image, never `RTLD_DEFAULT`,
 
 ## Tests
 
-- `frameworks/Backports/tests/OpenGLES/glsl_translator/shader_source_test.c` runs 16 checks of the intercept against a fake
-  driver on the host: the corpus vertex shader reaches the fake driver as its expected ES 1.00 text and compiles there; a
-  shader the translator refuses gives `GL_FALSE` and a log that names the identifier; a version line that only starts like
-  ES 3.00 is passed through; pieces are joined. The test needs a minimal `OpenGLES/ES2/gl.h` for the GL types and constants.
-- `frameworks/Backports/tests/OpenGLES/glsl_translator/translate_corpus.cpp` translates the six corpus programs in process,
-  built against the pinned host glslang and SPIRV-Cross. The outputs are byte-identical to `expected/`, and a source over
-  1 MiB is rejected. It is built with `clang++ -std=c++17 -fexceptions` and run with the test folder as its argument.
+No host test runs the translator now. Its fake-driver check and its corpus check were removed in #286 with the other tests that
+checked invented inputs or were never run.
 
 ## Device
 
