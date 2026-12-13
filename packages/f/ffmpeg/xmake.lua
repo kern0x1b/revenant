@@ -1,4 +1,6 @@
 package("ffmpeg")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = ffmpeg_sources_digest, type = "string", readonly = true})
     set_kind("library")
     set_homepage("https://ffmpeg.org")
     set_description("FFmpeg 8.1.2 as Telegram configures it for armv7 iOS 6: AudioToolbox AAC, ALAC and GSM, libopus, libvpx and libdav1d with their ARM assembly, at upstream n8.1.2 commit 38b88335 plus Telegram's VERSION and mov.c delta and a UInt32 out-parameter fix as patches")

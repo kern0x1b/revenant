@@ -1,4 +1,6 @@
 package("expo-notifications")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = expo_notifications_sources_digest, type = "string", readonly = true})
     set_kind("library", {headeronly = true})
     set_homepage("https://github.com/expo/expo/tree/main/packages/expo-notifications")
     set_description("expo-notifications 57.0.23, the Expo SDK local and push notifications over UserNotifications, from its npm tarball, patched to compile for iOS 6: the members newer than iOS 6 behind availability checks (the beacon UUID is proximityUUID before iOS 13, the critical sound needs iOS 12), the calendar trigger refused with an error before iOS 8, the iOS 26 repeated-day key left out")

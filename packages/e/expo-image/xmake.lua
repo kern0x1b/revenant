@@ -1,4 +1,6 @@
 package("expo-image")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = expo_image_sources_digest, type = "string", readonly = true})
     set_kind("library", {headeronly = true})
     set_homepage("https://github.com/expo/expo/tree/main/packages/expo-image")
     set_description("expo-image 57.0.5, the Expo SDK image view over SDWebImage, from its npm tarball: the sources of its iOS half, which the isolated host builds")

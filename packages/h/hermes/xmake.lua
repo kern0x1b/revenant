@@ -1,4 +1,6 @@
 package("hermes")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = hermes_sources_digest, type = "string", readonly = true})
     set_homepage("https://hermesengine.dev")
     set_description("Hermes 250829098.0.17, the JavaScript engine React Native 0.86.3 runs by default (its V1 line, the one the hermes-compiler it ships is built from), as libhermesvm and libjsi for armv7 iOS 6.0: JSI is compiled from the react-native package's own sources, the host hermesc is built from the same commit so the bytecode it writes is the bytecode the engine reads, and Intl uses the Foundation backend, so no ICU is needed.")
     set_license("MIT")

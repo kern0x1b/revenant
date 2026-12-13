@@ -1,4 +1,6 @@
 package("swift")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = swift_sources_digest, type = "string", readonly = true})
     set_kind("toolchain")
     set_homepage("https://www.swift.org")
     set_description("The Swift compiler of a release, built from its sources with the changes an iOS older than the compiler's own minimum needs: the frontend takes a Swift runtime the program carries, and the driver stops refusing those releases")

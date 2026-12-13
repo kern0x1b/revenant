@@ -1,4 +1,6 @@
 package("expo-sms")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = expo_sms_sources_digest, type = "string", readonly = true})
     set_kind("library", {headeronly = true})
     set_homepage("https://github.com/expo/expo/tree/main/packages/expo-sms")
     set_description("expo-sms 57.0.2, the SMS compose sheet of the Expo SDK, from its npm tarball: the iOS sources guard the iOS 7 attachments and drop the iOS 14 UniformTypeIdentifiers import, so that they run on iOS 6 with MessageUI")

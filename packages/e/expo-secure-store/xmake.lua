@@ -1,4 +1,6 @@
 package("expo-secure-store")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = expo_secure_store_sources_digest, type = "string", readonly = true})
     set_kind("library", {headeronly = true})
     set_homepage("https://github.com/expo/expo/tree/main/packages/expo-secure-store")
     set_description("expo-secure-store 57.0.4, the Expo SDK keychain storage, from its npm tarball: the Swift sources of its iOS half over SecItem, without the LocalAuthentication, access-control and passcode-bound parts that iOS 6 lacks (they raise an exception that says so), so that they run on iOS 6")

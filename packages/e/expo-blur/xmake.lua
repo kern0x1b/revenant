@@ -1,4 +1,6 @@
 package("expo-blur")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = expo_blur_sources_digest, type = "string", readonly = true})
     set_kind("library", {headeronly = true})
     set_homepage("https://github.com/expo/expo/tree/main/packages/expo-blur")
     set_description("expo-blur 57.0.3, the blur view of the Expo SDK, from its npm tarball: the Swift sources of its iOS half with UIVisualEffectView (iOS 8) replaced by a Core Image Gaussian blur of a snapshot of the window behind the view, taken at a quarter of the resolution and refreshed ten times a second while the view is on screen, with its OpenGL context finished and released while the application is in the background, so that they run on iOS 6")

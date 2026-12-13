@@ -1,4 +1,6 @@
 package("expo-image-picker")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = expo_image_picker_sources_digest, type = "string", readonly = true})
     set_kind("library", {headeronly = true})
     set_homepage("https://github.com/expo/expo/tree/main/packages/expo-image-picker")
     set_description("expo-image-picker 57.0.20, the Expo SDK picker of photos and videos, from its npm tarball: the iOS module sources the host builds from, patched so iOS 6 uses UIImagePickerController with the UTI constants, rejects multiple selection there, and gates PhotoKit, PHPickerController and live photo code to iOS 14+, the asset metadata to iOS 11+, and the library permission to the assets library on iOS 6 and 7")

@@ -1,4 +1,6 @@
 package("expo-calendar")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = expo_calendar_sources_digest, type = "string", readonly = true})
     set_kind("library", {headeronly = true})
     set_homepage("https://github.com/expo/expo/tree/main/packages/expo-calendar")
     set_description("expo-calendar 57.0.5, the calendar and reminders module of the Expo SDK, from its npm tarball: the iOS module sources the host builds from, using the EventKit present on iOS 6")

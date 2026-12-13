@@ -1,4 +1,6 @@
 package("swiftshader")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = swiftshader_sources_digest, type = "string", readonly = true})
     set_kind("binary")
     set_homepage("https://swiftshader.googlesource.com/SwiftShader")
     set_description("A Vulkan implementation on the CPU, the ICD the emulator draws an old iOS's OpenGL ES through on a host without a usable GPU driver")

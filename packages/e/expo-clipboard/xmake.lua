@@ -1,4 +1,6 @@
 package("expo-clipboard")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = expo_clipboard_sources_digest, type = "string", readonly = true})
     set_kind("library", {headeronly = true})
     set_homepage("https://docs.expo.dev/versions/latest/sdk/clipboard/")
     set_description("expo-clipboard 57.0.2, the clipboard of the Expo SDK, from its npm tarball: the Swift sources of its iOS half, patched to run on iOS 6 (without the iOS 16 paste button view, which UIPasteControl provides and iOS 6 does not have)")

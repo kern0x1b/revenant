@@ -1,4 +1,6 @@
 package("react-native")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = react_native_sources_digest, type = "string", readonly = true})
     set_kind("library", {headeronly = true})
     set_homepage("https://reactnative.dev")
     set_description("React Native 0.86.3, its headers only, from the react-native npm tarball: React's Objective-C headers flattened under include/React as CocoaPods exposes them, the C++ tree of ReactCommon under include/ beside include/jsi, the layout the Fabric and native module sources of other packages include against")

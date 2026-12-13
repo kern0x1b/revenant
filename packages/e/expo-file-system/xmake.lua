@@ -1,4 +1,6 @@
 package("expo-file-system")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = expo_file_system_sources_digest, type = "string", readonly = true})
     set_kind("library", {headeronly = true})
     set_homepage("https://docs.expo.dev/versions/latest/sdk/filesystem/")
     set_description("expo-file-system 57.0.7, the file system of the Expo SDK, from its npm tarball: the Swift and Objective-C sources of its iOS half, with the iOS 14 class gates removed and its file handles opened by path, so that they run on iOS 6")

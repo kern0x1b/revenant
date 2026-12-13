@@ -1,4 +1,6 @@
 package("react-native-webview")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = react_native_webview_sources_digest, type = "string", readonly = true})
     set_kind("library", {headeronly = true})
     set_homepage("https://github.com/react-native-webview/react-native-webview")
     set_description("react-native-webview 13.16.1 from its npm tarball: the native sources of RNCWebView with the iOS 6 32-bit patch applied")

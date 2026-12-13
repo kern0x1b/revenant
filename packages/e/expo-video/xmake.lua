@@ -1,4 +1,6 @@
 package("expo-video")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = expo_video_sources_digest, type = "string", readonly = true})
     set_kind("library", {headeronly = true})
     set_homepage("https://github.com/expo/expo/tree/main/packages/expo-video")
     set_description("expo-video 57.0.5, the Expo SDK video player on AVPlayer, from its npm tarball: the iOS module sources the host builds from, unpatched so far")

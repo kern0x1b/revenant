@@ -1,4 +1,6 @@
 package("metal-toolchain")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = metal_toolchain_sources_digest, type = "string", readonly = true})
     set_kind("binary")
     set_homepage("https://developer.apple.com/metal")
     set_description("Apple's Metal compiler and linker, metal and metallib, unpacked from the exported MetalToolchain image which REVENANT_METAL_TOOLCHAIN_DMG names. Nothing is downloaded and nothing is mounted")

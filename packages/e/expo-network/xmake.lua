@@ -1,4 +1,6 @@
 package("expo-network")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = expo_network_sources_digest, type = "string", readonly = true})
     set_kind("library", {headeronly = true})
     set_homepage("https://github.com/expo/expo/tree/main/packages/expo-network")
     set_description("expo-network 57.0.3, the network state and IP address of the Expo SDK, from its npm tarball: the Swift sources of its iOS half with the Network.framework path monitor (iOS 12) replaced by SCNetworkReachability, so that they run on iOS 6")

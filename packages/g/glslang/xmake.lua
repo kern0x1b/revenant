@@ -1,4 +1,6 @@
 package("glslang")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = glslang_sources_digest, type = "string", readonly = true})
     set_kind("library")
     set_homepage("https://github.com/KhronosGroup/glslang")
     set_description("glslang at b5782e52 (the 1.4.335+0 release of the xmake-repo recipe, glslang 16.1.0 by its own numbering) as static libraries for armv7 iOS 6: the GLSL front end the shader translator compiles ES 3.00 with, patched for the iOS 6 toolchain and the pool allocator")

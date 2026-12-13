@@ -1,4 +1,6 @@
 package("dynarmic")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = dynarmic_sources_digest, type = "string", readonly = true})
     set_homepage("https://github.com/MC-XiaoXiao/dynarmic")
     set_description("Dynarmic, the ARM dynamic recompiler the emulator runs a guest's CPU on: MC-XiaoXiao's tree at a commit, with our arm64 backend and test hooks as patches")
     set_license("0BSD")

@@ -1,4 +1,6 @@
 package("react-native-worklets")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = react_native_worklets_sources_digest, type = "string", readonly = true})
     set_kind("library", {headeronly = true})
     set_homepage("https://docs.swmansion.com/react-native-worklets")
     set_description("react-native-worklets 0.10.4 from its npm tarball: without RN_HERMES the native sources get the JavaScriptCore runtime patch, since Hermes is not available on iOS 6; with RN_HERMES they are the unpatched sources, whose runtime is Hermes")

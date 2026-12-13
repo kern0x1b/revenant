@@ -1,4 +1,6 @@
 package("combine")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("digest", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = combine_sources_digest, type = "string", readonly = true})
     set_homepage("https://github.com/kern0x1b/revenant/tree/main/frameworks/Combine")
     set_description("Combine, Combine for legacy Apple platforms: OpenCombine at a commit with our patches, its core, Dispatch and Foundation sources compiled against the revenant@swift-runtime a port carries as one module named Combine, a static library with its module, so a port writes `import Combine`. The URLSession data task publisher is declared from iOS 7, and the run loop timer's tolerance is read and set behind #available")
     set_license("MIT")

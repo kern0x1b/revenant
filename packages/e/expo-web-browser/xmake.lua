@@ -1,4 +1,6 @@
 package("expo-web-browser")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = expo_web_browser_sources_digest, type = "string", readonly = true})
     set_kind("library", {headeronly = true})
     set_homepage("https://github.com/expo/expo/tree/main/packages/expo-web-browser")
     set_description("expo-web-browser 57.0.3, the system browser of the Expo SDK, from its npm tarball: the Swift sources of its iOS half with SFSafariViewController (iOS 9) replaced by opening the URL in Safari and ASWebAuthenticationSession (iOS 12) replaced by a rejection, so that they run on iOS 6")

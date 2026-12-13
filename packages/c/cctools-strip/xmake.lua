@@ -1,4 +1,6 @@
 package("cctools-strip")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = cctools_strip_sources_digest, type = "string", readonly = true})
     set_kind("toolchain")
     set_homepage("https://github.com/tpoechtrager/cctools-port")
     set_description("Apple's strip from cctools-port, which strips linked images; it does not strip object files")

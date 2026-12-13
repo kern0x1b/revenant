@@ -1,4 +1,6 @@
 package("expo-store-review")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = expo_store_review_sources_digest, type = "string", readonly = true})
     set_kind("library", {headeronly = true})
     set_homepage("https://github.com/expo/expo/tree/main/packages/expo-store-review")
     set_description("expo-store-review 57.0.3, the store review prompt of the Expo SDK, from its npm tarball: the Swift sources of its iOS half without the in-app review request (SKStoreReviewController, iOS 10.3, and window scenes, iOS 13), so that isAvailableAsync answers false and the JavaScript falls back to opening the store page, on iOS 6")

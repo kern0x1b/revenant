@@ -1,0 +1,1 @@
+react_native_view_shot_sources_digest = "69a79459516a26e392124c0667afac1f"

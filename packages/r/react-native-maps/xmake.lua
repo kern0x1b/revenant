@@ -1,4 +1,6 @@
 package("react-native-maps")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = react_native_maps_sources_digest, type = "string", readonly = true})
     set_kind("library", {headeronly = true})
     set_homepage("https://github.com/react-native-maps/react-native-maps")
     set_description("react-native-maps 1.27.2, the map view of React Native on MapKit, from its npm tarball: the iOS sources the host builds from, unpatched so far")

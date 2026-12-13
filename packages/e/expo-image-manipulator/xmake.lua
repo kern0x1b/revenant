@@ -1,4 +1,6 @@
 package("expo-image-manipulator")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = expo_image_manipulator_sources_digest, type = "string", readonly = true})
     set_kind("library", {headeronly = true})
     set_homepage("https://github.com/expo/expo/tree/main/packages/expo-image-manipulator")
     set_description("expo-image-manipulator 57.0.21, the Expo SDK image manipulator (resize, crop, rotate, flip, save), from its npm tarball: the sources of its iOS half, which the isolated host builds")

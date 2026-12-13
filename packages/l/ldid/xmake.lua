@@ -1,4 +1,6 @@
 package("ldid")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = ldid_sources_digest, type = "string", readonly = true})
     set_kind("binary")
     set_homepage("https://github.com/ProcursusTeam/ldid")
     set_description("Signs Mach-O binaries with a code signature and entitlements, the way a jailbroken device accepts them")

@@ -1,4 +1,6 @@
 package("expo-device")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = expo_device_sources_digest, type = "string", readonly = true})
     set_kind("library", {headeronly = true})
     set_homepage("https://github.com/expo/expo/tree/main/packages/expo-device")
     set_description("expo-device 57.0.2, the device model, memory and uptime of the Expo SDK, from its npm tarball: the Swift sources of its iOS half without the Mac Catalyst and iOS-app-on-Mac checks (iOS 13 and 14) and with the model identifiers of the devices iOS 6 runs on, so that they run on iOS 6")

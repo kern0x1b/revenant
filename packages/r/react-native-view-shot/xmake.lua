@@ -1,4 +1,6 @@
 package("react-native-view-shot")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = react_native_view_shot_sources_digest, type = "string", readonly = true})
     set_kind("library", {headeronly = true})
     set_homepage("https://github.com/gre/react-native-view-shot")
     set_description("react-native-view-shot 5.1.0, capturing a React Native view as a PNG or JPEG file, from its npm tarball: RNViewShot over the CoreGraphics context of the release, on iOS 6 through UIGraphicsBeginImageContextWithOptions and layer renderInContext, which is what UIGraphicsImageRenderer and drawViewHierarchyInRect replaced on iOS 10 and 7")

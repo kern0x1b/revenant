@@ -1,5 +1,7 @@
 includes("../../../toolchain/includes/revenant.lua")
 package("rellume")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = rellume_sources_digest, type = "string", readonly = true})
     set_homepage("https://github.com/aengelke/rellume")
     set_description("Rellume, the machine code to LLVM IR lifter xlate is built on: aengelke's tree at a commit, its AArch64 front end only, with our fixes as patches")
     set_license("LGPL-2.1-or-later")

@@ -1,4 +1,6 @@
 package("expo-battery")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = expo_battery_sources_digest, type = "string", readonly = true})
     set_homepage("https://github.com/expo/expo/tree/main/packages/expo-battery")
     set_description("expo-battery 57.0.3, the battery level, state and low-power mode of the Expo SDK, from its npm tarball, with the low-power mode API guarded for iOS 6")
     set_license("MIT")

@@ -1,4 +1,6 @@
 package("expo-sqlite")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = expo_sqlite_sources_digest, type = "string", readonly = true})
     set_kind("library", {headeronly = true})
     set_homepage("https://github.com/expo/expo/tree/main/packages/expo-sqlite")
     set_description("expo-sqlite 57.0.4, the Expo SDK SQLite database, from its npm tarball: the iOS module sources, and the SQLite amalgamation the default build vendors, patched to run on iOS 6 (removes SQLiteModuleLibSQL.swift which imports unavailable libsql module; default build uses vendored SQLite amalgamation)")

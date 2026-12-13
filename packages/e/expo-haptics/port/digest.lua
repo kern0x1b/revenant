@@ -1,0 +1,1 @@
+expo_haptics_sources_digest = "eb99bd79745a56fd1c20eba55f0e65d4"

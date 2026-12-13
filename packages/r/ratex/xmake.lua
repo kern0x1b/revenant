@@ -1,4 +1,6 @@
 package("ratex")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = ratex_sources_digest, type = "string", readonly = true})
     set_kind("library")
     set_homepage("https://github.com/erweixin/RaTeX")
     set_description("RaTeX 0.1.14, the LaTeX math layout of react-native-enriched-markdown: the ratex-ffi staticlib built from the source archive for armv7 iOS 6.0 with the pinned nightly and build-std, with its C header. A patch adds the Cargo.lock the source archive ships without")

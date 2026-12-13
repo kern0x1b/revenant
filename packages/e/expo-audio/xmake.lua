@@ -1,4 +1,6 @@
 package("expo-audio")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = expo_audio_sources_digest, type = "string", readonly = true})
     set_kind("library", {headeronly = true})
     set_homepage("https://github.com/expo/expo/tree/main/packages/expo-audio")
     set_description("expo-audio 57.0.5, the Expo SDK audio player, recorder and stream, from its npm tarball: the iOS module sources the host builds from, patched to run on iOS 6 with each API the release lacks checked at run time (lock screen controls need iOS 7.1, AVAudioEngine streaming needs iOS 8, audio input selection needs iOS 7, and the iOS 10 player and now-playing calls have iOS 6 fallbacks)")

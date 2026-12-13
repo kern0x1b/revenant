@@ -1,4 +1,6 @@
 package("react-native-community-slider")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = react_native_community_slider_sources_digest, type = "string", readonly = true})
     set_kind("library", {headeronly = true})
     set_homepage("https://www.npmjs.com/package/@react-native-community/slider")
     set_description("@react-native-community/slider 5.2.0, from its npm tarball: the native slider, with isSliding declared BOOL to match its instance variable on 32-bit ARM")

@@ -1,4 +1,6 @@
 package("expo-glass-effect")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = expo_glass_effect_sources_digest, type = "string", readonly = true})
     set_kind("library", {headeronly = true})
     set_homepage("https://docs.expo.dev/versions/latest/sdk/glass-effect/")
     set_description("expo-glass-effect 57.0.4, the glass effect of the Expo SDK, from its npm tarball: the Swift sources of its iOS half, patched to compile for iOS 6 (the React import as the module's internal import, the animation with an explicit duration)")

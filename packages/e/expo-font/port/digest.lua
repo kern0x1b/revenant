@@ -1,0 +1,1 @@
+expo_font_sources_digest = "8c0bce0d4af7d131ec61ff4200ce1b9d"

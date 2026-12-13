@@ -1,4 +1,6 @@
 package("expo-font")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = expo_font_sources_digest, type = "string", readonly = true})
     set_kind("library", {headeronly = true})
     set_homepage("https://docs.expo.dev/versions/latest/sdk/font/")
     set_description("expo-font 57.0.4, the font loader of the Expo SDK, from its npm tarball: the Swift sources of its iOS half, patched to run on iOS 6 (the font descriptors through the CoreText backport, the render color as a UIColor instead of a SwiftUI Color)")

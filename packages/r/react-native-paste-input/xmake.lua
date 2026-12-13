@@ -1,4 +1,6 @@
 package("react-native-paste-input")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = react_native_paste_input_sources_digest, type = "string", readonly = true})
     set_kind("library", {headeronly = true})
     set_homepage("https://github.com/mattermost/react-native-paste-input")
     set_description("@mattermost/react-native-paste-input 2.0.1, the paste-aware text input the paseo app uses, from its npm tarball: the Fabric component and its module, with our patch that imports UIKit and Accelerate as headers so the ImageEffects category builds without clang modules")

@@ -1,0 +1,1 @@
+expo_battery_sources_digest = "3fe018afd8ea1cceb04d60fbf5af299e"

@@ -1,4 +1,6 @@
 package("expo-haptics")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = expo_haptics_sources_digest, type = "string", readonly = true})
     set_kind("library", {headeronly = true})
     set_homepage("https://docs.expo.dev/versions/latest/sdk/haptics/")
     set_description("expo-haptics 57.0.3, the haptics of the Expo SDK, from its npm tarball: the Swift sources of its iOS half, patched for iOS 6: each feedback call is guarded by #available(iOS 10.0); on iOS 6 an iPhone plays one system vibration (AudioServicesPlaySystemSound kSystemSoundID_Vibrate) for every call, an iPad and a simulator return without doing anything")

@@ -1,4 +1,6 @@
 package("expo-print")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = expo_print_sources_digest, type = "string", readonly = true})
     set_kind("library", {headeronly = true})
     set_homepage("https://github.com/expo/expo/tree/main/packages/expo-print")
     set_description("expo-print 57.0.2, the printing of the Expo SDK, from its npm tarball: the iOS sources render HTML to PDF with UIMarkupTextPrintFormatter (iOS 4.2) instead of WKWebView, replace URLSession with NSURLConnection, and guard the iOS 7 and iOS 8 printer APIs, so that they run on iOS 6")

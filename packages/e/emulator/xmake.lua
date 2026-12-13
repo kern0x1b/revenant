@@ -1,5 +1,7 @@
 includes("../../../toolchain/includes/revenant.lua")
 package("emulator")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("digest", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = emulator_sources_digest, type = "string", readonly = true})
     set_kind("binary")
     set_homepage("https://github.com/kern0x1b/revenant/tree/main/emulator")
     set_description("Revenant's emulator for an iPhone OS or iOS firmware's own userland: it boots the firmware over an emulated XNU on macOS arm64 hosts, for the devices and releases Revenant emulates. Provenance and required attribution in the emulator's NOTICE.")

@@ -1,4 +1,6 @@
 package("expo-sharing")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = expo_sharing_sources_digest, type = "string", readonly = true})
     set_kind("library", {headeronly = true})
     set_homepage("https://docs.expo.dev/versions/latest/sdk/sharing/")
     set_description("expo-sharing 57.0.23, the sharing of the Expo SDK, from its npm tarball: the Swift sources of its iOS half, patched for iOS 6 (the URL content details by NSURLConnection, the activity completion handler and the iPad popover of iOS 6, and the share-into payloads without JSONDecoder)")

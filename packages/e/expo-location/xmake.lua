@@ -1,4 +1,6 @@
 package("expo-location")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = expo_location_sources_digest, type = "string", readonly = true})
     set_kind("library", {headeronly = true})
     set_homepage("https://github.com/expo/expo/tree/main/packages/expo-location")
     set_description("expo-location 57.0.21, the location services of the Expo SDK, from its npm tarball: the iOS module sources the host builds from, with the CoreLocation backport supplying what iOS 6 lacks")

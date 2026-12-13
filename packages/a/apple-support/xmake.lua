@@ -1,4 +1,6 @@
 package("apple-support")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = apple_support_sources_digest, type = "string", readonly = true})
     set_homepage("https://github.com/bazelbuild/apple_support")
     set_description("The Bazel helpers and platforms of Apple builds, with what bazel-toolchain needs and the rules give no setting for as patches")
     set_license("Apache-2.0")

@@ -1,0 +1,1 @@
+tesseract_sources_digest = "21ff27fb85cab4285356a5b37827aa2c"

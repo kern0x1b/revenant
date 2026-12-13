@@ -1,4 +1,6 @@
 package("expo-camera")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = expo_camera_sources_digest, type = "string", readonly = true})
     set_kind("library", {headeronly = true})
     set_homepage("https://github.com/expo/expo/tree/main/packages/expo-camera")
     set_description("expo-camera 57.0.6, the Expo SDK camera and barcode scanner, from its npm tarball: the sources of its iOS half, which the isolated host builds")

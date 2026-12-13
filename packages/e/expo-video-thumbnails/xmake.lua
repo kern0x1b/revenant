@@ -1,4 +1,6 @@
 package("expo-video-thumbnails")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = expo_video_thumbnails_sources_digest, type = "string", readonly = true})
     set_kind("library", {headeronly = true})
     set_homepage("https://github.com/expo/expo/tree/main/packages/expo-video-thumbnails")
     set_description("expo-video-thumbnails 57.0.2, the Expo SDK frame grabber of a video, from its npm tarball: the iOS module sources the host builds from, with the three exception classes that collide with expo-image-manipulator's inside the shared Swift module renamed")

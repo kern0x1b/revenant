@@ -1,4 +1,6 @@
 package("react-native-enriched-markdown")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = react_native_enriched_markdown_sources_digest, type = "string", readonly = true})
     set_kind("library", {headeronly = true})
     set_homepage("https://www.npmjs.com/package/react-native-enriched-markdown")
     set_description("react-native-enriched-markdown 1.2.0-nightly-20261014-766fc0e67, the markdown view of the chat, from its npm tarball: the published build with its own C++ parser and code highlighting, without the EnrichedMarkdownCore pod; patches for armv7 iOS 6 (BOOL to bool in brace initializers, a type cast)")

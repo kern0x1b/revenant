@@ -1,0 +1,1 @@
+rules_apple_sources_digest = "2c56dd6a773b3b19df156a3bc59b8634"

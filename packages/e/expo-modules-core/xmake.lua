@@ -1,4 +1,6 @@
 package("expo-modules-core")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = expo_modules_core_sources_digest, type = "string", readonly = true})
     set_kind("library", {headeronly = true})
     set_homepage("https://docs.expo.dev/modules")
     set_description("expo-modules-core 57.0.23, the core of the Expo module system, from its npm tarball: the Swift, Objective-C and C++ sources of its iOS half, with the iOS 6 patches applied, among them the URL argument conversion without URLComponents on iOS 15 and lower")

@@ -1,4 +1,6 @@
 package("socketrocket")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = socketrocket_sources_digest, type = "string", readonly = true})
     set_homepage("https://github.com/facebook/SocketRocket")
     set_description("SocketRocket 0.7.1, the RFC 6455 WebSocket client React Native 0.86 pins through its CocoaPods helpers, as a static libSocketRocket for armv7 iOS 6 with the Objective-C runtime and ARC, linked against the Security and CFNetwork frameworks of that release")
     set_license("BSD-3-Clause")

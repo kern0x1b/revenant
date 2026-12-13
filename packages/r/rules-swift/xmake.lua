@@ -1,4 +1,6 @@
 package("rules-swift")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = rules_swift_sources_digest, type = "string", readonly = true})
     set_homepage("https://github.com/bazelbuild/rules_swift")
     set_description("The Bazel Swift rules, with what bazel-toolchain needs and the rules give no setting for as patches")
     set_license("Apache-2.0")

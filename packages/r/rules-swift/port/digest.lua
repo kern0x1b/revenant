@@ -1,0 +1,1 @@
+rules_swift_sources_digest = "3b5be873eda6e31fb2126f696a9fa2a5"

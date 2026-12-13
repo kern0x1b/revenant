@@ -1,4 +1,6 @@
 package("llvm")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = llvm_sources_digest, type = "string", readonly = true})
     set_kind("toolchain")
     set_homepage("https://llvm.org")
     set_description("clang that compiles thread-local variables for an iOS whose dyld has none, through emulated TLS, and atomics of any size for an iOS whose libSystem has no __atomic_* calls, with compiler-rt's iOS builtins in its resource folder; with the libraries config, also the LLVM and clang libraries a program such as recompiler' xlate builds on")

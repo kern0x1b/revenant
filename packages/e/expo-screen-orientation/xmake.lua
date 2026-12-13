@@ -1,4 +1,6 @@
 package("expo-screen-orientation")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = expo_screen_orientation_sources_digest, type = "string", readonly = true})
     set_kind("library", {headeronly = true})
     set_homepage("https://github.com/expo/expo/tree/main/packages/expo-screen-orientation")
     set_description("expo-screen-orientation 57.0.3, the orientation lock of the Expo SDK, from its npm tarball: the Swift sources of its iOS half with trait collections (iOS 8), window scenes (iOS 13), requestGeometryUpdate (iOS 16) and the safe-area notch test (iOS 11) replaced by the status-bar orientation and the size classes of the device idiom, so that they run on iOS 6")

@@ -1,4 +1,6 @@
 package("tesseract")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = tesseract_sources_digest, type = "string", readonly = true})
     set_kind("library")
     set_homepage("https://github.com/tesseract-ocr/tesseract")
     set_description("Tesseract 5.5.3, the LSTM text recognizer behind Vision's VNRecognizeTextRequest: the static library without training tools, graphics or the legacy engine")

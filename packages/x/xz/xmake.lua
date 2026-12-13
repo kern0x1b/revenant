@@ -1,4 +1,6 @@
 package("xz")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = xz_sources_digest, type = "string", readonly = true})
     set_homepage("https://tukaani.org/xz/")
     set_description("xz 5.8.4 (liblzma), unmodified, as the subset the LZMA codec of the Compression backport needs: the LZMA1 and LZMA2 coders, the xz container, and the CRC32, CRC64 and SHA-256 checks. A static library whose every symbol is hidden.")
     set_license("0BSD")

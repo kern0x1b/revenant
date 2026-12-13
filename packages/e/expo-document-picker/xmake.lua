@@ -1,4 +1,6 @@
 package("expo-document-picker")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder, so a changed patch or file is a different package.", default = expo_document_picker_sources_digest, type = "string", readonly = true})
     set_kind("library", {headeronly = true})
     set_homepage("https://github.com/expo/expo/tree/main/packages/expo-document-picker")
     set_description("expo-document-picker 57.0.3, the Expo SDK document picker over UIDocumentPickerViewController, from its npm tarball, with the types it shares by name with expo-file-system and expo-image-picker renamed (PickingContext, PickingInProgressException, MissingViewControllerException), so that the Expo modules compile as one Swift module: the sources of its iOS half, which the isolated host builds")
