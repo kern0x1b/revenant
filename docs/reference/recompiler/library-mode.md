@@ -21,7 +21,7 @@ and `out/<name>-classes.dylib`; the two files go into one folder, and the second
 | `XL_REPLACES` | guest images that stand for system libraries | unset |
 | `XL_NAMESPACE` | prefix of the Objective-C class names of every guest image but the first; `none` leaves the names | `XLG.` |
 | `BACKPORTS_DIR` | folder with the `lib*Backports.dylib` of the app's build: the imports the iOS 6.1.3 shared cache lacks bind to them | unset |
-| `XL_PROXY_CLASSES` | `1` keeps every class the Backports export bound to them, also one the iOS 6 cache has (a negative control) | unset |
+| `XL_PROXY_CLASSES` | `1` keeps every class the Backports export bound to them, also one the iOS 6 cache has | unset |
 
 A library for an app that ships the Backports is translated with `BACKPORTS_DIR`. Without it every weak import the cache lacks
 (`NSURLComponents`, `NSURLQueryItem`, `NSURLSession`, `NSISO8601DateFormatter`, `WKWebView`, `NSDateInterval`, the `NSURL*Key` constants and
@@ -46,7 +46,7 @@ rebound to the system library the SDK links it from, unless one of these holds, 
 | Kept on the Backports because | Why |
 |---|---|
 | the class is not in `classes_armv7.json` of the iOS 6.0 cache (the deployment floor, `e.dyld`) | the system has no such class; the proxy registers one (`+load`) |
-| `XL_PROXY_CLASSES=1` | the negative control |
+| `XL_PROXY_CLASSES=1` | keeps every class on the Backports (no test checks it) |
 | the class is in `frameworks/Backports/tools/shadowed-classes.txt` (`XL_SHADOWED_CLASSES` names another list) | the system class lacks members the proxy has, and the proxy is the one that has them |
 | a Backports library exports `___revenant_override_OBJC_CLASS_$_X` | the same marker `revenant.rebind` reads: the library says it replaces the system symbol |
 | the iOS 6.0 cache does not export the symbol from the library the SDK links it from (`OS_dispatch_queue`, `OS_dispatch_source` from `libSystem.B.dylib`) | a strong bind to a library that does not export it fails when dyld loads the image |
@@ -403,7 +403,7 @@ Fourteen scenarios, each in a process of its own, prove the loader:
 | refusals take nothing | an unknown format version, a missing registry, a header whose images, arena, words and aliases do not end at `high`, a second library while one is reserved; `XL_LOAD_BAD_IMAGE` follows the files |
 | guest range only | `XL_LOADER_HOST_RESERVE=0` |
 
-On the phone the check copies the library and its registry into one folder, runs four negative controls, then grows the host to `XL_LIBRARY_RESIDENT_MB` (85 by default)
+On the phone the check copies the library and its registry into one folder, runs four launches that must be refused, then grows the host to `XL_LIBRARY_RESIDENT_MB` (85 by default)
 `XL_LIBRARY_LAUNCHES` times (1 by default) and expects these names `ok`, then `done` and `exit=0` in every launch:
 
 | Control | Host argument | Proves |

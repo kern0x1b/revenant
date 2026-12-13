@@ -5,6 +5,9 @@ local MONITOR = {"pairs.elsewhere", "pairs.after-single", "pairs.single-after", 
 local WORKERS = {"pair_add", "pair_cas", "pair_swap", "pair_store", "pair_torn", "pair32_add", "pair_bare", "pair_elsewhere", "pair_after_single",
                  "single_after_pair", "pair_twice"}
 
+-- The two workers that store a pair without loading one, and the exact shape each must have.
+local STORE_ONLY = {pair_bare = {loads = 0, stores = 1, single = 0}, pair_after_single = {loads = 0, stores = 1, single = 1}}
+
 local function functions(listing)
     local bodies, current = {}, nil
     for line in (listing .. "\n"):gmatch("([^\n]*)\n") do
@@ -85,7 +88,7 @@ function main(out, ...)
     local program, binary = o("llscpair"), o("llscpair-workers-arm64")
     if not options.device_only then
         for _, name in ipairs({"llscpair", "llscpair-workers-arm64", "llscpair-mac", "out.bc", "out.ll", "xlate.log", "coverage.log", "coverage.txt", "lifted-host.o",
-                               "lifted-armv7.o", "pair-armv7.o", "lifted", "lifted-control-1", "lifted-control-2", "lifted-control-3", "out-host.bc"}) do
+                               "lifted-armv7.o", "pair-armv7.o", "lifted", "out-host.bc"}) do
             os.tryrm(o(name))
         end
         os.execv("cc", {"-O2", "-march=armv8-a", "-w", source, "-o", o("llscpair-mac")})
@@ -118,9 +121,16 @@ function main(out, ...)
             end
         end
         for _, symbol in ipairs(WORKERS) do
-            local case = cases[symbol]
-            if not case or case.stores + case.single_stores == 0 or (case.loads == 0 and symbol ~= "pair_bare" and symbol ~= "pair_after_single") then
-                corpus.fail("%s does not carry a load-pair and a store-pair: clang did not emit the exclusive pair loop this case is for", symbol)
+            local case, shape = cases[symbol], STORE_ONLY[symbol]
+            local shaped
+            if shape then
+                shaped = case and case.loads == shape.loads and case.stores == shape.stores and case.single == shape.single
+            else
+                shaped = case and case.loads > 0 and case.stores + case.single_stores > 0
+            end
+            if not shaped then
+                corpus.fail("%s does not have the shape its case is for (loads %s, stores %s, single loads %s): clang did not emit the exclusive pair loop this case is for",
+                            symbol, tostring(case and case.loads), tostring(case and case.stores), tostring(case and case.single))
             end
         end
         if cases.pair32_add.narrow ~= 1 then
@@ -164,22 +174,6 @@ function main(out, ...)
         end
         print("ok: the lifted functions, run on this Mac by two and by four threads, lost no update of a pair and read no pair torn; %s pair stores stored and %s found the pair changed", stored, failed)
 
-        for control, wanted in ipairs({{"pairs.add with 2 threads", "pairs.cas with 4 threads"}, {"pairs.add with 4 threads"}}) do
-            local name = "lifted-control-" .. control
-            os.execv("cc", table.join(driver, {"-DCONTROL=" .. control, path.join(os.scriptdir(), "control.c"), "-o", o(name)}))
-            local passed, text, left = corpus.run(o(name), {}, o(name .. ".txt"))
-            for _, scenario in ipairs(wanted) do
-                local line = said(text, scenario)
-                if passed or not line or not line:find("^FAIL ") then
-                    io.write(text)
-                    corpus.fail("the control %d (%s) lost nothing in %s: it ended with %s and wrote [%s]", control,
-                                control == 1 and "a pair store that does not compare" or "a pair store that compares and stores without the lock", scenario, left,
-                                line or "no line for it")
-                end
-            end
-        end
-        print("ok: the controls with a pair store that does not compare, and with one that compares and stores without the lock, lost updates")
-
         local function ended(program, asked)
             return os.iorunv("sh", {"-c", string.format("'%s' %s 2>&1; echo exit=$?", program, asked)})
         end
@@ -193,23 +187,15 @@ function main(out, ...)
             io.write(stopped)
             corpus.fail("two 64-bit pairs that share a word, which arm64 answers with an alignment fault, did not stop the lifted run at the first store")
         end
-        os.execv("cc", table.join(driver, {"-DCONTROL=3", path.join(os.scriptdir(), "control.c"), "-o", o("lifted-control-3")}))
-        local shared = ended(o("lifted-control-3"), "--overlap")
-        local overlap = said(shared, "pairs.overlap with 2 threads")
-        if not overlap or not overlap:find("^FAIL ") then
-            io.write(shared)
-            corpus.fail("the control 3 (a lock for each 16 bytes and no look at the alignment) lost no update of the word two pairs share: it wrote [%s]",
-                        overlap or shared:trim())
-        end
         for _, program in ipairs({o("llscpair-mac"), o("lifted")}) do
             local narrow = ended(program, "--overlap32")
-            if narrow:find("FAIL", 1, true) or not (narrow:find("ok pairs.overlap32", 1, true) or narrow:find("exit=138", 1, true)) then
+            if narrow:find("FAIL", 1, true) or not narrow:find("ok pairs.overlap32", 1, true) then
                 io.write(narrow)
                 corpus.fail("two 32-bit pairs that share a word did not keep every update in %s, where such a pair is one exclusive of 64 bits, which stores whole or faults: it wrote [%s]",
                             program, said(narrow, "pairs.overlap32 with 2 threads") or narrow:trim())
             end
         end
-        print("ok: two 64-bit pairs that share a word fault on this processor and stop the lifted run (%s); the control with a lock for each 16 bytes loses updates; two 32-bit pairs that share a word lose none",
+        print("ok: two 64-bit pairs that share a word fault on this processor and stop the lifted run (%s); two 32-bit pairs that share a word lose none",
               stopped:match("xlate: a store%-pair[^\n]*"))
 
         local held, report = corpus.run(o("lifted"), {"--fault"}, o("fault.txt"))

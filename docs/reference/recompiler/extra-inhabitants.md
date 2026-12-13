@@ -77,8 +77,7 @@ whose name has a given text, for a negative control. Every rewritten compare is 
 The constants of the 4 GB rule occur in the value witnesses and outlined copies of the guest images, and in a few integer clamps
 and masks that are not extra inhabitants. The compares in the witnesses are the ones the rewrite changes. Inline code of a type the
 compiler knows compares with the number of its empty cases (`cmp x8, #10`), a value below 4096 for every enumeration inside the
-contract. The checks `stepExtraInhabitants`, `stepExtraInhabitantsStdlib` and `stepExtraInhabitantsBig` of the
-[libgenerics check](corpus.md#libgenerics-device-part-by-hand) prove the contract on the device.
+contract. The checks `stepExtraInhabitants`, `stepExtraInhabitantsStdlib` and `stepExtraInhabitantsBig` prove the contract on the device.
 
 A third shape appears only in code built without optimisation:
 

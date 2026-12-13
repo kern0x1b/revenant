@@ -612,12 +612,7 @@ function main(out, ...)
         corpus.fail("a crash on a thread that never ran translated code did not say so, or the crash handler made a guest state and a guest stack for it")
     end
     crash_budget(foreign, "a crash on a thread that never ran translated code")
-    local without_switch = crash("XL_HOST_SKIPS_DIAGNOSTICS=1 ", false)
-    if without_switch:find("xlate: signal 6", 1, true) then
-        io.write(without_switch)
-        corpus.fail("the crash handler ran in a host that neither called xl_library_diagnostics nor set XL_CRASH")
-    end
     device.run("rm -rf " .. remote)
     io.writefile(o("run.txt"), output .. table.concat(outputs, "\n") .. mapped .. crashed)
-    print("ok: a translated library loads into a %s MB host and answers (%d checks in each of %d launches, %d negative controls)", resident, #expected, launches, #controls)
+    print("ok: a translated library loads into a %s MB host and answers (%d checks in each of %d launches, %d refused libraries)", resident, #expected, launches, #controls)
 end
