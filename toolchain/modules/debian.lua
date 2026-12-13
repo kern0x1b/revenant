@@ -196,20 +196,23 @@ end
 -- older package unpacks its folder (prerm), since dpkg would otherwise write through the link into the root.
 local function link_scripts(names, version)
     local layout = import("apple.device_layout")
+    assert(tostring(version):match("^[%w%.%+%-~:]+$"), "%s is not a version a maintainer script can compare", tostring(version))
     local apps = {}
     for _, name in ipairs(names) do
         table.insert(apps, string.format("%s/%s", layout.system_applications(), name))
     end
     local list = table.concat(apps, " ")
-    local restore = [[
-restore() {
-    if [ -d "$1.revenant-old" ]; then
-        if [ -L "$1" ]; then rm -f "$1"; fi
-        if [ ! -e "$1" ]; then mv "$1.revenant-old" "$1"; fi
-    fi
-}]]
-    local preinst = table.concat({
-        "#!/bin/sh", "set -e", restore,
+    local restore = {
+        "restore() {",
+        "    if [ -d \"$1.revenant-old\" ]; then",
+        "        if [ -L \"$1\" ]; then rm -f \"$1\"; fi",
+        "        if [ ! -e \"$1\" ]; then mv \"$1.revenant-old\" \"$1\"; fi",
+        "    fi",
+        "}",
+    }
+    local preinst = {}
+    table.join2(preinst, restore)
+    table.join2(preinst, {
         "case \"$1\" in",
         "    upgrade)",
         string.format("        for app in %s; do", list),
@@ -223,10 +226,8 @@ restore() {
         string.format("        for app in %s; do restore \"$app\"; done", list),
         "        ;;",
         "esac",
-        "exit 0", ""
-    }, "\n")
-    local postinst = table.concat({
-        "#!/bin/sh", "set -e",
+    })
+    local postinst = {
         "case \"$1\" in",
         "    configure)",
         string.format("        for app in %s; do", list),
@@ -234,19 +235,17 @@ restore() {
         "        done",
         "        ;;",
         "esac",
-        "exit 0", ""
-    }, "\n")
-    local postrm = table.concat({
-        "#!/bin/sh", "set -e", restore,
+    }
+    local postrm = {}
+    table.join2(postrm, restore)
+    table.join2(postrm, {
         "case \"$1\" in",
         "    failed-upgrade|abort-install|abort-upgrade)",
         string.format("        for app in %s; do restore \"$app\"; done", list),
         "        ;;",
         "esac",
-        "exit 0", ""
-    }, "\n")
-    local prerm = table.concat({
-        "#!/bin/sh", "set -e",
+    })
+    local prerm = {
         "case \"$1\" in",
         "    upgrade)",
         string.format("        if dpkg --compare-versions \"$2\" lt \"%s\"; then", version),
@@ -256,9 +255,16 @@ restore() {
         "        fi",
         "        ;;",
         "esac",
-        "exit 0", ""
-    }, "\n")
+    }
     return {preinst = preinst, postinst = postinst, prerm = prerm, postrm = postrm}
+end
+
+-- A maintainer script: the shell, errexit, the lines of its body and a zero exit status.
+local function script(body)
+    local lines = {"#!/bin/sh", "set -e"}
+    table.join2(lines, body)
+    table.insert(lines, "exit 0")
+    return table.concat(lines, "\n") .. "\n"
 end
 
 -- The system partition holds a package's few files; the rest of it belongs under the device root of revenant's files, so
@@ -296,19 +302,15 @@ function write(opt)
             add_script("./" .. path.filename(script), io.readfile(script, {encoding = "binary"}))
         end
     end
-    -- the link scripts and the restart of the processes share the postinst, which runs the link step first
-    local generated = #applications > 0 and link_scripts(applications, opt.version) or {}
+    -- the link steps and the restart of the processes share the postinst; the link steps run first
+    local bodies = #applications > 0 and link_scripts(applications, opt.version) or {}
     if opt.restart and #opt.restart > 0 then
-        local lines = restart_lines(opt.restart)
-        if generated.postinst then
-            generated.postinst = generated.postinst:gsub("exit 0\n$", table.concat(lines, "\n") .. "\nexit 0\n")
-        else
-            generated.postinst = table.concat({"#!/bin/sh", table.concat(lines, "\n"), "exit 0", ""}, "\n")
-        end
+        bodies.postinst = bodies.postinst or {}
+        table.join2(bodies.postinst, restart_lines(opt.restart))
     end
     for _, name in ipairs({"preinst", "postinst", "prerm", "postrm"}) do
-        if generated[name] then
-            add_script("./" .. name, generated[name])
+        if bodies[name] then
+            add_script("./" .. name, script(bodies[name]))
         end
     end
     local parts = {
