@@ -1,6 +1,8 @@
 import("fixtures")
 
-local TRIPLE = "armv7-apple-ios6.0"
+-- Every case runs for each architecture a universal build rebinds: armv7 (iOS 6) and arm64 (iOS 7, the first release
+-- an arm64 device runs).
+local ARCHITECTURES = {{name = "armv7", triple = "armv7-apple-ios6.0"}, {name = "arm64", triple = "arm64-apple-ios7.0"}}
 local AVFOUNDATION = "/System/Library/Frameworks/AVFoundation.framework/AVFoundation"
 local SYSTEM = "/usr/lib/libSystem.B.dylib"
 local SHIM = "/usr/lib/revenant/libSystemShim.dylib"
@@ -22,8 +24,8 @@ const char *use(void) {
 }
 ]]
 
-local function built(folder, ld64, output, source, install, libraries)
-    fixtures.run(folder, "xcrun", table.join({"clang", "-target", TRIPLE, "-Wno-incompatible-sysroot", "-fuse-ld=" .. ld64, "-nostdlib",
+local function built(folder, ld64, triple, output, source, install, libraries)
+    fixtures.run(folder, "xcrun", table.join({"clang", "-target", triple, "-Wno-incompatible-sysroot", "-fuse-ld=" .. ld64, "-nostdlib",
                                               "-dynamiclib", "-install_name", install}, libraries, {"-o", output, source}))
     return path.join(folder, output)
 end
@@ -48,24 +50,36 @@ local function described(entry)
     return table.concat(parts, " ")
 end
 
+-- The image links with the pinned ld64 on every architecture, as the build does.
+local function linked(folder, ld64, output, triple, source, extra)
+    fixtures.run(folder, "xcrun", table.join({"clang", "-target", triple, "-Wno-incompatible-sysroot", "-fuse-ld=" .. ld64,
+                                              "-nostdlib", "-L.", "-lSystem"}, extra or {}, {"-o", output, source}))
+    return path.join(folder, output)
+end
+
+-- Moves the first section of the first segment to the end of the load commands, so the header has no room left. The
+-- section's file offset is at 56 + 40 of an LC_SEGMENT, and at 72 + 48 of an LC_SEGMENT_64.
 local function crowded(macho, file)
     local data = io.readfile(file, {encoding = "binary"})
-    local header_end = 28 + string.unpack("<I4", data, 21)
-    for _, at in ipairs(macho.images(data)[1].command_at) do
-        if string.unpack("<I4", data, at + 1) == 1 then
-            io.writefile(file, data:sub(1, at + 96) .. string.pack("<I4", header_end) .. data:sub(at + 101), {encoding = "binary"})
+    local found = macho.images(data)[1]
+    local header_end = (found.wide and 32 or 28) + string.unpack("<I4", data, 21)
+    local command, field = found.wide and 0x19 or 0x1, found.wide and 120 or 96
+    for _, at in ipairs(found.command_at) do
+        if string.unpack("<I4", data, at + 1) == command then
+            io.writefile(file, data:sub(1, at + field) .. string.pack("<I4", header_end) .. data:sub(at + field + 5), {encoding = "binary"})
             return
         end
     end
-    raise("%s has no LC_SEGMENT whose first section can start at the end of its load commands", file)
+    raise("%s has no segment command whose first section can start at the end of its load commands", file)
 end
 
-function failures(opt)
+local function failures_of(opt, architecture)
+    local TRIPLE = architecture.triple
     local dyld = import("apple.dyld", {rootdir = opt.modules, anonymous = true})
     local macho = import("apple.macho", {rootdir = opt.modules, anonymous = true})
     local found = {}
     local folder = fixtures.scratch()
-    local release = path.join(folder, "libraries_armv7")
+    local release = path.join(folder, "libraries_" .. architecture.name)
     local shim = path.join(folder, "shim")
     os.mkdir(release)
     os.mkdir(shim)
@@ -73,20 +87,20 @@ function failures(opt)
     io.writefile(path.join(shim, "libSystem.tbd"), fixtures.system_stub("_shim_fn", SHIM))
     io.writefile(path.join(folder, "libAVFoundation.tbd"), fixtures.system_stub(table.concat({AMBIENT, DATA, FUNCTION}, ", "), AVFOUNDATION))
     io.writefile(path.join(folder, "avf.c"), "extern int shim_fn(void);\nconst char *AVAudioSessionCategoryAmbient = \"AVAudioSessionCategoryAmbient\";\nint (*avf_probe)(void) = shim_fn;\n")
-    built(folder, opt.ld64, "libraries_armv7/AVFoundation", "avf.c", AVFOUNDATION, {"-Lshim", "-lSystem"})
+    built(folder, opt.ld64, TRIPLE, "libraries_" .. architecture.name .. "/AVFoundation", "avf.c", AVFOUNDATION, {"-Lshim", "-lSystem"})
     io.writefile(path.join(folder, "sys.c"), "extern int shim_fn(void);\nint (*shim_probe)(void) = shim_fn;\nint getpid(void) { return 1; }\n")
-    built(folder, opt.ld64, "libraries_armv7/libSystem", "sys.c", SYSTEM, {"-Lshim", "-lSystem"})
+    built(folder, opt.ld64, TRIPLE, "libraries_" .. architecture.name .. "/libSystem", "sys.c", SYSTEM, {"-Lshim", "-lSystem"})
     io.writefile(path.join(folder, "provider.c"), "extern int getpid(void);\nconst char *AVAudioSessionMediaServicesWereLostNotification = \"AVAudioSessionMediaServicesWereLostNotification\";\n"
                                                   .. "int AVAudioSessionSilenceSecondaryAudioHint(void) { return getpid() != 0; }\n")
-    local provider = built(folder, opt.ld64, "libAVFoundationBackports.dylib", "provider.c", PROVIDER, {"-L.", "-lSystem"})
+    local provider = built(folder, opt.ld64, TRIPLE, "libAVFoundationBackports.dylib", "provider.c", PROVIDER, {"-L.", "-lSystem"})
     io.writefile(path.join(folder, "prebuilt.c"), PREBUILT)
-    local prebuilt = fixtures.link(folder, opt.ld64, "prebuilt.dylib", TRIPLE, "prebuilt.c", {"-dynamiclib", "-lAVFoundation", "-Wl,-headerpad,0x1000"})
+    local prebuilt = linked(folder, opt.ld64, "prebuilt.dylib", TRIPLE, "prebuilt.c", {"-dynamiclib", "-lAVFoundation", "-Wl,-headerpad,0x1000"})
     local padding = {}
     for index = 1, 15 do
         io.writefile(path.join(folder, "libPad" .. index .. ".tbd"), fixtures.system_stub("_pad_" .. index, "/usr/lib/libPad" .. index .. ".dylib"))
         table.insert(padding, "-lPad" .. index)
     end
-    local wide = fixtures.link(folder, opt.ld64, "wide.dylib", TRIPLE, "prebuilt.c", table.join({"-dynamiclib", "-lAVFoundation"}, padding, {"-Wl,-headerpad,0x1000"}))
+    local wide = linked(folder, opt.ld64, "wide.dylib", TRIPLE, "prebuilt.c", table.join({"-dynamiclib", "-lAVFoundation"}, padding, {"-Wl,-headerpad,0x1000"}))
 
     local before = fixtures.refusal(function () dyld.check(release, {prebuilt, provider}, nil, {release = true}) end) or ""
     if not before:find(FUNCTION, 1, true) or not before:find("revenant.rebind", 1, true) then
@@ -104,10 +118,11 @@ function failures(opt)
     local unlisted_data = macho.read(prebuilt)
     local unlisted_image = macho.images(unlisted_data)[1]
     local symoff, nsyms, stroff = unlisted_image.symtab[1], unlisted_image.symtab[2], unlisted_image.symtab[3]
+    local nlist_size = unlisted_image.wide and 16 or 12
     for index = 0, nsyms - 1 do
-        local strx = string.unpack("<I4", unlisted_data, symoff + index * 12 + 1)
+        local strx = string.unpack("<I4", unlisted_data, symoff + index * nlist_size + 1)
         if macho.cstring(unlisted_data, stroff + strx) == FUNCTION then
-            local at = symoff + index * 12 + 4
+            local at = symoff + index * nlist_size + 4
             unlisted_data = unlisted_data:sub(1, at) .. "\0" .. unlisted_data:sub(at + 2)
         end
     end
@@ -245,11 +260,11 @@ function failures(opt)
         end
     end
     io.writefile(path.join(folder, "override.c"), "extern int getpid(void);\nint use_pid(void) { return getpid(); }\n")
-    local overriding = fixtures.link(folder, opt.ld64, "override.dylib", TRIPLE, "override.c", {"-dynamiclib", "-Wl,-headerpad,0x1000"})
+    local overriding = linked(folder, opt.ld64, "override.dylib", TRIPLE, "override.c", {"-dynamiclib", "-Wl,-headerpad,0x1000"})
     io.writefile(path.join(folder, "marked.c"), "int getpid(void) { return 2; }\nconst char __revenant_override_getpid = 0;\n")
-    local marked = built(folder, opt.ld64, "libMarked.dylib", "marked.c", MARKED, {"-L.", "-lSystem"})
+    local marked = built(folder, opt.ld64, TRIPLE, "libMarked.dylib", "marked.c", MARKED, {"-L.", "-lSystem"})
     io.writefile(path.join(folder, "unmarked.c"), "int getpid(void) { return 3; }\nconst char __revenant_override_getppid = 0;\n")
-    local unmarked = built(folder, opt.ld64, "libUnmarked.dylib", "unmarked.c", UNMARKED, {"-L.", "-lSystem"})
+    local unmarked = built(folder, opt.ld64, TRIPLE, "libUnmarked.dylib", "unmarked.c", UNMARKED, {"-L.", "-lSystem"})
     local override_before = dyld.rebind_plan(release, overriding, {unmarked})
     if override_before[GETPID] ~= nil then
         table.insert(found, "an import the release exports must stay on the release when the provider exports it without the marker, or with the marker of another symbol: " .. tostring(override_before[GETPID]))
@@ -270,6 +285,18 @@ function failures(opt)
     if override_refused then
         table.insert(found, "an image rebound to an override must pass the import check against the release: " .. override_refused)
     end
-    os.tryrm(folder)
+    if #found == 0 then
+        os.tryrm(folder)
+    end
+    return found
+end
+
+function failures(opt)
+    local found = {}
+    for _, architecture in ipairs(ARCHITECTURES) do
+        for _, failure in ipairs(failures_of(opt, architecture)) do
+            table.insert(found, architecture.name .. ": " .. failure)
+        end
+    end
     return found
 end
