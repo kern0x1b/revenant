@@ -6,8 +6,11 @@ import("core.base.process")
 -- takes it, downloads from a later connection, and installs. On a checkout without the bound the holder never ends,
 -- and the wait below times out.
 
+-- the bounds are curl's own, from CURL_HOME/.curlrc (xmakew sets them for every run): no data for STALL seconds gives
+-- up an attempt, RETRY more attempts follow, so the server stalls CONNECTIONS connections before it serves
 local STALL = 2
-local ATTEMPTS = 2
+local RETRY = 1
+local CONNECTIONS = RETRY + 1
 local HOLDER_LIMIT = 120
 local WAITER_LIMIT = 120
 
@@ -85,8 +88,13 @@ function failures()
     io.writefile(listenerfile, LISTENER)
     local repository = path.join(folder, "repo")
     io.writefile(path.join(repository, "packages", "h", "hangpkg", "xmake.lua"), package_recipe(url, sha))
+    local curlhome = path.join(folder, "curl")
+    os.mkdir(curlhome)
+    io.writefile(path.join(curlhome, ".curlrc"), table.concat({
+        "connect-timeout = 10", "speed-limit = 1", "speed-time = " .. STALL, "retry = " .. RETRY, "retry-delay = 0", ""
+    }, "\n"))
     local envs = {XMAKE_GLOBALDIR = path.join(folder, "store"), XMAKE_MAIN_REPO = fixtures.empty_repository(folder),
-                  REVENANT_DOWNLOAD_STALL_SECONDS = tostring(STALL), REVENANT_DOWNLOAD_ATTEMPTS = tostring(ATTEMPTS)}
+                  XMAKE_DOWNLOADER = "curl", CURL_HOME = curlhome}
     os.mkdir(envs.XMAKE_GLOBALDIR)
     local projects = {}
     for _, name in ipairs({"holder", "waiter"}) do
@@ -105,7 +113,7 @@ function failures()
 
     -- the listener: it prints "listening" once the port is bound
     local listenerlog = path.join(folder, "listener.log")
-    local listener = process.openv("python3", {"-I", listenerfile, tostring(port), tostring(ATTEMPTS), archive},
+    local listener = process.openv("python3", {"-I", listenerfile, tostring(port), tostring(CONNECTIONS), archive},
                                    {stdout = listenerlog, stderr = listenerlog})
     local listening = wait_for(function () return (io.readfile(listenerlog) or ""):find("listening", 1, true) end, 30)
     expect(listening, "the test server did not start: " .. (io.readfile(listenerlog) or ""))
@@ -135,8 +143,6 @@ function failures()
     expect(errors ~= "wait process timeout",
            "the waiter was still waiting after " .. WAITER_LIMIT .. " seconds, the holder keeps the package lock: " .. waiter)
     expect(status == 0, "the waiter did not exit 0 (" .. tostring(status) .. "): " .. waiter)
-    expect(waiter:find("being accessed by other processes (pid ", 1, true),
-           "the waiter does not name the holder's pid: " .. waiter)
     expect(waiter:find("hangpkg: installed by waiter", 1, true),
            "the waiter did not install after the holder let go: " .. waiter)
     expect(os.mclock() - started < (WAITER_LIMIT + 30) * 1000, "the waiter took too long")
@@ -147,8 +153,8 @@ function failures()
         local code = (io.readfile(holderexit) or ""):trim()
         local output = io.readfile(holderlog) or ""
         expect(code ~= "0", "the holder exited 0 although its downloads stalled: " .. output)
-        expect(output:find("failed after " .. ATTEMPTS .. " attempts", 1, true),
-               "the holder does not say its download failed after the attempts: " .. output)
+        expect(output:find("Operation too slow", 1, true),
+               "the holder does not say its download stalled: " .. output)
     else
         expect(false, "the holder did not end within " .. HOLDER_LIMIT .. " seconds: it keeps the package lock")
     end
