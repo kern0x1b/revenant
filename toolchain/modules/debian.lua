@@ -157,14 +157,108 @@ function control_text(control, version, root, depends)
     return fields, text .. "\nVersion: " .. version .. "\nInstalled-Size: " .. installed_size(root) .. "\n"
 end
 
-local function restart_postinst(processes)
-    local lines = {"#!/bin/sh"}
+local function restart_lines(processes)
+    local lines = {}
     for _, process in ipairs(processes) do
         assert(process:match("^[%w_-]+$"), "%q is not a process name", process)
         table.insert(lines, string.format("killall %s 2>/dev/null || true", process))
     end
-    table.insert(lines, "exit 0")
-    return table.concat(lines, "\n") .. "\n"
+    return lines
+end
+
+-- An application's folder in /Applications becomes a symlink into the device root, and the bundle moves to the root.
+-- The package is staged with the bundle where it installs (Applications/<Name>.app); the bundle moves to the root's
+-- applications folder and the staged path becomes the link. Returns the names of the applications moved.
+local function relocate_applications(root)
+    local layout = import("apple.device_layout")
+    local names = {}
+    local folder = path.join(root, layout.system_applications():sub(2))
+    for _, bundle in ipairs(os.dirs(path.join(folder, "*.app"))) do
+        local name = path.filename(bundle)
+        if not os.islink(bundle) then
+            if not name:match("^[%w%._%-]+%.app$") then
+                raise("%s is not an application bundle name the device accepts: name it Name.app with letters, digits, dots, dashes or underscores", name)
+            end
+            local target = path.join(layout.within(root, layout.applications()), name)
+            os.mkdir(path.directory(target))
+            os.mv(bundle, target)
+            os.ln(layout.applications() .. "/" .. name, bundle)
+            table.insert(names, name)
+        end
+    end
+    return names
+end
+
+-- The maintainer scripts that keep each application's link in /Applications right through an install, an upgrade, a
+-- failed upgrade and a downgrade. dpkg cannot lay a symlink over a folder it owns, so an upgrade from a package that
+-- installed the folder moves the folder aside (preinst), and the new version drops the copy once the link is in place
+-- (postinst). A rollback puts the folder back (preinst abort-upgrade, postrm). A downgrade removes the link before the
+-- older package unpacks its folder (prerm), since dpkg would otherwise write through the link into the root.
+local function link_scripts(names, version)
+    local layout = import("apple.device_layout")
+    local apps = {}
+    for _, name in ipairs(names) do
+        table.insert(apps, string.format("%s/%s", layout.system_applications(), name))
+    end
+    local list = table.concat(apps, " ")
+    local restore = [[
+restore() {
+    if [ -d "$1.revenant-old" ]; then
+        if [ -L "$1" ]; then rm -f "$1"; fi
+        if [ ! -e "$1" ]; then mv "$1.revenant-old" "$1"; fi
+    fi
+}]]
+    local preinst = table.concat({
+        "#!/bin/sh", "set -e", restore,
+        "case \"$1\" in",
+        "    upgrade)",
+        string.format("        for app in %s; do", list),
+        "            if [ -d \"$app\" ] && [ ! -L \"$app\" ]; then",
+        "                rm -rf \"$app.revenant-old\"",
+        "                mv \"$app\" \"$app.revenant-old\"",
+        "            fi",
+        "        done",
+        "        ;;",
+        "    abort-upgrade)",
+        string.format("        for app in %s; do restore \"$app\"; done", list),
+        "        ;;",
+        "esac",
+        "exit 0", ""
+    }, "\n")
+    local postinst = table.concat({
+        "#!/bin/sh", "set -e",
+        "case \"$1\" in",
+        "    configure)",
+        string.format("        for app in %s; do", list),
+        "            if [ -L \"$app\" ]; then rm -rf \"$app.revenant-old\"; fi",
+        "        done",
+        "        ;;",
+        "esac",
+        "exit 0", ""
+    }, "\n")
+    local postrm = table.concat({
+        "#!/bin/sh", "set -e", restore,
+        "case \"$1\" in",
+        "    failed-upgrade|abort-install|abort-upgrade)",
+        string.format("        for app in %s; do restore \"$app\"; done", list),
+        "        ;;",
+        "esac",
+        "exit 0", ""
+    }, "\n")
+    local prerm = table.concat({
+        "#!/bin/sh", "set -e",
+        "case \"$1\" in",
+        "    upgrade)",
+        string.format("        if dpkg --compare-versions \"$2\" lt \"%s\"; then", version),
+        string.format("            for app in %s; do", list),
+        "                if [ -L \"$app\" ]; then rm -f \"$app\"; fi",
+        "            done",
+        "        fi",
+        "        ;;",
+        "esac",
+        "exit 0", ""
+    }, "\n")
+    return {preinst = preinst, postinst = postinst, prerm = prerm, postrm = postrm}
 end
 
 -- The system partition holds a package's few files; the rest of it belongs under the device root of revenant's files, so
@@ -183,6 +277,7 @@ local function check_budget(root)
 end
 
 function write(opt)
+    local applications = relocate_applications(opt.root)
     check_budget(opt.root)
     local fields, control = control_text(opt.control, opt.version, opt.root, opt.depends)
     local control_members = {{name = "./", directory = true}, {name = "./control", mode = 420, data = control}}
@@ -201,8 +296,20 @@ function write(opt)
             add_script("./" .. path.filename(script), io.readfile(script, {encoding = "binary"}))
         end
     end
+    -- the link scripts and the restart of the processes share the postinst, which runs the link step first
+    local generated = #applications > 0 and link_scripts(applications, opt.version) or {}
     if opt.restart and #opt.restart > 0 then
-        add_script("./postinst", restart_postinst(opt.restart))
+        local lines = restart_lines(opt.restart)
+        if generated.postinst then
+            generated.postinst = generated.postinst:gsub("exit 0\n$", table.concat(lines, "\n") .. "\nexit 0\n")
+        else
+            generated.postinst = table.concat({"#!/bin/sh", table.concat(lines, "\n"), "exit 0", ""}, "\n")
+        end
+    end
+    for _, name in ipairs({"preinst", "postinst", "prerm", "postrm"}) do
+        if generated[name] then
+            add_script("./" .. name, generated[name])
+        end
     end
     local parts = {
         {"debian-binary", "2.0\n"},

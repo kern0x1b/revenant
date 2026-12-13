@@ -10,7 +10,8 @@ local FOLDER = layout.lib_root():sub(2) .. "/" .. PLATFORM .. "/"
 local FFMPEG_FOLDER = layout.lib_root():sub(2) .. "/" .. FFMPEG_PACKAGE .. "/"
 local FFMPEG_DEPENDS = FFMPEG_PACKAGE .. " (= " .. FFMPEG_VERSION .. ")"
 local DOCS = "usr/share/doc/" .. PLATFORM .. "/licenses/"
-local APPLICATION = {"Applications/SwiftUIDemo.app/SwiftUIDemo", "Applications/SwiftUIDemo.app/Info.plist"}
+local APPLICATION = {layout.applications():sub(2) .. "/SwiftUIDemo.app/SwiftUIDemo", layout.applications():sub(2) .. "/SwiftUIDemo.app/Info.plist",
+                    "Applications/SwiftUIDemo.app"}
 
 local runs = 0
 
