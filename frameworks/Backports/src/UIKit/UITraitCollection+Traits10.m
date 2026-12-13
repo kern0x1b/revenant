@@ -11,13 +11,20 @@ static NSArray *revenant_categories(void)
              UIContentSizeCategoryAccessibilityExtraLarge, UIContentSizeCategoryAccessibilityExtraExtraLarge, UIContentSizeCategoryAccessibilityExtraExtraExtraLarge];
 }
 
+// The one registration of the content-size trait: the iOS 10 and iOS 17 registrations both call it, so its
+// categories and its default (index 3, Large, the iOS default) are stated once.
+void revenant_register_content_size(void)
+{
+    revenant_register_trait_kind((RevenantTraitKind){RevenantContentSize, 3, 2, @"XS,S,M,L,XL,XXL,XXXL,AccessibilityM,AccessibilityL,AccessibilityXL,AccessibilityXXL,AccessibilityXXXL", nil});
+}
+
 static void revenant_register_ten(void)
 {
     NSString *language = [[[NSBundle mainBundle] preferredLocalizations] firstObject];
     NSInteger direction = language && [NSLocale characterDirectionForLanguage:language] == NSLocaleLanguageDirectionRightToLeft ? 1 : 0;
     revenant_register_trait_kind((RevenantTraitKind){RevenantDisplayGamut, 0, YES, @"SRGB", @"P3"});
     revenant_register_trait_kind((RevenantTraitKind){RevenantLayoutDirection, direction, YES, @"LTR", @"RTL"});
-    revenant_register_trait_kind((RevenantTraitKind){RevenantContentSize, 3, 2, @"XS,S,M,L,XL,XXL,XXXL,AccessibilityM,AccessibilityL,AccessibilityXL,AccessibilityXXL,AccessibilityXXXL", nil});
+    revenant_register_content_size();
 }
 
 static UITraitCollection *revenant_with(NSString *name, NSInteger value)

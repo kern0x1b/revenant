@@ -206,3 +206,18 @@ function identity(here)
     byteorder.sort(lines)
     return table.concat(lines, "\n")
 end
+
+-- The lines the clone prints: what was cloned from where, what was skipped and why, or that there was nothing to do.
+function report_lines(cloned, skipped)
+    local lines = {}
+    for _, entry in ipairs(cloned) do
+        table.insert(lines, string.format("dyld caches: cloned iOS %s from %s (copy on write, no disk)", entry.release, entry.from))
+    end
+    for _, release in ipairs(table.orderkeys(skipped)) do
+        table.insert(lines, string.format("dyld caches: %s holds no cache, so iOS %s was not cloned over it; remove the folder to clone it", skipped[release], release))
+    end
+    if #lines == 0 then
+        table.insert(lines, "dyld caches: nothing to clone, this checkout holds every cache the others hold")
+    end
+    return lines
+end
