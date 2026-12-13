@@ -143,9 +143,22 @@ local function appended(fields, text, key, values)
     return table.concat(lines, "\n")
 end
 
+-- The fields every package carries for its listing in Cydia. A control file that sets one keeps its own value.
+local LISTING = {
+    {"Maintainer", "kern0x1b"},
+    {"Author", "kern0x1b"},
+    {"Depiction", "https://kern0x1b.github.io/cydia/depictions/revenant.html"},
+}
+
 function control_text(control, version, root, depends)
     local fields, text = control_fields(control)
     text = appended(fields, text, "Depends", depends)
+    for _, field in ipairs(LISTING) do
+        if not fields[field[1]] then
+            text = text .. "\n" .. field[1] .. ": " .. field[2]
+            fields[field[1]] = field[2]
+        end
+    end
     if text:find("\nVersion:") or text:startswith("Version:") or text:find("Installed%-Size:") then
         raise("%s must not carry Version or Installed-Size; the build writes them", control)
     end
