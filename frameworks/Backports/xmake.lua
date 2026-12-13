@@ -238,7 +238,8 @@ if is_plat("iphoneos") then
                     STD_UNEXPORTED_WRITTEN = true
                 end
                 if library.name == "SystemBackports" then
-                    target:add("includedirs", path.join(target:pkg("apple-compat"):installdir(), "share", "apple-compat", "process-wide"))
+                    local compat = target:pkg("apple-compat"):installdir()
+                    target:add("includedirs", path.join(compat, "include"), path.join(compat, "share", "apple-compat", "process-wide"))
                 end
                 if not skeleton_generated then
                     local started = os.mclock()
