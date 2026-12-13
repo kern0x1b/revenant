@@ -250,7 +250,7 @@ local function bind_system_classes(e, out, binary, cachefile, stock, exports, sh
         end
     end
     local moves, libraries, missing = probe_system_libraries(e, out, candidates, flags)
-    local dyld = import("@addon.revenant.apple.dyld", {anonymous = true})
+    local dyld = import("apple.dyld", {anonymous = true})
     local cache = dyld.load(cachefile)
     local blocked = {}
     for _, symbol in ipairs(candidates) do
@@ -279,7 +279,7 @@ local function bind_system_classes(e, out, binary, cachefile, stock, exports, sh
     writelines(path.join(out, "system-classes.txt"), rebound)
     writelines(path.join(out, "proxy-classes.txt"), proxies)
     if #rebound > 0 then
-        import("@addon.revenant.apple.macho", {anonymous = true}).rebind(binary, moves, libraries)
+        import("apple.macho", {anonymous = true}).rebind(binary, moves, libraries)
     end
     print("system classes: %d import(s) of classes the iOS 6 cache has rebound from the Backports to the system library, %d left on the Backports", #rebound, #proxies)
 end
@@ -814,7 +814,7 @@ function translate(input, includes, out, images, opt)
     if stock then
         local wanted = unique(classes_of(nm_undefined(binary)))
         writelines(o("imported-classes.txt"), wanted)
-        local dyld = import("@addon.revenant.apple.dyld", {anonymous = true})
+        local dyld = import("apple.dyld", {anonymous = true})
         local cache = dyld.load(path.join(e.dyld, "dyld_shared_cache_armv7"))
         local from = nm_import_libraries(binary)
         local installs = library_installs(binary)

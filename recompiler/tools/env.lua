@@ -63,7 +63,7 @@ function lifted_flags(mode, flags)
 end
 
 function sorted(list)
-    import("@addon.revenant.byteorder", {anonymous = true}).sort(list)
+    import("byteorder", {anonymous = true}).sort(list)
     return list
 end
 
@@ -98,7 +98,7 @@ function main()
         ld = path.join(installdir("ld64"), "bin", "ld"),
         ldid = path.join(installdir("ldid"), "bin", "ldid"),
         blocks = path.join(installdir("blocksruntime"), "src"),
-        dyld = path.join(import("@addon.revenant.workspace", {anonymous = true}).home(), "dyld", "6.0")
+        dyld = path.join(import("workspace", {anonymous = true}).home(), "dyld", "6.0")
     }
     _g.env = env
     return env

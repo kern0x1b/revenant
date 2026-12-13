@@ -1,3 +1,4 @@
+includes("../toolchain/includes/revenant.lua")
 if get_config("component") ~= "" or is_plat("iphoneos") then
     return
 end

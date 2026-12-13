@@ -16,7 +16,7 @@ end
 function main(out)
     local scripts = path.join(os.scriptdir(), "..", "..", "tools")
     local corpus = import("corpus", {rootdir = scripts, anonymous = true})
-    local module = import("@addon.revenant.device", {anonymous = true})
+    local module = import("device", {anonymous = true})
     local problems = {}
 
     local forms = {
