@@ -11,7 +11,7 @@ are:
 | `kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange` (`420v`), `kCVPixelFormatType_420YpCbCr8BiPlanarFullRange` (`420f`) | converted to BGRA by `revenant_copy_planar_image` |
 
 Any other format, and a compressed frame, leaves no image from Backports; a compressed frame is left to the system queue.
-The layer does not use `CIContext`: on iPhone4,1 with iOS 6.1.3 a `420v` or `420f` sample sent through `CIImage` and `CIContext`
+The layer does not use `CIContext`: on a jailbroken iOS 6.1.3 device a `420v` or `420f` sample sent through `CIImage` and `CIContext`
 produces no image (`contents` nil), and creating the context at setup crashes inside CoreImage.
 
 ## The matrix

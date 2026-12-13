@@ -100,7 +100,7 @@ Current limits behind these refusals:
 
 Other air2es facts that are not verified on a device:
 
-- A translated shader compiles and links on the iPhone 4S, but its sampled values are compared with Metal only for the
+- A translated shader compiles and links on a jailbroken iOS 6 device, but its sampled values are compared with Metal only for the
   checks named in [air2es kernels](backports/air2es-kernels.md). The round-video kernels `convertNV12`,
   `downsampleNV12` and `compositeRoundVideo` are not value-checked on the device, and no round-video run has been done
   end to end.
@@ -255,7 +255,7 @@ a member stands on something weaker than a host oracle, or on an assumption that
 - `kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly` is `CFSTR("aku")` (`src/Security/SecAccessControl8.m`), the closest
   native class. Items stored with it are not refused when the device has no passcode, and they are not removed when a
   passcode is removed later. The SDK promises both, and the backport does neither. The refusal is not built, because the
-  passcode predicate is not settled. On an iPad 2 with iOS 6.1.3 and no passcode, `MKBGetDeviceLockState(NULL)` returns 3 and
+  passcode predicate is not settled. On a jailbroken iOS 6.1.3 device with no passcode, `MKBGetDeviceLockState(NULL)` returns 3 and
   `MKBDeviceUnlockedSinceBoot()` returns 1 on the device. The value for a set passcode is not measured.
   `MKBUnlockDevice` is exported on 6.1.3; its signature and entitlement are not known. Until the predicate is settled,
   this class is weaker than its name, and that is the decision to make before Telegram's passcode storage ships on iOS 6.
@@ -332,7 +332,7 @@ to the system class where one exists.
 
 Open:
 
-- No alias case has run on an iPhone 4S with iOS 9.3.6. That release is where NSURLComponents, NSURLQueryItem and
+- No alias case has run on a jailbroken iOS 9.3.6 device. That release is where NSURLComponents, NSURLQueryItem and
   NSPersonNameComponents collide.
 - No iOS 7 to 9 image is used. `alias_system_class` uses a stand-in `NSPersonNameComponents`
   (`frameworks/Backports/tests/runtime/probe/system_stand_in.m`), not the system's class. The first real check is

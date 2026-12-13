@@ -1,6 +1,6 @@
 ---
 name: webkit
-description: Use when building, deploying, testing or debugging the WebKit port's Safari substitution in frameworks/WebKit (loader, compat dylib, TLS, engine, Settings pane) on a jailbroken iPhone 4S running iOS 6, including a Safari that fell back to the system engine.
+description: Use when building, deploying, testing or debugging the WebKit port's Safari substitution in frameworks/WebKit (loader, compat dylib, TLS, engine, Settings pane) on a jailbroken iPhone running iOS 6, including a Safari that fell back to the system engine.
 ---
 
 # WebKit Safari substitution
@@ -19,7 +19,7 @@ engine package `webkit-engine`. Map: `docs/guides/webkit/contributing.md`. Full 
 
 ## Deploy
 
-1. Copy `frameworks/WebKit/tests/data/device.env.example` to `device.env` at the top and set the phone's address (gitignored).
+1. Copy `frameworks/WebKit/tests/data/device.env.example` to `device.env` at the top and set the device's address (gitignored).
 2. `./xmakew device claim`, see `device-session`.
 3. `./xmakew device install -P .`, then `./xmakew device install -P frameworks/WebKit/src/platform/safari`.
 
@@ -30,7 +30,7 @@ No respring is needed; the package's `postinst` kills MobileSafari.
 ## Test
 
 - Host: `./xmakew f -P . --webkit_host_tests=y`, then `./xmakew test -P .`.
-- On the phone: `./xmakew l frameworks/WebKit/tests/device/run-batteries.lua [BATTERY...]` (JavaScriptCore batteries) and
+- On the device: `./xmakew l frameworks/WebKit/tests/device/run-batteries.lua [BATTERY...]` (JavaScriptCore batteries) and
   `./xmakew l frameworks/WebKit/tests/device/run.lua [HOST] [--port N]` (device pages). What each measures: `docs/reference/webkit/tests.md`.
 - After a JavaScriptCore patch change, run the batteries too: pages rarely reach DFG.
 
@@ -42,6 +42,6 @@ No respring is needed; the package's `postinst` kills MobileSafari.
   a swapped pair shows there. dyld refuses a dylib whose linkage differs from the built one, silently.
 - Code inserted into Mobile Safari lives under `/usr/lib`, never `/var/mobile`.
 - Never delete a log while Safari runs; truncate it with `: > FILE`.
-- Suspect the port's own patches before upstream WebKit or the phone, and rule each out by measurement.
-- Recovery: reinstall the last good .debs. A phone that is stuck boots into safe mode with Volume Up (MobileSubstrate is off there).
+- Suspect the port's own patches before upstream WebKit or the device, and rule each out by measurement.
+- Recovery: reinstall the last good .debs. A device that is stuck boots into safe mode with Volume Up (MobileSubstrate is off there).
 - Touch and memory tools (`revtouch`, `revmem`): `docs/reference/webkit/tools.md`.

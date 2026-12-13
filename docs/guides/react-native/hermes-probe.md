@@ -1,4 +1,4 @@
-# Running Hermes bytecode on the iPhone 4S
+# Running Hermes bytecode on an armv7 iOS 6 device
 
 The probe loads a Hermes bytecode file, runs it, and prints the time and memory of each step. It is built from `toolchain/tests/packages/hermes/probe.cpp` against `packages/h/hermes`, for armv7 iOS 6.0. The reference of the package is [the Hermes reference](../../reference/react-native/hermes.md).
 
@@ -45,7 +45,7 @@ LDID_BINARY -S stage/lib/libc++abi.1.dylib
 
 `LIBCXX_INSTALLDIR` is the installed `libcxx` package of the private cache, and `LDID_BINARY` is the `ldid` of the `ldid` package; both are under `.cache-private/xmake-global/.xmake/packages/`. The signature is applied after the runpath is added, because the runpath changes the binary.
 
-## 5. Claim the phone and run
+## 5. Claim the device and run
 
 The device is one shared resource. Claim it under your own name, copy, run, and release it. The files go into the claim's scratch folder `/var/root/revenant-scratch/<holder>/`, which `release` erases.
 

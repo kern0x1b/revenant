@@ -46,7 +46,7 @@ has an accessor, so the methods have to exist before the key is first set; the l
 
 ## On iOS 6.1.3
 
-On iPhone 4S with iOS 6.1.3, the filter tints the layer as iOS 13 does for the test layers, read back from the screen on a white background:
+On a jailbroken iOS 6.1.3 device, the filter tints the layer as iOS 13 does for the test layers, read back from the screen on a white background:
 
 - A red tint on image contents and on a drawn layer's backing store (what Telegram's text is: `TextView` draws in `draw(_:)`) gives the
   same pixels as iOS 13.
@@ -58,8 +58,8 @@ On iPhone 4S with iOS 6.1.3, the filter tints the layer as iOS 13 does for the t
 
 ## Cost
 
-The filter is applied by the GPU when the layer is composited. No pixel is computed on the CPU and nothing is drawn again. On the
-iPhone 4S, eighty text layers each moving all the time keep the frame rate at 60 with the tint, and the cost is a few points of GPU
+The filter is applied by the GPU when the layer is composited. No pixel is computed on the CPU and nothing is drawn again. On a jailbroken iOS 6 device,
+eighty text layers each moving all the time keep the frame rate at 60 with the tint, and the cost is a few points of GPU
 and about one point of render-server CPU over the same layers without a tint. The application's CPU does not change. A layer whose
 tint is `nil` or white costs nothing. Setting the property costs an associated-object store and,
 when the filter is added or removed, one `filters` assignment.
@@ -77,7 +77,7 @@ Revenant toolchain that links the Backports. Stock iOS 6 applications do not loa
 What an application sees that differs from iOS 13:
 
 - The filter tints the whole layer as it is composited, not only its contents: a background colour, a border and the sublayers of a
-  tinted layer are multiplied too. On the phone, a red tint on a layer with a green background and a blue sublayer turns the
+  tinted layer are multiplied too. On a jailbroken iOS 6 device, a red tint on a layer with a green background and a blue sublayer turns the
   background under a half-transparent pixel to `128,0,0` (iOS 13: `128,127,0`) and the sublayer to black. A tinted layer with
   only contents, which is how Telegram uses the property for text and icons, is drawn as on iOS 13.
 - `filters` lists the filter named `revenantContentsMultiplyColor` while a tint is set.
