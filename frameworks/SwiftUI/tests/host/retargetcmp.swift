@@ -17,7 +17,7 @@ app.setActivationPolicy(.accessory)
 let model = Model()
 let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 100, height: 100), styleMask: [.borderless], backing: .buffered, defer: false)
 window.contentView = NSHostingView(rootView: Scene(model: model))
-window.orderFrontRegardless()
+// The window is never ordered front: the tool shows nothing and takes no focus on the machine (issue #285).
 func spin(_ seconds: Double) { RunLoop.main.run(until: Date().addingTimeInterval(seconds)) }
 spin(0.3)
 setvbuf(stdout, nil, _IOLBF, 0)
