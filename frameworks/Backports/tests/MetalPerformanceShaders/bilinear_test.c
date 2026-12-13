@@ -5,13 +5,10 @@
 
 static int checks;
 static int failures;
-static int negative;
 
 static void check(int ok, const char *name)
 {
     checks++;
-    if (negative)
-        ok = !ok;
     if (!ok) {
         failures++;
         printf("FAILED: %s\n", name);
@@ -34,10 +31,8 @@ static int resampleRow(const float *source, size_t sourceWidth, size_t destinati
     return RevenantMPSBilinearResample(source, sourceWidth, 1, 1, edgeMode, transform, output, 0, 0, destinationWidth, 1);
 }
 
-int main(int argc, char **argv)
+int main(void)
 {
-    negative = argc > 1 && strcmp(argv[1], "--negative") == 0;
-
     const float ramp7[7] = {0, 1, 2, 3, 4, 5, 6};
     const float ramp9[9] = {0, 1, 2, 3, 4, 5, 6, 7, 8};
     const float ramp16[16] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15};

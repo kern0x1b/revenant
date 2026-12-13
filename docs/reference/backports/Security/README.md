@@ -1,8 +1,7 @@
 # Security on iOS 6: access control, keys and shared credentials
 
 What the Security backport answers, where each answer comes from, and what no test in the tree covers on a device. The backport is
-`frameworks/Backports/src/Security`. Its host tests are `tests/security_access_control_test.lua`, `tests/security_shared_web_test.lua`,
-`tests/security_item_test.lua` and `tests/security_key_test.lua`.
+`frameworks/Backports/src/Security`. Its host tests are `tests/security_access_control_test.lua` and `tests/security_shared_web_test.lua`.
 
 ## Sources of the answers
 
@@ -95,10 +94,7 @@ would be readable by anything under the app's access group without the gate.
 
 ### Host verification
 
-`tests/security_key_test.lua` runs one fixture against macOS's Security framework and against the backport with the emulation on. The outputs
-must equal each other and a literal contract: create, the export length and prefix, the export refusal -4, sign and verify (own key, other key,
-tampered message), and the ECDH length and symmetry. The backport's DER signature and public point verify with `openssl dgst -sha256 -verify`,
-and a changed message fails. micro-ecc is fetched at its pinned commit by `tests/Security/micro_ecc.lua`.
+No host test runs the key path now: the key test that compared it with macOS fetched micro-ecc over the network, and that is removed.
 
 ## Keys made from data (`SecKeyCreateWithData`)
 

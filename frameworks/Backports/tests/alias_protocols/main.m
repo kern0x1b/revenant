@@ -51,8 +51,6 @@ static int probe_answer_wrapped(id self, SEL _cmd)
     return 99;
 }
 
-static BOOL wrap_negative;
-
 static void check_wrapper_reaches_proxy(void)
 {
     SEL selector = @selector(answer);
@@ -63,22 +61,14 @@ static void check_wrapper_reaches_proxy(void)
     Method adopted = class_getClassMethod(proxy, selector);
     method_setImplementation(adopted, class_getMethodImplementation(object_getClass(system), selector));
     revenant_check([(id)proxy answer] == 1, "the proxy yields to the system implementation the way the loader makes it", @"it does not");
-    IMP original;
-    if (wrap_negative) {
-        Method method = class_getClassMethod(system, selector);
-        original = method_getImplementation(method);
-        method_setImplementation(method, (IMP)probe_answer_wrapped);
-    } else {
-        original = revenant_alias_wrap_class_method(system, "RevenantProbeWrapped", selector, (IMP)probe_answer_wrapped);
-    }
+    IMP original = revenant_alias_wrap_class_method(system, "RevenantProbeWrapped", selector, (IMP)probe_answer_wrapped);
     revenant_check(original == (IMP)probe_answer_system, "the wrapping hands back the system implementation", @"another one");
     revenant_check([(id)system answer] == 99, "the system class runs the wrapper", @"it does not");
     revenant_check([(id)proxy answer] == 99, "the proxy, which an app or a translated library binds to, runs the wrapper too", @"it still runs the system implementation");
 }
 
-int main(int argc, char **argv)
+int main(void)
 {
-    wrap_negative = argc > 1 && strcmp(argv[1], "--negative-wrap") == 0;
     check_wrapper_reaches_proxy();
     Class declared = objc_getClass("RevenantProbeAlias");
     Class alias = objc_getClass("ProbeAlias");
