@@ -39,16 +39,6 @@ local EXTRA = {
         "toolchain/tests/xmake.lua",
         "toolchain/tests/addon/binding_test.lua",
     },
-    cache_test = {
-        ".gitignore",
-        "toolchain/modules/**",
-        "toolchain/modules/apple/sdk.lua",
-        "toolchain/tests/light_suites.lua",
-        "toolchain/tests/xmake.lua",
-        "toolchain/tests/addon/cache_test.lua",
-        "toolchain/tests/addon/fixtures.lua",
-        "tools/clean.lua",
-    },
     ccache_test = {
         "toolchain/modules/**",
         "toolchain/modules/apple/ccache.lua",
