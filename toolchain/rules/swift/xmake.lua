@@ -30,7 +30,6 @@ rule("swift")
             raise("target(%s) compiles Swift against the runtime it carries, which links the C++ runtime: add_requires(\"revenant@libcxx\", {alias = \"libcxx\"})", target:name())
         end
         target:add("packages", "swift-runtime", "libcxx")
-        -- the UIKit overlay's libraries come with the ui component; each program's autolink names the ones it imports
         target:extraconf_set("packages", "swift-runtime", "components", {"core", "ui"})
     end)
 
