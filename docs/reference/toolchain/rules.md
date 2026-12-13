@@ -17,7 +17,7 @@ The target rules and the values each one reads, the settings a port sets for the
 
 `rust` needs `revenant@rust` (see [packages](packages.md)) and an armv7 target with `apple_minimum` 6.0. It builds the crate with the pinned nightly's cargo for [the armv7 iOS 6 spec](../../../toolchain/src/rust/armv7-apple-ios6.json), `-Zbuild-std` over core, alloc, std and panic_abort, and the apple-ios toolchain's clang for the crate's C code. Its archive is a static library, so a target that `add_deps()` it links it, and the public `links` and `linkdirs` it sets reach that target. The how-to is in [build a Rust crate](../../guides/toolchain/rust.md).
 
-`revenant.libraries` names the packages whose shared libraries the target loads. A tweak or daemon finds them in `/usr/lib/revenant/<Package>/`; an application carries them in its bundle with `app.frameworks`.
+`revenant.libraries` names the packages whose shared libraries the target loads. A tweak or daemon finds them in `/private/var/revenant/lib/<Package>/`; an application carries them in its bundle with `app.frameworks`.
 
 `revenant.embed` on an application names shared packages it links and carries itself, of `swift-runtime`, `swift-crypto`, `cryptokit` and `uniformtypeidentifiers`: the libraries it reaches are copied into `Frameworks`, named `@executable_path/Frameworks/<name>` and signed, and no package of those is asked of the device. A package left on the device that is linked against an embedded one stops the build. A tweak or daemon refuses it.
 
@@ -97,8 +97,8 @@ A check runs when a file it names is staged or changed, and on every run that is
 | Path | What is there |
 | --- | --- |
 | `/usr/libexec/` | a `daemon` executable, through `revenant.install` |
-| `/usr/lib/revenant/<Package>/` | the shared libraries a tweak or daemon loads, of the packages named by `revenant.libraries`; only the libraries it loads |
-| `/usr/lib/revenant/org.revenant.backports/` | the backports' libraries; one set per process |
+| `/private/var/revenant/lib/<Package>/` | the shared libraries a tweak or daemon loads, of the packages named by `revenant.libraries`; only the libraries it loads |
+| `/private/var/revenant/lib/org.revenant.backports/` | the backports' libraries; one set per process |
 | `/var/lib/revenant/tessdata/` | the Vision text models that the backports read, `fast/` and `best/`, written by the backports package |
 | `/Applications/<Name>.app` | an application; its `Frameworks` folder holds `app.frameworks` |
 | `/usr/share/doc/<Package>/` | the licences named by `revenant.licenses` |

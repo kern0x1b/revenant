@@ -4,7 +4,7 @@ The packages that a port carries into its program are runtimes (the C++ and Swif
 
 ## Each package carries its own C++ runtime
 
-`libcxx` is a shared pair, libc++ and libc++abi, and each package that needs it carries its own copy in `/usr/lib/revenant/<Package>/`. The reason is the minimum release. libc++ below iOS 4.2 does not re-export libc++abi, so an image linked against a later build binds those symbols to libc++, and nothing works. Each package's copy therefore matches the release its images are built for.
+`libcxx` is a shared pair, libc++ and libc++abi, and each package that needs it carries its own copy in `/private/var/revenant/lib/<Package>/`. The reason is the minimum release. libc++ below iOS 4.2 does not re-export libc++abi, so an image linked against a later build binds those symbols to libc++, and nothing works. Each package's copy therefore matches the release its images are built for.
 
 Two copies in one process keep separate thread-local storage and separate exception state. That is the boundary between packages, and it is deliberate: two tweaks in SpringBoard are two programs for this purpose.
 

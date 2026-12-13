@@ -108,7 +108,7 @@ runtime and of any `-framework`, and of the Swift runtime the product must name 
 
 It then runs the product on the phone that `REVENANT_DEVICE_HOLDER` holds, and fails when no phone is claimed, naming
 the command that claims one (`./xmakew device -P . claim`). Before it copies anything, it checks that the phone has every
-`/usr/lib/revenant/` library the product links, and fails naming the library and the package to install. It packages the
+`/private/var/revenant/lib/` library the product links, and fails naming the library and the package to install. It packages the
 product as [the delivery design](../../explanation/toolchain/delivery.md) says: every `@rpath/` library that
 `otool -L` names for the product, and for the libraries it copies, goes into one folder with the product. The Swift
 libraries come from the installed bundle's `resources/iphoneos`, and libc++ and libc++abi from the `libcxx` folder that

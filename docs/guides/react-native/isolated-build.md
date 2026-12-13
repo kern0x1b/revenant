@@ -39,7 +39,7 @@ JavaScriptCore, so it does not require the engine package, and a build does not 
 
 The host declares `libcxx` in `app.frameworks`, so that a build without the shared package carries libc++. The copy adds an
 `after_load` rule to its `RNHost` target that removes `libcxx` from `app.frameworks`, because the shared `libcxx` package installs
-libc++ and libc++abi, and the host loads them from `/usr/lib/revenant/org.revenant.libcxx-<hash>`. It is `after_load`: a second `on_load` would replace the host's own, which also holds its weak links.
+libc++ and libc++abi, and the host loads them from `/private/var/revenant/lib/org.revenant.libcxx-<hash>`. It is `after_load`: a second `on_load` would replace the host's own, which also holds its weak links.
 
 The private cache is a folder of your own, empty at the start: `./xmakew` links its `xmake` and `xmake-global` to the shared
 store ([the machine guide](../machine.md#the-shared-store)).

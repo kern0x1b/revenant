@@ -34,7 +34,11 @@ iOS, including applications this toolchain did not build. No device run covers t
 - An application built by today's Xcode is arm64 only, and these devices are 32-bit ARM. Such a binary runs
   there through the recompiler, which binds its imports to the backports libraries when it translates it.
   An application this toolchain builds links them directly.
-- The libraries live in `/usr/lib/revenant/org.revenant.backports/`, never over a system file, so the same package stays correct on a
+- The libraries live in `/private/var/revenant/lib/org.revenant.backports/`, never over a system file, so the same package stays correct on a
+  later iOS that has the real framework. Every device path is written by one rule, [`device_layout.lua`](../../toolchain/modules/apple/device_layout.lua):
+  the root, the `lib/<name>` folder of a package and the Applications folder. The system's own folders (tweaks, preference bundles,
+  launch daemons) are the only ones a package may fill under `/usr`, `/Library` or `/System`, and a deb that puts more than 1 MB there is refused.
+  The rest of this bullet follows.
   later iOS that has the real framework. Only an application that links a library loads it.
 - Where the system has its own implementation it wins at run time: Objective-C through the class alias, which is built. The
   forwarder for C and Swift is not built yet. How, and what is still to measure: `backports-loading.md`.
