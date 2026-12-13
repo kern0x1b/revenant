@@ -42,7 +42,12 @@ end
 includes("frameworks/Backports")
 includes("frameworks/ReactNative")
 includes("emulator", "recompiler", "neon", "frameworks/Combine", "frameworks/SwiftUI", "frameworks/WebKit", "toolchain/src/firmware-tools", "toolchain/src/render-png", "toolchain/tests")
-on_config(function () import("@addon.revenant.binding", {anonymous = true}).check() end)
+on_config(function ()
+    import("@addon.revenant.binding", {anonymous = true}).check()
+    if get_config("plat") == "iphoneos" then
+        import("@addon.revenant.apple.dyld_caches", {anonymous = true}).configure()
+    end
+end)
 
 if whole or component == "emulator" then
     target("repository")
