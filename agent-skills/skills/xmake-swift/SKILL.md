@@ -84,11 +84,10 @@ has checked:
   `revenant.libraries` (`rules/swift/xmake.lua:47-53`). An app then bundles the libraries in
   `<Name>.app/Frameworks/`. A daemon or tweak places them in `/usr/lib/revenant/<Package>/` and must
   name its package with `set_values("revenant.control", …)` (`modules/apple/platform.lua:330-334`).
-- **Shared**: `configs = {shared = true}` on `swift-runtime` and `configs = {packaged = true}` on
-  `libcxx`. The runtime is then a Debian package of its own, which the program depends on and does
+- **Shared**: `toolchain/includes/apple-ios` sets `configs = {shared = true}` on `swift-runtime` and `configs = {packaged = true}` on
+  `libcxx` for every apple-ios project, so a program never sets them. The runtime is then a Debian package of its own, which the program depends on and does
   not carry (`revenant-repo-0.8.10:packages/s/swift-runtime/xmake.lua:86-90`). A shared runtime with
-  a libcxx of other configs is refused (`… require revenant@libcxx with the same configs as the
-  runtime does (packaged)`). All of this is read from the recipe: a shared runtime was not built
+  no project can give libc++ other configs: the platform sets them, and `tools/layout.lua` refuses a requirement that does. All of this is read from the recipe: a shared runtime was not built
   or checked at the pin, so whether its app passes `xmake deb` is not known.
 - Import check: every binary the bundle carries, the runtime's libraries included, is held to
   the same weak-import rule as the app. Only the libraries of a package the program depends on

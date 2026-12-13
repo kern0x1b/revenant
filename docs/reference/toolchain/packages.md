@@ -178,4 +178,4 @@ Limits, which are not implemented:
 - A recipe that reads `package:buildhash()`, `package:installdir()` or `package:manifest_load()` in `on_load` sees the value without the strict-dependency term. `swift-runtime` takes its link mark in `on_load`, so a runtime built against a `libcxx` other than the one it asks for can carry the mark of the plain one.
 - Two projects that name different iPhoneOS SDKs share the keys of what depends on `apple-compat`, since `apple_sdk` has no default. A machine builds with one SDK today.
 
-The tests are `toolchain/tests/addon/dependency_keys_test.lua` (keys of the dependents that differ and that do not), `digest_test.lua` (the declarations leave the digest alone) and `dependency_images_test.lua` (the five keys of `libcxx`'s two values differ, and the static libraries share one key).
+The tests are `toolchain/tests/addon/dependency_keys_test.lua` (keys of the dependents that differ and that do not), `digest_test.lua` (the declarations leave the digest alone).

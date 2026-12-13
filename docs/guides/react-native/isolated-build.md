@@ -21,17 +21,18 @@ application's `node_modules`, read only) and installs the `react-native` package
 tree. The sources are the install of the recipe for this build.
 
 The copy carries the requirements of the whole configuration, the one the root `xmake.lua` makes when no `--component` is given:
-`revenant@swift-runtime` shared, `revenant@libcxx` packaged, every libc++ dependency packaged too (`add_requireconfs("**.libcxx")`),
+`revenant@swift-runtime` and `revenant@libcxx` with the platform's configs (a shared runtime, a packaged libc++, set once by
+`toolchain/includes/apple-ios`, which the application includes),
 and `webkit-engine` as `frameworks/WebKit` declares it. It also declares the `component` option (default empty, so `--component`
 selects one component as in the root) and `add_requireconfs("combine")` with `shared = get_config("component") == "" or nil`, the
 same rule `frameworks/Combine` applies to its own `shared`; without it the application's `RN_DEPS_REPO` line makes `combine` build
-its Swift runtime unshared, which changes the `swift-runtime` package key. The application's `swiftui`, `cryptokit`, `uniformtypeidentifiers` and `swift-crypto` take the shared runtime through
-`add_requireconfs` lines that `copy` writes for each of them and for their dependants (`shared = true` and the SDK); each of the
+its Swift runtime unshared, which changes the `swift-runtime` package key. The application's `swiftui`, `cryptokit`, `uniformtypeidentifiers` and `swift-crypto` take their own shared build through
+`add_requireconfs` lines that `copy` writes for each of them and for their dependants (`shared = true` and the SDK; the runtime under them is the platform's); each of the
 three libraries is then a shared package of its own, `org.revenant.<name>-<hash>`, which the application binds by absolute install
-names and does not carry. `copy` rewrites the application's plain `swift-runtime` and `libcxx`
-lines into those forms and adds the lines it lacks; an application that declares `swift-runtime` or `libcxx` with other configs is
-refused, because the packages would not be the ones the whole configuration builds. The install probes of `copy` and of `--real`
-packages carry the same libc++ and Swift runtime lines, so the packages they install are the ones the copy links. `build` refuses
+names and does not carry. `copy` leaves the application's plain `swift-runtime` and `libcxx`
+lines as they are, since the platform decides their configs, and adds the lines it lacks; a requirement that gives them configs is
+a layout error (`tools/layout.lua`). The install probes of `copy` and of `--real`
+packages include the same apple-ios include, so the packages they install are the ones the copy links. `build` refuses
 a copy whose `xmake.lua` lacks these lines and names the one missing; such a copy is made again with `copy`. The `webkit-engine` line is
 added under `if not os.getenv("RN_WEBKIT") and not os.getenv("RN_HERMES")`, so an application's own `RN_WEBKIT` declaration (with `carried`)
 applies when that is set, and the whole one applies when neither is set. A Hermes host (`RN_HERMES=1`) links neither WebKit nor
