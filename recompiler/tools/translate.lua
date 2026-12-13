@@ -155,7 +155,7 @@ end
 
 local function library_installs(file)
     local installs = {}
-    for _, line in ipairs(lines(tryiorun("otool", {"-L", file}))) do
+    for _, line in ipairs(lines(tryiorun("xcrun", {"llvm-objdump", "--macho", "--dylibs-used", file}))) do
         local install, compatibility, current = line:match("^%s+(%S+) %(compatibility version ([%d%.]+), current version ([%d%.]+)%)")
         if install then
             local leaf = path.filename(install)
@@ -286,7 +286,7 @@ end
 
 local function otool_libraries(input)
     local result = {}
-    for _, line in ipairs(lines(iorun("otool", {"-L", input}))) do
+    for _, line in ipairs(lines(iorun("xcrun", {"llvm-objdump", "--macho", "--dylibs-used", input}))) do
         table.insert(result, {line = line, path = words(line)[1] or ""})
     end
     return result
