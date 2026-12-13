@@ -3,12 +3,11 @@
 
 int main(int argc, char **argv)
 {
-    revenant_read_arguments(argc, argv);
     NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:@"http://example.com:8080/a/b?x=1"]];
     request.HTTPMethod = @"POST";
     [request setValue:@"text/plain" forHTTPHeaderField:@"Content-Type"];
     NSString *wire = @"POST /a/b?x=1 HTTP/1.1\r\nHost: example.com:8080\r\nContent-Type: text/plain\r\n\r\n";
-    int64_t expected = (int64_t)wire.length + (revenant_negative ? 1 : 0);
+    int64_t expected = (int64_t)wire.length + (0);
     revenant_check(revenant_request_header_bytes(request) == expected, "a request counts its line, fields and blank line", [NSString stringWithFormat:@"%lld is not %lld", revenant_request_header_bytes(request), expected]);
     NSMutableURLRequest *given = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:@"http://example.com/"]];
     [given setValue:@"other.example" forHTTPHeaderField:@"Host"];

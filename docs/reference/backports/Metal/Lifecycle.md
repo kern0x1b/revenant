@@ -11,9 +11,6 @@ The lock is held while an `EAGLContext` exists, not while it is current. Shaders
 - A context that is destroyed in the background and recreated, with a program and a draw, in the foreground, survives the next background.
   The context is recreated in the same process, so `WillEnterForeground` still fires and the pid stays the same.
 
-`frameworks/Backports/tests/device_probe/gl_lock_main.m` (target `GLLockProbe` in `frameworks/Backports/xmake.lua`) reproduces these
-variants. It reads one character from `/var/revenant/gl-variant` at launch and runs that variant, and it logs to the syslog.
-
 ## What the Backports layer does
 
 `DidEnterBackground` (`RevenantMetalDevice revenantSuspend`):
@@ -49,11 +46,3 @@ The frame after the return draws into a new drawable. The screen content is the 
 - Encoders open across the background are not covered; their commands are refused while suspended.
 - The snapshot is held in memory between the background and the return. Its size is the sum of the 8-bit colour textures.
 - No test on a device covers the cost of the suspension and the restore.
-
-## Checks
-
-- `frameworks/Backports/tests/Metal/lifecycle_test.m` (host): the depth, suspension and resumption counts.
-- `frameworks/Backports/tests/Metal/residency_test.m` (host): the plan of each kind of texture and the generation test.
-- `frameworks/Backports/tests/device_probe/lifecycle_main.m` (target `MetalLifecycleProbe`, iOS 6.1.3): each foreground frame clears a
-  private 64 by 64 BGRA8 texture, writes a 32 by 32 pattern into its corner, and reads the texture back. The first frame after the
-  return must match the bytes of the last frame drawn before the background. The probe then exits by itself.

@@ -68,12 +68,6 @@ Known gaps (see [crutches](../crutches.md), C54):
 3. The `commandBuffer` argument is not used: the backport's encoders and this draw both issue GL commands on the same context, so a render is ordered
    with the passes encoded before and after it.
 
-On iOS 6.1.3, `frameworks/Backports/tests/device_probe/ci_metal_main.m` (target `CIMetalProbe`) is the device check of the bridge: the context
-for the device with and without options, the size of an image of a texture, `metalTexture`, the row order, a render into a texture giving the same
-rows back, the BGRA channel order, a pixel buffer rendered from the image holding the top row first, the values equal to CoreImage's own render through
-memory for each working colour space and colour space in the call, a render replacing the texture's contents, no GL error, and the restored GL state,
-a half-float texture receiving the image, and a texture of an unsupported format giving no image.
-
 The draw is faster than the route through memory, which gap 1 keeps for that call.
 
 No test covers a Metal pass of the backport that reads the texture after such a render, nor MediaEditor's own frames.

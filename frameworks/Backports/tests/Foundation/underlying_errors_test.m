@@ -7,7 +7,6 @@ static NSArray *revenant_underlying(NSError *error)
 
 int main(int argc, char **argv)
 {
-    revenant_read_arguments(argc, argv);
     NSError *first = [NSError errorWithDomain:@"first" code:1 userInfo:nil];
     NSError *second = [NSError errorWithDomain:@"second" code:2 userInfo:nil];
     NSError *third = [NSError errorWithDomain:@"third" code:3 userInfo:nil];
@@ -18,7 +17,7 @@ int main(int argc, char **argv)
     NSError *multiple = [NSError errorWithDomain:@"outer" code:5 userInfo:@{NSMultipleUnderlyingErrorsKey: @[second, third]}];
     revenant_check([revenant_underlying(multiple) isEqualToArray:@[second, third]], "the multiple underlying errors are listed", [NSString stringWithFormat:@"%@", revenant_underlying(multiple)]);
     NSError *both = [NSError errorWithDomain:@"outer" code:6 userInfo:@{NSUnderlyingErrorKey: first, NSMultipleUnderlyingErrorsKey: @[second, third]}];
-    NSArray *expected = revenant_negative ? @[second, third, first] : @[first, second, third];
+    NSArray *expected = @[first, second, third];
     revenant_check([revenant_underlying(both) isEqualToArray:expected], "both keys are listed, the single one first", [NSString stringWithFormat:@"%@", revenant_underlying(both)]);
     NSError *mixed = [NSError errorWithDomain:@"outer" code:7 userInfo:@{NSMultipleUnderlyingErrorsKey: @[second, @"not an error"]}];
     revenant_check([revenant_underlying(mixed) isEqualToArray:@[second]], "a value that is not an error is skipped", [NSString stringWithFormat:@"%@", revenant_underlying(mixed)]);

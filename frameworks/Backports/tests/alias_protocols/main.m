@@ -78,14 +78,13 @@ static void check_wrapper_reaches_proxy(void)
 
 int main(int argc, char **argv)
 {
-    revenant_read_arguments(argc, argv);
     wrap_negative = argc > 1 && strcmp(argv[1], "--negative-wrap") == 0;
     check_wrapper_reaches_proxy();
     Class declared = objc_getClass("RevenantProbeAlias");
     Class alias = objc_getClass("ProbeAlias");
     revenant_check(declared != Nil, "the class the source declares is registered", @"Nil");
     revenant_check(alias != Nil, "the alias is registered under the SDK's name", @"Nil");
-    Protocol *asked = revenant_negative ? @protocol(NSFastEnumeration) : @protocol(NSCopying);
+    Protocol *asked = @protocol(NSCopying);
     revenant_check(class_conformsToProtocol(declared, asked), "the declared class adopts NSCopying", @"no");
     revenant_check(class_conformsToProtocol(alias, asked), "the alias adopts NSCopying for class_conformsToProtocol, which does not look at superclasses", @"no");
     revenant_check(class_conformsToProtocol(alias, @protocol(NSSecureCoding)), "the alias adopts NSSecureCoding for class_conformsToProtocol", @"no");

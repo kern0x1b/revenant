@@ -13,8 +13,7 @@ The `Wind.CompassDirection` container: the enum with its 16 cases, `abbreviation
 
 ## Checked against the host
 
-The oracle is the host's WeatherKit (macOS 27, Swift 6.4, locale en_US). `frameworks/Backports/tests/SwiftRuntime/WeatherKit/compass/main.swift`
-prints the same lines for the host's type and for the file; the two outputs are compared with `diff`.
+The oracle is the host's WeatherKit (macOS 27, Swift 6.4, locale en_US).
 
 - The 16 cases, their descriptions and abbreviations match the host (for example `northNortheast` is `North Northeast` and `NNE`).
 - The raw value of each case is its case name, not its abbreviation (`eastSoutheast`). `init(rawValue: "N")` is nil on both.

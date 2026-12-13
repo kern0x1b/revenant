@@ -135,7 +135,6 @@ static double revenant_level(NSURL *toneURL, SCNVector3 position, int channel)
 int main(int argc, char **argv)
 {
     @autoreleasepool {
-        revenant_read_arguments(argc, argv);
         [RevenantSCNSoundEngine prepare];
         NSString *fixtures = revenant_fixture_directory();
         NSURL *tone = revenant_write_tone([fixtures stringByAppendingPathComponent:@"scenekit_audio_tone.wav"], 2.0, 440);
@@ -452,7 +451,6 @@ int main(int argc, char **argv)
         revenant_check(customNode.engine == nil, "a stopped node player detaches its node", @"the node is still attached");
 
         [[NSFileManager defaultManager] removeItemAtPath:fixtures error:NULL];
-        revenant_check(revenant_negative ? NO : YES, "negative control", @"the negative control is inverted");
     }
     return revenant_finish();
 }

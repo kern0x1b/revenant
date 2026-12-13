@@ -43,9 +43,8 @@ static id revenant_round_trip(id value)
 
 int main(int argc, char **argv)
 {
-    revenant_read_arguments(argc, argv);
     Class recordClass = NSClassFromString(@"INCallRecordRevenant");
-    revenant_check((recordClass != Nil) != revenant_negative, "INCallRecord implementation is present", NSStringFromClass(recordClass));
+    revenant_check((recordClass != Nil), "INCallRecord implementation is present", NSStringFromClass(recordClass));
     if (!recordClass)
         return revenant_finish();
 

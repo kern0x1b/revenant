@@ -10,8 +10,7 @@ carried too.
 
 ## Checked against the host
 
-The oracle is the host's WeatherKit (macOS 27, Swift 6.4). `frameworks/Backports/tests/SwiftRuntime/WeatherKit/main.swift` prints the same
-lines for the host's type and for the file, and the two outputs are compared with `diff`. The descriptions are the host's English strings;
+The oracle is the host's WeatherKit (macOS 27, Swift 6.4). The descriptions are the host's English strings;
 other locales are not carried.
 
 - The 34 cases, their raw values and their descriptions match the host. The raw value of every case is its case name (`blowingDust`,

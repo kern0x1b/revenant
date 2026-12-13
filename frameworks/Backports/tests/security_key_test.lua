@@ -7,6 +7,7 @@ local security = path.join(backports, "src", "Security")
 local localauth = path.join(backports, "src", "LocalAuthentication")
 local webauth = path.join(backports, "src", "CloudKit", "webauth")
 local micro_ecc = import("Security.micro_ecc", {rootdir = tests, anonymous = true})
+local keydata_fixtures = import("Security.keydata.generate", {rootdir = tests, anonymous = true})
 local spki_header = {0x30, 0x59, 0x30, 0x13, 0x06, 0x07, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x02, 0x01, 0x06, 0x08,
                      0x2a, 0x86, 0x48, 0xce, 0x3d, 0x03, 0x01, 0x07, 0x03, 0x42, 0x00}
 
@@ -78,13 +79,13 @@ function main()
         path.join(webauth, "RevenantCKWebAuth.c"),
         path.join(source, "uECC.c"),
     }
-    local function build_oracle(program, output)
-        clang({"-o", output, program, "-framework", "CoreFoundation", "-framework", "Security"})
+    local function build_oracle(program, output, extra)
+        clang(table.join({"-o", output, program, "-framework", "CoreFoundation", "-framework", "Security"}, extra or {}))
     end
-    local function build_emulated(program, output)
+    local function build_emulated(program, output, extra)
         clang(table.join({"-fobjc-arc", "-DREVENANT_SECURITY_EMULATE_ACCESS_CONTROL=1", "-include", path.join(keys, "host_private.h"),
                           "-I", webauth, "-I", source, "-o", output, program},
-                         library, aliases.flags(library), frameworks, {"-Wl,-undefined,dynamic_lookup"}))
+                         extra or {}, library, aliases.flags(library), frameworks, {"-Wl,-undefined,dynamic_lookup"}))
     end
     local oracle = path.join(out, "oracle")
     local emulated = path.join(out, "emulated")
@@ -101,8 +102,11 @@ function main()
     local data_program = path.join(keydata, "main.c")
     local data_oracle = path.join(out, "keydata-oracle")
     local data_emulated = path.join(out, "keydata-emulated")
-    build_oracle(data_program, data_oracle)
-    build_emulated(data_program, data_emulated)
+    local fixtures = path.join(out, "keydata")
+    os.mkdir(fixtures)
+    keydata_fixtures.write(fixtures)
+    build_oracle(data_program, data_oracle, {"-I", fixtures})
+    build_emulated(data_program, data_emulated, {"-I", fixtures})
     local expected_ec = io.readfile(path.join(keydata, "ec.txt"))
     assert(run(data_oracle, {"ec"}) == expected_ec, "the macOS SecKeyCreateWithData differs from keydata/ec.txt in " .. out)
     assert(run(data_emulated, {"ec"}) == expected_ec, "the emulated SecKeyCreateWithData differs from the macOS one for EC keys in " .. out)

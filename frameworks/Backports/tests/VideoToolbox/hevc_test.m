@@ -60,7 +60,7 @@ static int64_t RevenantReadI64(const uint8_t *p)
 
 static void RevenantExpect(BOOL ok, NSString *name, NSString *seen)
 {
-    revenant_check(ok != revenant_negative, [name UTF8String], seen);
+    revenant_check(ok, [name UTF8String], seen);
 }
 
 static RevenantTestClip *RevenantLoadClip(NSString *path)
@@ -522,7 +522,6 @@ static void RevenantCheckEmissionTiming(RevenantTestClip *clip)
 int main(int argc, char **argv)
 {
     @autoreleasepool {
-        revenant_read_arguments(argc, argv);
         RevenantCheckInterleave();
         RevenantCheckClip(@"clip-480p.rvhevc");
         RevenantCheckClip(@"clip-720p.rvhevc");

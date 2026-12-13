@@ -16,10 +16,9 @@ static NSInteger revenant_status(id result)
 
 int main(int argc, char **argv)
 {
-    revenant_read_arguments(argc, argv);
     Class objectClass = NSClassFromString(@"INObjectRevenant");
     Class resultClass = NSClassFromString(@"INObjectResolutionResultRevenant");
-    revenant_check((resultClass != Nil) != revenant_negative, "INObjectResolutionResult implementation is present", NSStringFromClass(resultClass));
+    revenant_check((resultClass != Nil), "INObjectResolutionResult implementation is present", NSStringFromClass(resultClass));
     if (!objectClass || !resultClass)
         return revenant_finish();
 

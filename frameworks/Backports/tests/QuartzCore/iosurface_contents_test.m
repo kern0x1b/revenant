@@ -71,7 +71,6 @@ static BOOL revenant_has_bytes(id contents, const uint8_t *wanted, size_t length
 
 int main(int argc, char **argv)
 {
-    revenant_read_arguments(argc, argv);
     @autoreleasepool {
         CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
         uint8_t pixels[2 * 2 * 4] = {0};
@@ -82,7 +81,7 @@ int main(int argc, char **argv)
 
         CALayer *layer = [CALayer layer];
         layer.contents = (__bridge id)plain;
-        revenant_check(layer.contents == (revenant_negative ? (id)[NSNull null] : (__bridge id)plain), "a CGImage is set as contents without a copy", @"the contents are not the CGImage");
+        revenant_check(layer.contents == ((__bridge id)plain), "a CGImage is set as contents without a copy", @"the contents are not the CGImage");
         layer.contents = nil;
         revenant_check(layer.contents == nil, "nil clears the contents", @"the contents are not nil");
 

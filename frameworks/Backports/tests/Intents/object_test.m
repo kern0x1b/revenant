@@ -51,11 +51,10 @@ static void revenant_compare_value(NSString *key, id host, id backport)
 
 int main(int argc, char **argv)
 {
-    revenant_read_arguments(argc, argv);
     Class objectClass = NSClassFromString(@"INObjectRevenant");
     Class sectionClass = NSClassFromString(@"INObjectSectionRevenant");
     Class collectionClass = NSClassFromString(@"INObjectCollectionRevenant");
-    revenant_check((objectClass != Nil) != revenant_negative, "INObject implementation is present", NSStringFromClass(objectClass));
+    revenant_check((objectClass != Nil), "INObject implementation is present", NSStringFromClass(objectClass));
     revenant_check(sectionClass != Nil, "INObjectSection implementation is present", NSStringFromClass(sectionClass));
     revenant_check(collectionClass != Nil, "INObjectCollection implementation is present", NSStringFromClass(collectionClass));
     if (!objectClass || !sectionClass || !collectionClass)

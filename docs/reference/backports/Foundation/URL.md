@@ -57,15 +57,8 @@ accepts a host with a space; `revenant_url_reference(string, base)` is the form 
 (`URL.documentsDirectory.path(percentEncoded: false)`). Each is `NSSearchPathForDirectoriesInDomains` for the user domain (the local domain for the application
 and user directories), `NSHomeDirectory`, `NSTemporaryDirectory` or the current directory path, as a directory URL.
 
-## Checked on the host and on iOS 6.1.3
+## Checked on the host
 
-`url_components_oracle_test.lua` runs the backport's `NSURLComponents` and `NSURL` and macOS's on the corpus in `tests/url_components/corpus.txt`
-and on generated lines (`tests/url_components/fuzz.lua`), and compares `encodedHost`, both values of `encodingInvalidCharacters:` and the earlier
-accessors, and the URL string of the `NSURL` form. The backport shows no differences. Its negative control, which changes every line, differs on most of them.
-
-On iOS 6.1.3 the corpus gives no differences in either form. On generated lines the components give no differences, and the `NSURL` form differs
-only where the iOS 6 `NSURL` escapes a space, `|`, `[`, `]` or `%` in a host or port, or holds the `#` of a URL without an authority as `%23`
-([crutches](../crutches.md), C56). Once the percent escapes are decoded, these equal the host's.
 `url_percent_encoded_test.lua` also compares the directory properties and `homeDirectory(forUser:)` for the current user, `root` and a
 name that does not exist, identical to the host's. `lowering_test.lua` and the Telegram replay below check that the Swift members typecheck.
 

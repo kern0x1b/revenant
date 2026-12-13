@@ -47,11 +47,10 @@ static NSError *revenant_perform(Class controllerClass, id request)
 
 int main(int argc, char **argv)
 {
-    revenant_read_arguments(argc, argv);
     Class controllerClass = NSClassFromString(@"ASAuthorizationControllerRevenant");
     Class providerClass = NSClassFromString(@"ASAuthorizationPlatformPublicKeyCredentialProviderRevenant");
-    revenant_check((controllerClass != Nil) != revenant_negative, "ASAuthorizationController implementation is present", NSStringFromClass(controllerClass));
-    revenant_check((providerClass != Nil) != revenant_negative, "platform provider implementation is present", NSStringFromClass(providerClass));
+    revenant_check((controllerClass != Nil), "ASAuthorizationController implementation is present", NSStringFromClass(controllerClass));
+    revenant_check((providerClass != Nil), "platform provider implementation is present", NSStringFromClass(providerClass));
     if (!controllerClass || !providerClass) {
         return revenant_finish();
     }

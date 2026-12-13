@@ -7,7 +7,7 @@ static const RevenantPDFInsets kMargins = {5, 4, 5, 4};
 
 static void expect(BOOL ok, const char *name, NSString *seen)
 {
-    revenant_check(ok != revenant_negative, name, seen);
+    revenant_check(ok, name, seen);
 }
 
 static void expect_rect(const char *name, CGRect actual, CGRect expected)
@@ -30,7 +30,6 @@ static RevenantPDFLayout *make(const CGSize *sizes, NSUInteger count, RevenantPD
 
 int main(int argc, char **argv)
 {
-    revenant_read_arguments(argc, argv);
     @autoreleasepool {
         CGSize mixed[3] = {{100, 200}, {200, 100}, {100, 200}};
         RevenantPDFLayout *column = make(mixed, 3, RevenantPDFLayoutSinglePageContinuous, RevenantPDFLayoutVertical, YES, NO, NO);

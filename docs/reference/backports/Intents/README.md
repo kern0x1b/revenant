@@ -40,10 +40,6 @@ key path initializer, which turns the key path into its KVC string; the `INCallR
   same file fails without the module (`has no member 'setImage'`).
 - `frameworks/Backports/tests/Intents/calls_test.m` compares `INCallRecord` with the macOS class over every initializer, secure coding,
   copying and equality. The other classes are `API_UNAVAILABLE(macos)` or use types that are, so they cannot be compared there.
-- `frameworks/Backports/tests/device_probe/intents_main.m` (`IntentsProbe`) runs the responses, the two message intents, the call
-  record and call history intent, the image table and the resolution results on an armv7 iOS 6.1.3 device. It links the
-  Intents sources and the generated skeleton directly, without `libFoundationBackports`, so `NSDateInterval` is absent in it and
-  the secure-decoding class list it builds stops after `NSDateComponents`. No class under test decodes anything after that.
 
 ## Limits
 

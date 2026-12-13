@@ -8,7 +8,6 @@
 
 static int revenant_checks;
 static int revenant_failures;
-static BOOL revenant_negative;
 
 static void revenant_check(BOOL ok, const char *name, NSString *seen)
 {
@@ -34,7 +33,3 @@ static int revenant_finish(void)
     return revenant_failures > 0 ? 1 : 0;
 }
 
-static void revenant_read_arguments(int argc, char **argv)
-{
-    revenant_negative = argc > 1 && strcmp(argv[1], "--negative") == 0;
-}

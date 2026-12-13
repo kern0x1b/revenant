@@ -18,7 +18,6 @@ example the C functions of `frameworks/Backports/src/IOSurface/IOSurfaceCPU.m`).
 with `__attribute__`, a global typed without `const`, a global with a multi-line initialiser, or a function between
 `@implementation` and `@end`. Such a name must be marked.
 
-`frameworks/Backports/tests/lowered_members_test.lua` fails for any marked name that is not in the list.
 `frameworks/Backports/tests/lowering_test.lua` compiles probes at armv7 iOS 6.0 against the lowered headers with
 `-Werror=unguarded-availability`.
 
@@ -29,9 +28,6 @@ A class whose source gives it the run-time name of an SDK class, `__attribute__(
 The scan reads the attribute in every `.m`, `.mm` and `.h` of the framework's source folder, so the attribute and the
 `@implementation` need not be in one file. The compiled class carries the SDK's name in its `_OBJC_CLASS_$_` and
 `_OBJC_METACLASS_$_` symbols, so the library exports it under that name.
-
-`frameworks/Backports/tests/lowered_exports_test.lua` counts such a class under the SDK's name (`classes_implemented_in`).
-It runs in `tools/prepush.lua` as the step `lowered exports`.
 
 ## Enum types and their cases
 

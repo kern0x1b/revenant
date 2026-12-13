@@ -17,8 +17,7 @@ The shared cache exports the private vibration API:
 
 `AudioServicesPlaySystemSound` and `kSystemSoundID_Vibrate` are public AudioToolbox API and are there on iOS 6.
 
-The device probe `frameworks/Backports/tests/device_probe/corehaptics_main.m` checks the vibrator through
-`FigVibratorIsVibratorAvailable`. In a plain process `FigVibratorGetMinMaxDurations` does not return the minimum and maximum
+In a plain process `FigVibratorGetMinMaxDurations` does not return the minimum and maximum
 pulse lengths: the FigVibrator of CoreMedia is not initialized there. The backport therefore does not use that call.
 
 The backport does not claim a pulse length, and no test in the tree measures the motor's pulse.
@@ -71,6 +70,4 @@ duration. A pattern that carries a parameter curve is refused.
 
 The host test compares the backport with CoreHaptics on macOS: the constants, the property round trips of the event parameter
 and the event, the pattern length of six cases, the length of a pattern of two events, the exported pattern dictionary, and
-the reading of dictionaries with their error codes. The device probe runs the surface on the device: the engine is created,
-started, the pattern of a 0.5 second continuous event has that length, the player is created and starts and stops, and the
-engine stops.
+the reading of dictionaries with their error codes.

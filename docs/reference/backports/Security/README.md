@@ -106,7 +106,7 @@ A prebuilt SDK (reCAPTCHA Enterprise) calls `SecKeyCreateWithData` for an RSA pu
 `SecKeyVerifySignature` with `kSecKeyAlgorithmRSASignatureDigestPKCS1v15SHA256`. The backport covers more than that, because the call is one
 API: RSA public and private, and EC public and private.
 
-Oracle: macOS's Security, through `tests/Security/keydata/main.c` (`rsa` and `ec` modes, fixtures made with openssl in `fixtures.h`). The recorded
+Oracle: macOS's Security, through `tests/Security/keydata/main.c` (`rsa` and `ec` modes; `generate.lua` makes the fixtures with openssl at run time). The recorded
 outputs are `keydata/rsa.txt` and `keydata/ec.txt`. macOS behaves as follows:
 
 - A missing dictionary, or a missing `kSecAttrKeyType` or `kSecAttrKeyClass`, fails with `errSecParam`. The symmetric class is
@@ -136,8 +136,7 @@ private bytes back (`SecKeyCopyPublicBytes` returns the public key for both clas
 key), so the backport fails with -4. macOS returns the PKCS#1 DER. The SDK does not call it.
 
 Verification: `tests/security_key_test.lua` runs the `keydata` program on macOS and on the emulation (EC lines must equal `ec.txt`, the macOS RSA
-lines must equal `rsa.txt`). The device check, `SecurityKeyDataProbe`, compiles the backport sources into one armv7 program, runs it in `rsa`
-and `ec` modes on iOS 6.1.3, and its output matches both files line by line.
+lines must equal `rsa.txt`).
 
 ## Keychain on iOS 6
 
@@ -148,9 +147,6 @@ and `ec` modes on iOS 6.1.3, and its output matches both files line by line.
   with each accessibility class, and key generation. The result is the same for root, for `mobile`, and for an app with
   `keychain-access-groups`. The cause is not identified. Because of it, the persistent-reference read of a private key and the storage of an
   emulated key are not exercised on iOS 6.
-- The probe is `tests/Security/device/probe.c`, built by the `SecurityProbe` target. It also reads the MobileKeyBag lock state. On iOS 6.1.3 without
-  a passcode, `MKBGetDeviceLockState(NULL)` returns 3, `MKBDeviceUnlockedSinceBoot()` returns 1, and `MKBUnlockDevice` is exported (checked with
-  `dlsym`, not called).
 
 ## SecItem access control on iOS 6
 
@@ -161,9 +157,7 @@ and `ec` modes on iOS 6.1.3, and its output matches both files line by line.
   `errSecInteractionNotAllowed` (-25308). A query that allows UI runs the LocalAuthentication device-owner evaluation first and fails when that
   evaluation is refused, so with no passcode set the gate fails closed. The gate's state is a sidecar generic-password item keyed by the SHA-256
   of the item's persistent reference.
-- The host test (`tests/Security/items/contract.c`) checks a literal contract: add ok, copy and update without UI -25308, cleanup ok. It is
-  not a macOS oracle: macOS refuses to add an access-control item from a command-line process (-34018, `errSecMissingEntitlement`). No test on a
-  device covers this path.
+- No test on a device covers this path. macOS refuses to add an access-control item from a command-line process (-34018, `errSecMissingEntitlement`).
 
 ## Shared web credentials
 
@@ -210,8 +204,6 @@ Facts behind the choices:
 
 ## LocalAuthentication
 
-- `tests/LocalAuthentication/device/probe.m` compiles the backport's `LAContext.m` and `LAErrorDomain.m` into a binary and runs it on iOS 6.1.3
-  without a passcode.
 - Biometrics policy: `canEvaluatePolicy` NO, code -6, and `evaluatePolicy` the same. On iOS 6.1.3 devices without Touch ID this is
   `kLAErrorTouchIDNotAvailable`, which is `kLAErrorBiometryNotAvailable` in the macOS 27 SDK (`LAPublicDefines.h`).
 - Device-owner policy: `canEvaluatePolicy` NO, code -5 (`Passcode not set.`), and `evaluatePolicy` the same. -5 is `kLAErrorPasscodeNotSet`. The
@@ -227,8 +219,7 @@ Facts behind the choices:
   form accepts four or more digits. The entry is sent to `MKBUnlockDevice` as its UTF-8 bytes, the encoding the 6.1.3 caller uses (see
   "MobileKeyBag and the passcode").
 - On the Mac the MobileKeyBag path resolves through the system's dyld cache and `MKBGetDeviceLockState` returns a state other than 3, so the host
-  cannot stand in for the no-passcode device. `tests/localauth_passcode_test.lua` replaces `RevenantPasscodeUnlockDevice` and checks the mapping,
-  the validation, the outcome, and that evaluation fails closed (-1004) when the prompt is not available.
+  cannot stand in for the no-passcode device.
 - No test on a device runs the prompt. Lock states other than 3 are read as "passcode set"; only the no-passcode state (3) has been observed on a
   device.
 

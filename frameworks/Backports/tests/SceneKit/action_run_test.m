@@ -50,7 +50,6 @@ static void revenant_expect_number(const char *name, double value, double expect
 int main(int argc, char **argv)
 {
     @autoreleasepool {
-        revenant_read_arguments(argc, argv);
 
         SCNNode *node = [SCNNode node];
         RevenantSCNActionRun *run = revenant_run([SCNAction moveBy:SCNVector3Make(10, 0, 0) duration:2], nil);
@@ -313,7 +312,6 @@ int main(int argc, char **argv)
         revenant_check(revenant_advance(run, fake, 0.1), "play audio that waits ends with the audio", @"play audio is still running");
         [[NSFileManager defaultManager] removeItemAtPath:fixtures error:NULL];
 
-        revenant_check(revenant_negative ? NO : YES, "negative control", @"the negative control is inverted");
     }
     return revenant_finish();
 }

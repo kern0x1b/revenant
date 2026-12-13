@@ -26,9 +26,6 @@ the shape.
 
 ## Checks
 
-`frameworks/Backports/tests/SwiftRuntime/CloudKit/main.swift` is the probe. It builds once against the macOS host CloudKit and
-once against `frameworks/Backports/src/CloudKit/CKError.swift` with `-DOURS`, and the outputs are compared.
-
 Typecheck for armv7: `swiftc -target armv7-apple-ios6.1.3 -sdk iPhoneOS16.4.sdk` with the installed swift-runtime resource
 directory and its `share/lift/vfs.yaml` exits 0. This is a typecheck only. No armv7 object is linked, and nothing runs on
 the emulator or a device.

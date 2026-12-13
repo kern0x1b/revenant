@@ -27,7 +27,6 @@ static NSString *revenant_format(NSLocale *locale, NSString *pattern, NSFormatti
 
 int main(int argc, char **argv)
 {
-    revenant_read_arguments(argc, argv);
     NSDate *date = [NSDate dateWithTimeIntervalSince1970:1760000000];
     NSArray *patterns = @[@"EEEE d MMMM y", @"MMMM y", @"MMMM", @"EEEE", @"EEE", @"LLL", @"cccc", @"MMM d", @"d MMMM", @"y"];
     NSArray *languages = @[@"es", @"fr", @"it", @"pt", @"nl", @"ru", @"pl", @"cs", @"ca", @"fi", @"de", @"en", @"ja", @"tr", @"sv", @"da", @"hu", @"uk", @"hr", @"zh"];
@@ -51,7 +50,7 @@ int main(int argc, char **argv)
         }
     }
     revenant_check(compared > 0 && wrong == 0, "the capitalization matches Foundation for every language, pattern and context", first ?: @"matched");
-    revenant_expect_string("a Spanish standalone weekday is capitalized", revenant_date_context(@"jueves", @"EEEE", [NSLocale localeWithLocaleIdentifier:@"es"], NSFormattingContextStandalone), revenant_negative ? @"jueves" : @"Jueves");
+    revenant_expect_string("a Spanish standalone weekday is capitalized", revenant_date_context(@"jueves", @"EEEE", [NSLocale localeWithLocaleIdentifier:@"es"], NSFormattingContextStandalone), @"Jueves");
     revenant_expect_string("a Spanish middle of sentence weekday is kept", revenant_date_context(@"jueves", @"EEEE", [NSLocale localeWithLocaleIdentifier:@"es"], NSFormattingContextMiddleOfSentence), @"jueves");
     revenant_expect_string("a number first is kept", revenant_date_context(@"9 octubre", @"d MMMM", [NSLocale localeWithLocaleIdentifier:@"es"], NSFormattingContextStandalone), @"9 octubre");
     NSDateFormatter *formatter = [[NSDateFormatter alloc] init];
