@@ -2,6 +2,7 @@ import("core.base.option")
 import("core.base.process")
 import("lib.detect.find_tool")
 import("byteorder")
+import("workspace")
 local layout = import("apple.device_layout")
 
 -- The folder of the packages revenant installs and the pattern that names a file under it, as the rule gives them.
@@ -19,6 +20,8 @@ local ssh_options = {
     "-o", "KexAlgorithms=+diffie-hellman-group1-sha1,diffie-hellman-group14-sha1",
     "-o", "Ciphers=+aes128-cbc,3des-cbc",
     "-o", "ControlMaster=auto", "-o", "ControlPersist=60",
+    -- ControlPath stays in /tmp: a unix socket path is at most 104 bytes, and one under the cache, with ssh's
+    -- bind suffix, is 98 bytes for this checkout and a 15-character host, so it would overflow on a longer one.
     "-o", "ControlPath=/tmp/revenant-ssh-%h-%p"
 }
 
@@ -326,19 +329,20 @@ function tunnel(settings)
     if serving then
         try { function () os.runv("pkill", {"-f", "iproxy " .. settings.port .. "[: ]"}) end }
     end
-    os.execv("sh", {"-c", string.format("nohup %s %s 22 -u %s > /tmp/iproxy-%s.log 2>&1 &", iproxy.program, settings.port, udid, settings.port)})
+    local log = path.join(workspace.fresh("iproxy"), "iproxy-" .. settings.port .. ".log")
+    os.execv("sh", {"-c", string.format("nohup %s %s 22 -u %s > %s 2>&1 &", iproxy.program, settings.port, udid, log)})
     os.sleep(3000)
 end
 
+-- The helper holds no secret: it prints the password that ssh passes it in the environment. One per process.
+local askpass_helper
 local function askpass()
-    local helper = path.join(os.tmpdir(), "revenant-askpass")
-    if not os.isfile(helper) then
-        local staged = helper .. "." .. os.getpid()
-        io.writefile(staged, "#!/bin/sh\nprintf '%s\\n' \"$REVENANT_DEVICE_SECRET\"\n")
-        os.runv("chmod", {"700", staged})
-        os.mv(staged, helper)
+    if not askpass_helper then
+        askpass_helper = path.join(workspace.fresh("askpass"), "askpass")
+        io.writefile(askpass_helper, "#!/bin/sh\nprintf '%s\\n' \"$REVENANT_DEVICE_SECRET\"\n")
+        os.runv("chmod", {"700", askpass_helper})
     end
-    return helper
+    return askpass_helper
 end
 
 local function authenticated(settings, program, argv)

@@ -588,7 +588,7 @@ local STEPS = {
     {name = "lowered members", heavy = true, skips = UNBUILT, facts = installed_facts, run = function () return lua("frameworks/Backports/tests/lowered_members_test.lua") end},
     {name = "lowered exports", heavy = true, skips = UNBUILT, facts = installed_facts, run = function () return lua("frameworks/Backports/tests/lowered_exports_test.lua") end},
     {name = "light suites", heavy = true, facts = installed_facts, run = light_suites},
-    {name = "backports arm64 subclass link", reads = {"frameworks/Backports/src/", "frameworks/Backports/tests/alias_metaclass_arm64_test.lua", "packages/l/ld64/"},
+    {name = "backports arm64 subclass link", heavy = true, reads = {"frameworks/Backports/src/", "frameworks/Backports/tests/alias_metaclass_arm64_test.lua", "packages/l/ld64/"},
      facts = installed_facts, run = function () return lua("frameworks/Backports/tests/alias_metaclass_arm64_test.lua") end},
     {name = "backports build", reads = GRAPH, heavy = true, facts = device_facts, run = backports_build},
     {name = "backports exports", reads = GRAPH, heavy = true, facts = device_facts, run = backports_exports},

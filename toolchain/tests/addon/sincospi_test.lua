@@ -13,7 +13,7 @@ end
 
 function failures(arguments)
     local implementation = path.join(os.scriptdir(), "..", "..", "src", "apple-compat", "src")
-    local output = workspace.run("apple-compat-sincospi")
+    local output = workspace.fresh("apple-compat-sincospi")
     os.rm(output)
     os.mkdir(output)
     local found = {}

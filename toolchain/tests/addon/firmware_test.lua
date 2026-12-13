@@ -191,7 +191,7 @@ local function immediate_tests(folder, firmware, found)
     os.setenv("REVENANT_CACHE", empty)
     local ran, errors = programs_run(function () firmware.ensure("armv7", "6.0") end)
     if not errors or not errors:find("xmake firmware --arch=armv7 fetch 6.0", 1, true) or not errors:find("catalog", 1, true)
-       or #ran > 0 or os.isdir(path.join(empty, "firmware", "scratch")) then
+       or #ran > 0 or os.isdir(path.join(empty, "scratch")) then
         table.insert(found, "a build with no catalog stops naming the command that fetches it, and starts nothing: " .. tostring(errors) .. " (programs: " .. #ran .. ")")
     end
 
@@ -202,8 +202,38 @@ local function immediate_tests(folder, firmware, found)
     }})
     ran, errors = programs_run(function () firmware.ensure("armv7", "6.0") end)
     if not errors or not errors:find("xmake firmware --arch=armv7 fetch 6.0", 1, true) or not errors:find("iPhone3,1 10A403", 1, true)
-       or #ran > 0 or os.isdir(path.join(empty, "firmware", "scratch")) or os.isdir(path.join(empty, "dyld", "6.0")) then
+       or #ran > 0 or os.isdir(path.join(empty, "scratch")) or os.isdir(path.join(empty, "dyld", "6.0")) then
         table.insert(found, "a build whose libraries are missing names them and the command that fetches them, and fetches nothing: " .. tostring(errors) .. " (programs: " .. #ran .. ")")
+    end
+end
+
+-- A run that has the catalog open keeps reading the catalog it opened while another run writes a new
+-- one: the rename of save_catalog leaves the old file whole under the reader. On main the catalog is
+-- written in place (refresh_catalog, firmware.lua:157-158 at e2d826138), where the open file is the new one.
+local function catalog_tests(folder, firmware, found)
+    if not firmware.save_catalog then
+        table.insert(found, "the firmware module has no save_catalog: on main refresh_catalog writes catalog.json in place (firmware.lua:157-158 at e2d826138), so a reader can see a part of it")
+        return
+    end
+    local json = import("core.base.json")
+    local file = path.join(folder, "home", "firmware", "catalog.json")
+    local function catalog(build)
+        return {sources = firmware.sources(), devices = {
+            {identifier = "iPhone3,1", platform = "s5l8930x", firmwares = {{version = "6.0", build = build, url = "https://example.invalid/a.ipsw", size = 1048576}}}
+        }}
+    end
+    firmware.save_catalog(catalog("10A403"))
+    local reader = io.open(file, "rb")
+    firmware.save_catalog(catalog("10B329"))
+    local held = reader:read("*a")
+    reader:close()
+    local seen = json.decode(held).devices[1].firmwares[1].build
+    if seen ~= "10A403" then
+        table.insert(found, "a reader holding the old catalog sees " .. tostring(seen) .. " after another run wrote a new one")
+    end
+    local current = json.loadfile(file).devices[1].firmwares[1].build
+    if current ~= "10B329" then
+        table.insert(found, "the catalog on disk is " .. tostring(current) .. " after the write, not the new one")
     end
 end
 
@@ -214,6 +244,7 @@ function failures(opt)
     os.setenv("REVENANT_CACHE", path.join(folder, "home"))
     local firmware = import("apple.firmware", {rootdir = opt.modules, anonymous = true})
     local dyld = import("apple.dyld", {rootdir = opt.modules, anonymous = true})
+    catalog_tests(folder, firmware, found)
     local held = path.join(dyld.root(), "9.9", "dyld_shared_cache_armv7")
     local outside = dyld.outside_source(path.directory(held), "armv7")
     local first, other = {identifier = "iPad2,4", build = "99A1"}, {identifier = "iPhone4,1", build = "99A1"}

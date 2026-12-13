@@ -1337,6 +1337,9 @@ local EXTRA = {
         "toolchain/tests/addon/fixtures.lua",
         "toolchain/tests/addon/recompiler_fresh_test.lua",
     },
+    concurrent_scratch_test = {
+        "**",
+    },
     light_suites_test = {
         "**",
         "toolchain/modules/**",

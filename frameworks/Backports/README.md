@@ -363,8 +363,11 @@ The large members still open, with a design note for each, are in `docs/explanat
 `Translation` (`swiftTranslation`, wrapper `revenant@translation`) cannot be implemented, so it is not an open gap. The
 framework asks the system for its translation service, and iOS 6 has none. The module declares the SDK's public surface and
 behaves as a system without a service: `LanguageAvailability` reports no supported language and the `unsupported` status,
-`TranslationSession` throws `TranslationError.unsupportedLanguagePairing` (`nothingToTranslate` for an empty text) from
-`translate`, `translations(from:)` and `prepareTranslation`, `translationTask(_:action:)` and
+`TranslationSession` refuses each request with the error Apple's service names for what is missing, checked in this order:
+`nothingToTranslate` for an empty text, `unsupportedTargetLanguage` for a session with no target, `unableToIdentifyLanguage`
+for a session with no source, and `unsupportedLanguagePairing` for a pair. `translate`, `translate(batch:)`,
+`translations(from:)` and `prepareTranslation` use this order, and `status(for:to:)` throws `nothingToTranslate` for an empty
+text. `translationTask(_:action:)` and
 `translationTask(source:target:action:)` run their action with a session whenever the configuration is set, and
 `translationPresentation(isPresented:text:attachmentAnchor:arrowEdge:replacementAction:)` presents nothing: when
 `isPresented` is true it writes one line to stderr and the system log, sets the binding to false, and never calls

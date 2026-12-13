@@ -35,7 +35,7 @@ end
 
 function failures()
     local found = {}
-    local output = workspace.run("vfs-directory")
+    local output = workspace.fresh("vfs-directory")
     os.rm(output)
     local real = path.join(output, "real")
     local copies = path.join(output, "lowered")
