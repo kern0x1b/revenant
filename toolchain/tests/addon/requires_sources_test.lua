@@ -7,8 +7,11 @@ package("fakefix")
     add_urls("file://%s")
     add_versions("1.0", "%s")
     add_patches("1.0", "patches/p.patch", "%s")
+    includes(path.join(os.scriptdir(), "port", "digest.lua"))
+    add_configs("sources", {description = "The digest of this recipe, its patches and its port folder.", default = fakefix_sources_digest, type = "string", readonly = true})
     on_install(function (package)
         os.cp("a.txt", package:installdir())
+        io.writefile(path.join(package:installdir(), "digest.txt"), "fakefix:" .. package:config("sources"))
     end)
 ]]
 
@@ -30,7 +33,7 @@ package("fakeport")
     add_urls("file://%s")
     add_versions("1.0", "%s")
     includes(path.join(os.scriptdir(), "port", "digest.lua"))
-    add_configs("sources", {description = "The digest of this recipe.", default = fakeport_digest, type = "string", readonly = true})
+    add_configs("sources", {description = "The digest of this recipe.", default = fakeport_sources_digest, type = "string", readonly = true})
     add_deps("fakedep")
     on_install(function (package)
         os.cp("a.txt", package:installdir())
@@ -45,7 +48,7 @@ package("fakedep")
     add_urls("file://%s")
     add_versions("1.0", "%s")
     includes(path.join(os.scriptdir(), "port", "digest.lua"))
-    add_configs("sources", {description = "The digest of this recipe.", default = fakedep_digest, type = "string", readonly = true})
+    add_configs("sources", {description = "The digest of this recipe.", default = fakedep_sources_digest, type = "string", readonly = true})
     on_install(function (package)
         os.cp("a.txt", package:installdir())
         io.writefile(path.join(package:installdir(), "digest.txt"), "fakedep:" .. package:config("sources"))
@@ -93,14 +96,27 @@ function failures(opt)
     local patchfile = path.join(recipedir, "patches", "p.patch")
     os.mkdir(path.join(recipedir, "patches"))
     os.mkdir(project)
-    io.writefile(path.join(project, "xmake.lua"), string.format(PROJECT, repo))
+    io.writefile(path.join(project, "xmake.lua"), "includes(\"pins.lua\")\n" .. string.format(PROJECT, repo))
+    io.writefile(path.join(project, "pins.lua"), "root_pin = \"1\"\n")
     local plaindir = path.join(repo, "packages", "f", "fakeplain")
     os.mkdir(plaindir)
     io.writefile(path.join(plaindir, "xmake.lua"), string.format(PLAIN, repository, commit))
 
+    local digest = import("digest", {rootdir = opt.modules, anonymous = true})
+    -- the digests are the generator's own output over the fixture's files, as recipe_digests writes them
+    local function regenerate()
+        for _, recipe in ipairs(digest.recipes(repo)) do
+            if recipe.folder:startswith("packages/f/") then
+                os.mkdir(path.join(repo, recipe.folder, "port"))
+                io.writefile(path.join(repo, recipe.folder, "port", "digest.lua"), digest.digest_file(recipe, digest.recipe_digest(repo, recipe)))
+            end
+        end
+    end
+
     local function publish(content)
         io.writefile(patchfile, patch(content))
         io.writefile(path.join(recipedir, "xmake.lua"), string.format(RECIPE, repository, commit, hash.sha256(patchfile)))
+        regenerate()
     end
 
     local portdir = path.join(repo, "packages", "f", "fakeport")
@@ -111,12 +127,28 @@ function failures(opt)
     io.writefile(path.join(depdir, "xmake.lua"), string.format(DEPENDED, repository, commit))
 
     local function publish_digests(own, dependency)
-        io.writefile(path.join(portdir, "port", "digest.lua"), string.format("fakeport_digest = \"%s\"\n", own))
-        io.writefile(path.join(depdir, "port", "digest.lua"), string.format("fakedep_digest = \"%s\"\n", dependency))
+        io.writefile(path.join(portdir, "port", "input.txt"), own)
+        io.writefile(path.join(depdir, "port", "input.txt"), dependency)
+        regenerate()
     end
 
-    local function configure()
-        os.vrunv(os.programfile(), {"f", "-y", "-P", project}, {curdir = project, envs = {XMAKE_GLOBALDIR = global, XMAKE_ADDONS_SOURCEDIRS = "{}"}})
+    local function digest_of(dir)
+        return io.readfile(path.join(dir, "port", "digest.lua")):match('= "(.-)"')
+    end
+
+    -- xmakew's configure: a clean configure when a recipe digest changed since the last one that succeeded
+    -- (toolchain/tools/recipe_stamp.sh), and a plain configure otherwise. wrapped = false is the plain one.
+    local helper = path.join(opt.modules, "..", "tools", "recipe_stamp.sh")
+    local stamp = path.join(folder, "digests.stamp")
+    local function configure(wrapped)
+        local args = {"f", "-y", "-P", project}
+        if wrapped ~= false and os.execv("sh", {helper, "check", repo, stamp}, {try = true}) ~= 0 then
+            table.insert(args, "-c")
+        end
+        os.vrunv(os.programfile(), args, {curdir = project, envs = {XMAKE_GLOBALDIR = global, XMAKE_ADDONS_SOURCEDIRS = "{}"}})
+        if wrapped ~= false then
+            os.vrunv("sh", {helper, "record", repo, stamp})
+        end
     end
 
     local function installed_with(content)
@@ -143,7 +175,7 @@ function failures(opt)
     if not installed_with("patched-1") then
         table.insert(found, "the first configure installs the package with the patch it names")
     end
-    if not installed_digest("fakeport", "port-1") or not installed_digest("fakedep", "dependency-1") then
+    if not installed_digest("fakeport", digest_of(portdir)) or not installed_digest("fakedep", digest_of(depdir)) then
         table.insert(found, "the first configure installs the packages with the digests their port folders name")
     end
 
@@ -155,17 +187,33 @@ function failures(opt)
 
     publish_digests("port-2", "dependency-1")
     configure()
-    if not installed_digest("fakeport", "port-2") then
+    if not installed_digest("fakeport", digest_of(portdir)) then
         table.insert(found, "a changed file of the port folder of a required package is installed by the next configure, without cleaning the configuration")
     end
 
     publish_digests("port-2", "dependency-2")
     configure()
-    if not installed_digest("fakedep", "dependency-2") then
+    if not installed_digest("fakedep", digest_of(depdir)) then
         table.insert(found, "a changed file of the port folder of a package a required package depends on is installed by the next configure, without cleaning the configuration")
     end
 
     configure()
+
+    -- The standard path: a changed file of the root project makes xmake reconfigure, and the configure
+    -- reinstalls the packages whose configs changed.
+    publish_digests("port-3", "dependency-2")
+    io.writefile(path.join(project, "pins.lua"), "root_pin = \"2\"\n")
+    configure(false)
+    if not installed_digest("fakeport", digest_of(portdir)) then
+        table.insert(found, "a changed file of the root project makes the standard configure reinstall the package with its new digest")
+    end
+
+    -- The xmakew path: a changed recipe digest alone is installed by the clean configure.
+    publish_digests("port-4", "dependency-2")
+    configure()
+    if not installed_digest("fakeport", digest_of(portdir)) then
+        table.insert(found, "a changed recipe digest alone is installed by the configure of xmakew, which is clean when a digest changed")
+    end
 
     os.tryrm(folder)
     return found

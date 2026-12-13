@@ -669,6 +669,8 @@ local EXTRA = {
         "toolchain/tests/xmake.lua",
         "toolchain/tests/addon/fixtures.lua",
         "toolchain/tests/addon/requires_sources_test.lua",
+        "toolchain/tools/recipe_stamp.sh",
+        "packages/**/port/digest.lua",
     },
     data_test = {
         "toolchain/LICENSE",
