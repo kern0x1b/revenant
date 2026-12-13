@@ -56,13 +56,3 @@ An Expo application is exported as Hermes bytecode with `frameworks/ReactNative/
 ## Promise and HermesInternal
 
 React Native keeps the engine's own `Promise` only when `HermesInternal.hasPromise()` says the engine provides one; otherwise it installs its polyfill. Hermes answers true, so the engine's `Promise` is kept and an async function returns an instance of it.
-
-## Engine benchmark
-
-`frameworks/ReactNative/tests/bench` is a self-contained bench app: a 500-row list, a counter with `setState`, a looping animation, Promise and async chains, a JSON round trip, and an FPS log every second. `build.js` builds it with Metro (`node frameworks/ReactNative/tests/bench/build.js <work folder> <bundle.js> [default|hermes-stable]`); the Hermes bundle is `hermesc -O -emit-binary`. `./xmakew l -P . frameworks/ReactNative/tests/bench/measure.lua prepare BUNDLE_ID bundle.js bundle.hbc` copies the two bundles into the application folder of the host BUNDLE_ID, root-owned: the JavaScript bundle for JavaScriptCore and the Hermes bytecode of `hermesc`. `./xmakew l -P . frameworks/ReactNative/tests/bench/measure.lua run ENGINE RUN BUNDLE_ID [WAIT]` then runs one configuration on the claimed phone: it stops the host by its bundle id, selects the engine in the host's `rnhost.conf`, relaunches it, makes five taps on the counter and one swipe on the list, and writes the screenshot, the host log and the injector's answers to `.cache/scratch/rn-bench/runs/ENGINE-RUN`. `... measure.lua summarize RUNFOLDER...` prints the metrics of the runs. The taps go to the touch injector of the host (`RNHostTouch.m`, see [driving a host by touch](touch.md)); no `killall` is used, so other hosts on the phone keep running.
-
-- The tap latency runs from the injected touch (`rn-host: touch began`, epoch milliseconds) to the `bench commit` log, which is written in the effect after the count update commits. It does not include the paint.
-- The startup is read from the syslog timestamps of the two lines.
-- The lowest fps window of each run includes the swipe; the mean covers the whole run.
-- A Hermes launch made right after `killall` of the previous instance can abort in `startSurface` (`Global was not installed`) before the bench mounts; the cause is not identified.
-- `frameworks/ReactNative/tools/touch.lua` is the tool for a single manual touch; its contract is in [driving a host by touch](touch.md).

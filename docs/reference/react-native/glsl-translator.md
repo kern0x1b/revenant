@@ -111,8 +111,6 @@ are found with `dlopen` and `dlsym` on the OpenGLES image, never `RTLD_DEFAULT`,
 - `frameworks/Backports/tests/OpenGLES/glsl_translator/translate_corpus.cpp` translates the six corpus programs in process,
   built against the pinned host glslang and SPIRV-Cross. The outputs are byte-identical to `expected/`, and a source over
   1 MiB is rejected. It is built with `clang++ -std=c++17 -fexceptions` and run with the test folder as its argument.
-- `frameworks/ReactNative/tests/glsl_translator/poolalloc_overflow.cpp` checks patches 0002 and 0003 and, for patch 0004,
-  forks and expects SIGABRT. It tests glslang, so it stays with the ReactNative tools.
 
 ## Device
 
