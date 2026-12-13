@@ -486,7 +486,6 @@ if is_plat("iphoneos") and get_config("tests") == "device" and not SELECTED then
         add_tests("keybag_lock_state")
         add_tests("iosurface_surface")
         add_tests("interpose_launch", {should_fail = true})
-        add_tests("scenekit_audio")
         add_tests("scenekit_render")
         add_tests("scenekit_members")
         add_tests("alias_public_name")
@@ -660,29 +659,9 @@ local SCENEKIT_TESTS = {
     clock = {"RevenantSCNClock.m"},
     jitter = {"RevenantSCNJitter.m"},
     picking = {"RevenantSCNGeometry.m"},
-    action_run = {"SCNAction.m", "RevenantSCNActionRun.m", "RevenantSCNActionMath.m", "SCNAudioSource.m", "SCNAudioPlayer.m", "RevenantSCNSoundEngine.m", "RevenantSCNStream.m"},
-    audio = {"SCNAudioSource.m", "SCNAudioPlayer.m", "RevenantSCNSoundEngine.m", "RevenantSCNStream.m"},
+    action_run = {"SCNAction.m", "RevenantSCNActionRun.m", "RevenantSCNActionMath.m"},
 }
 
-if not is_plat("iphoneos") then
-    local STUBS = path.join(os.scriptdir(), "src", "SceneKit")
-    
-    target("SceneKitBackports_prefixed")
-        set_kind("static")
-        set_plat("macosx")
-        set_arch("arm64")
-        set_default(false)
-        add_files(path.join(SRC, "SceneKit", "SCNAudioSource.m"))
-        add_files(path.join(SRC, "SceneKit", "SCNAudioPlayer.m"))
-        add_files(path.join(SRC, "SceneKit", "RevenantSCNSoundEngine.m"))
-        add_files(path.join(SRC, "SceneKit", "RevenantSCNStream.m"))
-        add_includedirs(STUBS, path.join(SRC, "SceneKit"))
-        add_mflags("-fobjc-arc", "-include " .. path.join(STUBS, "ios6_class_prefix.h"))
-        add_ldflags("-fobjc-arc")
-        add_frameworks("Foundation", "QuartzCore", "OpenAL", "AudioToolbox", "AVFoundation")
-        add_syslinks("objc")
-    target_end()
-end
 
 local function host_tests(folder, tests, library, frameworks, options)
     options = options or {}
