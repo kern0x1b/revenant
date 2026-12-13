@@ -4,7 +4,7 @@ local function long_bracket(source, at)
     return source:match("^%[(=*)%[", at)
 end
 
-local KEY_POLICIES = {["set_policy(\"package.links_dependencies\", true)"] = true, ["set_policy(\"package.keys_dependencies\", true)"] = true}
+local KEY_POLICIES = {["set_policy(\"package.links_dependencies\", true)"] = true}
 local KEY_MARK = "^,[ \t]*images_only[ \t]*=[ \t]*true"
 
 function stripped(source)
