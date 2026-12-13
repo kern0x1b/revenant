@@ -105,7 +105,7 @@ function failures(opt)
     local digest = import("digest", {rootdir = opt.modules, anonymous = true})
     -- the digests are the generator's own output over the fixture's files, as recipe_digests writes them
     local function regenerate()
-        for _, recipe in ipairs(digest.recipes(repo)) do
+        for _, recipe in ipairs(digest.recipes(repo, {explicit = false})) do
             if recipe.folder:startswith("packages/f/") then
                 os.mkdir(path.join(repo, recipe.folder, "port"))
                 io.writefile(path.join(repo, recipe.folder, "port", "digest.lua"), digest.digest_file(recipe, digest.recipe_digest(repo, recipe)))

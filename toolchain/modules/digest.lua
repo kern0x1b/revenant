@@ -120,7 +120,8 @@ local RECIPES = {
                "toolchain/src/apple-compat/src/fdopendir.c", "toolchain/src/apple-compat/src/fstatat.c",
                "toolchain/src/apple-compat/include/revenant/*.h"}},
     {folder = "packages/i/iphoneos-sdk", variable = "iphoneos_sdk_additions_digest",
-     inputs = {"packages/i/iphoneos-sdk/xmake.lua", "toolchain/modules/apple/sdk.lua", "toolchain/modules/apple/sdkstubs.lua", "toolchain/src/iphoneos-sdk/usr/**",
+     -- the crt objects are linked with ld64 at install, so an ld64 change must rebuild the sdk too
+     inputs = {"packages/i/iphoneos-sdk/xmake.lua", "packages/l/ld64/xmake.lua", "packages/l/ld64/patches/**", "toolchain/modules/apple/sdk.lua", "toolchain/modules/apple/sdkstubs.lua", "toolchain/src/iphoneos-sdk/usr/**",
                "toolchain/src/iphoneos-sdk/arclite/*", "toolchain/src/iphoneos-sdk/blocks/*", "toolchain/src/iphoneos-sdk/markers/*",
                "toolchain/src/iphoneos-sdk/inventory/*"}},
     {folder = "packages/r/realityfoundation", variable = "realityfoundation_sources_digest",
@@ -192,13 +193,21 @@ local function derived(root, explicit)
     return entries
 end
 
-function recipes(root)
+-- opt.explicit = false: derive the entries of root only, for a fixture root that holds none of the explicit recipes
+function recipes(root, opt)
     root = root or path.join(os.scriptdir(), "..", "..")
     local explicit = {}
     for _, recipe in ipairs(RECIPES) do
         explicit[recipe.folder] = true
     end
-    local all = table.clone(RECIPES)
+    local all = {}
+    if not (opt and opt.explicit == false) then
+        for _, recipe in ipairs(RECIPES) do
+            -- an entry whose recipe is gone is a stale digest: fail here, do not skip it
+            assert(os.isfile(path.join(root, recipe.folder, "xmake.lua")), "digest entry " .. recipe.folder .. " has no recipe: remove the entry or restore the recipe")
+            table.insert(all, recipe)
+        end
+    end
     for _, recipe in ipairs(derived(root, explicit)) do
         table.insert(all, recipe)
     end
