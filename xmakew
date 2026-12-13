@@ -271,7 +271,7 @@ run_xmake() {
         *" -j "* | *" --jobs"* | *" -j"[0-9]*) ;;
         *)
             case $command in
-                f | config | build | deb | require | install | package | run | clean | uninstall)
+                build | deb | require | install | package | run | clean | uninstall)
                     set -- "$@" -j "$jobs"
                     ;;
             esac
