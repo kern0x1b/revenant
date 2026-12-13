@@ -16,7 +16,7 @@ local PROJECT = [[
 add_repositories("revenant %s")
 includes("%s")
 set_config("apple_minimum", "6.0")
-includes("../../includes/apple-ios")
+includes("%s")
 set_allowedplats("iphoneos")
 set_allowedarchs("iphoneos|armv7")
 set_defaultplat("iphoneos")
@@ -34,7 +34,7 @@ local function port(folder, version, name, source, head, body)
     os.mkdir(at)
     io.writefile(path.join(at, "main.c"), source)
     io.writefile(path.join(at, "control"), CONTROL)
-    io.writefile(path.join(at, "xmake.lua"), string.format(PROJECT, folder .. "/revenant", folder .. "/revenant/toolchain/includes/revenant.lua", head or "", body or ""))
+    io.writefile(path.join(at, "xmake.lua"), string.format(PROJECT, folder .. "/revenant", folder .. "/revenant/toolchain/includes/revenant.lua", folder .. "/revenant/toolchain/includes/apple-ios", head or "", body or ""))
     return at
 end
 

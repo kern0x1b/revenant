@@ -4,7 +4,7 @@ local PROJECT = [[
 add_repositories("revenant %s")
 includes("%s")
 set_config("apple_minimum", "6.0")
-includes("../../includes/apple-ios")
+includes("%s")
 set_allowedplats("iphoneos")
 set_allowedarchs("iphoneos|armv7")
 set_defaultplat("iphoneos")
@@ -26,7 +26,7 @@ function failures(opt)
     local at = path.join(folder, "probe")
     os.mkdir(at)
     os.cp(path.join(tweak, "*"), at .. "/")
-    io.writefile(path.join(at, "xmake.lua"), string.format(PROJECT, copy, path.join(copy, "toolchain", "includes", "revenant.lua")))
+    io.writefile(path.join(at, "xmake.lua"), string.format(PROJECT, copy, path.join(copy, "toolchain", "includes", "revenant.lua"), path.join(copy, "toolchain", "includes", "apple-ios")))
 
     local refused = fixtures.refusal(function () fixtures.build(at) end)
     if refused then

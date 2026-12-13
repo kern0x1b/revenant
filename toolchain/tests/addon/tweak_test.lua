@@ -8,7 +8,7 @@ local PROJECT = [[
 add_repositories("revenant %s")
 includes("%s")
 set_config("apple_minimum", "6.0")
-includes("../../includes/apple-ios")
+includes("%s")
 set_allowedplats("iphoneos")
 set_allowedarchs("iphoneos|armv7")
 set_defaultplat("iphoneos")
@@ -31,7 +31,7 @@ local function tweak(folder, version, device)
     os.cp(path.join(device, "check.h"), path.join(at, "check.h"))
     io.writefile(path.join(at, "control"), CONTROL)
     io.writefile(path.join(at, "safearea.plist"), FILTER)
-    io.writefile(path.join(at, "xmake.lua"), string.format(PROJECT, folder .. "/revenant", folder .. "/revenant/toolchain/includes/revenant.lua"))
+    io.writefile(path.join(at, "xmake.lua"), string.format(PROJECT, folder .. "/revenant", folder .. "/revenant/toolchain/includes/revenant.lua", folder .. "/revenant/toolchain/includes/apple-ios"))
     return at
 end
 
