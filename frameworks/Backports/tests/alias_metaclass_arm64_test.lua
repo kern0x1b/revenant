@@ -1,3 +1,4 @@
+local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
 -- The arm64 slice of an alias class, and of a class that subclasses it, must link with the pinned ld64.
 -- REVENANT_ALIAS_LINKAGE sets _OBJC_CLASS_$_X and _OBJC_METACLASS_$_X to the Revenant classes. A subclass names
 -- _OBJC_METACLASS_$_X as its metaclass's superclass, so without the metaclass alias it does not link; with it,
@@ -82,7 +83,7 @@ function main()
     local log = path.join(folder, "ld.log")
     local status = os.execv(ld64, table.join({"-dynamic", "-dylib", "-arch", "arm64", "-syslibroot", sdk,
                                               "-platform_version", "ios", "7.0.0", "26.2",
-                                              "-install_name", "/usr/lib/revenant/alias-metaclass.dylib",
+                                              "-install_name", layout.lib_root() .. "/alias-metaclass.dylib",
                                               "-lSystem", "-lobjc", "-framework", "Foundation"},
                                              undefined, {"-o", library}, objects), {try = true, stdout = log, stderr = log})
     assert(status == 0 and os.isfile(library), "ld64 did not link the arm64 alias classes and their subclass (exit " .. tostring(status) .. "):\n" .. (io.readfile(log) or ""))
