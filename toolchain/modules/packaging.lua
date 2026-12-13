@@ -53,6 +53,7 @@ function sync_slice_locks(opt)
 end
 
 function universal(target, architectures, stage)
+    local root = import("workspace").root()
     import("apple.merge")
     import("apple.platform")
     import("apple.macho")
@@ -68,6 +69,8 @@ function universal(target, architectures, stage)
         else
             local builddir = path.join(config.builddir(), ".revenant", "slices", architecture)
             local envs = {XMAKE_CONFIGDIR = path.join(builddir, "config"), REVENANT_SLICE = architecture, REVENANT_SLICES = table.concat(architectures, ",")}
+            -- the slice's clones of the locked repositories are pinned to the checkout's commit before it resolves (issue #272)
+            os.vexecv(os.programfile(), {"lua", "-P", os.projectdir(), path.join(root, "toolchain", "tools", "pin_repository.lua"), root, project.requireslock()}, {envs = envs})
             os.vexecv(os.programfile(), {"f", "-P", os.projectdir(), "-p", config.plat(), "-a", architecture, "-m", config.mode() or "release", "-o", builddir, "-y"}, {envs = envs})
             os.vexecv(os.programfile(), {"build", "-P", os.projectdir(), "-y", target:name()}, {envs = envs})
             built = path.join(builddir, config.plat(), architecture, config.mode() or "release", target:basename() .. ".app")
