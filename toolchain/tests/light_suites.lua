@@ -191,9 +191,13 @@ end
 local function run_in_children(names, count, recalled)
     local children = {}
     local logs = workspace.fresh("light-suites")
-    local temporary = path.join(logs, "tmp")
-    os.mkdir(temporary)
-    local envs = environment({XMAKE_TMPDIR = temporary, TMPDIR = temporary, REVENANT_LIGHT_CHILD = "1", REVENANT_TASK = children_task(logs), REVENANT_SUITE_SANDBOX = "1"})
+    -- Each child gets its own temporary folder: xmake unpacks its runtime into TMPDIR on first use, so children
+    -- sharing one folder read a runtime that another child is still writing ('failed to load .../base/os.lua')
+    local function child_environment(index)
+        local temporary = path.join(logs, "tmp", tostring(index))
+        os.mkdir(temporary)
+        return environment({XMAKE_TMPDIR = temporary, TMPDIR = temporary, REVENANT_LIGHT_CHILD = "1", REVENANT_TASK = children_task(logs), REVENANT_SUITE_SANDBOX = "1"})
+    end
     local failed, total, failure = 0, 0, nil
     local nested = os.getenv("REVENANT_SUITE_SANDBOX") == "1"
     local function wait_first()
@@ -225,7 +229,7 @@ local function run_in_children(names, count, recalled)
                     command = {"/usr/bin/sandbox-exec", "-f", file, os.programfile()}
                 end
                 table.join2(command, arguments)
-                local child = process.openv(command[1], table.slice(command, 2), {outpath = log, errpath = log, envs = envs})
+                local child = process.openv(command[1], table.slice(command, 2), {outpath = log, errpath = log, envs = child_environment(index)})
                 table.insert(children, {process = child, log = log, count = 1, done = false, suite = suite})
                 if #children >= count then
                     wait_first()
