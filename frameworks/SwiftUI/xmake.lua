@@ -70,9 +70,6 @@ if is_plat("iphoneos") then
         set_kind("static")
         add_rules("@addon/revenant/swift")
         add_packages("combine", {public = true})
-        -- SwiftUI imports the UIKit overlay, so the runtime's UI component is public: every program that depends on
-        -- SwiftUI links libswiftUIKit and libswiftQuartzCore through the same component.
-        add_packages("swift-runtime", {components = {"core", "ui"}, public = true})
         set_optimize("fastest")
         add_files("src/*.swift")
         set_values("swift.cxx_interop", "off")
