@@ -102,6 +102,22 @@ local function whole(dir)
     return true
 end
 
+-- A lock file stays at its path; what must go after a clean is the hold on it.
+local function held(lockpath)
+    if not os.isfile(lockpath) then
+        return false
+    end
+    local probe = io.openlock(lockpath)
+    local free = probe and probe:trylock()
+    if free then
+        probe:unlock()
+    end
+    if probe then
+        probe:close()
+    end
+    return not free
+end
+
 local function generation_count(root)
     return #os.dirs(path.join(root, "golden.noindex", "*.g*"))
 end
@@ -142,15 +158,16 @@ local function blocked_session(found, generations, modules, folder, envs, label,
         waited = waited + 100
     end
     os.sleep(1000)
-    os.tryrm(lockpath)
-    local successor = generations.take(lockpath)
-    generations.release(holder)
+    -- The replacement moves the folder and keeps the lock file where it is: a lock file is never removed.
     os.sleep(1500)
     if os.isfile(mark .. ".acquired") then
         table.insert(found, label .. ": the session waiting on it took the lock while the session that replaced its file held it")
     end
     local released = os.mclock()
-    generations.release(successor)
+    generations.release(holder)
+    if not os.isfile(lockpath) then
+        table.insert(found, label .. ": the lock file was removed while a session held it, so a waiter could lock another file")
+    end
     local exited, status = waiter:wait(20000)
     if exited ~= 1 then
         try {function () waiter:kill() end}
@@ -274,8 +291,8 @@ function failures(opt)
         table.insert(found, "after the race and a final clean, " .. generation_count(root) .. " golden generations are left: "
                      .. table.concat(leftovers(path.join(root, "golden.noindex")), "; "))
     end
-    if os.isfile(published .. ".build.lock") then
-        table.insert(found, "after the race and a final clean, the build lock of the golden image is still there")
+    if held(published .. ".build.lock") then
+        table.insert(found, "after the race and a final clean, the build lock of the golden image is still held")
     end
 
     local legacy_opt = table.join(golden, {emulator_hash = "legacy"})
@@ -314,7 +331,7 @@ function failures(opt)
         table.insert(found, "an install after a golden folder from before generations did not publish a whole link")
     end
     emulator.clean({root = root, goldens = true})
-    if os.islink(legacy) or os.isfile(legacy .. ".build.lock") or generation_count(root) ~= 0 then
+    if os.islink(legacy) or held(legacy .. ".build.lock") or generation_count(root) ~= 0 then
         table.insert(found, "after a golden folder from before generations is replaced and cleaned, something is left: "
                      .. table.concat(leftovers(path.join(root, "golden.noindex")), "; "))
     end
@@ -325,8 +342,17 @@ function failures(opt)
     blocked_session(found, generations, modules, folder, envs, "generation-lock", generation_lock, true)
 
     generations.sweep(generation_published)
-    if os.isfile(generation_lock) then
-        table.insert(found, "a sweep leaves the lock file of a generation that has no folder")
+    if not os.isfile(generation_lock) then
+        table.insert(found, "a sweep removed the lock file of a generation: a lock file stays at its path")
+    end
+    local probe = io.openlock(generation_lock)
+    if not probe or not probe:trylock() then
+        table.insert(found, "after a sweep, the lock file of a generation with no folder is still held")
+    else
+        probe:unlock()
+    end
+    if probe then
+        probe:close()
     end
 
     os.setenv("REVENANT_CACHE", machine_cache)

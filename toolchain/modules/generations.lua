@@ -18,45 +18,27 @@ function release(lock)
     lock:close()
 end
 
-local function named_inode(path)
-    if not os.isfile(path) then
+-- A lock file never moves or goes, so the lock taken here is the lock of this path
+-- for as long as anyone waits on it: no identity check is needed.
+local function take_lock(path, try, shared)
+    local lock = io.openlock(path)
+    if not lock then
+        raise("cannot open the lock %s", path)
+    end
+    local taken
+    if try then
+        taken = lock:trylock({shared = shared})
+    else
+        taken = lock:lock({shared = shared}) ~= false
+    end
+    if taken then
+        return lock
+    end
+    lock:close()
+    if try then
         return nil
     end
-    local lock = io.openlock(path)
-    local inode = lock:inode()
-    lock:close()
-    return inode
-end
-
-local function take_lock(path, try, shared)
-    while true do
-        local lock = io.openlock(path)
-        if not lock then
-            raise("cannot open the lock %s", path)
-        end
-        local taken
-        if try then
-            taken = lock:trylock({shared = shared})
-        else
-            taken = lock:lock({shared = shared}) ~= false
-        end
-        if not taken then
-            lock:close()
-            if try then
-                return nil
-            end
-            raise("cannot lock %s", path)
-        end
-        local held = lock:inode()
-        if not held then
-            release(lock)
-            raise("cannot read the inode of the lock %s", path)
-        end
-        if held == named_inode(path) then
-            return lock
-        end
-        release(lock)
-    end
+    raise("cannot lock %s", path)
 end
 
 function take(path, shared)
@@ -67,8 +49,11 @@ function try_take(path)
     return take_lock(path, true, false)
 end
 
+-- A lock file never leaves: a session waiting on a lock holds its path, and removing
+-- the file lets a later session lock a different file under the same name. Dropping
+-- a generation therefore removes its folder only and releases the lock; the lock
+-- file stays at its path, unlocked.
 function drop(path, lock)
-    os.tryrm(path)
     release(lock)
 end
 
@@ -97,11 +82,19 @@ end
 
 local function replaced_at(folder)
     local marker = path.join(folder, REPLACED)
-    return os.isfile(marker) and tonumber(io.readfile(marker)) or nil
+    return os.isfile(marker) and tonumber(io.readfile(marker):match("^(%d+)")) or nil
 end
 
-local function mark_replaced(folder)
-    io.writefile(path.join(folder, REPLACED), tostring(os.time()))
+-- The lock a replaced folder is held by is the lock of the name it was published under,
+-- which stays where it is when the folder moves. The marker records that path.
+local function lock_of(folder)
+    local marker = path.join(folder, REPLACED)
+    local recorded = os.isfile(marker) and io.readfile(marker):match("\n(.+)$")
+    return recorded or (folder .. ".lock")
+end
+
+local function mark_replaced(folder, lockpath)
+    io.writefile(path.join(folder, REPLACED), tostring(os.time()) .. "\n" .. (lockpath or (folder .. ".lock")))
 end
 
 local function displace(published)
@@ -114,13 +107,11 @@ local function displace(published)
     end
     if os.isdir(published) then
         local legacy = published .. ".g" .. hash.rand32()
-        if os.isfile(published .. ".lock") and not rename(published .. ".lock", legacy .. ".lock") then
-            raise("cannot move the lock of %s aside", published)
-        end
+        -- The lock stays at published .. ".lock": it is the lock of the name, not of the folder.
         if not rename(published, legacy) then
             raise("cannot move %s aside", published)
         end
-        mark_replaced(legacy)
+        mark_replaced(legacy, published .. ".lock")
         return legacy
     end
 end
@@ -133,10 +124,11 @@ function sweep(published, opt)
     for _, folder in ipairs(generations_of(published)) do
         local replaced = replaced_at(folder)
         if folder ~= current and folder ~= opt.keep and (not replaced or now - replaced >= limit) then
-            local lock = try_take(folder .. ".lock")
+            local lockpath = lock_of(folder)
+            local lock = try_take(lockpath)
             if lock then
                 discard(folder)
-                drop(folder .. ".lock", lock)
+                drop(lockpath, lock)
             end
         end
     end
