@@ -4,6 +4,7 @@ import("core.base.task")
 import("core.project.project")
 import("core.tool.compiler")
 import("core.tool.linker")
+import("located")
 import("byteorder", {rootdir = path.join(os.scriptdir(), "..")})
 
 local NAME = "revenant_ios"
@@ -99,7 +100,7 @@ local function write_repository(directory, workspace)
     os.tryrm(repository)
     os.mkdir(repository)
     io.writefile(path.join(repository, "REPO.bazel"), "")
-    local strip = path.join(project.required_package("strip"):installdir(), "bin", "strip")
+    local strip = located.strip_program()
     io.writefile(path.join(repository, "strip.bzl"), assignment("STRIP", strip) .. "\n")
     local sources = path.join(os.scriptdir(), "..", "..", "src", "bazel")
     for _, file in ipairs(table.join(STARLARK, names[SWIFT_MODULE] and SWIFT_STARLARK or {},
@@ -160,7 +161,7 @@ end
 
 -- The programs the build runs are built by this machine's own developer tools and SDK. They are found once, here,
 -- and the actions name them by absolute path.
-local function write_exec_toolchain(folder, constraints, cpu)
+local function write_exec_toolchain(folder, constraints, cpu, strip)
     local clang = host_tool({"--find", "clang"})
     local sdk = host_tool({"--show-sdk-path"})
     local includes = hashset.new()
@@ -196,7 +197,7 @@ local function write_exec_toolchain(folder, constraints, cpu)
         CXX_FLAGS = table.join(sysroot, {"-std=c++17"}),
         INPUTS_DIGEST = hash.sha256(identity),
         LINK_FLAGS = table.join(sysroot, {"-lc++"}),
-        STRIP = host_tool({"--find", "strip"}),
+        STRIP = strip,
         SYSTEM_NAME = "local"
     })
 end
@@ -425,7 +426,7 @@ local function write_toolchain(directory)
     local platforms = names.platforms
     local arm = os.arch() == "arm64"
     local constraints = {"@" .. platforms .. "//os:macos", "@" .. platforms .. (arm and "//cpu:arm64" or "//cpu:x86_64")}
-    write_exec_toolchain(path.join(repository, "exec"), constraints, arm and "darwin_arm64" or "darwin_x86_64")
+    write_exec_toolchain(path.join(repository, "exec"), constraints, arm and "darwin_arm64" or "darwin_x86_64", located.strip_program())
 
     local toolchains = {string.format("@%s//:all", NAME), string.format("@%s//exec:all", NAME)}
     local lines = {}

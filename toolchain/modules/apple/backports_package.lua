@@ -1,5 +1,6 @@
 import("core.base.task")
 import("bundle")
+import("located")
 import("macho")
 import("signing")
 local debian = import("debian", {rootdir = path.join(os.scriptdir(), ".."), anonymous = true})
@@ -140,7 +141,7 @@ function stage(libs, root, provided)
     end
     bundle.retarget(binaries, identities, {home = FOLDER .. "/", provided = provided})
     for _, binary in ipairs(binaries) do
-        os.vrunv("xcrun", {"strip", "-x", binary})
+        os.vrunv(located.strip_program(), {"-x", binary})
     end
     return binaries
 end
