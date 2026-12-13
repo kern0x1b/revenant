@@ -297,10 +297,10 @@ local function image_hash(folder)
         table.insert(parts, file_hash(version))
     end
     for _, entry in ipairs(os.files(path.join(folder, "*"))) do
-        table.insert(parts, string.format("%s %d %d", path.filename(entry), os.filesize(entry), os.mtime(entry)))
+        table.insert(parts, string.format("%s %d %.9f", path.filename(entry), os.filesize(entry), os.mtime(entry)))
     end
     for _, entry in ipairs(os.dirs(path.join(folder, "*"))) do
-        table.insert(parts, string.format("%s/ %d", path.filename(entry), os.mtime(entry)))
+        table.insert(parts, string.format("%s/ %.9f", path.filename(entry), os.mtime(entry)))
     end
     return text_hash(table.concat(parts, "\n"))
 end
