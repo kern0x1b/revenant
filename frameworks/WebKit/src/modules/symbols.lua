@@ -21,7 +21,7 @@ local function nm(arguments, binary)
 end
 
 local function toolchain(name)
-    return import("@addon.revenant." .. name, {anonymous = true})
+    return import("" .. name, {anonymous = true})
 end
 
 function binary(build, framework)

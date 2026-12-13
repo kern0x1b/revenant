@@ -42,7 +42,7 @@ package("webkit-device-tools")
         end
         os.mkdir(package:installdir("licenses"))
         os.vcp(path.join(DIR, "..", "..", "LICENSE"), package:installdir("licenses"))
-        local signing = import("@addon.revenant.apple.signing", {anonymous = true})
+        local signing = import("apple.signing", {anonymous = true})
         local ldid = path.join(package:dep("ldid"):installdir(), "bin", "ldid")
         for _, tool in ipairs(TOOLS) do
             local entitlements = path.join(DIR, "entitlements", tool .. ".xml")

@@ -92,7 +92,7 @@ local compat_sources = {
 local packages = {"icu", "libcxx", "libxml2", "libxslt", "openssl", "wasm3", "brotli", "libpsl", "libwebp", "woff2"}
 
 local function toolchain_module(name)
-    return import("@addon.revenant." .. name, {anonymous = true})
+    return import("" .. name, {anonymous = true})
 end
 
 function variant(name)

@@ -1,4 +1,4 @@
-local shared = import("@addon.revenant.member", {anonymous = true})
+local shared = import("member", {anonymous = true})
 
 function member(...)
     return shared.root(os.scriptdir(), ...)

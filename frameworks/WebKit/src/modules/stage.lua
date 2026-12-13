@@ -17,7 +17,7 @@ local runtime = {{built = "libc++.1.0.dylib", renamed = "librev-c++.1.dylib"},
 local plist_keys = {"MinimumOSVersion", "UIDeviceFamily", "CFBundleSupportedPlatforms"}
 
 local function toolchain_module(name)
-    return import("@addon.revenant." .. name, {anonymous = true})
+    return import("" .. name, {anonymous = true})
 end
 
 local function otool(arguments, binary)

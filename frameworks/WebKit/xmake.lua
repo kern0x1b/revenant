@@ -1,3 +1,4 @@
+includes("../../toolchain/includes/revenant.lua")
 option("webkit_host_tests", {default = false, showmenu = true,
                              description = "Build ICU for this Mac and the WebKit port's host tests of its data, run with ./xmakew test -P . icu-sanity/* icu-locales/*."})
 
@@ -36,7 +37,7 @@ if is_plat("iphoneos") then
     end
 
     target("rev-safari-compat")
-        add_rules("@addon/revenant/tweak")
+        add_rules("tweak")
         set_values("revenant.install", "/usr/lib")
         add_files("src/platform/safari/safari-compat.mm", "src/platform/safari/RevWasm.m")
         add_packages("wasm3")
@@ -50,7 +51,7 @@ if is_plat("iphoneos") then
         on_load(packaged)
 
     target("rev-TLS")
-        add_rules("@addon/revenant/tweak")
+        add_rules("tweak")
         set_values("revenant.install", "/usr/lib")
         add_files("src/platform/safari/tls-openssl.c")
         add_packages("openssl")
@@ -60,7 +61,7 @@ if is_plat("iphoneos") then
         on_load(packaged)
 
     target("RevPrefs")
-        add_rules("@addon/revenant/tweak")
+        add_rules("tweak")
         set_values("revenant.install", "/Library/PreferenceBundles/RevPrefs.bundle")
         add_files("src/platform/prefs/RevRootListController.m", "src/platform/prefs/RevAppsListController.m")
         add_includedirs("src/platform/prefs")
@@ -83,7 +84,7 @@ if is_plat("iphoneos") then
         add_packages("webkit-engine-prefixed", "libcxx")
 
     target("RevWebViewHost")
-        add_rules("@addon/revenant/app")
+        add_rules("app")
         set_default(false)
         add_files("examples/webview-host/rev-webview-host.m", "examples/webview-host/ModernTLSURLProtocol.m", "examples/webview-host/WebKitUIKitDelegate.m")
         add_packages("webkit-engine-prefixed", "openssl", "libcxx")
@@ -123,6 +124,6 @@ elseif has_config("webkit_host_tests") then
 end
 
 target("webkit-cacert")
-    add_rules("@addon/revenant/check")
+    add_rules("check")
     set_values("check.command", "./xmakew", "l", "frameworks/WebKit/tools/check_cacert.lua")
     set_values("check.files", "frameworks/WebKit/examples/webview-host/cacert.pem", "frameworks/WebKit/tools/check_cacert.lua")

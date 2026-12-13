@@ -77,7 +77,7 @@ function main()
         {"-L" .. links, "-lc++.1", "-lunk"})
 
     local symbols = import("symbols", {rootdir = MODULES, anonymous = true})
-    local dyld = import("@addon.revenant.apple.dyld", {anonymous = true})
+    local dyld = import("apple.dyld", {anonymous = true})
     local verdicts = dyld.import_verdicts(cache, {probe, flat})
 
     local ashl = verdict_of(verdicts, probe, "___ashldi3")
