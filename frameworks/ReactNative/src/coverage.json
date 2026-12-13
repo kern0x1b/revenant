@@ -380,7 +380,7 @@
    "native": true,
    "status": "real",
    "verified": "phone",
-   "note": "Recipe packages\/e\/expo-device (npm 57.0.2, patch device-ios6.patch) installs and its patch applies; compiled into the host (links, not yet exercised on a jailbroken iOS 6 device). The patch removes the Mac Catalyst and iOS-app-on-Mac checks (iOS 13, 14) and adds the model names of the devices iOS 6 runs on (iPhone 3GS to 5, iPod touch 4 and 5, iPad 2 to 4, iPad mini). On a jailbroken iOS 6 device (2026-11-16) modelName is iPhone 4S, osVersion 6.1.3 and totalMemory 529 MB."
+   "note": "Recipe packages\/e\/expo-device (npm 57.0.2, patch device-ios6.patch) installs and its patch applies; compiled into the host (links, not yet exercised on a jailbroken iOS 6 device). The patch removes the Mac Catalyst and iOS-app-on-Mac checks (iOS 13, 14) and adds the model names of the devices iOS 6 runs on (iPhone 3GS to 5, iPod touch 4 and 5, iPad 2 to 4, iPad mini). On a jailbroken iOS 6 device (2026-11-16) modelName names the device's model and osVersion is 6.1.3."
   },
   {
    "id": "expo-document-picker",
