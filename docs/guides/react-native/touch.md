@@ -32,7 +32,7 @@ native `UIScrollView` pan or a `UIControl`.
 
 ## Running it
 
-With the phone claimed under your holder name (`REVENANT_DEVICE_HOLDER`), and the host with bundle id ID installed by
+With the device claimed under your holder name (`REVENANT_DEVICE_HOLDER`), and the host with bundle id ID installed by
 `host_install.lua deploy`:
 
 ```

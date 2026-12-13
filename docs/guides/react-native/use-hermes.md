@@ -1,6 +1,6 @@
 # Hermes as a React Native engine on iOS 6
 
-React Native 0.86.3 runs JavaScriptCore by default. This guide covers Hermes beside it: the package, the host build that selects it, the bytecode bundle, and how the two engines are measured on an iPhone 4S (iOS 6.1.3, armv7). The probe alone is in `hermes-probe.md`.
+React Native 0.86.3 runs JavaScriptCore by default. This guide covers Hermes beside it: the package, the host build that selects it, the bytecode bundle, and how the two engines are measured on a jailbroken iOS 6.1.3 device (armv7). The probe alone is in `hermes-probe.md`.
 
 ## What is selected where
 

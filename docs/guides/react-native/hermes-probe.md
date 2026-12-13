@@ -45,7 +45,7 @@ LDID_BINARY -S stage/lib/libc++abi.1.dylib
 
 `LIBCXX_INSTALLDIR` is the installed `libcxx` package of the private cache, and `LDID_BINARY` is the `ldid` of the `ldid` package; both are under `.cache-private/xmake-global/.xmake/packages/`. The signature is applied after the runpath is added, because the runpath changes the binary.
 
-## 5. Claim the phone and run
+## 5. Claim the device and run
 
 The device is one shared resource. Claim it under your own name, copy, run, and release it. The files go into the claim's scratch folder `/var/root/revenant-scratch/<holder>/`, which `release` erases.
 
