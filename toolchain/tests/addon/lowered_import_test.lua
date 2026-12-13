@@ -10,7 +10,7 @@ local PROBE = table.concat({
 
 function failures(arguments)
     local found = {}
-    local output = workspace.run("lowered-import")
+    local output = workspace.fresh("lowered-import")
     os.rm(output)
     os.mkdir(output)
     local vfs = lowered.overlay(arguments.sdk, path.join(output, "overlay"))

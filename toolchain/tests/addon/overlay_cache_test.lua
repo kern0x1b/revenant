@@ -36,7 +36,7 @@ end
 
 function failures(arguments)
     local found = {}
-    local output = workspace.run("overlay-cache")
+    local output = workspace.fresh("overlay-cache")
     os.rm(output)
     local armv7, arm64 = "armv7-apple-ios6.0", "arm64-apple-ios7.0"
     local out = lowered.build_folder(output, armv7)

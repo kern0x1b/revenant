@@ -57,7 +57,7 @@ end
 
 function failures()
     local found = {}
-    local output = workspace.run("lowered-overlay-introduced")
+    local output = workspace.fresh("lowered-overlay-introduced")
     os.rm(output)
     local folder = path.join(output, "stdlib", "public", "Darwin", "Gadgets")
     os.mkdir(folder)

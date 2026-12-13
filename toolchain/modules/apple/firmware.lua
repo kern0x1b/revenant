@@ -5,6 +5,8 @@ import("macho")
 import("complzss")
 import("img3")
 import("cache", {rootdir = path.join(os.scriptdir(), "..")})
+import("workspace", {rootdir = path.join(os.scriptdir(), "..")})
+import("exclusive", {rootdir = path.join(os.scriptdir(), "..")})
 
 PLATFORMS = {
     armv6 = {"s5l8720x", "s5l8900x"},
@@ -54,13 +56,13 @@ function download(url, output, opt)
 end
 
 -- Downloads and their pieces live under the cache, never in the system temporary folder, so a
--- large firmware lands on the volume the cache is on.
-local scratch_count = 0
+-- large firmware lands on the volume the cache is on. Each process has a folder of its own, so
+-- two runs never write the same piece.
+local scratch_folder, scratch_count = nil, 0
 local function scratch_file()
-    local folder = path.join(home(), "firmware", "scratch")
-    os.mkdir(folder)
+    scratch_folder = scratch_folder or workspace.fresh("firmware")
     scratch_count = scratch_count + 1
-    return path.join(folder, string.format("%d-%d", os.getpid(), scratch_count))
+    return path.join(scratch_folder, string.format("%d-%d", os.getpid(), scratch_count))
 end
 
 local function fetch_json(url)
@@ -77,6 +79,15 @@ end
 
 local function catalog_file()
     return path.join(home(), "firmware", "catalog.json")
+end
+
+-- A file another run may read is written beside its name first and moved over it, so a reader
+-- sees the old file or the new one, never a part of either.
+local function write_atomically(file, write)
+    local temporary = file .. ".tmp." .. hash.uuid()
+    os.mkdir(path.directory(file))
+    write(temporary)
+    os.mv(temporary, file)
 end
 
 local function wiki_firmwares()
@@ -122,6 +133,14 @@ local function wiki_firmwares()
     return found
 end
 
+-- Writes the catalog under its lock, through a file of its own that is renamed over the catalog: a run
+-- that has the old file open keeps it whole, and no run reads a part of the new one.
+function save_catalog(catalog)
+    exclusive.run(catalog_file() .. ".lock", "the firmware catalog", function ()
+        write_atomically(catalog_file(), function (temporary) json.savefile(temporary, catalog) end)
+    end)
+end
+
 local function refresh_catalog()
     cprint("fetching the firmware catalog from %s and %s", CATALOG, KEYS)
     local devices, by_identifier = {}, {}
@@ -154,8 +173,7 @@ local function refresh_catalog()
         device.builds = nil
     end
     local catalog = {sources = sources(), devices = devices}
-    os.mkdir(path.directory(catalog_file()))
-    json.savefile(catalog_file(), catalog)
+    save_catalog(catalog)
     return catalog
 end
 
@@ -520,14 +538,29 @@ local function place_tree(staging, folder)
     end
 end
 
+-- Puts a staged tree at folder, under the lock of folder. When complete is given and says the folder
+-- is complete already, it is kept and this copy is discarded; otherwise this copy replaces it. Either
+-- way the placing is serialised, so two runs never move into one folder at once. Returns whether this
+-- run placed its copy.
+local function publish(staging, folder, complete)
+    local placed = false
+    exclusive.run(folder .. ".lock", "the tree at " .. folder, function ()
+        if complete and complete(folder) then
+            empty_tree(staging)
+        else
+            place_tree(staging, folder)
+            placed = true
+        end
+    end)
+    return placed
+end
+
 local function take_outside(root, folder, architectures)
     for _, architecture in ipairs(architectures) do
         local outside = dyld.outside_source(folder, architecture)
-        local staging = outside .. ".partial"
-        os.tryrm(staging)
-        os.mkdir(staging)
+        local staging = workspace.fresh("outside-" .. path.filename(folder) .. "-" .. architecture)
         copy_libraries(root, staging, shared_library)
-        place_tree(staging, outside)
+        publish(staging, outside)
     end
 end
 
@@ -557,15 +590,14 @@ function harvest(mount, release, firmware, architecture)
             local taken = false
             if not os.isfile(held) then
                 os.mkdir(folder)
-                copy_out(file, held .. ".partial")
-                os.mv(held .. ".partial", held)
+                write_atomically(held, function (temporary) copy_out(file, temporary) end)
                 taken = true
             elseif same_file(file, held) then
                 taken = true
             end
             local cached = name:match("^dyld_shared_cache_([%w_]+)$")
             if taken and cached then
-                io.writefile(held .. ".source", firmware.identifier .. " " .. firmware.build .. "\n")
+                write_atomically(held .. ".source", function (temporary) io.writefile(temporary, firmware.identifier .. " " .. firmware.build .. "\n") end)
                 table.insert(found, cached)
             end
         end
@@ -665,6 +697,10 @@ local function rootfs_folder(firmware)
     return path.join(home(), "firmware", "rootfs", firmware.identifier, firmware.version .. "_" .. firmware.build)
 end
 
+local function has_system(folder)
+    return os.isfile(path.join(folder, "System", "Library", "CoreServices", "SystemVersion.plist"))
+end
+
 local function unpacked(firmware)
     local folder = rootfs_folder(firmware)
     return os.isfile(path.join(folder, "System", "Library", "CoreServices", "SystemVersion.plist")) and folder or nil
@@ -685,7 +721,7 @@ function fetch(architecture, minimum, opt)
             local caches = root and cache_folder(root)
             local cache = caches and path.join(caches, path.filename(held))
             if cache and os.isfile(cache) and same_file(cache, held) then
-                io.writefile(held .. ".source", firmware.identifier .. " " .. firmware.build .. "\n")
+                write_atomically(held .. ".source", function (temporary) io.writefile(temporary, firmware.identifier .. " " .. firmware.build .. "\n") end)
                 cprint("${bright}taking the libraries of iOS %s for %s outside its shared cache${clear} from the root filesystem of %s %s", release, architecture, firmware.identifier, firmware.build)
                 take_outside(root, folder, {architecture})
                 return held, release
@@ -700,7 +736,7 @@ function fetch(architecture, minimum, opt)
     end
     for _, firmware in ipairs(firmwares) do
         local refusal, broken
-        local work = path.join(home(), "firmware", "work", firmware.identifier .. "_" .. firmware.build)
+        local work = workspace.fresh("firmware-" .. firmware.identifier .. "_" .. firmware.build)
         local ok = try {
             function ()
                 firmware.tool = tool
@@ -855,16 +891,10 @@ function rootfs(identifier, minimum, opt)
     firmware.tool = assert(opt.tool, "unpacking firmware needs the revenant-firmware tool")
     cprint("${bright}unpacking the root filesystem of %s %s (%s)${clear} from %s", firmware.identifier, firmware.version, firmware.build, firmware.url)
     cache.reserve(ROOTFS_EXPANSION * (firmware.size or 0), "the root filesystem of " .. firmware.identifier .. " " .. firmware.version)
-    local work = path.join(home(), "firmware", "work", firmware.identifier .. "_" .. firmware.build)
-    local staging = folder .. ".partial"
-    if os.isfile(path.join(staging, "System", "Library", "CoreServices", "SystemVersion.plist")) then
-        print("note the staged root filesystem of %s %s is already unpacked at %s; it is put in place as it is",
-              firmware.identifier, firmware.build, staging)
-        place_tree(staging, folder)
-        return folder, firmware
-    end
-    os.tryrm(staging)
-    os.mkdir(work)
+    -- Both folders are made for this run alone; the finished tree is put in place under the lock of
+    -- the release, and a copy that loses the race is discarded.
+    local work = workspace.fresh("firmware-" .. firmware.identifier .. "_" .. firmware.build)
+    local staging = workspace.fresh("rootfs-" .. firmware.identifier .. "_" .. firmware.build)
     local members = zip_members(firmware.url)
     local images = system_images(firmware.url, members)
     for index = #images, 1, -1 do
@@ -884,11 +914,11 @@ function rootfs(identifier, minimum, opt)
         end
     end
     os.tryrm(work)
-    if not os.isfile(path.join(staging, "System", "Library", "CoreServices", "SystemVersion.plist")) then
+    if not has_system(staging) then
         raise("the system image of %s %s holds no System/Library/CoreServices/SystemVersion.plist", firmware.identifier, firmware.build)
     end
-    place_tree(staging, folder)
-    if not os.isfile(path.join(folder, "System", "Library", "CoreServices", "SystemVersion.plist")) then
+    publish(staging, folder, has_system)
+    if not has_system(folder) then
         raise("the root filesystem of %s %s is not in place at %s after the move, so the store holds a tree nothing can read",
               firmware.identifier, firmware.build, folder)
     end
@@ -961,7 +991,7 @@ function decode_kernelcache(image, key, iv, output)
               image, container:sub(1, 8))
     end
     local bytes = complzss.unwrap(container)
-    local partial = output .. ".partial"
+    local partial = output .. ".partial." .. hash.uuid()
     io.writefile(partial, bytes, {encoding = "binary"})
     if not macho.is_macho(partial) then
         os.tryrm(partial)

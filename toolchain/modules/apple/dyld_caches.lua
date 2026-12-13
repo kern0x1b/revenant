@@ -84,7 +84,7 @@ end
 
 local function clone_tool()
     local root = os.projectdir()
-    local configdir = workspace.run("tree-clone-host")
+    local configdir = workspace.fresh("tree-clone-host")
     local envs = {XMAKE_CONFIGDIR = configdir}
     local log = path.join(configdir, "tree-clone-build.log")
     local configured = os.execv(os.programfile(), {"f", "-P", root, "-p", "macosx", "-a", "arm64", "-m", "release", "--component=tree-clone", "-y", "-o", path.join(configdir, "build")}, {try = true, stdout = log, stderr = log, envs = envs})
