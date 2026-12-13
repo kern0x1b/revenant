@@ -223,7 +223,7 @@ int main(int argc, char **argv) {
         probe.require_architecture(path.join(package:installdir("lib"), "libfolly.a"), "armv7")
         local libcxx = package:dep("libcxx")
         local shared = import("@addon.revenant.apple.shared_runtime", {anonymous = true})
-        local runtime = libcxx:config("packaged") and shared.folder_of(shared.package_name("libcxx", libcxx:buildhash())) .. "/libc++.1.dylib" or "@rpath/libc++.1.dylib"
+        local runtime = libcxx:config("packaged") and shared.folder_of(shared.package_name("libcxx", shared.identity(libcxx))) .. "/libc++.1.dylib" or "@rpath/libc++.1.dylib"
         local aligned, output_aligned = probe.check(package, {source = [[
 #include <new>
 struct alignas(64) Wide {

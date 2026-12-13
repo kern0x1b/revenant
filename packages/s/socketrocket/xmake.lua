@@ -54,7 +54,7 @@ package("socketrocket")
         local probe = import("@addon.revenant.apple.probe", {anonymous = true})
         local libcxx = package:dep("libcxx")
         local shared = import("@addon.revenant.apple.shared_runtime", {anonymous = true})
-        local runtime = libcxx:config("packaged") and shared.folder_of(shared.package_name("libcxx", libcxx:buildhash())) .. "/libc++.1.dylib" or "@rpath/libc++.1.dylib"
+        local runtime = libcxx:config("packaged") and shared.folder_of(shared.package_name("libcxx", shared.identity(libcxx))) .. "/libc++.1.dylib" or "@rpath/libc++.1.dylib"
         local ok, output = probe.check(package, {name = "probe.m", source = [[
 #import <Foundation/Foundation.h>
 #import <SocketRocket/SRWebSocket.h>

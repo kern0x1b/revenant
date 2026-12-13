@@ -1371,6 +1371,14 @@ local EXTRA = {
         "toolchain/tests/addon/blur_lifecycle_test.lua",
         "packages/e/expo-blur/patches/blur-ios6.patch",
     },
+    universal_runtime_test = {
+        "toolchain/modules/**",
+        "toolchain/modules/apple/**",
+        "toolchain/tests/light_suites.lua",
+        "toolchain/tests/xmake.lua",
+        "toolchain/tests/addon/universal_runtime_test.lua",
+        "toolchain/tests/addon/fixtures.lua",
+    },
 }
 
 function of(name)

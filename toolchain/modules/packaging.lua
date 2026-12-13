@@ -58,7 +58,7 @@ function universal(target, architectures, stage)
     import("apple.macho")
     import("apple.compat")
     import("apple.dyld")
-    local bundles = {}
+    local bundles, slices = {}, {}
     sync_slice_locks({lockfile = project.requireslock(), requires_lock = project.policy("package.requires_lock") and true or false,
                       plat = config.plat(), arch = config.arch(), architectures = architectures})
     for _, architecture in ipairs(architectures) do
@@ -71,6 +71,7 @@ function universal(target, architectures, stage)
             os.vexecv(os.programfile(), {"f", "-P", os.projectdir(), "-p", config.plat(), "-a", architecture, "-m", config.mode() or "release", "-o", builddir, "-y"}, {envs = envs})
             os.vexecv(os.programfile(), {"build", "-P", os.projectdir(), "-y", target:name()}, {envs = envs})
             built = path.join(builddir, config.plat(), architecture, config.mode() or "release", target:basename() .. ".app")
+            slices[architecture] = platform.read_slice(builddir, target)
         end
         if not os.isdir(built) then
             raise("the %s slice of %s built no %s", architecture, target:name(), built)
@@ -90,12 +91,57 @@ function universal(target, architectures, stage)
     for _, binary in ipairs(merged) do
         platform.sign(target, binary, binary == executable and target:values("revenant.entitlements") or nil)
     end
+    -- each architecture is checked against the libraries its own build provides: a slice's come from its own packages
     for _, architecture in ipairs(architectures) do
         local source = platform.imports_source(target, architecture)
-        local provided = architecture == target:arch() and platform.provided_libraries(target) or {}
+        local provided = slices[architecture] and slices[architecture].provided or platform.provided_libraries(target)
         dyld.check(source, table.join(merged, provided), installed, platform.import_options(target, provided))
         platform.report_selectors(source, merged, architecture, installed, provided)
     end
+    return slices
+end
+
+-- The package a runtime package becomes when the app is universal: its folder with each library made fat from the same
+-- package of every slice. A runtime named by its identity (org.revenant.libcxx-<identity>) has one version on every
+-- architecture; a package of a fixed name whose version is a digest of its libraries (org.revenant.backports) has one
+-- per architecture, and the fat package's version is the digest of those, so it changes when any slice changes.
+function universal_package(dependency, architectures, slices, workdir)
+    import("apple.merge")
+    import("apple.shared_runtime")
+    local folder = dependency.meta.folder
+    local roots, versions, differ = {}, {}, false
+    for _, architecture in ipairs(architectures) do
+        local slice = slices[architecture]
+        if not slice then
+            table.insert(roots, path.join(dependency.root, folder))
+            table.insert(versions, architecture .. "=" .. dependency.version)
+        else
+            local found
+            for _, runtime in ipairs(slice.runtimes or {}) do
+                if runtime.name == dependency.name then
+                    found = runtime
+                end
+            end
+            if not found then
+                raise("the %s slice carries no %s, which the main architecture carries: the slices of a universal app must link the same runtime packages", architecture, dependency.name)
+            end
+            table.insert(roots, path.join(found.root, folder))
+            table.insert(versions, architecture .. "=" .. found.version)
+            differ = differ or found.version ~= dependency.version
+        end
+    end
+    local root = path.join(workdir, "root")
+    os.tryrm(workdir)
+    merge.merge(roots, architectures, path.join(root, folder))
+    local documents = path.join(dependency.root, "usr", "share", "doc", dependency.name)
+    if os.isdir(documents) then
+        os.mkdir(path.join(root, "usr", "share", "doc"))
+        os.vcp(documents, path.join(root, "usr", "share", "doc") .. "/")
+    end
+    local version = differ and shared_runtime.package_version(hash.strhash128(table.concat(versions, ";"))) or dependency.version
+    local meta = table.copy(dependency.meta)
+    meta.version = version
+    return {name = dependency.name, meta = meta, root = root, relation = dependency.relation, version = version}
 end
 
 function packages()
@@ -165,7 +211,7 @@ function write(opt)
     task.run("config", {}, {disable_dump = true})
     import("apple.platform")
     local written, carried = {}, {}
-    local function carry(dependency, signer)
+    local function carry(dependency, signer, universal_of)
         if carried[dependency.name] then
             return
         end
@@ -175,6 +221,9 @@ function write(opt)
         if dependency.meta then
             copied = import("apple.shared_runtime").deb(dependency.meta, dependency.root, platform.ldid(signer),
                                                         path.join(config.builddir(), ".revenant", "shared", dependency.name), outputdir)
+        elseif universal_of then
+            raise("%s is a package the build writes for one architecture, and target(%s) is universal (%s): building the Backports libraries as targets of a universal project is not supported, so take them from the revenant@backports package",
+                  dependency.name, signer:name(), table.concat(universal_of.architectures, ", "))
         else
             copied = platform.copy_program(dependency.deb, path.join(outputdir, path.filename(dependency.deb)), dependency.name)
         end
@@ -204,17 +253,23 @@ function write(opt)
                     table.insert(dependencies, backports)
                 end
                 table.join2(dependencies, shared and shared.packages or {})
+                task.run("install", {target = target:name(), installdir = stage})
+                -- a universal app is merged before its packages are carried, so each carried library is fat too
+                local architectures = table.wrap(target:values("apple.architectures"))
+                local universal_of
+                if #architectures > 1 then
+                    universal_of = {architectures = architectures, slices = universal(target, architectures, stage)}
+                end
                 for _, dependency in ipairs(dependencies) do
+                    if universal_of and dependency.meta then
+                        dependency = universal_package(dependency, universal_of.architectures, universal_of.slices,
+                                                       path.join(config.builddir(), ".revenant", "universal", dependency.name))
+                    end
                     table.insert(depends, string.format("%s (%s %s)", dependency.name, dependency.relation, dependency.version))
-                    carry(dependency, target)
+                    carry(dependency, target, universal_of)
                 end
                 for _, owned in ipairs(backports and backports.shared or {}) do
-                    carry(owned, target)
-                end
-                task.run("install", {target = target:name(), installdir = stage})
-                local architectures = table.wrap(target:values("apple.architectures"))
-                if #architectures > 1 then
-                    universal(target, architectures, stage)
+                    carry(owned, target, universal_of)
                 end
             end
             if #described.licenses > 0 then
