@@ -16,6 +16,9 @@ local FIELDS = {
     "Name: Revenant Backports",
     "Architecture: iphoneos-arm",
     "Section: System",
+    "Maintainer: kern0x1b",
+    "Author: kern0x1b",
+    "Depiction: https://kern0x1b.github.io/cydia/depictions/revenant.html",
 }
 local VISION = "with the Vision text models in /" .. import("vision_text", {anonymous = true}).folder()
 local CLOSING = "an application that links one of them depends on this package, and only an application that links a library loads it"
