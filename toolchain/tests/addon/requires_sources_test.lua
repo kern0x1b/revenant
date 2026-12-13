@@ -215,6 +215,26 @@ function failures(opt)
         table.insert(found, "a changed recipe digest alone is installed by the configure of xmakew, which is clean when a digest changed")
     end
 
+    -- xmakew itself, with -P as every caller passes it. The digests it compares are the checkout's, so the record is
+    -- written from the checkout; REVENANT_RECIPE_STAMP moves only where the record lives, not the checkout's own record.
+    -- Current record: no -c. A record that differs from the digests (a recipe changed since): -c, which the bug left out.
+    local checkout = path.join(opt.modules, "..", "..")
+    local wrapper = path.join(checkout, "xmakew")
+    local wrapped_stamp = path.join(folder, "xmakew.stamp")
+    local function trace()
+        -- a project folder that does not exist: xmake stops at once, and the trace has the arguments xmakew passes
+        local output = os.iorunv("sh", {"-c", string.format("REVENANT_RECIPE_STAMP='%s' sh -x '%s' f -P '%s' 2>&1; true", wrapped_stamp, wrapper, path.join(folder, "no-project"))})
+        return output:find("set %-%- [^\n]*%s%-c\n") ~= nil
+    end
+    os.vrunv(os.programfile(), {"lua", path.join(opt.modules, "..", "tools", "recipe_stamp.lua"), "record", checkout, wrapped_stamp})
+    if trace() then
+        table.insert(found, "xmakew adds -c although the record holds the current digests of the checkout")
+    end
+    io.writefile(wrapped_stamp, "a record of other digests\n")
+    if not trace() then
+        table.insert(found, "xmakew with -P must add -c when the recorded digests differ: it did not")
+    end
+
     os.tryrm(folder)
     return found
 end
