@@ -162,7 +162,7 @@ function failures(opt)
     local function strip_keeps(label, file)
         local copy = file .. ".stripped"
         os.cp(file, copy)
-        local refused = fixtures.refusal(function () fixtures.run(folder, "xcrun", {"strip", "-S", "-x", copy}) end)
+        local refused = fixtures.refusal(function () fixtures.run(folder, opt.strip, {"-S", "-x", copy}) end)
         if refused then
             table.insert(found, label .. " must strip: " .. refused)
             return
@@ -184,7 +184,7 @@ function failures(opt)
     strip_keeps("the rebound image", rebound)
     local stripped = path.join(folder, "stripped.dylib")
     os.cp(rebound, stripped)
-    local unstrippable = fixtures.refusal(function () fixtures.run(folder, "xcrun", {"strip", "-S", "-x", stripped}) end)
+    local unstrippable = fixtures.refusal(function () fixtures.run(folder, opt.strip, {"-S", "-x", stripped}) end)
     if unstrippable then
         table.insert(found, "the rebound image must strip, so its link edit data fills its __LINKEDIT and nothing is left between the streams: " .. unstrippable)
     end
@@ -198,7 +198,7 @@ function failures(opt)
     macho.rebind(signed, signed_moves, signed_libraries)
     local signed_stripped = path.join(folder, "signed_stripped.dylib")
     os.cp(signed, signed_stripped)
-    local signed_unstrippable = fixtures.refusal(function () fixtures.run(folder, "xcrun", {"strip", "-S", "-x", signed_stripped}) end)
+    local signed_unstrippable = fixtures.refusal(function () fixtures.run(folder, opt.strip, {"-S", "-x", signed_stripped}) end)
     if signed_unstrippable then
         table.insert(found, "a signed image must still strip after the rebind, so the old signature's padding is not left in __LINKEDIT: " .. signed_unstrippable)
     end
