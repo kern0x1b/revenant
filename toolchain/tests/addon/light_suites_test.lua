@@ -44,20 +44,20 @@ function failures(opt)
     local memo = import("memo", {rootdir = opt.modules, anonymous = true})
     local suite_reads = import("suite_reads", {rootdir = path.join(opt.modules, "..", "tests"), anonymous = true})
     local input = {tool = "xmake", host = "host", files = {
-        ["toolchain/tests/addon/cache_test.lua"] = "file a",
+        ["toolchain/tests/addon/ccache_test.lua"] = "file a",
         ["toolchain/tests/addon/source_lock_test.lua"] = "file b",
         ["toolchain/modules/cache.lua"] = "file c",
     }}
-    local cache_step = {name = "cache_test", reads = suite_reads.of("cache_test")}
+    local cache_step = {name = "ccache_test", reads = suite_reads.of("ccache_test")}
     local lock_step = {name = "source_lock_test", reads = suite_reads.of("source_lock_test")}
     local version = "light suite memo 1"
     local cache_key = memo.key_of(input, cache_step, version)
     local lock_key = memo.key_of(input, lock_step, version)
-    check("the declaration names its own suite", memo.matches("toolchain/tests/addon/cache_test.lua", cache_step.reads), true)
+    check("the declaration names its own suite", memo.matches("toolchain/tests/addon/ccache_test.lua", cache_step.reads), true)
     check("the same inputs give the same suite key", memo.key_of(input, cache_step, version), cache_key)
     check("two suites have different keys", cache_key ~= lock_key, true)
     local only_cache = table.clone(input.files)
-    only_cache["toolchain/tests/addon/cache_test.lua"] = "file changed"
+    only_cache["toolchain/tests/addon/ccache_test.lua"] = "file changed"
     check("a file only one suite reads moves only that suite's key", memo.key_of({tool = input.tool, host = input.host, files = only_cache}, cache_step, version) ~= cache_key, true)
     check("the other suite keeps its key", memo.key_of({tool = input.tool, host = input.host, files = only_cache}, lock_step, version), lock_key)
     local shared = table.clone(input.files)
