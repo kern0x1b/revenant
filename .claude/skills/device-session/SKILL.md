@@ -24,7 +24,7 @@ Claims live in `~/.revenant/devices`, shared by every worktree.
 ## Lock again
 
 A session that unlocked the phone locks it before it ends, in the same turn that releases the claim, even when the
-run failed: `./xmakew device run '/usr/libexec/revenant-unlock lock'`. `revenant-unlock status` prints `locked`,
+run failed: `./xmakew device run '/private/var/revenant/libexec/revenant-unlock lock'`. `revenant-unlock status` prints `locked`,
 `unlocked` or `passcode`.
 
 ## Run, log, copy
@@ -40,7 +40,7 @@ run failed: `./xmakew device run '/usr/libexec/revenant-unlock lock'`. `revenant
 
 ## Screenshots and SwiftUI demo
 
-- Screen: `./xmakew device run 'sleep 8; /usr/libexec/revenant-shot /var/root/revenant-scratch/<holder>/screen.png'`, then fetch the PNG.
+- Screen: `./xmakew device run 'sleep 8; /private/var/revenant/libexec/revenant-shot /var/root/revenant-scratch/<holder>/screen.png'`, then fetch the PNG.
   A slow page needs 15 to 30 s.
 - SwiftUI demo: `./xmakew build SwiftUIDemo`, then `./xmakew l frameworks/SwiftUI/tools/device.lua shots [--live | --gesture] SCENARIO...`.
   Pictures go to `.cache/scratch/<task>/swiftui/device-shots/`. Crash report: `... device.lua crash [REPORT.plist]`.

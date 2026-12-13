@@ -7,7 +7,7 @@
 #import <objc/message.h>
 
 static NSString *const kSystemImage = @"/System/Library/Frameworks/AVFoundation.framework/AVFoundation";
-static NSString *const kBackportImage = @"/usr/lib/revenant/org.revenant.backports/libAVFoundationBackports.dylib";
+static NSString *const kBackportImage = @REVENANT_BACKPORTS_LIB "/libAVFoundationBackports.dylib";
 
 static BOOL image_defines(NSString *image, const char *name)
 {

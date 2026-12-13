@@ -7,7 +7,7 @@ such a class, an image that binds it does not load: dyld stops the launch with
 
     dyld: Symbol not found: _OBJC_CLASS_$_AVSampleBufferDisplayLayer
       Referenced from: .../<app image>
-      Expected in: /usr/lib/revenant/org.revenant.backports/libAVFoundationBackports.dylib
+      Expected in: /private/var/revenant/lib/org.revenant.backports/libAVFoundationBackports.dylib
 
 A class symbol must therefore stay in the export trie of every library that an installed image may bind to. Where the
 Backports library does not define the class, it re-exports the system's own class (below).

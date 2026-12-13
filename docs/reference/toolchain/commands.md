@@ -42,7 +42,7 @@ image which takes a symbol of `libc++abi`, as a thread-local variable does, load
 An image also links the
 Backports libraries `--backports` names, comma separated, `FoundationBackports` without it: they are the config
 `libraries` of `revenant@backports`, and an image loads them where the phone has them installed, under
-`/usr/lib/revenant/org.revenant.backports/`.
+`/private/var/revenant/lib/org.revenant.backports/`.
 
 When the root module names `rules_apple`, it has to name `apple_support` with `bazel_dep` too. The rc file then gives
 both packages `apple-support` and `rules-apple` with `--override_module`, and:
@@ -190,7 +190,7 @@ The bundle sets the deployment target 6.0, whatever the manifest declares, and n
 backport packages that the project running `xmake swift-sdk` requires with `add_requires`, with the flags the addon
 gives an xmake target for them. It finds them by the package's name, under any alias, and stops when the project
 requires one of them twice. The program names those libraries by their install names under
-`/usr/lib/revenant/<package>/`, so the phone must have the packages installed; nothing copies them beside the program.
+`/private/var/revenant/lib/<package>/`, so the phone must have the packages installed; nothing copies them beside the program.
 
 The program links the Swift runtime, libc++ and libc++abi as shared libraries by `@rpath`, and a debug build
 `libswiftSwiftOnoneSupport.dylib` too. The toolset names the runtime with explicit `-l`, after the Backports and ahead

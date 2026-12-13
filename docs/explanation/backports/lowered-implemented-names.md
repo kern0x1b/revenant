@@ -108,7 +108,7 @@ returns `nil` for the empty identifier only, so `UTType(importedAs: "")` stops a
 The overlay is built with `-import-underlying-module`, as the `SceneKit`, `Vision` and `CoreML` modules are. The dylib overlay
 `swiftUniformTypeIdentifiers` refers to `_OBJC_CLASS_$_UTType`, which the library `libUIKitBackports.dylib` defines.
 `frameworks/Backports/src/Swift/uti_stub.lua` lists the class, and the overlay passes `stub = "uti_stub"`, which generates a
-`libUIKitBackports.tbd` with the install name `/usr/lib/revenant/org.revenant.backports/libUIKitBackports.dylib`. The
+`libUIKitBackports.tbd` with the install name `/private/var/revenant/lib/org.revenant.backports/libUIKitBackports.dylib`. The
 `UIKitBackports` target checks after its build that the library exports `_OBJC_CLASS_$_UTType`. A port that links
 `libswiftUniformTypeIdentifiers.dylib` therefore loads `libUIKitBackports.dylib` with it.
 

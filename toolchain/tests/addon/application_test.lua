@@ -1,4 +1,5 @@
 import("fixtures")
+local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
 
 local DARWIN = [[
 static int hidden(void) { return %d; }
@@ -101,7 +102,7 @@ local function staged_package(shared, folder, alias, name, library, needs)
                   root = path.join(installdir, "share", "root"), metadata = path.join(installdir, "share", "shared-packages"), strip = {"-x"}})
     local found = package(alias, installdir)
     found.envs = function () return {REVENANT_SHARED_PACKAGE = needs and (name .. "=" .. needs) or name} end
-    return found, path.join(installdir, "share", "root", "usr", "lib", "revenant", name)
+    return found, layout.within(path.join(installdir, "share", "root"), layout.lib(name))
 end
 
 local function embed_step(platform, opt, found)
@@ -122,8 +123,8 @@ local function embed_step(platform, opt, found)
     local cryptokit, cryptokit_folder = staged_package(shared, folder, "cryptokit", second, {top, base}, first)
     os.rm(path.join(cryptokit_folder, "libbase.dylib"))
     local types, types_folder = staged_package(shared, folder, "uniformtypeidentifiers", third, {kept})
-    os.vrunv("xcrun", {"install_name_tool", "-change", "/usr/lib/revenant/" .. second .. "/libbase.dylib",
-                       "/usr/lib/revenant/" .. first .. "/libbase.dylib", path.join(cryptokit_folder, "libtop.dylib")})
+    os.vrunv("xcrun", {"install_name_tool", "-change", layout.lib_root() .. "/" .. second .. "/libbase.dylib",
+                       layout.lib_root() .. "/" .. first .. "/libbase.dylib", path.join(cryptokit_folder, "libtop.dylib")})
 
     local carrier = path.join(folder, "carrier")
     os.mkdir(path.join(carrier, "lib"))
@@ -163,11 +164,11 @@ local function embed_step(platform, opt, found)
     local copy_of_top = path.join(bundled, "Frameworks", "libtop.dylib")
     local linked = listing("-L", path.join(bundled, "App"))
     if not linked:find("@executable_path/Frameworks/libtop.dylib", 1, true) or
-       not linked:find("/usr/lib/revenant/" .. third .. "/libkept.dylib", 1, true) or linked:find(second, 1, true) then
+       not linked:find(layout.lib_root() .. "/" .. third .. "/libkept.dylib", 1, true) or linked:find(second, 1, true) then
         table.insert(found, "the app must load an embedded library from its Frameworks and a kept one from the device: " .. linked)
     end
     local reached = listing("-L", copy_of_top)
-    if not reached:find("@executable_path/Frameworks/libbase.dylib", 1, true) or reached:find("/usr/lib/revenant/", 1, true) then
+    if not reached:find("@executable_path/Frameworks/libbase.dylib", 1, true) or reached:find(layout.lib_root() .. "/", 1, true) then
         table.insert(found, "one embedded library must load another from Frameworks: " .. reached)
     end
     if not listing("-D", copy_of_base):find("@executable_path/Frameworks/libbase.dylib", 1, true) then

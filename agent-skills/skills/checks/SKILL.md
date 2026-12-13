@@ -43,7 +43,7 @@ copied from what the code printed on its first run proves nothing.
 
 In the project's `xmake.lua`, one target per probe, beside the app's target:
 
-- `add_rules("@addon/revenant/daemon")` — it installs to `/usr/libexec/<target name>`. Never build a
+- `add_rules("@addon/revenant/daemon")` — it installs to `/private/var/revenant/libexec/<target name>`. Never build a
   probe with the host's `cc` or `clang`: the binary is for macOS and dies on the device with
   `Bad system call: 12`.
 - `add_mflags("-fobjc-arc")` **and** `add_ldflags("-fobjc-arc")` (`add_mxflags` too for `.mm`). On the link the flag makes clang
@@ -75,7 +75,7 @@ The skill `emulate` covers the emulator itself (setup, devices, releases, limits
 
 ```
 xmake emulate -y -d <device> -r <release> install
-xmake emulate -y -d <device> -r <release> run /usr/libexec/<probe> [arguments] > .logs/probe-<release>.log 2>&1
+xmake emulate -y -d <device> -r <release> run /private/var/revenant/libexec/<probe> [arguments] > .logs/probe-<release>.log 2>&1
 xmake emulate -y -d <device> -r <release> log FAIL
 ```
 
@@ -88,7 +88,7 @@ prints its output, then the verdict. The exit status is the verdict:
 | `pass` | exited 0: no failure |
 | `fail(exit N)` | N checks failed; the `FAIL` lines say which |
 | `fail(spawn error 2)` | the probe is not in the image: `install` first |
-| `crash(signal N, pc ...)` | read the frames with `xmake emulate -y -d <device> -r <release> debug /usr/libexec/<probe>` (it takes the path only, no arguments) |
+| `crash(signal N, pc ...)` | read the frames with `xmake emulate -y -d <device> -r <release> debug /private/var/revenant/libexec/<probe>` (it takes the path only, no arguments) |
 | `timeout` | it waited past `-s`: a deadlock or a wait with no timeout (step 5) |
 | `boot-blocked(...)` | the emulated system never reached the probe; not the probe's fault |
 
@@ -101,7 +101,7 @@ wrong on purpose — an argument such as `--negative` that flips a single expect
 fail:
 
 ```
-xmake emulate -y -d <device> -r <release> run /usr/libexec/<probe> --negative > .logs/probe-<release>-negative.log 2>&1
+xmake emulate -y -d <device> -r <release> run /private/var/revenant/libexec/<probe> --negative > .logs/probe-<release>-negative.log 2>&1
 ```
 
 It must print `FAIL <that name>: ...`, end with `checks=<N> failures=1`, and the verdict must be

@@ -1,3 +1,4 @@
+local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
 local FLAGS = {}
 
 local function dependencies(file, dirs, found)
@@ -17,9 +18,10 @@ local function dependencies(file, dirs, found)
 end
 
 local function stress_script(remote, budget, count, key, seconds)
+    local LIB = layout.lib("org.revenant.backports")
     return string.format([[#!/bin/sh
 cd %s
-export DYLD_INSERT_LIBRARIES=/usr/lib/revenant/org.revenant.backports/libSystemBackports.dylib:/usr/lib/revenant/org.revenant.backports/libFoundationBackports.dylib
+export DYLD_INSERT_LIBRARIES=%s/libSystemBackports.dylib:%s/libFoundationBackports.dylib
 export DYLD_FALLBACK_LIBRARY_PATH=%s
 stop=$(( $(date +%%s) + %s ))
 i=1
@@ -38,7 +40,7 @@ while [ $i -le %d ] && [ $(date +%%s) -lt $stop ]; do
     i=$((i+1))
 done
 echo "runs=$((i-1))"
-]], remote, remote, budget, count, remote, key, seconds)
+]], remote, LIB, LIB, remote, budget, count, remote, key, seconds)
 end
 
 local function stress_digest(output, count)
@@ -173,7 +175,7 @@ function main(out, ...)
         table.insert(flags, "touch " .. flag)
     end
     local prefix = #flags > 0 and table.concat(flags, " && ") .. " && " or ""
-    local command = string.format("chmod +x %s/rcsdk && %scd %s && DYLD_INSERT_LIBRARIES=/usr/lib/revenant/org.revenant.backports/libSystemBackports.dylib:/usr/lib/revenant/org.revenant.backports/libFoundationBackports.dylib DYLD_FALLBACK_LIBRARY_PATH=%s ./rcsdk %s/RecaptchaEnterprise.dylib %s %s --rounds %s --seconds %s 2>&1; echo exit=$?",
+    local command = string.format("chmod +x %s/rcsdk && %scd %s && DYLD_INSERT_LIBRARIES=" .. layout.lib("org.revenant.backports") .. "/libSystemBackports.dylib:" .. layout.lib("org.revenant.backports") .. "/libFoundationBackports.dylib DYLD_FALLBACK_LIBRARY_PATH=%s ./rcsdk %s/RecaptchaEnterprise.dylib %s %s --rounds %s --seconds %s 2>&1; echo exit=$?",
                                   remote, prefix, remote, remote, remote, key, execute and "--execute" or "", rounds, seconds)
     if stress then
         io.writefile(o("stress.sh"), stress_script(remote, budget, stress, key, seconds))

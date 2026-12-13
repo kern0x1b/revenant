@@ -48,9 +48,15 @@ static void rev_safari_init(void)
 
     setenv("REV_SAFARI_ACTIVE", "1", 1);
     setenv("DYLD_FORCE_FLAT_NAMESPACE", "1", 1);
+#ifndef REV_FW_DIR
+#error "REV_FW_DIR names the engine folder from the device layout rule"
+#endif
+#ifndef REV_SAFARI_DIR
+#error "REV_SAFARI_DIR names the tweak folder from the device layout rule"
+#endif
     setenv("DYLD_INSERT_LIBRARIES",
-        "/usr/lib/rev-fw/JavaScriptCore.framework/JavaScriptCore:/usr/lib/rev-fw/WebCore.framework/WebCore:/usr/lib/rev-fw/WebKit.framework/WebKit:/usr/lib/rev-safari-compat.dylib:/usr/lib/rev-TLS.dylib", 1);
-    setenv("DYLD_FRAMEWORK_PATH", "/usr/lib/rev-fw", 1);
+        REV_FW_DIR "/JavaScriptCore.framework/JavaScriptCore:" REV_FW_DIR "/WebCore.framework/WebCore:" REV_FW_DIR "/WebKit.framework/WebKit:" REV_SAFARI_DIR "/rev-safari-compat.dylib:" REV_SAFARI_DIR "/rev-TLS.dylib", 1);
+    setenv("DYLD_FRAMEWORK_PATH", REV_FW_DIR, 1);
     setenv("JSC_forceRAMSize", "25165824", 1);
     setenv("JSC_numberOfGCMarkers", "1", 1);
 

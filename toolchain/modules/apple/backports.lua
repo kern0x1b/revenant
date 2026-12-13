@@ -1,4 +1,5 @@
 import("macho")
+local layout = import("device_layout", {anonymous = true})
 
 local PACKAGES = {
     Network = "network", CryptoKit = "cryptokit", RealityKit = "realitykit", RealityFoundation = "realityfoundation",
@@ -100,7 +101,7 @@ function linked_images(target)
     local files = {}
     local package = target:pkg("backports")
     if package then
-        local folder = path.join(package:installdir(), "share", "root", "usr", "lib", "revenant", "org.revenant.backports")
+        local folder = layout.within(path.join(package:installdir(), "share", "root"), layout.lib("org.revenant.backports"))
         for _, name in ipairs(table.wrap(package:get("links"))) do
             table.insert(files, path.join(folder, "lib" .. name .. ".dylib"))
         end

@@ -23,8 +23,8 @@ launch loads the port's engine.
 | Source | Built by | On device | Job |
 | --- | --- | --- | --- |
 | `src/platform/safari/rev-safari-tweak.c` | target `RevSafari`, in `src/platform/safari/xmake.lua` | `/Library/MobileSubstrate/DynamicLibraries/RevSafari.dylib` | The **loader**: re-execs enabled apps, skips SpringBoard. |
-| `src/platform/safari/safari-compat.mm` | target `rev-safari-compat` | `/usr/lib/rev-safari-compat.dylib` | **Compat and hooks**: iOS 6 ABI stubs, bookmarks start page, WebAssembly, preference reads. Inserted by the loader. |
-| `packages/w/webkit` and its patches | package `webkit-engine`, its `stage/usr/lib/rev-fw` | `/usr/lib/rev-fw/*.framework` | The WebKit engine. |
+| `src/platform/safari/safari-compat.mm` | target `rev-safari-compat` | `/private/var/revenant/lib/rev-safari/rev-safari-compat.dylib` | **Compat and hooks**: iOS 6 ABI stubs, bookmarks start page, WebAssembly, preference reads. Inserted by the loader. |
+| `packages/w/webkit` and its patches | package `webkit-engine`, its `stage/private/var/revenant/lib/rev-fw` | `/private/var/revenant/lib/rev-fw/*.framework` | The WebKit engine. |
 
 The loader and the compat dylib are different files, and the package installs each in its own
 place. Installing the compat dylib under the loader's name, or the reverse, makes Safari use the

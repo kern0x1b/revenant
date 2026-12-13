@@ -1,15 +1,16 @@
+local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
 function stub()
     return {
         {
             library = "NetworkBackports",
-            installName = "/usr/lib/revenant/org.revenant.backports/libNetworkBackports.dylib",
+            installName = layout.lib("org.revenant.backports") .. "/libNetworkBackports.dylib",
             targets = {"armv7-ios", "arm64-ios", "arm64e-ios"},
             objcClasses = {},
             symbols = {},
         },
         {
             library = "TLSBackports",
-            installName = "/usr/lib/revenant/org.revenant.backports/libTLSBackports.dylib",
+            installName = layout.lib("org.revenant.backports") .. "/libTLSBackports.dylib",
             targets = {"armv7-ios", "arm64-ios", "arm64e-ios"},
             objcClasses = {},
             symbols = {

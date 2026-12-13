@@ -10,7 +10,7 @@ Run every command from the top of the checkout. A linked worktree needs no setup
 
 In the checkout, `./xmakew deb -P .` writes `org.revenant.backports` with:
 
-- every Backports library built for the configured architecture, each at `/usr/lib/revenant/org.revenant.backports/<library>`, and
+- every Backports library built for the configured architecture, each at `/private/var/revenant/lib/org.revenant.backports/<library>`, and
   the FFmpeg decoder that a library links, in the same folder;
 - when a Vision library is carried, the Vision text models of the `tessdata` package, under `/var/lib/revenant/tessdata/{fast,best}`,
   the folder the loader reads. The models are under `/var` because `/usr` is the system volume and has little room on a device, and
