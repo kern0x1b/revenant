@@ -197,7 +197,7 @@ package("libcxx")
         os.cp("libcxx/LICENSE.TXT", package:installdir("licenses") .. "/")
         if package:config("packaged") then
             local shared = import("apple.shared_runtime", {anonymous = true})
-            local name = shared.package_name("libcxx", package:buildhash())
+            local name = shared.package_name("libcxx", shared.identity(package))
             local held = {{source = path.join(library, "libc++.1.0.dylib"), leaf = "libc++.1.dylib"},
                           {source = path.join(library, "libc++abi.1.0.dylib"), leaf = "libc++abi.1.dylib"}}
             local identities = {}
@@ -206,8 +206,8 @@ package("libcxx")
             end
             import("apple.bundle", {anonymous = true}).retarget(table.keys(identities), identities,
                                                                                     {home = shared.folder_of(name) .. "/"})
-            shared.stage({packages = {{name = name, version = shared.package_version(package:buildhash()),
-                                       title = "C++ runtime " .. package:buildhash():sub(1, 8),
+            shared.stage({packages = {{name = name, version = shared.package_version(shared.identity(package)),
+                                       title = "C++ runtime " .. shared.identity(package):sub(1, 8),
                                        description = "libc++ and libc++abi of one build of Revenant's revenant@libcxx,",
                                        libraries = {}, extra = held}},
                           root = path.join(package:installdir("share"), "root"),
@@ -225,7 +225,7 @@ package("libcxx")
         assert(os.isfile(path.join(package:installdir("include", "c++", "v1"), "vector")))
         if package:config("packaged") then
             local shared = import("apple.shared_runtime", {anonymous = true})
-            local name = shared.package_name("libcxx", package:buildhash())
+            local name = shared.package_name("libcxx", shared.identity(package))
             assert(os.isfile(path.join(package:installdir("share"), "shared-packages", name .. ".json")), "the packaged libc++ left no description of its package")
             local identity = os.iorunv("xcrun", {"otool", "-D", path.join(package:installdir("lib"), "libc++.1.0.dylib")})
             assert(identity:find(shared.folder_of(name) .. "/libc++.1.dylib", 1, true), "libc++ is not identified by the package's folder: " .. identity)

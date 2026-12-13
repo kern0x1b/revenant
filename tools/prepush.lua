@@ -278,6 +278,15 @@ local GRAPH = {"xmake.lua", "xmakew", ".gitattributes", ".gitignore", "toolchain
 local ALWAYS = {"tools/prepush.lua"}
 local AMBIENT_SKIPS = {REVENANT_CACHE = true}
 
+-- Runs a suite of toolchain/tests/addon: its failures(opt) returns the checks that failed, and each one is printed.
+local function addon_suite(name)
+    local failures = import(name, {rootdir = path.join(root, "toolchain", "tests", "addon"), anonymous = true}).failures({})
+    for _, failure in ipairs(failures) do
+        say("%s: %s\n", name, failure)
+    end
+    return #failures == 0
+end
+
 local function call(script, ...)
     local arguments = table.pack(...)
     local ok = true
@@ -572,13 +581,15 @@ local STEPS = {
     {name = "isolate test", reads = table.join(GRAPH, {"frameworks/ReactNative/tests/**"}), run = function () return lua("frameworks/ReactNative/tests/isolate_test.lua") end},
     {name = "example projects test", reads = table.join(GRAPH, {"frameworks/ReactNative/examples/**"}), run = function () return lua("frameworks/ReactNative/tests/example_projects_test.lua") end},
     {name = "overlay test", reads = {"frameworks/ReactNative/tools/overlay.lua", "frameworks/ReactNative/tests/overlay_test.lua"}, run = function () return lua("frameworks/ReactNative/tests/overlay_test.lua") end},
-    {name = "dyld caches test", reads = {"tools/dyld_caches.lua", "toolchain/modules/apple/dyld_caches.lua", "toolchain/modules/*.lua", "toolchain/tools/tree_clone/", "xmake.lua"}, inline = function () return call("tools/dyld_caches.lua", "test") end},
-    {name = "analysis cache test", reads = {"tools/analysis_cache.lua", "toolchain/modules/*.lua"}, inline = function () return call("tools/analysis_cache.lua", "test") end},
+    {name = "dyld caches test", reads = {"tools/dyld_caches.lua", "toolchain/modules/apple/dyld_caches.lua", "toolchain/tests/addon/dyld_caches_test.lua", "toolchain/modules/*.lua", "toolchain/tools/tree_clone/", "xmake.lua"}, inline = function () return addon_suite("dyld_caches_test") end},
+    {name = "analysis cache test", reads = {"tools/analysis_cache.lua", "toolchain/tests/addon/analysis_cache_test.lua", "toolchain/modules/*.lua"}, inline = function () return addon_suite("analysis_cache_test") end},
     {name = "skeleton publish test", reads = {"frameworks/Backports/tools/", "frameworks/Backports/tests/skeleton_publish_test.lua", "toolchain/modules/apple/", "toolchain/modules/*.lua"}, run = function () return lua("frameworks/Backports/tests/skeleton_publish_test.lua", "test") end},
     {name = "export baseline test", reads = {"frameworks/Backports/tests/export_baseline_test.lua", "toolchain/modules/apple/", "toolchain/modules/*.lua"}, run = function () return lua("frameworks/Backports/tests/export_baseline_test.lua", "test") end},
     {name = "lowered members", heavy = true, skips = UNBUILT, facts = installed_facts, run = function () return lua("frameworks/Backports/tests/lowered_members_test.lua") end},
     {name = "lowered exports", heavy = true, skips = UNBUILT, facts = installed_facts, run = function () return lua("frameworks/Backports/tests/lowered_exports_test.lua") end},
     {name = "light suites", heavy = true, facts = installed_facts, run = light_suites},
+    {name = "backports arm64 subclass link", reads = {"frameworks/Backports/src/", "frameworks/Backports/tests/alias_metaclass_arm64_test.lua", "packages/l/ld64/"},
+     facts = installed_facts, run = function () return lua("frameworks/Backports/tests/alias_metaclass_arm64_test.lua") end},
     {name = "backports build", reads = GRAPH, heavy = true, facts = device_facts, run = backports_build},
     {name = "backports exports", reads = GRAPH, heavy = true, facts = device_facts, run = backports_exports},
     {name = "backports device imports", reads = GRAPH, heavy = true, facts = device_facts, run = backports_device_imports},

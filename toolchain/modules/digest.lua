@@ -74,6 +74,8 @@ local RECIPES = {
                "packages/s/swift-runtime/patches/**.patch", "packages/s/swift/xmake.lua", "packages/s/swift/patches/**.patch",
                "toolchain/src/apple-compat/src/*.c", "toolchain/src/apple-compat/src/*.h", "toolchain/src/apple-compat/include/revenant/*.h"},
      computed = "runtime_reads"},
+    {folder = "packages/f/ffmpeg-hevc", variable = "ffmpeg_hevc_sources_digest",
+     inputs = {"packages/f/ffmpeg-hevc/xmake.lua", "toolchain/modules/apple/shared_runtime.lua"}},
     {folder = "packages/l/libcxx", variable = "libcxx_sources_digest",
      inputs = {"packages/l/libcxx/xmake.lua", "packages/l/libcxx/patches/*.patch", "toolchain/modules/apple/shared_runtime.lua",
                "toolchain/src/apple-compat/src/*.c", "toolchain/src/apple-compat/src/*.h", "toolchain/src/apple-compat/include/revenant/*.h"}},

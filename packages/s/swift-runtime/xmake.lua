@@ -41,7 +41,7 @@ package("swift-runtime")
         if package:config("shared") then
             local runtime = import("apple.shared_runtime", {anonymous = true})
             for _, kind in ipairs({"swift-runtime", "swift-runtime-ui"}) do
-                package:add("linkdirs", path.join("share", "root", "usr", "lib", "revenant", runtime.package_name(kind, package:buildhash())))
+                package:add("linkdirs", path.join("share", "root", "usr", "lib", "revenant", runtime.package_name(kind, runtime.identity(package))))
             end
         else
             package:add("linkdirs", path.join("lib", "swift", "iphoneos"))
@@ -618,19 +618,19 @@ package("swift-runtime")
         end
         if package:config("shared") then
             local runtime = import("apple.shared_runtime", {anonymous = true})
-            local name, ui = runtime.package_name("swift-runtime", package:buildhash()), runtime.package_name("swift-runtime-ui", package:buildhash())
-            local version = runtime.package_version(package:buildhash())
+            local name, ui = runtime.package_name("swift-runtime", runtime.identity(package)), runtime.package_name("swift-runtime-ui", runtime.identity(package))
+            local version = runtime.package_version(runtime.identity(package))
             local libraries, ui_libraries = {}, {}
             for _, library in ipairs(os.files(path.join(platform_dir, "*.dylib"))) do
                 table.insert(({libswiftQuartzCore = ui_libraries, libswiftUIKit = ui_libraries})[path.basename(library)] or libraries, library)
             end
-            local cxx = runtime.package_name("libcxx", libcxx:buildhash())
-            local depends, ui_depends = {string.format("%s (= %s)", cxx, runtime.package_version(libcxx:buildhash()))}, {string.format("%s (= %s)", name, version)}
-            runtime.stage({packages = {{name = name, version = version, title = "Swift runtime " .. package:buildhash():sub(1, 8),
+            local cxx = runtime.package_name("libcxx", runtime.identity(libcxx))
+            local depends, ui_depends = {string.format("%s (= %s)", cxx, runtime.package_version(runtime.identity(libcxx)))}, {string.format("%s (= %s)", name, version)}
+            runtime.stage({packages = {{name = name, version = version, title = "Swift runtime " .. runtime.identity(package):sub(1, 8),
                                         description = "The Swift runtime and the overlays of one build of Revenant's revenant@swift-runtime,",
                                         depends = depends,
                                         libraries = libraries},
-                                       {name = ui, version = version, title = "Swift runtime UI " .. package:buildhash():sub(1, 8),
+                                       {name = ui, version = version, title = "Swift runtime UI " .. runtime.identity(package):sub(1, 8),
                                         description = "The overlays of QuartzCore and UIKit of one build of Revenant's revenant@swift-runtime,",
                                         depends = ui_depends,
                                         libraries = ui_libraries}},
@@ -673,12 +673,12 @@ package("swift-runtime")
         local installed = {}
         if package:config("shared") then
             local shared = import("apple.shared_runtime", {anonymous = true})
-            libraries = path.join(package:installdir("share"), "root", shared.folder_of(shared.package_name("swift-runtime", package:buildhash())))
+            libraries = path.join(package:installdir("share"), "root", shared.folder_of(shared.package_name("swift-runtime", shared.identity(package))))
             for _, kind in ipairs({"swift-runtime", "swift-runtime-ui"}) do
-                assert(os.isfile(path.join(package:installdir("share"), "shared-packages", shared.package_name(kind, package:buildhash()) .. ".json")),
+                assert(os.isfile(path.join(package:installdir("share"), "shared-packages", shared.package_name(kind, shared.identity(package)) .. ".json")),
                        "the shared runtime left no description of its " .. kind .. " package")
             end
-            local ui = path.join(package:installdir("share"), "root", shared.folder_of(shared.package_name("swift-runtime-ui", package:buildhash())))
+            local ui = path.join(package:installdir("share"), "root", shared.folder_of(shared.package_name("swift-runtime-ui", shared.identity(package))))
             for _, library in ipairs({"swiftQuartzCore", "swiftUIKit"}) do
                 assert(os.isfile(path.join(ui, "lib" .. library .. ".dylib")), "the UI package has no lib" .. library .. ".dylib")
                 assert(not os.isfile(path.join(libraries, "lib" .. library .. ".dylib")), "lib" .. library .. ".dylib is in the runtime package too")

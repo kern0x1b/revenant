@@ -68,9 +68,7 @@ REVENANT_TRAIT(16, UITraitSceneCaptureState, @"SceneCaptureState", RevenantTrait
     revenant_register_trait_kind((RevenantTraitKind){@"ForceTouchCapability", 0, 2, @"Unknown,Unavailable,Available", nil});
     revenant_register_trait_kind((RevenantTraitKind){@"TypesettingLanguage", 0, 3, nil, nil});
     revenant_register_trait_kind((RevenantTraitKind){@"ResolvesNaturalAlignmentWithBaseWritingDirection", 0, 3, nil, nil});
-    revenant_register_trait_kind((RevenantTraitKind){@"PreferredContentSizeCategory", 0, 2,
-                                                   @"XS,S,M,L,XL,XXL,XXXL,AccessibilityM,AccessibilityL,AccessibilityXL,"
-                                                   @"AccessibilityXXL,AccessibilityXXXL", nil});
+    revenant_register_content_size();
     revenant_add_trait_value_reader(revenant_read_trait_value);
 }
 

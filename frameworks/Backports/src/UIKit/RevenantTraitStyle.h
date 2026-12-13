@@ -22,6 +22,7 @@ typedef struct {
 } RevenantTraitKind;
 
 void revenant_register_trait_kind(RevenantTraitKind kind);
+void revenant_register_content_size(void);
 NSInteger revenant_trait_extra(UITraitCollection *collection, NSString *name);
 void revenant_set_trait_extra(UITraitCollection *collection, NSString *name, NSInteger value);
 NSDictionary *revenant_trait_extras(UITraitCollection *collection);

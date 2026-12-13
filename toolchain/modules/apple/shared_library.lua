@@ -15,16 +15,14 @@ function key_of(package)
 end
 
 function publish(package, opt)
-    local key = key_of(package)
-    local name = shared_runtime.package_name(opt.kind, key)
+    local name = shared_runtime.package_name(opt.kind, shared_runtime.identity(package))
     local folder = shared_runtime.folder_of(name)
     local leaf = path.filename(opt.library)
     bundle.retarget({opt.library}, {[opt.library] = folder .. "/" .. leaf}, {home = folder .. "/"})
-    local needed_key = key_of(opt.needs.package)
-    local needed = shared_runtime.package_name(opt.needs.kind, needed_key)
-    shared_runtime.stage({packages = {{name = name, version = shared_runtime.package_version(key),
-                                       title = opt.title .. " " .. key:sub(1, 8), description = opt.description,
-                                       depends = {string.format("%s (= %s)", needed, shared_runtime.package_version(needed_key))},
+    local needed = shared_runtime.package_name(opt.needs.kind, shared_runtime.identity(opt.needs.package))
+    shared_runtime.stage({packages = {{name = name, version = shared_runtime.package_version(shared_runtime.identity(package)),
+                                       title = opt.title .. " " .. shared_runtime.identity(package):sub(1, 8), description = opt.description,
+                                       depends = {string.format("%s (= %s)", needed, shared_runtime.package_version(shared_runtime.identity(opt.needs.package)))},
                                        libraries = {}, extra = {{source = opt.library, leaf = leaf}}}},
                           root = path.join(package:installdir("share"), "root"),
                           metadata = path.join(package:installdir("share"), "shared-packages"), strip = {"-x"}})
