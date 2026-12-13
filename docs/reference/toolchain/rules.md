@@ -100,7 +100,7 @@ A check runs when a file it names is staged or changed, and on every run that is
 | `/private/var/revenant/lib/<Package>/` | the shared libraries a tweak or daemon loads, of the packages named by `revenant.libraries`; only the libraries it loads |
 | `/private/var/revenant/lib/org.revenant.backports/` | the backports' libraries; one set per process |
 | `/var/lib/revenant/tessdata/` | the Vision text models that the backports read, `fast/` and `best/`, written by the backports package |
-| `/Applications/<Name>.app` | an application; its `Frameworks` folder holds `app.frameworks` |
+| `/private/var/revenant/Applications/<Name>.app` | an application package's bundle; its `Frameworks` folder holds `app.frameworks`. `/Applications/<Name>.app` is a symlink to it, the only part of the app on the system partition |
 | `/usr/share/doc/<Package>/` | the licences named by `revenant.licenses` |
 | `/System/Library/LaunchDaemons/` | in an emulated image, the only folder iOS 6's launchd reads |
 | `.cache/dyld/<release>/` | the shared caches and library folders the import check reads |
