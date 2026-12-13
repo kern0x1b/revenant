@@ -21,7 +21,9 @@ package("iphoneos-sdk")
     for _, version in ipairs({"16.4", "26.2"}) do
         add_resources(version, "csu", pins.csu.url, pins.csu.sha256)
     end
-    add_deps("revenant@ld64", {alias = "ld64"})
+    -- public: xmake installs ld64 even when this package is already installed; without it a top-level
+    -- requirement of ld64 is skipped as "satisfied by its installed parent" (package.lua _must_depend_on).
+    add_deps("revenant@ld64", {alias = "ld64", public = true})
 
     add_configs("layout", {description = "The SDK sits in the package at Developer.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS<version>.sdk, where clang's driver finds the toolchain's libarclite and CMake's iOS platform files the SDK name.", default = "developer-folder", type = "string", readonly = true})
 
