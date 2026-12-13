@@ -45,10 +45,11 @@ function sync_slice_locks(opt)
     if content == current then
         return
     end
-    local tmpfile = os.tmpfile()
-    io.writefile(tmpfile, content, {encoding = "binary"})
-    os.cp(tmpfile, opt.lockfile, {copy_if_different = true})
-    os.rm(tmpfile)
+    -- staged beside the lock, not in the system temporary folder: a test may not use that folder
+    local staged = opt.lockfile .. ".staged"
+    io.writefile(staged, content, {encoding = "binary"})
+    os.cp(staged, opt.lockfile, {copy_if_different = true})
+    os.rm(staged)
 end
 
 function universal(target, architectures, stage)
