@@ -71,9 +71,14 @@ local function older_toolchain_file(folder)
     return file
 end
 
+-- The toolchain file imports its modules by name, so the project adds their folder. Not the whole helper: that would
+-- also register the checkout's toolchains, and xmake would then pick the checkout's file over the control's copy.
+local MODULES = path.absolute(path.join(os.scriptdir(), "..", "..", "modules"))
+
 local function project_file(project, repo, toolchain_lua, late)
     io.writefile(path.join(project, "xmake.lua"), table.concat({
         "add_repositories(\"fake " .. repo .. "\")",
+        "add_moduledirs(\"" .. MODULES .. "\")",
         "includes(\"" .. toolchain_lua .. "\")",
         "set_config(\"apple_minimum\", \"6.1.3\")",
         "add_requires(\"fake@fakesdk\", {alias = \"iphoneos-sdk\"})",
