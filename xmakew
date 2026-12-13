@@ -272,7 +272,10 @@ run_xmake() {
         *)
             case $command in
                 build | deb | require | install | package | run | clean | uninstall)
-                    set -- "$@" -j "$jobs"
+                    # right after the command, not at the end: after a package or target name xmake reads '-j' and the
+                    # count as names (require) or as link libraries ('ld: library -j not found', #261)
+                    shift
+                    set -- "$command" -j "$jobs" "$@"
                     ;;
             esac
             ;;
