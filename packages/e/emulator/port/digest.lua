@@ -1,1 +1,1 @@
-emulator_sources_digest = "10a09db7d8d4a9e272b8d85e43ebc5af"
+emulator_sources_digest = "362ed630c4a2b5bd0a0b53940d45e12c"

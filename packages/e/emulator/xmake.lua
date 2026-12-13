@@ -14,7 +14,11 @@ package("emulator")
 
     on_install("macosx|arm64", function (package)
         local root = path.translate(path.join(package:scriptdir(), "..", "..", ".."))
-        local recipes = import("package_recipes", {anonymous = true})
+        -- the toolchain modules come from the project that installs this package: it includes revenant.lua at its top level
+        local recipes = try { function () return import("package_recipes", {anonymous = true}) end }
+        if not recipes then
+            raise("%s needs the revenant toolchain modules: the project that requires it must include <revenant>/toolchain/includes/revenant.lua", package:name())
+        end
         local project = path.join(recipes.build_folder(package), "project")
         os.mkdir(project)
         io.writefile(path.join(project, "xmake.lua"), table.concat({
