@@ -1,3 +1,4 @@
+local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
 local runs = import("runs", {rootdir = path.join(os.scriptdir(), "..", "..", "..", "..", "..", "toolchain", "tests", "common"), anonymous = true})
 local backports = path.absolute(path.join(os.scriptdir(), "..", "..", ".."))
 local root = path.absolute(path.join(os.scriptdir(), "..", "..", "..", "..", ".."))
@@ -43,7 +44,7 @@ function main(device, release)
     xmake({"emulate", "-d", device, "-r", release, "install"}, path.join(out, "install.log"))
 
     local run = path.join(out, "run.log")
-    local ran = xmake({"emulate", "-d", device, "-r", release, "-n", "host", "-s", "240", "-t", "1500", "run", path.join("/usr/libexec", PROGRAM)},
+    local ran = xmake({"emulate", "-d", device, "-r", release, "-n", "host", "-s", "240", "-t", "1500", "run", path.join(layout.libexec(), PROGRAM)},
                       run, {try = true})
     for _, line in ipairs(runs.lines(run)) do
         if line:startswith("reach ") then

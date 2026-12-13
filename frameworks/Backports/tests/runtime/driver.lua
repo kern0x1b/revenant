@@ -10,7 +10,7 @@ local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
 local DEVICE = "iPhone4,1"
 local RELEASE = "6.1.3"
 local BUILD = "10B329"
-local BINARY = "usr/libexec/revenant-backports-runtime"
+local BINARY = layout.libexec():sub(2) .. "/revenant-backports-runtime"
 local INSTALL = layout.lib("org.revenant.backports"):sub(2)
 
 local shared = {}
