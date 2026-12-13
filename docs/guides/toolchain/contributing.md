@@ -26,12 +26,9 @@ What the toolchain is, and why it is built this way, is in [design](../../explan
 | `tools/` | developer tools, see [tools](../../reference/toolchain/tools.md) |
 | `tests/` | `xmake.lua`, the test targets of the toolchain; `addon/` the suites, `common/` what they share, `emulate/` and `swiftui/` the device fixtures |
 
-`./xmakew test -P . repository/layout` from the repository root reports what is not yet in the repository's layout.
-
 ## Before handing a change over
 
 - `./xmakew test -P . 'toolchain_*/*'` runs the toolchain's tests; [the tests reference](../../reference/toolchain/tests.md) says which target needs what.
-- `./xmakew test -P . repository/layout` from the repository root.
 - The skill `emulator-session` for a run on the emulator.
 - A change that spans components is one series in the repository, one commit per component it touches.
 
@@ -87,9 +84,8 @@ Each entry: the wrong pattern, the right one, and the mechanical reason.
   `packages/l/llvm/port/inputs.lua`, which the build code expands (`{install}`, `{arch}` and the other braces are filled in
   by the build). Reason: llvm's key is the digest of that table and of the patches' bytes, not of the recipe text, so an
   edit of the build code's layout keeps the key and so keeps the one-hour build, and a value written in the code would
-  change the compiler without changing the key; `llvm_inputs_test` fails on such a literal, and on a second Lua file in the
-  recipe's folder or a module the recipe names beyond `port/inputs.lua`, since a flag from a helper file would escape the
-  digest too. Run it alone, without llvm installed, with `./xmakew l -P . toolchain/tests/light_suites.lua llvm_inputs_test`.
+  change the compiler without changing the key. A flag from a second Lua file in the recipe's folder, or from a module the
+  recipe names beyond `port/inputs.lua`, would escape the digest too.
   A change to what the build installs that is no flag (a step added, removed or reordered) raises `procedure` in the table
   by hand.
 
@@ -169,6 +165,4 @@ Each entry: the wrong pattern, the right one, and the mechanical reason.
   had exited, and a `wait(0)` on it blocked for good. Right: wait for the child with `process:wait` after its work is
   done, and check its status. Reason: the posix poller reaped every child with `waitpid(-1)` and dropped the exits that
   no wait was pending on; patch `0018` polls each registered process by its own pid, so an exit stays until its wait
-  takes it. `toolchain/tests/addon/process_wait_test.lua` checks an exit that comes before its wait starts and one that
-  comes while another child is waited on. The racers of
-  `golden_generation_test` are waited on the same way.
+  takes it.
