@@ -6,7 +6,6 @@ caller_store=${REVENANT_STORE:-}
 
 root=$(cd "$(dirname "$0")" && pwd)
 package=$root/packages/x/xmake
-recipe=$package/xmake.lua
 
 common=$(git -C "$root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)
 if [ -n "$common" ]; then
@@ -65,11 +64,20 @@ export REVENANT_STORE
 GIT_CEILING_DIRECTORIES=$cache:$store${GIT_CEILING_DIRECTORIES:+:$GIT_CEILING_DIRECTORIES}
 export GIT_CEILING_DIRECTORIES
 
-url=$(sed -n 's/^ *add_urls("\([^"]*\)").*/\1/p' "$recipe")
-commit=$(sed -n 's/^ *add_versions("[^"]*", *"\([0-9a-f]*\)").*/\1/p' "$recipe")
-patches=$(sed -n 's/^ *{"\([^"]*\.patch\)", *"\([0-9a-f]*\)"}.*/\1 \2/p' "$recipe")
-if [ -z "$url" ] || [ -z "$commit" ]; then
-    echo "xmakew: no url or commit in $recipe" >&2
+pins=$package/bundles.txt
+case $(uname -s):$(uname -m) in
+    Darwin:arm64) bundle=macos-arm64 ;;
+    Darwin:x86_64) bundle=macos-x86_64 ;;
+    *)
+        echo "xmakew: there is no pinned xmake release bundle for $(uname -s) $(uname -m): $pins pins macOS arm64 and x86_64" >&2
+        exit 1
+        ;;
+esac
+pin=$(awk -v arch="$bundle" '$1 == arch { print $2, $3 }' "$pins")
+url=${pin% *}
+checksum=${pin#* }
+if [ -z "$pin" ] || [ -z "$url" ] || [ -z "$checksum" ] || [ "$url" = "$checksum" ]; then
+    echo "xmakew: no pin for $bundle in $pins" >&2
     exit 1
 fi
 
@@ -81,89 +89,36 @@ sha256() {
     fi
 }
 
-patchset() {
-    marked=""
-    while read -r name checksum; do
-        [ -n "$name" ] || continue
-        declared=$(awk '/^---$/{exit} /^Changes-build-output: (yes|no)$/{print $2}' "$1/$name" | head -n 1)
-        if [ "$declared" = yes ]; then
-            marked="$marked$name $checksum
-"
-        elif [ "$declared" != no ]; then
-            echo "xmakew: $name does not declare Changes-build-output: yes or no" >&2
-            exit 1
-        fi
-    done <<EOF
-$3
-EOF
-    if [ -n "$marked" ]; then
-        printf '%s\n%s' "$2" "$marked" | sha256 | cut -d' ' -f1
-    fi
-}
-
-if [ "${1:-}" = --patchset ]; then
-    patchset "$2" "$3" "$4"
-    exit 0
-fi
-
-key=$( (printf '%s\n%s\n' "$commit" "$patches"; cat "$root/xmakew") | sha256 | cut -c1-16)
-digest=$(patchset "$package/patches" "$commit" "$patches")
+key=$( (printf '%s %s\n' "$url" "$checksum"; cat "$root/xmakew") | sha256 | cut -c1-16)
 xmakes=$store/xmake
 prefix=$xmakes/$key
 
-build_xmake() {
+# download the release bundle, check its sha256 and install it as the xmake of this key
+fetch_xmake() {
     if [ -x "$prefix/bin/xmake" ]; then
         return 0
     fi
-    work=$xmakes/$key.build.$$
-    log=$xmakes/$key.log
-    mkdir -p "$work/src"
+    work=$xmakes/$key.download.$$
+    mkdir -p "$work"
     trap 'rm -rf "$work"' EXIT INT TERM
-    {
-        git -C "$work/src" init -q
-        git -C "$work/src" remote add origin "$url"
-        git -C "$work/src" fetch -q --depth 1 origin "$commit"
-        git -C "$work/src" -c advice.detachedHead=false checkout -q FETCH_HEAD
-        git -C "$work/src" submodule -q update --init --recursive --depth 1
-    } > "$log" 2>&1
-    printf '%s\n' "$patches" | while read -r name checksum; do
-        [ -n "$name" ] || continue
-        actual=$(sha256 "$package/patches/$name" | cut -d' ' -f1)
-        if [ "$actual" != "$checksum" ]; then
-            echo "xmakew: $name has the checksum $actual, the recipe says $checksum" >&2
-            exit 1
-        fi
-        git -C "$work/src" apply "$package/patches/$name"
-    done
-    (
-        cd "$work/src"
-        ./configure --prefix="$work/install"
-        make -j"${XMAKE_MAX_JOBS:-$(getconf _NPROCESSORS_ONLN)}"
-        make install
-        mkdir -p "$work/install/share/xmake"
-        printf '%s\n' "$digest" > "$work/install/share/xmake/revenant-patch-set"
-        mkdir -p "$work/lua"
-        for file in core/src/lua/lua/*.c core/src/lua/lua/*.h; do
-            case ${file##*/} in
-                onelua.c) ;;
-                *) cp "$file" "$work/lua/" ;;
-            esac
-        done
-        if [ "$(uname -s)" = Darwin ]; then
-            system=LUA_USE_MACOSX libs=-lm
-        else
-            system=LUA_USE_LINUX libs="-lm -ldl"
-        fi
-        cc -O2 -DLUA_COMPAT_5_1 -DLUA_COMPAT_5_2 -DLUA_COMPAT_5_3 -D$system -o "$work/install/bin/lua" "$work"/lua/*.c $libs
-    ) >> "$log" 2>&1
+    # the same bounds as a package download (#235): no data for 60 seconds gives up, and the download is tried three times
+    curl -fsSL --connect-timeout 30 --speed-limit 1 --speed-time 60 --retry 2 --retry-delay 2 -o "$work/xmake" "$url"
+    actual=$(sha256 "$work/xmake" | cut -d' ' -f1)
+    if [ "$actual" != "$checksum" ]; then
+        echo "xmakew: $url has the sha256 $actual, $pins pins $checksum" >&2
+        exit 1
+    fi
+    mkdir -p "$work/install/bin"
+    cp "$work/xmake" "$work/install/bin/xmake"
+    chmod +x "$work/install/bin/xmake"
     rm -rf "$prefix"
     mv "$work/install" "$prefix"
-    rm -rf "$work" "$log"
+    rm -rf "$work"
     trap - EXIT INT TERM
 }
 
-if [ "${1:-}" = --build-xmake ]; then
-    build_xmake
+if [ "${1:-}" = --fetch-xmake ]; then
+    fetch_xmake
     exit 0
 fi
 
@@ -260,37 +215,66 @@ else
 fi
 
 if [ ! -x "$prefix/bin/xmake" ]; then
-    echo "xmakew: building xmake $commit with its patches into $prefix, or waiting for the xmakew that does; log in $xmakes/$key.log" >&2
+    echo "xmakew: fetching the xmake release bundle $bundle into $prefix, or waiting for the xmakew that does" >&2
     if command -v lockf >/dev/null 2>&1; then
-        lockf -k "$xmakes/$key.lock" "$root/xmakew" --build-xmake
+        lockf -k "$xmakes/$key.lock" "$root/xmakew" --fetch-xmake
     else
-        flock "$xmakes/$key.lock" "$root/xmakew" --build-xmake
+        flock "$xmakes/$key.lock" "$root/xmakew" --fetch-xmake
     fi
 fi
 
 XMAKE_GLOBALDIR=$store/xmake-global
 export XMAKE_GLOBALDIR
 
-scratch_stamp=$cache/.scratch-swept
-if [ -z "$(find "$scratch_stamp" -mmin -1440 2>/dev/null)" ]; then
-    "$prefix/bin/xmake" l -P "$root" "$root/tools/clean.lua" --scratch || echo "xmakew: the scratch retention did not finish" >&2
-fi
+# downloads use curl, whose bounds come from CURL_HOME/.curlrc: no data for 60 seconds gives up, three attempts (#235)
+XMAKE_DOWNLOADER=curl
+export XMAKE_DOWNLOADER
+CURL_HOME=$cache/curl
+export CURL_HOME
+mkdir -p "$CURL_HOME"
+printf '%s\n' "connect-timeout = 30" "speed-limit = 1" "speed-time = 60" "retry = 2" "retry-delay = 2" > "$CURL_HOME/.curlrc.tmp"
+mv "$CURL_HOME/.curlrc.tmp" "$CURL_HOME/.curlrc"
+# git gives up on a transfer slower than 1000 bytes per second for 60 seconds, and never prompts for credentials
+GIT_HTTP_LOW_SPEED_LIMIT=1000
+GIT_HTTP_LOW_SPEED_TIME=60
+GIT_TERMINAL_PROMPT=0
+export GIT_HTTP_LOW_SPEED_LIMIT GIT_HTTP_LOW_SPEED_TIME GIT_TERMINAL_PROMPT
+
+jobs=${XMAKE_MAX_JOBS:-$(getconf _NPROCESSORS_ONLN)}
 
 run_xmake() {
+    command=""
     case " $* " in
-        *" -P "* | *" --project"*)
-            "$prefix/bin/xmake" "$@"
-            ;;
+        *" -P "* | *" --project"*) ;;
         *)
             if [ "$#" -gt 0 ] && [ "${1#-}" = "$1" ]; then
                 command=$1
                 shift
-                "$prefix/bin/xmake" "$command" -P "$root" "$@"
+                set -- "$command" -P "$root" "$@"
             else
-                "$prefix/bin/xmake" -P "$root" "$@"
+                set -- -P "$root" "$@"
             fi
             ;;
     esac
+    case " $* " in
+        *" -j "* | *" --jobs"* | *" -j"[0-9]*) ;;
+        *)
+            case $command in
+                f | config | build | deb | require | install | package | run | clean | uninstall)
+                    set -- "$@" -j "$jobs"
+                    ;;
+            esac
+            ;;
+    esac
+    # one run per checkout for the commands which build or install; test and prepush run without it
+    case $command in
+        f | config | build | deb | require | install | package | uninstall | clean)
+            if command -v lockf >/dev/null 2>&1; then
+                exec lockf -k "$cache/xmakew.lock" "$prefix/bin/xmake" "$@"
+            fi
+            ;;
+    esac
+    exec "$prefix/bin/xmake" "$@"
 }
 
 run_xmake "$@"
