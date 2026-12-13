@@ -68,7 +68,7 @@ function failures(opt)
     os.mkdir(restarted_extracted)
     os.runv("tar", {"-xzf", path.join(folder, "restarted.tar.gz"), "-C", restarted_extracted})
     local postinst = io.readfile(path.join(restarted_extracted, "postinst"))
-    for _, line in ipairs({"killall MobileSafari 2>/dev/null || true", "killall Preferences 2>/dev/null || true", "exit 0"}) do
+    for _, line in ipairs({"killall MobileSafari || true", "killall Preferences || true", "exit 0"}) do
         if not postinst:find(line, 1, true) then
             table.insert(found, "a restart package carries a postinst that kills the named processes: " .. tostring(postinst))
         end

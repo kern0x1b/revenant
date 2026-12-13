@@ -12,7 +12,8 @@ local REQUIRED = {
     LICENSES .. "tessdata/LICENSE",
     LICENSES .. "ffmpeg-hevc/LICENSE.md",
 }
-local APPLICATION = {"./Applications/SwiftUIDemo.app/SwiftUIDemo", "./Applications/SwiftUIDemo.app/Info.plist"}
+local APPLICATION = {"." .. layout.applications() .. "/SwiftUIDemo.app/SwiftUIDemo", "." .. layout.applications() .. "/SwiftUIDemo.app/Info.plist",
+                     "." .. layout.system_applications() .. "/SwiftUIDemo.app"}
 
 local function single(dir, name)
     local found = os.files(path.join(dir, name .. "_*_iphoneos-arm.deb"))
