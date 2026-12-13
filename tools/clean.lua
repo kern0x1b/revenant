@@ -1,17 +1,17 @@
 local function cache()
-    return import("@addon.revenant.cache", {anonymous = true})
+    return import("cache", {anonymous = true})
 end
 
 local function retention()
-    return import("@addon.revenant.retention", {anonymous = true})
+    return import("retention", {anonymous = true})
 end
 
 local function cleaning()
-    return import("@addon.revenant.cleaning", {anonymous = true})
+    return import("cleaning", {anonymous = true})
 end
 
 local function store_retention()
-    return import("@addon.revenant.store_retention", {anonymous = true})
+    return import("store_retention", {anonymous = true})
 end
 
 local function checkout()

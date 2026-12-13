@@ -1,4 +1,4 @@
-local memo = import("@addon.revenant.memo", {anonymous = true})
+local memo = import("memo", {anonymous = true})
 
 local NAMES = memo.names()
 
@@ -23,10 +23,10 @@ end
 local CODE = {m = true, mm = true, c = true, cpp = true}
 
 local function cache()
-    return import("@addon.revenant.cache", {anonymous = true})
+    return import("cache", {anonymous = true})
 end
 
-local byteorder = import("@addon.revenant.byteorder", {anonymous = true})
+local byteorder = import("byteorder", {anonymous = true})
 
 local function digest(text)
     return memo.digest(text)
@@ -153,7 +153,7 @@ local function backports_build()
 end
 
 local function in_own_temporary(name, run)
-    local folder = import("@addon.revenant.workspace", {anonymous = true}).fresh(name)
+    local folder = import("workspace", {anonymous = true}).fresh(name)
     local result, failure
     try {
         function ()
@@ -312,7 +312,7 @@ end
 local function digest_reads()
     local reads = {"toolchain/tools/recipe_digests.lua", "packages/*/*/port/digest.lua"}
     table.join2(reads, TOOLS)
-    for _, recipe in ipairs(import("@addon.revenant.digest", {anonymous = true}).recipes()) do
+    for _, recipe in ipairs(import("digest", {anonymous = true}).recipes()) do
         table.join2(reads, recipe.inputs)
     end
     return reads
@@ -328,7 +328,7 @@ local function ambient_environment()
 end
 
 local function analysis_cache()
-    return import("@addon.revenant.analysis_cache", {anonymous = true})
+    return import("analysis_cache", {anonymous = true})
 end
 
 local function backports_sdk()
@@ -379,7 +379,7 @@ local function publish_analysis()
 end
 
 local function dyld_caches()
-    return import("@addon.revenant.apple.dyld_caches", {anonymous = true})
+    return import("apple.dyld_caches", {anonymous = true})
 end
 
 local device_text

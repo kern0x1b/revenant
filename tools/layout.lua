@@ -26,6 +26,10 @@ local UNCONVERTED = {"webkit-engine"}
 -- Recipes which install from a file the user names, as nothing may download it: they have no url to give.
 local FROM_THE_USER = {"metal-toolchain"}
 
+-- the checks that name the addon mechanism to find it are not uses of it
+local ADDON_CHECK_EXEMPT = {["tools/layout.lua"] = true, ["toolchain/tests/addon/llvm_inputs_test.lua"] = true}
+-- libc++ packaging and the Swift runtime sharing are the platform's decision: only this include sets them
+local PLATFORM_EXEMPT = {["toolchain/includes/apple-ios/xmake.lua"] = true, ["tools/layout.lua"] = true}
 local ADDON_PATH = '"toolchain", "' .. "modules" .. '"'
 
 local REACHING = {"swift-runtime"}
@@ -39,7 +43,7 @@ local function set_of(list)
 end
 
 local function thin_wrapper(text)
-    if text:find('@addon.revenant.apple.wrapper', 1, true) then
+    if text:find('apple.wrapper', 1, true) then
         return true
     end
     return text:find('includes(\\"', 1, true) ~= nil and text:find('"install"', 1, true) ~= nil
@@ -164,14 +168,13 @@ function main()
     local present = {}
     local folders = {}
     local recipes = {}
-    local uses = {}
     for file in files:gmatch("[^\n]+") do
         present[file] = true
         local parts = path.split(file)
         if file:match("^frameworks/[^/]+/tools/lib/tree%.lua$") then
             local text = io.readfile(path.join(root, file))
-            if not text:find('"@addon.revenant.member"', 1, true) then
-                wrong(file, "a member's tree helper binds the shared helpers from @addon.revenant.member, not its own copy")
+            if not text:find('"member"', 1, true) then
+                wrong(file, "a member's tree helper binds the shared helpers from member, not its own copy")
             end
             if text:find("function arguments(", 1, true) and not text:find("return shared.arguments(", 1, true) then
                 wrong(file, "the argument parser is defined once, in toolchain/modules/member.lua; a member delegates to it")
@@ -204,12 +207,26 @@ function main()
             wrong(file, "one entry point, ./xmakew: no shell scripts or Makefiles")
         end
         if file:endswith(".lua") and parts[1] ~= "toolchain" and io.readfile(path.join(root, file)):find(ADDON_PATH, 1, true) then
-            wrong(file, "reaches the addon's modules by path: import them as @addon.revenant.<module>")
+            wrong(file, "reaches the addon's modules by path: import them as <module>")
         end
-        if file:endswith(".lua") then
-            for name in io.readfile(path.join(root, file)):gmatch("@addon%.revenant%.([%w_][%w_.]*)") do
-                local module = name:gsub("%.+$", "")
-                table.insert(uses, {file = file, module = module})
+        if file:endswith(".lua") and not ADDON_CHECK_EXEMPT[file] and (io.readfile(path.join(root, file)):find("@addon", 1, true) or io.readfile(path.join(root, file)):find("add_addons", 1, true)) then
+            wrong(file, "names the addon mechanism that #261 removed: include toolchain/includes/revenant.lua and import modules by their name")
+        end
+        if file:endswith(".lua") and not PLATFORM_EXEMPT[file] then
+            local lines = io.readfile(path.join(root, file)):split("\n")
+            for index = 1, #lines do
+                -- one call: the line, and the next one only when this line continues its arguments
+                local window = {lines[index]}
+                if lines[index]:match(",%s*$") and lines[index + 1] then
+                    table.insert(window, lines[index + 1])
+                end
+                local near = table.concat(window, "\n")
+                local named = near:find('swift%-runtime"') or near:find('libcxx"')
+                local configured = near:find("configs%s*=%s*{[^}]*packaged%s*=") or near:find("configs%s*=%s*{[^}]*shared%s*=")
+                if named and configured then
+                    wrong(file, "sets libc++ packaging or the Swift runtime's sharing outside toolchain/includes/apple-ios: the platform decides both, so include that file (every apple-ios project does) and give the requirement no such config")
+                    break
+                end
             end
         end
         local handle = io.open(path.join(root, file), "rb")
@@ -263,12 +280,6 @@ function main()
             wrong(file, "docs/ holds only " .. table.concat(layout.docs, ", "))
         end
     end
-    for _, use in ipairs(uses) do
-        local module = use.module:gsub("%.", "/")
-        if not present["toolchain/modules/" .. module .. ".lua"] then
-            wrong(use.file, "imports @addon.revenant." .. use.module .. ", which is no file in toolchain/modules")
-        end
-    end
     for _, folder in ipairs(table.orderkeys(folders)) do
         for _, name in ipairs(folders[folder]) do
             if not present[folder .. "/" .. name] then
@@ -296,6 +307,8 @@ function main()
                 elseif reaching[name] and not into then
                     wrong(recipe, "no longer reaches into a component folder: remove it from REACHING")
                 end
+            elseif text:find("local bundles = {", 1, true) then
+                -- the official release bundles, pinned by sha256 in the recipe's bundles table, downloaded by xmakew
             elseif thin_wrapper(text) then
                 if unconverted[name] then
                     wrong(recipe, "is a thin wrapper of its component now: remove it from UNCONVERTED")

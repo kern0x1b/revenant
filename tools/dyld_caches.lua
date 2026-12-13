@@ -1,4 +1,4 @@
-local caches = import("@addon.revenant.apple.dyld_caches", {anonymous = true})
+local caches = import("apple.dyld_caches", {anonymous = true})
 
 local USAGE = [=[usage: ./xmakew l -P . tools/dyld_caches.lua [clone | test]
 
@@ -38,7 +38,7 @@ local function test_suite()
         count = count + 1
         assert(got == want, string.format("test %s: got %s, want %s", name, tostring(got), tostring(want)))
     end
-    local base = import("@addon.revenant.workspace", {anonymous = true}).fresh("dyld-caches")
+    local base = import("workspace", {anonymous = true}).fresh("dyld-caches")
     os.mkdir(base)
     local function cache(folder, release, files)
         for name, text in pairs(files) do

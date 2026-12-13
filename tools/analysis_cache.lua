@@ -1,6 +1,6 @@
 import("core.base.process")
 
-local analysis = import("@addon.revenant.analysis_cache", {anonymous = true})
+local analysis = import("analysis_cache", {anonymous = true})
 
 local root = path.absolute(path.directory(os.scriptdir()))
 
@@ -44,7 +44,7 @@ local function test_suite()
         count = count + 1
         assert(got == want, string.format("test %s: got %s, want %s", name, tostring(got), tostring(want)))
     end
-    local base = import("@addon.revenant.workspace", {anonymous = true}).fresh("analysis-cache")
+    local base = import("workspace", {anonymous = true}).fresh("analysis-cache")
     local function opt(home)
         return {home = path.join(base, home), store = path.join(base, "store")}
     end
