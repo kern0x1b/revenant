@@ -205,7 +205,7 @@ package("swift-crypto")
         local libdir = path.join(resources, "iphoneos")
         if package:config("shared") then
             local shared = import("@addon.revenant.apple.shared_runtime", {anonymous = true})
-            libdir = path.join(runtime:installdir("share"), "root", shared.folder_of(shared.package_name("swift-runtime", runtime:buildhash())))
+            libdir = path.join(runtime:installdir("share"), "root", shared.folder_of(shared.package_name("swift-runtime", shared.identity(runtime))))
         end
         local lib = path.join(objects, "libswift" .. main .. ".dylib")
         os.vrunv(toolchain:tool("cc"), table.join(common, {"-fuse-ld=" .. ld64, "-dynamiclib", "-install_name", "@rpath/libswift" .. main .. ".dylib",
