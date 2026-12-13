@@ -48,6 +48,16 @@ int main(void)
            "the realtime resolution is a microsecond, the precision of gettimeofday");
     expect(xl_answer_clock_resolution(4, NULL) == 0, "a NULL resolution is accepted");
 
+    /* The per-clock split is Darwin's own answer on macOS (clock_getres, read for each id): these are the ids
+     * whose answers the old fixed figure got wrong, so each one is checked against its own answer. */
+    struct { int clock; long nanoseconds; } darwin[] = {{0, 1000}, {6, 1000}, {12, 1000}, {4, want}, {5, want}, {8, want}, {9, want}, {16, want}};
+    for (unsigned i = 0; i < sizeof darwin / sizeof darwin[0]; i++) {
+        struct timespec ts = {0, 0};
+        char what[96];
+        snprintf(what, sizeof what, "clock %d answers the resolution Darwin gives it", darwin[i].clock);
+        expect(xl_answer_clock_resolution(darwin[i].clock, &ts) == 0 && ts.tv_nsec == darwin[i].nanoseconds, what);
+    }
+
     expect(xl_answer_prepare_flags(0) == 0, "prepare_v3 accepts no flags");
     expect(xl_answer_prepare_flags(XL_PREPARE_PERSISTENT) == 0, "prepare_v3 accepts PERSISTENT, a hint");
     expect(xl_answer_prepare_flags(0x02) == -1, "prepare_v3 refuses NORMALIZE, which the older sqlite cannot honour");

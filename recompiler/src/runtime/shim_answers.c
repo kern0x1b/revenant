@@ -5,14 +5,18 @@
 #include <stddef.h>
 #include <stdint.h>
 
+/* Which clocks answer with the mach tick and which with a microsecond. The split is Darwin's own answer for each
+ * clock id, read on macOS with clock_getres: CLOCK_MONOTONIC_RAW(_APPROX) (4, 5), CLOCK_UPTIME_RAW(_APPROX) (8, 9)
+ * and CLOCK_THREAD_CPUTIME_ID (16) report the mach tick, while CLOCK_REALTIME (0), CLOCK_MONOTONIC (6) and
+ * CLOCK_PROCESS_CPUTIME_ID (12) report a microsecond. */
 static int xl_clock_is_mach(int clock_id)
 {
-    return clock_id == 4 || clock_id == 5 || clock_id == 6 || clock_id == 8 || clock_id == 9;
+    return clock_id == 4 || clock_id == 5 || clock_id == 8 || clock_id == 9 || clock_id == 16;
 }
 
 static int xl_clock_is_microsecond(int clock_id)
 {
-    return clock_id == 0 || clock_id == 12 || clock_id == 16;
+    return clock_id == 0 || clock_id == 6 || clock_id == 12;
 }
 
 int xl_answer_clock_resolution(int clock_id, struct timespec *resolution)

@@ -12,9 +12,9 @@ extern "C" {
 #define XL_PREPARE_PERSISTENT 0x01u
 
 /* Resolution of a clock the guest asks for, in the form clock_getres returns it: 0 on success, -1 with errno
- * set to EINVAL for an unknown clock. The resolution is what the clock's source can tell apart: the mach
- * clocks (4, 5, 6, 8, 9) tick at the mach timebase, and the realtime and CPU clocks (0, 12, 16) come from
- * gettimeofday and getrusage, which count microseconds. */
+ * set to EINVAL for an unknown clock. The resolution is what the clock's source can tell apart, as Darwin
+ * answers it for each clock id: the mach-tick clocks (4, 5, 8, 9, 16) report the timebase tick, and the
+ * realtime, monotonic and process CPU clocks (0, 6, 12) report a microsecond. */
 int xl_answer_clock_resolution(int clock_id, struct timespec *resolution);
 
 /* 0 when sqlite3_prepare_v3 can honour these flags with an older sqlite, -1 when it must refuse them. */
