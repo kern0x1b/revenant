@@ -59,7 +59,7 @@ No test in the tree covers the iOS 6 device path of an entry unless its Checked 
   `reverbBlend`; a blend of zero applies neither and needs no ASA.
 - Gaps: the wet level of ASA is not calibrated against `AVAudioEnvironmentNode`'s reverb, so an equal blend gives equal dry and wet gains here,
   not equal loudness there.
-- Checked: host readback of `AL_GAIN` and the `rvsl` send at blends 0, 0.25 and 0.5 (`frameworks/Backports/tests/SceneKit/audio_test.m`).
+- Not checked on the host any more: the host test `audio_test.m` was removed in #285, because it played tones on the machine. It checked: host readback of `AL_GAIN` and the `rvsl` send at blends 0, 0.25 and 0.5.
 - Removal: a listening comparison on a device against `AVAudioEnvironmentNode` at the same blend.
 
 ### C9. Distance is OpenAL's clamped inverse law with `AVAudioEnvironmentNode`'s defaults
@@ -75,7 +75,7 @@ No test in the tree covers the iOS 6 device path of an entry unless its Checked 
 - Stands in for: SceneKit placing a custom node in its environment. The node is connected to the main mixer of a shared `AVAudioEngine`.
 - Gaps: a custom node is not positioned from its node's transform or from the listener, and `didFinishPlayback` is never called for it, because
   the node decides when its audio ends.
-- Checked: host attach on start and detach on stop (`audio_test.m`).
+- Not checked on the host any more: the host test `audio_test.m` was removed in #285, because it played tones on the machine. It checked: host attach on start and detach on stop.
 - Removal: an environment node that positions custom nodes, and an end notification for them.
 
 ### C11. `audioNode` is nil for players built from a source
@@ -100,8 +100,8 @@ No test in the tree covers the iOS 6 device path of an entry unless its Checked 
   `isVoiceProcessingAGCEnabled` set `kAUVoiceIOProperty_BypassVoiceProcessing` and `kAUVoiceIOProperty_VoiceProcessingEnableAGC`;
   `isVoiceProcessingInputMuted` makes the callback deliver zeros. A mixer tap is a post-render notify on the mixer's unit.
   `scheduleBuffer:atTime:options:completionCallbackType:completionHandler:` and `AVAudioSessionMediaServicesWereResetNotification` are implemented.
-- Checked: host attach, connect and detach against Apple's `AVAudioEngine` (`frameworks/Backports/tests/SceneKit/audio_test.m`). On an iPad 2
-  on iOS 6.1.3, the device probe `AudioVoiceProcessingProbe` (`frameworks/Backports/tests/device_probe/audio_voice_processing_main.m`) passes
+- Not checked on the host any more: the host test `audio_test.m` was removed in #285, because it played tones on the machine. It checked: host attach, connect and detach against Apple's `AVAudioEngine`. On an iPad 2
+  on iOS 6.1.3, the device probe `AudioVoiceProcessingProbe` (`frameworks/Backports/tests/device_probe/audio_voice_processing_main.m`, removed in #285 because it played sound on the phone) passed
   17 checks: voice processing switches on before the graph is built, the engine starts with the microphone, the mixer tap delivers 2048-frame
   mono 16 kHz chunks, the input tap delivers the same format, a muted input delivers only zeros, a bypassed one still delivers, and a
   played-back completion fires after the second of audio.
@@ -113,7 +113,7 @@ No test in the tree covers the iOS 6 device path of an entry unless its Checked 
   ours (`loops`, `positional`, `rate`, `reverbBlend`, `shouldStream`, `url`, `volume`).
 - Gaps: our archive keeps the URL, so a source decoded from it plays. Apple's archive of the same source decodes to a source with no URL, which
   cannot play.
-- Checked: the archive keys equal the macOS keys, and flags and values survive a round trip (`audio_test.m`).
+- Not checked on the host any more: the host test `audio_test.m` was removed in #285, because it played tones on the machine. It checked: the archive keys equal the macOS keys, and flags and values survive a round trip.
 - Removal: a decision to match Apple's nil `url`, or to keep the URL as the only way to play after decode.
 
 ### C14. Velocity is a finite difference of positions
@@ -128,7 +128,7 @@ No test in the tree covers the iOS 6 device path of an entry unless its Checked 
   absent as exports). They are resolved at run time with `alcGetProcAddress`, and a device without them raises
   `NSInternalInconsistencyException` on a start with a blend above zero. On the emulator the three procedures resolve (C16); no real-device
   check is in the tree.
-- Checked: host readback of the send through `alcASAGetSource` (`audio_test.m`).
+- Not checked on the host any more: the host test `audio_test.m` was removed in #285, because it played tones on the machine. It checked: host readback of the send through `alcASAGetSource`.
 - Removal: that check passing on a real 6.1.3 device.
 
 ### C16. The OpenAL device path, the audio session and streaming run only on the host and the emulator
@@ -136,12 +136,12 @@ No test in the tree covers the iOS 6 device path of an entry unless its Checked 
 - Stands in for: the output path of `AVAudioSession` and `AVAudioPlayer`, which SceneKit uses on the device. The OpenAL device, the ExtAudioFile
   decode, source playback and stream playback run on the macOS host and on the 6.1.3 emulator.
 - Gaps: no `AVAudioSession` category is set, so output follows the default session (mute switch, other audio). On the emulator (iPhone4,1)
-  the runtime case `frameworks/Backports/tests/runtime/cases/scenekit_audio.m` passes its positive mode: OpenAL opens an output device,
+  the runtime case `frameworks/Backports/tests/runtime/cases/scenekit_audio.m` (removed in #285, it played sound on the phone) passed its positive mode: OpenAL opens an output device,
   `ALC_EXT_ASA` is present, the three ASA procedures resolve through `alcGetProcAddress`, ExtAudioFile decodes a 2 s tone at 8000 Hz, and a
   source and a stream start and finish on their own. The tone fits its 3 s window with about 0.2 s of guest time to spare. The kernel reads the
   IO proc deadline (`CoreAudioHle::next_io_proc_deadline`) each time it chooses its next wakeup, so a callback in flight does not hide it; the
   IO proc keeps the grid of its start time (C22). Behaviour under host load is not checked.
-- Checked: the emulator case (positive and negative modes), and host tests of the same paths (`audio_test.m`, `action_run_test.m`).
+- Checked: the emulator case (positive and negative modes). The host tests of these paths no longer play sound (#285): `action_run_test.m` has no audio cases, and `audio_test.m` was removed.
 - Removal: a run on a real iPhone 4S with the mute switch set and other audio playing.
 
 ### C17. SCNView adopts SCNSceneRenderer; two members raise, and three properties store their value without effect
@@ -183,7 +183,7 @@ No test in the tree covers the iOS 6 device path of an entry unless its Checked 
 - Stands in for: the engine SceneKit uses for its audio. `SCNView.audioEngine` returns the shared `AVAudioEngine` that custom `AVAudioNode`
   players attach to (C10, C12). Source players play through OpenAL and are not on this engine, so attaching to it does not affect them.
 - Gaps: a caller that expects SceneKit's own engine to hold every player finds only the custom ones.
-- Checked: the node attach test (`audio_test.m`).
+- Not checked on the host any more: the host test `audio_test.m` was removed in #285, because it played tones on the machine. It checked: the node attach test.
 - Removal: moving source players onto the same engine, or documenting the split as the intended API.
 
 ### C20. Jittering accumulates up to eight samples while the frame does not change
@@ -501,7 +501,7 @@ The find backport stands in for the find of WebKit behind `UIFindInteraction` (i
   the app sees the sound before the gain.
 - Checked: `frameworks/Backports/tests/AVFoundation/player_volume_test.m` on the host (its `--negative` run fails) and on the device (target
   `PlayerVolumeTest`). The test reads the gain the items carry. A device probe, `PlayerSignalProbe`
-  (`frameworks/Backports/tests/device_probe/player_signal_main.m`), plays a tone and meters it with the phone's microphone; the levels order the
+  (`frameworks/Backports/tests/device_probe/player_signal_main.m`, removed in #285 because it played a tone), plays a tone and meters it with the phone's microphone; the levels order the
   cases, but the microphone path compresses, so they are not a calibrated gain. The backport's gain, the audio-mix mechanism and a change during
   playback order as expected.
 - Removal: none for iOS 6: a player-level gain, or a notification that an item joined a player, neither of which the 6.0 and 6.1.3 inventories show.

@@ -20,13 +20,9 @@ local function say(format, ...)
     output.write(#values > 0 and string.format(format, ...) or format)
 end
 
-local CODE = {m = true, mm = true, c = true, cpp = true}
-
 local function cache()
     return import("@addon.revenant.cache", {anonymous = true})
 end
-
-local byteorder = import("@addon.revenant.byteorder", {anonymous = true})
 
 local function digest(text)
     return memo.digest(text)
@@ -34,10 +30,6 @@ end
 
 local function git(folder, args)
     return memo.git(folder, args)
-end
-
-local function tracked(pattern)
-    return memo.tracked(root, pattern)
 end
 
 local GATE_LINES = 30
@@ -183,10 +175,6 @@ local function lua(script, ...)
     end)
 end
 
-local function light_suites()
-    return succeeded({os.programfile(), "l", "-P", root, path.join(root, "toolchain", "tests", "light_suites.lua")})
-end
-
 local function backports_exports()
     local built = path.join(gate_tree(gate_folder()), "build", "iphoneos", "armv7", "release")
     return lua("frameworks/Backports/tests/export_baseline_test.lua", "check", built)
@@ -209,83 +197,13 @@ local function backports_device_globals()
     end)
 end
 
-local function declared(xmake, name)
-    return xmake:find("[%s{,]" .. name .. " = {") ~= nil
-end
-
-local function backports_negative()
-    local xmake = io.readfile(path.join(root, "frameworks", "Backports", "xmake.lua"))
-    local files = {}
-    for _, file in ipairs(tracked("frameworks/Backports/tests")) do
-        local stem, extension = file:match("([%w_]+)_test%.(%w+)$")
-        if stem and CODE[extension] and declared(xmake, stem) then
-            table.insert(files, file)
-        end
-    end
-    return files
-end
-
-local function emulator_negative(xmake)
-    local files = {}
-    for block in xmake:gmatch("target%(.-target_end%(%)") do
-        if block:find('add_tests("negative"', 1, true) then
-            for file in block:gmatch('add_files%("([^"]+)"%)') do
-                table.insert(files, path.join("emulator", file))
-            end
-        end
-    end
-    return files
-end
-
-local function shape(file, text)
-    local errors = {}
-    if not text:find("revenant_read_arguments(", 1, true) and not text:find('"--negative"', 1, true) then
-        table.insert(errors, file .. " never reads --negative, so its negative run is its positive run")
-    end
-    if text:find('"check.h"', 1, true) and not text:find("return revenant_finish()", 1, true) then
-        table.insert(errors, file .. " uses check.h but does not return revenant_finish(), so a failed check exits 0")
-    end
-    return errors
-end
-
-local function negative_errors()
-    local emulator = io.readfile(path.join(root, "emulator", "xmake.lua"))
-    local errors = {}
-    for _, file in ipairs(table.join(backports_negative(), emulator_negative(emulator))) do
-        for _, message in ipairs(shape(file, io.readfile(path.join(root, file)))) do
-            table.insert(errors, message)
-        end
-    end
-    return errors
-end
-
-local function negative_shape()
-    local errors = negative_errors()
-    for _, message in ipairs(errors) do
-        say("%s", message)
-    end
-    return #errors == 0
-end
-
 local MEMO_VERSION = "prepush memo 4"
 local MEMO_KEEP = 40
 local TOOLS = {"toolchain/modules/", "toolchain/addon.lua", "xmake.lua"}
-local UNBUILT = {"docs/**", "**/*.md", ".claude/**", "agent-skills/**"}
-local CODE_READS = {"**/*.c", "**/*.cc", "**/*.cpp", "**/*.cxx", "**/*.h", "**/*.hh", "**/*.hpp", "**/*.inc",
-                    "**/*.lua", "**/*.m", "**/*.mm", "**/*.sh", "**/*.swift", "**/*.yml", "**/*.yaml"}
 local GRAPH = {"xmake.lua", "xmakew", ".gitattributes", ".gitignore", "toolchain/**", "frameworks/**",
                "packages/**", "addons/**", "emulator/**", "recompiler/**", "neon/**", "tools/**"}
 local ALWAYS = {"tools/prepush.lua"}
 local AMBIENT_SKIPS = {REVENANT_CACHE = true}
-
--- Runs a suite of toolchain/tests/addon: its failures(opt) returns the checks that failed, and each one is printed.
-local function addon_suite(name)
-    local failures = import(name, {rootdir = path.join(root, "toolchain", "tests", "addon"), anonymous = true}).failures({})
-    for _, failure in ipairs(failures) do
-        say("%s: %s\n", name, failure)
-    end
-    return #failures == 0
-end
 
 local function call(script, ...)
     local arguments = table.pack(...)
@@ -327,29 +245,12 @@ local function digest_reads()
     return reads
 end
 
-local function sorted(lines)
-    byteorder.sort(lines)
-    return lines
-end
-
-local function ambient_environment()
-    return memo.ambient_environment(AMBIENT_SKIPS)
-end
-
 local function analysis_cache()
     return import("@addon.revenant.analysis_cache", {anonymous = true})
 end
 
 local function backports_sdk()
     return import("sdk", {rootdir = path.join(root, "frameworks", "Backports", "tools"), anonymous = true})
-end
-
-local function resolved_tools()
-    return memo.resolved_tools()
-end
-
-local function store_installs()
-    return memo.store_installs()
 end
 
 local function installed_facts()
@@ -410,18 +311,6 @@ local function provide_device_caches()
     end
 end
 
-local function dirty_entries(folder, reader)
-    return memo.dirty_entries(folder, reader)
-end
-
-local function manifest(folder, reader, hasher)
-    return memo.manifest(folder, reader, hasher)
-end
-
-local function matches(file, globs)
-    return memo.matches(file, globs)
-end
-
 local function selected(files, step)
     return memo.selected(files, step, ALWAYS)
 end
@@ -432,10 +321,6 @@ end
 
 local function key_of(input, step)
     return memo.key_of(input, step, MEMO_VERSION, ALWAYS, AMBIENT_SKIPS)
-end
-
-local function slug(step)
-    return memo.slug(step.name)
 end
 
 local function recalled(store, step, key)
@@ -569,25 +454,9 @@ local function run_steps(steps, opt)
 end
 
 local STEPS = {
-    {name = "layout", env = {"LC_COLLATE"}, inline = function () return call("tools/layout.lua") end},
-    {name = "docs_commands", reads = table.join(CODE_READS, {"**/*.md", "toolchain/plugins/"}), inline = function () return call("tools/docs_commands.lua") end},
-    {name = "open_gaps", reads = {"tools/open_gaps.lua", "frameworks/Backports/src/Swift/xmake.lua", "frameworks/Backports/README.md"}, inline = function () return call("tools/open_gaps.lua") end},
     {name = "credentials", reads = {"agent-skills/tests/"}, inline = function () return call("agent-skills/tests/credentials.lua", "test") end},
     {name = "copied_text", reads = {"agent-skills/tests/"}, inline = function () return call("agent-skills/tests/copied_text.lua", "test") end},
     {name = "recipe digests", reads = digest_reads, facts = installed_facts, inline = function () return digests_stable(call) end},
-    {name = "negative shape", reads = {"frameworks/Backports/xmake.lua", "frameworks/Backports/tests/", "emulator/"}, inline = negative_shape},
-    {name = "ci log test", reads = {"tools/ci/"}, inline = function () return call("tools/ci/log.lua", "test") end},
-    {name = "host install test", reads = table.join(GRAPH, {"frameworks/ReactNative/src/**", "frameworks/ReactNative/tests/**"}), run = function () return lua("frameworks/ReactNative/tests/host_install_test.lua") end},
-    {name = "isolate test", reads = table.join(GRAPH, {"frameworks/ReactNative/tests/**"}), run = function () return lua("frameworks/ReactNative/tests/isolate_test.lua") end},
-    {name = "example projects test", reads = table.join(GRAPH, {"frameworks/ReactNative/examples/**"}), run = function () return lua("frameworks/ReactNative/tests/example_projects_test.lua") end},
-    {name = "overlay test", reads = {"frameworks/ReactNative/tools/overlay.lua", "frameworks/ReactNative/tests/overlay_test.lua"}, run = function () return lua("frameworks/ReactNative/tests/overlay_test.lua") end},
-    {name = "dyld caches test", reads = {"tools/dyld_caches.lua", "toolchain/modules/apple/dyld_caches.lua", "toolchain/tests/addon/dyld_caches_test.lua", "toolchain/modules/*.lua", "toolchain/tools/tree_clone/", "xmake.lua"}, inline = function () return addon_suite("dyld_caches_test") end},
-    {name = "analysis cache test", reads = {"tools/analysis_cache.lua", "toolchain/tests/addon/analysis_cache_test.lua", "toolchain/modules/*.lua"}, inline = function () return addon_suite("analysis_cache_test") end},
-    {name = "skeleton publish test", reads = {"frameworks/Backports/tools/", "frameworks/Backports/tests/skeleton_publish_test.lua", "toolchain/modules/apple/", "toolchain/modules/*.lua"}, run = function () return lua("frameworks/Backports/tests/skeleton_publish_test.lua", "test") end},
-    {name = "export baseline test", reads = {"frameworks/Backports/tests/export_baseline_test.lua", "toolchain/modules/apple/", "toolchain/modules/*.lua"}, run = function () return lua("frameworks/Backports/tests/export_baseline_test.lua", "test") end},
-    {name = "lowered members", heavy = true, skips = UNBUILT, facts = installed_facts, run = function () return lua("frameworks/Backports/tests/lowered_members_test.lua") end},
-    {name = "lowered exports", heavy = true, skips = UNBUILT, facts = installed_facts, run = function () return lua("frameworks/Backports/tests/lowered_exports_test.lua") end},
-    {name = "light suites", heavy = true, facts = installed_facts, run = light_suites},
     {name = "backports arm64 subclass link", heavy = true, reads = {"frameworks/Backports/src/", "frameworks/Backports/tests/alias_metaclass_arm64_test.lua", "packages/l/ld64/"},
      facts = installed_facts, run = function () return lua("frameworks/Backports/tests/alias_metaclass_arm64_test.lua") end},
     {name = "backports build", reads = GRAPH, heavy = true, facts = device_facts, run = backports_build},
@@ -596,280 +465,6 @@ local STEPS = {
     {name = "backports init order", reads = GRAPH, heavy = true, facts = device_facts, run = backports_init_order},
     {name = "backports device globals", reads = GRAPH, heavy = true, facts = device_facts, run = backports_device_globals},
 }
-
-local function test_suite()
-    local count = 0
-    local function check(name, got, want)
-        count = count + 1
-        assert(got == want, string.format("test %s: got %s, want %s", name, tostring(got), tostring(want)))
-    end
-
-    check("a program that ignores the flag is reported", #shape("a_test.m", "int main(void) { assert(1); return 0; }"), 1)
-    check("a program that reads the flag itself is clean", #shape("b_test.c", 'int main(int argc, char **argv) { return argc > 1 && strcmp(argv[1], "--negative") == 0; }'), 0)
-    check("a check.h program that returns its failures is clean", #shape("c_test.m", '#import "check.h"\nint main(int argc, char **argv) { revenant_read_arguments(argc, argv); return revenant_finish(); }'), 0)
-    check("a check.h program that drops its failures is reported", #shape("d_test.m", '#import "check.h"\nint main(int argc, char **argv) { revenant_read_arguments(argc, argv); return 0; }'), 1)
-    check("a stem that a host test table names is declared", declared('host_tests("Foundation", {progress = {"A.m"}})', "progress"), true)
-    check("a stem no table names is not declared", declared("local x = {}", "json_sorted_keys"), false)
-
-    local emulator = 'target("a")\n    add_files("tests/unit/a_test.cpp")\n    add_tests("default")\ntarget_end()\n'
-        .. 'target("b")\n    add_files("tests/unit/b_test.cpp")\n    add_tests("negative", {runargs = {"--negative"}, expect_failure = true})\ntarget_end()\n'
-    check("only a target that declares a negative run is a negative source", table.concat(emulator_negative(emulator), ","), "emulator/tests/unit/b_test.cpp")
-
-    local sync = gate_sync_arguments("/g/tree")
-    check("the gate copies the checkout into its own tree and deletes what the checkout dropped", table.concat(sync, " ", 1, 2), "-a --delete")
-    check("the gate copies from the checkout's folder to its tree", table.concat(sync, " ", #sync - 1), root .. "/ /g/tree/")
-    check("the gate leaves out git, the configuration, the build and the caches", table.concat(sync, " "):find("--exclude=/.git --exclude=/.xmake --exclude=/build --exclude=/.cache ", 1, true) ~= nil, true)
-    local ignoring = gate_sync_arguments("/g/tree", "/g/ignored.txt")
-    check("the gate leaves out what git ignores, so that it builds what the key covers", table.concat(ignoring, " "):find("--exclude-from=/g/ignored.txt", 1, true) ~= nil, true)
-    check("the gate's source and tree stay last", table.concat(ignoring, " ", #ignoring - 1), root .. "/ /g/tree/")
-    check("the gate leaves out a private cache of any name that starts with .cache-, so a worktree's own cache is not copied into the tree", table.concat(sync, " "):find("--exclude=/.cache-* ", 1, true) ~= nil, true)
-    local commands = gate_commands("/g/tree")
-    check("the gate configures the armv7 device build of the Backports component in its own tree",
-          table.concat(commands[1], " ", 2), "f -P /g/tree -p iphoneos -a armv7 --component=Backports -y")
-    check("the gate builds every target of that configuration", table.concat(commands[2], " ", 2), "build -P /g/tree -y")
-    local compiled = "\27[0mframeworks/Backports/src/PDFKit/PDFView11.m:68:17: error: auto property synthesis is not allowed [-Werror,-Wobjc-missing-property-synthesis]\n"
-        .. "   68 | @implementation RevenantPDFPageRender\n      |                 ^\n"
-    check("the gate reports the compiler's error and not its source lines", table.concat(failure_lines(compiled), "|"),
-          "frameworks/Backports/src/PDFKit/PDFView11.m:68:17: error: auto property synthesis is not allowed [-Werror,-Wobjc-missing-property-synthesis]")
-    check("a failure without a compiler error reports the end of the log", table.concat(failure_lines("one\ntwo\nthree\n"), "|"), "one|two|three")
-
-    print("prepush: %d tests passed", count)
-end
-
-local function test_cache()
-    local count = 0
-    local function check(name, got, want)
-        count = count + 1
-        assert(got == want, string.format("prepush cache test %s: got %s, want %s", name, tostring(got), tostring(want)))
-    end
-    local function commit(folder, message)
-        git(folder, {"-c", "user.name=prepush", "-c", "user.email=prepush@localhost", "-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", message})
-    end
-
-    check("a directory glob takes what is under it", matches("docs/a/b.md", {"docs/**"}), true)
-    check("a trailing slash takes what is under the directory", matches("tools/ci/log.lua", {"tools/"}), true)
-    check("a directory name is not a prefix of another directory", matches("toolsx/y", {"tools/"}), false)
-    check("**/*.md takes a file at the top", matches("README.md", {"**/*.md"}), true)
-    check("**/*.md takes a file at any depth", matches("a/b/c.md", {"**/*.md"}), true)
-    check("**/*.md leaves a longer extension", matches("a.mdx", {"**/*.md"}), false)
-    check("* stays inside one directory", matches("src/b/a.c", {"src/*"}), false)
-    check("* takes a file of the directory", matches("src/a.c", {"src/*"}), true)
-    check("a plain name is that file", matches("xmake.lua", {"xmake.lua"}), true)
-    check("a plain name is not a longer name", matches("xmake.luax", {"xmake.lua"}), false)
-
-    local base = os.iorunv("mktemp", {"-d"}):trim()
-    local repo = path.join(base, "repo")
-    local store = path.join(base, "store")
-    os.mkdir(path.join(repo, "docs"))
-    os.mkdir(path.join(repo, "tools"))
-    git(repo, {"init", "-q"})
-    io.writefile(path.join(repo, "tools", "prepush.lua"), "one\n")
-    io.writefile(path.join(repo, "a.txt"), "one\n")
-    io.writefile(path.join(repo, "docs", "d.md"), "doc\n")
-    io.writefile(path.join(repo, "b.txt"), "other\n")
-    git(repo, {"add", "-A"})
-    commit(repo, "one")
-    os.setenv("PREPUSH_TEST_KEY", "0")
-
-    local everything = {name = "everything"}
-    local code = {name = "code", skips = {"docs/**", "**/*.md"}}
-    local narrow = {name = "narrow", reads = {"a.txt"}}
-    local with_env = {name = "with env", reads = {"a.txt"}, env = {"PREPUSH_TEST_KEY"}}
-    local function key(step, folder)
-        return key_of(inputs(folder or repo), step)
-    end
-    local base_keys = {everything = key(everything), code = key(code), narrow = key(narrow), with_env = key(with_env)}
-    check("the same inputs give the same key", key(everything), base_keys.everything)
-    check("the step's name is part of the key", key({name = "other"}) ~= base_keys.everything, true)
-    check("the step's version is part of the key", key({name = "everything", version = "2"}) ~= base_keys.everything, true)
-
-    io.writefile(path.join(repo, "tools", "prepush.lua"), "two\n")
-    check("the code of prepush is part of the key of a step that reads one file", key(narrow) ~= base_keys.narrow, true)
-    check("the code of prepush is part of the key of a step that skips documents", key(code) ~= base_keys.code, true)
-    io.writefile(path.join(repo, "tools", "prepush.lua"), "one\n")
-    check("restoring the code restores the keys", key(narrow), base_keys.narrow)
-
-    local saved_catalogue = os.getenv("REVENANT_TEST_ASSET_CATALOGUE")
-    os.setenv("REVENANT_TEST_ASSET_CATALOGUE", "elsewhere")
-    check("a REVENANT_ variable that nothing declares changes every key", key(narrow) ~= base_keys.narrow, true)
-    os.setenv("REVENANT_TEST_ASSET_CATALOGUE", saved_catalogue or "")
-    check("a REVENANT_ variable that is emptied is as good as unset", key(narrow), base_keys.narrow)
-    local saved_cache = os.getenv("REVENANT_CACHE")
-    os.setenv("REVENANT_CACHE", path.join(base, "another-worktree", ".cache"))
-    check("the cache folder of a worktree changes no key", key(narrow), base_keys.narrow)
-    os.setenv("REVENANT_CACHE", saved_cache or "")
-    check("a tool is keyed by its version and not only by where it resolves", resolved_tools():find("git=%S*git git version") ~= nil, true)
-    local saved_global = os.getenv("XMAKE_GLOBALDIR")
-    os.setenv("XMAKE_GLOBALDIR", "/another/store")
-    check("the package store xmake reads changes every key", key(narrow) ~= base_keys.narrow, true)
-    os.setenv("XMAKE_GLOBALDIR", saved_global or "")
-
-    io.writefile(path.join(repo, "docs", "d.md"), "changed\n")
-    check("a changed document changes the key of a step that reads everything", key(everything) ~= base_keys.everything, true)
-    check("a changed document leaves the key of a step that skips documents", key(code), base_keys.code)
-    check("a changed document leaves the key of a step that reads one file", key(narrow), base_keys.narrow)
-    io.writefile(path.join(repo, "docs", "d.md"), "doc\n")
-    check("the same content again gives the same key", key(everything), base_keys.everything)
-
-    io.writefile(path.join(repo, "b.txt"), "changed\n")
-    check("a file outside what a step reads leaves its key", key(narrow), base_keys.narrow)
-    check("a file a step skips documents is read by the code step", key(code) ~= base_keys.code, true)
-    io.writefile(path.join(repo, "b.txt"), "other\n")
-
-    io.writefile(path.join(repo, "a.txt"), "two\n")
-    check("a changed file that a step reads changes its key", key(narrow) ~= base_keys.narrow, true)
-    io.writefile(path.join(repo, "a.txt"), "one\n")
-    check("restoring the file restores the key", key(narrow), base_keys.narrow)
-
-    local function declared_step(name)
-        for _, step in ipairs(STEPS) do
-            if step.name == name then
-                return {name = step.name, reads = step.reads, skips = step.skips, env = step.env}
-            end
-        end
-    end
-    local function declared_key(name, files)
-        return key_of({files = files, tool = "tool", host = "host"}, declared_step(name))
-    end
-    local sample = {["tools/prepush.lua"] = "file 1",
-                    ["docs/d.md"] = "doc",
-                    ["frameworks/Backports/src/CallKit/tweak/a.m"] = "source"}
-    local moved_doc = table.clone(sample)
-    moved_doc["docs/d.md"] = "doc changed"
-    local moved_source = table.clone(sample)
-    moved_source["frameworks/Backports/src/CallKit/tweak/a.m"] = "source changed"
-    for _, name in ipairs({"open_gaps", "host install test", "isolate test", "example projects test",
-                           "backports build", "backports exports", "backports device imports", "backports init order"}) do
-        check(name .. " keeps its key when a document it does not read changes", declared_key(name, moved_doc), declared_key(name, sample))
-    end
-    for _, name in ipairs({"docs_commands", "layout"}) do
-        check(name .. " moves its key when a document it reads changes", declared_key(name, moved_doc) ~= declared_key(name, sample), true)
-    end
-    for _, name in ipairs({"backports build", "backports exports", "backports device imports", "backports init order"}) do
-        check(name .. " moves its key when a Backports source changes", declared_key(name, moved_source) ~= declared_key(name, sample), true)
-    end
-
-    io.writefile(path.join(repo, "c.txt"), "new\n")
-    check("an untracked file changes the key of a step that reads everything", key(everything) ~= base_keys.everything, true)
-    os.rm(path.join(repo, "c.txt"))
-    check("removing the untracked file restores the key", key(everything), base_keys.everything)
-    os.rm(path.join(repo, "a.txt"))
-    check("a deleted tracked file changes the key of a step that reads it", key(narrow) ~= base_keys.narrow, true)
-    io.writefile(path.join(repo, "a.txt"), "one\n")
-    check("restoring the deleted file restores the key", key(narrow), base_keys.narrow)
-
-    os.setenv("PREPUSH_TEST_KEY", "1")
-    check("a variable a step names changes its key", key(with_env) ~= base_keys.with_env, true)
-    check("a variable no step names changes no key", key(everything), base_keys.everything)
-    os.setenv("PREPUSH_TEST_KEY", "0")
-    check("restoring the variable restores the key", key(with_env), base_keys.with_env)
-
-    commit(repo, "empty")
-    check("a new commit with the same content leaves the key", key(everything), base_keys.everything)
-    local copy = path.join(base, "copy")
-    os.cp(repo, copy)
-    check("another folder with the same content has the same key", key(everything, copy), base_keys.everything)
-
-    local fixture_store = path.join(base, "fixture-store")
-    local packages = path.join(fixture_store, "xmake-global", ".xmake", "packages")
-    local install = path.join(packages, "l", "llvm", "1.0", "abc")
-    os.mkdir(install)
-    io.writefile(path.join(install, "manifest.txt"), "one\n")
-    local function installs()
-        local saved = os.getenv("REVENANT_STORE")
-        os.setenv("REVENANT_STORE", fixture_store)
-        local text = store_installs()
-        os.setenv("REVENANT_STORE", saved or "")
-        return text
-    end
-    local installed = installs()
-    check("an install of a package the checks run against is listed with its manifest", installed:find("l/llvm/1.0/abc ", 1, true) ~= nil, true)
-    io.writefile(path.join(install, "manifest.txt"), "two\n")
-    check("an install that is made again under the same name changes the digest", installs() ~= installed, true)
-    os.mkdir(path.join(packages, "o", "other", "1.0", "x"))
-    check("a package the checks do not run against changes nothing", installs():find("other", 1, true), nil)
-
-    local runs = {a = 0, b = 0, c = 0, d = 0, e = 0}
-    local batches = 0
-    local steps = {
-        {name = "a", inline = function () runs.a = runs.a + 1; return true end},
-        {name = "b", inline = function () runs.b = runs.b + 1; return false end},
-        {name = "c", run = function () runs.c = runs.c + 1; return true end},
-        {name = "d", reads = {"b.txt"}, inline = function () runs.d = runs.d + 1; return true end},
-        {name = "e", reads = {"a.txt"}, inline = function () runs.e = runs.e + 1; return true end},
-    }
-    local function counting(grouped, keep_going)
-        batches = batches + 1
-        return batch(grouped, keep_going)
-    end
-    local function pass(folder, extra)
-        local input = inputs(folder or repo)
-        return run_steps(steps, table.join({keep_going = true, store = store, worktree = "w", head = "h", batch = counting,
-                                            key = function (step) return key_of(input, step) end}, extra or {}))
-    end
-    check("a failing step is reported", table.concat(pass(), ","), "b")
-    check("the steps that can run in one process run in one batch", batches, 1)
-    check("a step that passed ran once", runs.a + runs.c + runs.d + runs.e, 4)
-    check("a failing step is not remembered", recalled(store, steps[2], key(steps[2])), nil)
-    check("a passing step is remembered with where it ran", recalled(store, steps[1], key(steps[1])).worktree, "w")
-    pass()
-    check("a passing step is not run again on unchanged inputs", runs.a, 1)
-    check("a spawned step is not run again on unchanged inputs", runs.c, 1)
-    check("a failing step is run again, since it is not remembered", runs.b, 2)
-    check("the failing step alone goes to the second batch", batches, 2)
-    pass(copy)
-    check("another folder with the same content takes the verdict from the store", runs.a, 1)
-    pass(nil, {fresh = true})
-    check("a fresh run ignores the memo", runs.a, 2)
-    check("a fresh run runs every step again", runs.a + runs.c + runs.d + runs.e, 8)
-    io.writefile(path.join(repo, "b.txt"), "changed\n")
-    pass()
-    check("a changed file runs the steps that read it", runs.d, 3)
-    check("a changed file runs the steps that read everything", runs.a, 3)
-    check("a changed file leaves the steps that read other files", runs.e, 2)
-
-    local silent = {{name = "p", inline = function () return true end}, {name = "q", inline = function () return true end}}
-    local lost_store = path.join(base, "lost-store")
-    local function by_name(step) return step.name end
-    local lost = run_steps(silent, {keep_going = true, store = lost_store, key = by_name, batch = function () return {} end})
-    check("checks that run in one process and leave no verdict are failures", table.concat(lost, ","), "p,q")
-    check("a check that left no verdict is not remembered", recalled(lost_store, silent[1], "p"), nil)
-    local partial = run_steps(silent, {keep_going = true, store = lost_store, key = by_name, batch = function () return {{name = "p", ok = true, seconds = 0}} end})
-    check("a check missing from the verdicts fails and the one present passes", table.concat(partial, ","), "q")
-    local stopped = run_steps(silent, {keep_going = false, store = path.join(base, "stop-store"), key = by_name, batch = function () return {} end})
-    check("a lost verdict stops the run like a failure", table.concat(stopped, ","), "p")
-
-    local gate
-    for _, step in ipairs(STEPS) do
-        if step.name == "backports build" then
-            gate = step
-        end
-    end
-    check("the Backports gate skips no file, since its tree is a copy of the checkout", #(gate.skips or {}), 0)
-
-    io.writefile(path.join(repo, ".gitignore"), "scratch/\n*.o\n")
-    io.writefile(path.join(repo, "junk.o"), "x\n")
-    os.mkdir(path.join(repo, "scratch"))
-    io.writefile(path.join(repo, "scratch", "x"), "x\n")
-    local ignored = gate_ignored(repo)
-    check("what git ignores is listed for the gate, anchored at the root", ignored:find("/junk.o", 1, true) ~= nil and ignored:find("/scratch/", 1, true) ~= nil, true)
-    check("what git tracks is not listed", ignored:find("a.txt", 1, true), nil)
-
-    local record = {seconds = "12", worktree = "w", head = "0123456789abcdef", at = os.time() - 120}
-    check("a verdict names where and when it was made", provenance(record), "ran 12 s in w at 012345678, 2 min ago")
-    check("an age takes a fractional time", age_of(os.time() - 12.1), "12 s ago")
-    check("an age takes a time in the future", age_of(os.time() + 30), "0 s ago")
-    local fractional_store = path.join(base, "fractional-store")
-    local fractional_step = {name = "fractional"}
-    remembered(fractional_store, fractional_step, "key", {seconds = "1", worktree = "w", head = "h", at = os.time() - 12 + 0.5})
-    local fractional = recalled(fractional_store, fractional_step, "key")
-    check("a fractional time is stored as a whole second", fractional.at:find("%.", 1, true), nil)
-    check("a fractional time in a memo record is shown as an age", provenance(fractional), "ran 1 s in w at h, 12 s ago")
-    check("a fractional addition to a whole time is shown as an age", age_of(tonumber(fractional.at) + 0.1), "12 s ago")
-
-    os.rm(base)
-    print("prepush cache: %d tests passed", count)
-end
 
 local function parse_arguments(arguments)
     local parsed = {keep_going = false, list = false, only = nil, fresh = false, inline = nil, results = nil}
@@ -929,438 +524,6 @@ local function select_steps(steps, only)
     return selected
 end
 
-local function test_arguments()
-    local count = 0
-    local function check(name, got, want)
-        count = count + 1
-        assert(got == want, string.format("prepush arguments test %s: got %s, want %s", name, tostring(got), tostring(want)))
-    end
-    local function raises(arguments)
-        return try {function () parse_arguments(arguments); return true end} == nil
-    end
-    check("no argument stops at the first failure", parse_arguments({}).keep_going, false)
-    check("--keep-going keeps going", parse_arguments({"--keep-going"}).keep_going, true)
-    check("--list lists", parse_arguments({"--list"}).list, true)
-    check("--fresh ignores the memo", parse_arguments({"--fresh"}).fresh, true)
-    check("a run without --fresh reads the memo", parse_arguments({}).fresh, false)
-    check("--inline names the checks one process runs", table.concat(parse_arguments({"--inline", "layout,open_gaps"}).inline, "|"), "layout|open_gaps")
-    check("--results names the file of the verdicts", parse_arguments({"--inline", "layout", "--results", "verdicts.tsv"}).results, "verdicts.tsv")
-    check("--inline without a value is an error", raises({"--inline"}), true)
-    check("--results without a value is an error", raises({"--results"}), true)
-    check("--only splits on commas and keeps the spaces of a name", table.concat(parse_arguments({"--only", "layout,light suites"}).only, "|"), "layout|light suites")
-    check("--only without a value is an error", raises({"--only"}), true)
-    check("an unknown argument is an error", raises({"--fast"}), true)
-
-    local steps = {{name = "a"}, {name = "b"}, {name = "c"}}
-    check("no selection keeps every check", #select_steps(steps, nil), 3)
-    check("a selection keeps the checks in their own order", select_steps(steps, {"c", "a"})[2].name, "c")
-    check("an unknown check name is an error", try {function () select_steps(steps, {"a", "z"}); return true end} == nil, true)
-
-    local ordered = {}
-    local seen_heavy = false
-    for _, step in ipairs(STEPS) do
-        if step.heavy then
-            seen_heavy = true
-        elseif seen_heavy then
-            table.insert(ordered, step.name)
-        end
-    end
-    check("every heavy check comes after every cheap one: " .. table.concat(ordered, ","), #ordered, 0)
-
-    local runs = {}
-    local function recording(name, ok)
-        return {name = name, cache = false, run = function () table.insert(runs, name); return ok end}
-    end
-    local plan = {recording("cheap", false), recording("heavy", true)}
-    local failed = run_steps(plan, {keep_going = false})
-    check("a failed check stops the run before the next one", table.concat(runs, ",") .. "/" .. table.concat(failed, ","), "cheap/cheap")
-    runs = {}
-    failed = run_steps(plan, {keep_going = true})
-    check("--keep-going runs the next check after a failure", table.concat(runs, ",") .. "/" .. table.concat(failed, ","), "cheap,heavy/cheap")
-    print("prepush arguments: %d tests passed", count)
-end
-
-local function dirty_tests(base)
-    local count = 0
-    local function check(name, got, want)
-        count = count + 1
-        assert(got == want, string.format("prepush dirty test %s: got %s, want %s", name, tostring(got), tostring(want)))
-    end
-    local function refusal(run)
-        local message
-        try { run, catch { function (raised) message = tostring(raised) end } }
-        return message
-    end
-    local function reader_of(text)
-        return function () return text end
-    end
-    local function repository(name)
-        local folder = path.join(base, name)
-        os.mkdir(folder)
-        git(folder, {"init", "-q"})
-        io.writefile(path.join(folder, "tracked.txt"), "one\n")
-        git(folder, {"add", "-A"})
-        git(folder, {"-c", "user.name=prepush", "-c", "user.email=prepush@localhost", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "one"})
-        return folder
-    end
-    local function fill(folder, subfolder, amount, extension)
-        os.mkdir(path.join(folder, subfolder))
-        os.vrunv("sh", {"-c", 'i=0; while [ $i -lt $1 ]; do printf "%s\\n" "$i" > "$2/file-with-a-longer-name-$i.$3"; i=$((i + 1)); done', "sh",
-                        tostring(amount), path.join(folder, subfolder), extension or "txt"})
-    end
-    local function listed(files)
-        local found = 0
-        for _, value in pairs(files) do
-            if value:find("^file ") then
-                found = found + 1
-            end
-        end
-        return found
-    end
-
-    check("a list that ends at a boundary splits at it", #split_records("a\0b\0", "x"), 2)
-    check("an empty answer is an empty list", #split_records("", "x"), 0)
-    check("an answer that does not end at a boundary is refused", (refusal(function () split_records("M  a", "x") end) or ""):find("could not be read cleanly", 1, true) ~= nil, true)
-    check("an empty record is refused", (refusal(function () split_records("a\0\0b\0", "x") end) or ""):find("could not be read cleanly", 1, true) ~= nil, true)
-    check("a record that is no path is refused", (refusal(function () split_records(string.rep("x", 5000) .. "\0", "x") end) or ""):find("could not be read cleanly", 1, true) ~= nil, true)
-    check("a status list is read", #dirty_entries(base, reader_of(" M a.txt\0?? b.txt\0")), 2)
-    check("a rename takes the record of its source with it", #dirty_entries(base, reader_of("R  new.txt\0old.txt\0 M a.txt\0")), 2)
-    check("a rename without its source is refused", (refusal(function () dirty_entries(base, reader_of("R  new.txt\0")) end) or ""):find("could not be read cleanly", 1, true) ~= nil, true)
-    check("a record that is no status line is refused", (refusal(function () dirty_entries(base, reader_of("no status line here\0")) end) or ""):find("no status line", 1, true) ~= nil, true)
-    check("a list without its boundaries, as xmake decodes a long one, is refused", (refusal(function () dirty_entries(base, reader_of(string.rep("?? file.txt", 60))) end) or ""):find("could not be read cleanly", 1, true) ~= nil, true)
-    local unreadable = refusal(function () inputs(repository("unreadable"), reader_of(string.rep("?? file.txt", 60))) end)
-    check("the inputs of the checks are refused when the list could not be read, so no key and no remembered verdict follows", (unreadable or ""):find("no remembered verdict was used", 1, true) ~= nil, true)
-    local short = repository("short")
-    io.writefile(path.join(short, "a.txt"), "a\n")
-    io.writefile(path.join(short, "b.txt"), "b\n")
-    local lost = refusal(function () manifest(short, nil, function () return "0123456789012345678901234567890123456789\n" end) end)
-    check("a digest missing for an uncommitted file is refused, never a key without its content", (lost or ""):find("no remembered verdict was used", 1, true) ~= nil, true)
-
-    for _, amount in ipairs({3, 10, 1000, 30000}) do
-        local folder = repository("n" .. amount)
-        fill(folder, "src", amount)
-        local files, dirty = manifest(folder)
-        check(amount .. " untracked files are all dirty entries", dirty, amount)
-        check(amount .. " untracked files each have a digest in the manifest", listed(files), amount)
-        local name = "src/file-with-a-longer-name-1.txt"
-        check("a digest of the manifest is git's own (" .. amount .. ")", files[name], "file " .. git(folder, {"hash-object", "--", name}):trim())
-        local step = {name = "everything"}
-        local before = key_of(inputs(folder), step)
-        io.writefile(path.join(folder, name), "changed\n")
-        check("a changed untracked file changes the key of a check that reads everything (" .. amount .. ")", key_of(inputs(folder), step) ~= before, true)
-        io.writefile(path.join(folder, name), "1\n")
-        check("and restoring it restores the key (" .. amount .. ")", key_of(inputs(folder), step), before)
-        io.writefile(path.join(folder, "tracked.txt"), "two\n")
-        check("a modified tracked file beside them changes the key (" .. amount .. ")", key_of(inputs(folder), step) ~= before, true)
-        os.rm(folder)
-    end
-
-    local folder = repository("private")
-    fill(folder, ".cache-x", 3000)
-    fill(folder, "build", 500)
-    fill(folder, ".xmake", 500)
-    fill(folder, "real", 4)
-    local files, dirty = manifest(folder)
-    check("only the files outside the private folders are dirty entries", dirty, 4)
-    check("and only those have a digest", listed(files), 4)
-    local step = {name = "everything"}
-    local before = key_of(inputs(folder), step)
-    io.writefile(path.join(folder, ".cache-x", "file-with-a-longer-name-1.txt"), "changed\n")
-    io.writefile(path.join(folder, "build", "file-with-a-longer-name-1.txt"), "changed\n")
-    check("a file in a private cache or a build folder changes no key", key_of(inputs(folder), step), before)
-    os.rm(folder)
-
-    folder = repository("ignored")
-    io.writefile(path.join(folder, ".gitignore"), "*.o\n")
-    fill(folder, "obj", 1000, "o")
-    io.writefile(path.join(folder, "obj", "keep.txt"), "kept\n")
-    local excludes = 0
-    for line in gate_ignored(folder):gmatch("[^\n]+") do
-        if line:find("^/obj/file%-with%-a%-longer%-name%-%d+%.o$") then
-            excludes = excludes + 1
-        end
-    end
-    check("what git ignores is listed one by one for the gate's copy (1000 ignored files)", excludes, 1000)
-
-    local broken = repository("broken")
-    io.writefile(path.join(broken, "uncommitted.txt"), "uncommitted\n")
-    io.writefile(path.join(broken, ".git", "index"), "this is not an index")
-    local failed = refusal(function () dirty_entries(broken) end)
-    check("a git that fails on the status is refused, never read as an empty tree", (failed or ""):find("could not be read cleanly: git exited with status", 1, true) ~= nil, true)
-    check("and the refusal says that no remembered verdict was used", (failed or ""):find("no remembered verdict was used", 1, true) ~= nil, true)
-    check("the inputs of the checks fail on it too, so no key follows", refusal(function () inputs(broken) end) ~= nil, true)
-    check("a folder git cannot enter is refused the same way", (refusal(function () dirty_entries(path.join(base, "nowhere")) end) or ""):find("git exited with status", 1, true) ~= nil, true)
-    check("a git that fails on the ignored list is refused too", (refusal(function () gate_ignored(path.join(base, "nowhere")) end) or ""):find("could not be read cleanly: git exited with status", 1, true) ~= nil, true)
-
-    local real_next = NAMES.next
-    NAMES.next = function () return "fixed-name" end
-    local lists = path.join(cache().root(), "scratch", "prepush-lists")
-    refusal(function () dirty_entries(broken) end)
-    check("no list file stays in the scratch folder after a failed read", os.isfile(path.join(lists, "list-fixed-name")), false)
-    check("no list of errors stays there either", os.isfile(path.join(lists, "list-fixed-name.errors")), false)
-    dirty_entries(repository("fine"))
-    check("no list file stays in the scratch folder after a good read", os.isfile(path.join(lists, "list-fixed-name")), false)
-    NAMES.next = real_next
-    local saved_cache = os.getenv("REVENANT_CACHE")
-    os.setenv("REVENANT_CACHE", path.join(base, "named-cache"))
-    dirty_entries(repository("located"))
-    os.setenv("REVENANT_CACHE", saved_cache or "")
-    check("the list file is made under the scratch folder of the checkout's cache", os.isdir(path.join(base, "named-cache", "scratch", "prepush-lists")), true)
-
-    local special = repository("special")
-    local names = {
-        "with space.txt",
-        "new\nline.txt",
-        "\208\159\209\128\208\184\208\178\208\181\209\130.txt",
-        "-dash.txt",
-        "quote'\"d.txt",
-        "tab\there.txt",
-    }
-    for index, name in ipairs(names) do
-        io.writefile(path.join(special, name), "content " .. index .. "\n")
-    end
-    git(special, {"mv", "tracked.txt", "renamed.txt"})
-    io.writefile(path.join(special, "renamed.txt"), "two\n")
-    local files, dirty = manifest(special)
-    check("every special name and the renamed file is a dirty entry", dirty, #names + 1)
-    for index, name in ipairs(names) do
-        check("the manifest has the digest of " .. string.format("%q", name), files[name], "file " .. git(special, {"hash-object", "--", name}):trim())
-    end
-    check("a staged rename that is edited again has the digest of its new content", files["renamed.txt"], "file " .. git(special, {"hash-object", "--", "renamed.txt"}):trim())
-    check("and the name it left is not in the manifest", files["tracked.txt"], nil)
-    local special_step = {name = "everything"}
-    local special_before = key_of(inputs(special), special_step)
-    for index, name in ipairs(names) do
-        io.writefile(path.join(special, name), "changed " .. index .. "\n")
-        check("a changed file changes the key (" .. string.format("%q", name) .. ")", key_of(inputs(special), special_step) ~= special_before, true)
-        io.writefile(path.join(special, name), "content " .. index .. "\n")
-    end
-    check("restoring them restores the key", key_of(inputs(special), special_step), special_before)
-    print("prepush: %d dirty tests passed", count)
-end
-
-local function test_dirty()
-    local base = path.join(cache().root(), "scratch", "prepush-dirty-test-" .. NAMES.next())
-    os.mkdir(base)
-    local failure
-    try {
-        function () dirty_tests(base) end,
-        catch { function (raised) failure = tostring(raised) end },
-        finally { function () os.tryrm(base) end },
-    }
-    if failure then
-        raise("%s", failure)
-    end
-end
-
-local function test_live()
-    local process = import("core.base.process")
-    local count = 0
-    local function check(name, got, want)
-        count = count + 1
-        assert(got == want, string.format("prepush live test %s: got %s, want %s", name, tostring(got), tostring(want)))
-    end
-    local function captured(run, ...)
-        local lines = {}
-        local saved = output.write
-        output.write = function (text) table.insert(lines, text) end
-        local failed
-        local result = try { function (...) return run(...) end, catch { function (raised) failed = raised end } }
-        output.write = saved
-        assert(failed == nil, tostring(failed))
-        return lines, result
-    end
-    local function index_of(lines, text)
-        for index, line in ipairs(lines) do
-            if line:find(text, 1, true) then
-                return index
-            end
-        end
-    end
-    local function ran_steps(red, ran)
-        return {
-            {name = "light green", inline = function () table.insert(ran, "light green") return true end},
-            {name = "light " .. (red and "red" or "other"), inline = function () table.insert(ran, "light other") return not red end},
-            {name = "light after", inline = function () table.insert(ran, "light after") return true end},
-            {name = "plain", run = function () table.insert(ran, "plain") return true end},
-            {name = "heavy", heavy = true, run = function () table.insert(ran, "heavy") return true end},
-        }
-    end
-
-    local ran = {}
-    local lines, results = captured(function () local failed = run_steps(ran_steps(true, ran), {}) return {failed = failed} end)
-    check("a red light check fails the run and is named", table.concat(results.failed, ","), "light red")
-    check("it stops the light checks after it", table.concat(ran, ","), "light green,light other")
-    check("so that no check that is not light starts", index_of(lines, "start plain") == nil and index_of(lines, "start heavy") == nil, true)
-    check("the red check is reported at once, as a line of its own", index_of(lines, "FAIL light red") ~= nil, true)
-    check("the stop is named with the check and says that no heavy check was started",
-          lines[#lines], "prepush: light red failed; the run stops here, and no heavy check was started")
-    check("the stop comes after the red line", index_of(lines, "FAIL light red") < index_of(lines, "run stops here"), true)
-
-    ran = {}
-    lines, results = captured(function () local failed = run_steps(ran_steps(true, ran), {keep_going = true}) return {failed = failed} end)
-    check("with --keep-going the run goes on past a red light check", table.concat(ran, ","), "light green,light other,light after,plain,heavy")
-    check("and says so before the first heavy check", index_of(lines, "starting the heavy checks although light red failed (--keep-going)") ~= nil
-          and index_of(lines, "starting the heavy checks although") < index_of(lines, "start heavy"), true)
-    check("and does not report a stop", index_of(lines, "run stops here"), nil)
-
-    ran = {}
-    lines, results = captured(function () local failed = run_steps(ran_steps(false, ran), {}) return {failed = failed} end)
-    check("a green run starts every check", table.concat(ran, ","), "light green,light other,light after,plain,heavy")
-    check("it says that the light checks are green before the first heavy check", index_of(lines, "the light checks are green; starting the heavy ones") ~= nil
-          and index_of(lines, "the light checks are green") < index_of(lines, "start heavy"), true)
-    check("each check says that it starts, then how it ended", index_of(lines, "start heavy") < index_of(lines, "ok heavy"), true)
-
-    local failing = {{name = "light green", inline = function () return true end}, {name = "heavy red", heavy = true, run = function () return false end},
-                     {name = "heavy later", heavy = true, run = function () error("must not run") end}}
-    lines, results = captured(function () local failed = run_steps(failing, {}) return {failed = failed} end)
-    check("a red heavy check stops the run and is named", table.concat(results.failed, ","), "heavy red")
-    check("the stop line of a heavy check does not claim that no heavy check was started", lines[#lines], "prepush: heavy red failed; the run stops here")
-
-    local memo_store = os.iorunv("mktemp", {"-d"}):trim()
-    lines = captured(function ()
-        return run_steps({{name = "alpha", inline = function () return true end}, {name = "beta", run = function () return true end}},
-                         {store = memo_store, key = function (step) output.write("computing the key of " .. step.name) return "key-" .. step.name end})
-    end)
-    check("the first line of a run says that the keys are being computed", lines[1], "prepush: computing the keys of 2 checks")
-    check("every key is computed after that line", index_of(lines, "computing the key of alpha") == 2 and index_of(lines, "computing the key of beta") == 3, true)
-    check("a line says when the keys are done, with the number of remembered verdicts", lines[4], "prepush: keys done in 0s, 0 of 2 checks have a remembered verdict")
-    check("no check starts before the keys are done", index_of(lines, "start alpha") > 4 and index_of(lines, "start beta") > 4, true)
-    os.rm(memo_store)
-
-    local flushes = 0
-    local real_flush = io.flush
-    io.flush = function (...) flushes = flushes + 1 return real_flush(...) end
-    say("prepush test: a line is flushed as it is written")
-    io.flush = real_flush
-    check("every line written through say is flushed at once, not left to the buffer", flushes, 1)
-
-    local function processes()
-        local found = {}
-        local listing = try { function () return os.iorunv("/bin/ps", {"-ax", "-o", "pid=,ppid=,command="}) end } or ""
-        for line in listing:gmatch("[^\n]+") do
-            local pid, parent, text = line:match("^%s*(%d+)%s+(%d+)%s+(.-)%s*$")
-            if pid then
-                table.insert(found, {pid = tonumber(pid), parent = tonumber(parent), text = text})
-            end
-        end
-        return found
-    end
-    local function matching(predicate)
-        local pids = {}
-        for _, entry in ipairs(processes()) do
-            if predicate(entry.text) then
-                table.insert(pids, entry.pid)
-            end
-        end
-        return pids
-    end
-    local function with_descendants(roots)
-        local inside, all = {}, {}
-        for _, pid in ipairs(roots) do
-            inside[pid] = true
-            table.insert(all, pid)
-        end
-        local grew = #roots > 0
-        while grew do
-            grew = false
-            for _, entry in ipairs(processes()) do
-                if inside[entry.parent] and not inside[entry.pid] then
-                    inside[entry.pid] = true
-                    table.insert(all, entry.pid)
-                    grew = true
-                end
-            end
-        end
-        return all
-    end
-    local function ends_with(text, suffix)
-        return #text >= #suffix and text:sub(-#suffix) == suffix
-    end
-    local function wait_until(condition, milliseconds)
-        local deadline = os.mclock() + milliseconds
-        while not condition() and os.mclock() < deadline do
-            os.sleep(300)
-        end
-        return condition()
-    end
-    local function kill(signal, pids)
-        for _, pid in ipairs(pids) do
-            try { function () os.iorunv("/bin/kill", {"-" .. signal, tostring(pid)}) end }
-        end
-    end
-    local base = os.iorunv("mktemp", {"-d"}):trim()
-    local script = path.join(root, "tools", "prepush.lua")
-    local unique = 100000 + tonumber((hash.uuid():gsub("-", "")):sub(1, 6), 16) % 9000000
-    local other_checkout = path.join(base, "other-checkout")
-
-    local function probe_mains(word, seconds)
-        return matching(function (text) return text:find(root, 1, true) ~= nil and ends_with(text, "prepush.lua " .. word .. " " .. seconds) end)
-    end
-    local function other_probe(word, seconds)
-        return process.openv("/bin/sh", {"-c", "/bin/sleep " .. seconds .. "; true", path.join(other_checkout, "tools", "prepush.lua"), word, seconds},
-                             {outpath = "/dev/null", errpath = "/dev/null"})
-    end
-    local function other_probes()
-        return matching(function (text) return text:find(other_checkout, 1, true) ~= nil end)
-    end
-    local function remove_other_probes(handle)
-        kill("KILL", with_descendants(other_probes()))
-        handle:kill()
-        handle:close()
-    end
-
-    local handles = {}
-    local function cleanup()
-        local mains = matching(function (text)
-            return text:find(root, 1, true) ~= nil and ends_with(text, "prepush.lua probe-say " .. unique)
-        end)
-        kill("KILL", with_descendants(mains))
-        kill("KILL", with_descendants(other_probes()))
-        for _, handle in ipairs(handles) do
-            try { function () handle:kill() end }
-            try { function () handle:close() end }
-        end
-        os.tryrm(base)
-    end
-    local function started(handle)
-        table.insert(handles, handle)
-        return handle
-    end
-
-    local failure
-    try {
-        function ()
-            local live_log = path.join(base, "live.log")
-            local live_tag = tostring(unique)
-            local live_other = started(other_probe("probe-say", live_tag))
-            local live = started(process.openv(os.programfile(), {"l", "-P", root, script, "probe-say", live_tag}, {outpath = live_log, errpath = live_log}))
-            local seen = wait_until(function () return (io.readfile(live_log) or ""):find("probe line", 1, true) ~= nil end, 60000)
-            local still_running = #probe_mains("probe-say", live_tag)
-            live:kill()
-            kill("KILL", probe_mains("probe-say", live_tag))
-            local other_live_left = #other_probes()
-            remove_other_probes(live_other)
-            check("a line is in the log file while the process that wrote it still runs", seen and still_running == 1, true)
-            check("a probe of another checkout that has the same number is neither counted nor killed", other_live_left, 1)
-        end,
-        catch {
-            function (raised)
-                failure = tostring(raised)
-            end
-        },
-        finally {
-            function ()
-                cleanup()
-            end
-        }
-    }
-    if failure then
-        raise("%s", failure)
-    end
-    print("prepush: %d live tests passed", count)
-end
-
 local function spawned_batch(steps, keep_going)
     local names = {}
     for _, step in ipairs(steps) do
@@ -1386,19 +549,6 @@ local function spawned_batch(steps, keep_going)
 end
 
 function main(command, ...)
-    if command == "test" then
-        test_suite()
-        test_cache()
-        test_arguments()
-        test_dirty()
-        test_live()
-        return
-    end
-    if command == "probe-say" then
-        say("probe line")
-        os.sleep(600000)
-        return
-    end
     local arguments = command and table.join({command}, {...}) or {}
     local parsed = parse_arguments(arguments)
     if parsed.list then

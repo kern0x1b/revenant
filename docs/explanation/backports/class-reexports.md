@@ -45,13 +45,11 @@ re-exported, whatever 6.1.3 holds: the deb writer refuses a re-export its framew
 
 `frameworks/Backports/tests/data/export-baseline.txt` lists, one line per symbol (`<library file> <symbol>`), every public
 class and metaclass symbol that a Backports build has exported. It only grows. `frameworks/Backports/tests/export_baseline_test.lua`
-has three modes, as its usage line states:
+has two modes, as its usage line states:
 
-    ./xmakew l -P . frameworks/Backports/tests/export_baseline_test.lua test
     ./xmakew l -P . frameworks/Backports/tests/export_baseline_test.lua check [FOLDER]
     ./xmakew l -P . frameworks/Backports/tests/export_baseline_test.lua update [FOLDER]
 
-- `test` runs the judge on fixtures, with no build.
 - `check` reads the export tries of the libraries in `FOLDER`, re-exports included. It fails when a symbol of the baseline is
   gone from the library that had it.
 - `update` adds the classes that `FOLDER` exports to the baseline. It never removes a line.
@@ -65,8 +63,7 @@ comes back leaves the list. A retired symbol is one that the library cannot expo
 keeps in a private image that exports no symbol, or a class that the floor release (iOS 6.0) does not export, so no
 re-export can resolve it. An image that binds a retired symbol needs a rebuild.
 
-The check is the prepush step `backports exports`, after `backports build`. It reads the libraries of the build. The step
-`export baseline test` runs the judge on fixtures, without a build (`tools/prepush.lua`).
+The check is the prepush step `backports exports`, after `backports build`. It reads the libraries of the build.
 
 ## The device import check
 

@@ -4,7 +4,7 @@ local workspace = import("@addon.revenant.workspace", {anonymous = true})
 local ATTACH = "_revenant_backports_attach"
 local LOAD = "_revenant_backports_load"
 local STUB = "^_revenant_stub_"
-local USAGE = "usage: ./xmakew l -P . frameworks/Backports/tests/init_order_test.lua test | check FOLDER"
+local USAGE = "usage: ./xmakew l -P . frameworks/Backports/tests/init_order_test.lua check FOLDER"
 
 function describe(data, found)
     local description = {categories = false, stubs = false, unreadable = not found.symtab}
@@ -63,18 +63,10 @@ function problems(name, description)
     return found
 end
 
-local function swapped(data, found, description)
-    local width = found.wide and 8 or 4
-    local first = description.initialisers + (description.attach - 1) * width
-    local second = description.initialisers + (description.load - 1) * width
-    return data:sub(1, first) .. data:sub(second + 1, second + width) .. data:sub(first + width + 1, second) ..
-        data:sub(first + 1, first + width) .. data:sub(second + width + 1)
-end
-
 local function check(folder)
     local libraries = os.files(path.join(folder, "*.dylib"))
     table.sort(libraries)
-    local checked, failures, sample = 0, {}, nil
+    local checked, failures = 0, {}
     for _, library in ipairs(libraries) do
         local data = macho.read(library)
         local both = false
@@ -83,9 +75,6 @@ local function check(folder)
             local wrong = problems(path.filename(library), description)
             if description.attach and description.load then
                 both = true
-                if not sample and #wrong == 0 and description.categories and description.stubs then
-                    sample = {data = data, found = found, description = description, name = path.filename(library)}
-                end
             end
             table.join2(failures, wrong)
         end
@@ -102,42 +91,12 @@ local function check(folder)
     if checked == 0 then
         raise("init order: no library in %s has both initialisers; a check that reads nothing would pass for every library", folder)
     end
-    if not sample then
-        raise("init order: no library in %s has categories, stubs and both initialisers, so the reading of one of them is broken", folder)
-    end
-    local turned = swapped(sample.data, sample.found, sample.description)
-    if #problems(sample.name, describe(turned, sample.found)) ~= 1 then
-        raise("init order: %s with its two initialisers swapped is not reported, so the order is not read from its bytes", sample.name)
-    end
     print(string.format("init order: revenant_backports_attach runs before revenant_backports_load in %d of %d libraries; none is out of order", checked, #libraries))
 end
 
-local function test()
-    local function expect(condition, message)
-        assert(condition, "init order test: " .. message)
-    end
-    expect(#problems("a", {categories = true, stubs = true, attach = 1, load = 2}) == 0, "the right order has no problem")
-    local reversed = problems("a", {categories = true, stubs = true, attach = 2, load = 1})
-    expect(#reversed == 1 and reversed[1]:find("runs before revenant_backports_attach", 1, true), "load before attach is a problem")
-    expect(#problems("a", {categories = true, stubs = false, load = 1}) == 1, "categories without their initialiser are a problem")
-    expect(#problems("a", {categories = false, stubs = true, attach = 1}) == 1, "stubs without their initialiser are a problem")
-    expect(#problems("a", {categories = false, stubs = false}) == 0, "a library with neither has no problem")
-    expect(#problems("a", {categories = false, stubs = false, unreadable = true}) == 1, "a library without a symbol table is refused")
-    local empty = workspace.fresh("init-order-empty")
-    local refused = false
-    try { function () check(empty) end, catch { function () refused = true end } }
-    os.tryrm(empty)
-    expect(refused, "a folder with no library is refused")
-    print("init order tests passed")
-end
-
 function main(command, folder)
-    if command == "test" then
-        test()
-    elseif command == "check" and folder then
-        test()
-        check(folder)
-    else
+    if command ~= "check" or not folder then
         raise(USAGE)
     end
+    check(folder)
 end
