@@ -5,110 +5,205 @@ describes the tree as it is today.
 
 ## In short
 
-Today one repository holds five products that do not need each other, glued into one build. Each knows things it
-should not: the compiler knows about our backports, the emulator about our libraries, the recompiler links against
-them. That glue is where the scripts, settings, rebuilds, disk and memory go. The target is five products, each with
-one job, one public interface and dependencies in one direction only.
+Today one tree holds five products that do not need each other, glued into one build. Each knows things it should
+not: the compiler knows about our backports, the emulator about our libraries, the recompiler links against them.
+That glue is where the scripts, settings, rebuilds, disk and memory go. The target is five products, each in its own
+top-level folder, with one job, one public interface and dependencies in one direction only.
 
-An analogy for a reader who knows Java servers: the **build tools** are the JDK plus a build plugin; **revenant** is
-an upgrade of the runtime installed on the server, which programs use without knowing it is there; the **emulator**
-is a virtual machine for a server you do not have; the **recompiler** is a translator from one bytecode to another;
-the **React Native target** is a build plugin for one framework.
+An analogy for a reader who knows Java servers: **Rewind** is the JDK plus a plugin for the build tools you already
+use (Maven, Gradle); **revenant** is an upgrade of the runtime installed on the server, which programs use without
+knowing it is there; **Relic** is a virtual machine for a server you do not have; **Downshift** translates one
+bytecode into another; **Retronative** is a build plugin for one framework.
 
-| Product | One phrase | Who uses it |
+| Product (folder) | One phrase | Who uses it |
 | --- | --- | --- |
-| **legacy-ios-toolchain** (build tools) | builds an app written for the latest iOS into an armv7 app for iOS 6, from Apple's own SDK | every app, revenant itself |
-| **revenant** (platform) | installed on the device as a system package, it gives the system the frameworks, classes and functions that old iOS lacks | the device; no app names it |
-| **legacy-ios-emulator** | runs an old iPhone or iPad on a Mac, so any app can be started and checked without the device | developers, tests of every product |
-| **legacy-ios-recompiler** | turns a finished 64-bit (arm64) iOS app into a 32-bit (armv7) one, without its source | whoever has only the binary |
-| **legacy-ios-react-native** | builds open-source React Native apps and their modules from source as native iOS 6 apps | React Native apps |
+| **Rewind** (`rewind/`) | lets the build tools an app already uses (Xcode, Bazel, SwiftPM, CMake, Meson, Theos, xmake) build it for armv7 and iOS 6 from Apple's own SDK | every app, and the other products |
+| **revenant** (`revenant/`) | installed on the device as a system package, gives the system the frameworks, classes and functions old iOS lacks | the device; no app names it |
+| **Relic** (`relic/`) | runs an old iPhone or iPad on a Mac, so any app can be started and checked without the device | developers, the tests of every product |
+| **Downshift** (`downshift/`) | turns a finished 64-bit (arm64) iOS app into a 32-bit (armv7) one, without its source | whoever has only the binary |
+| **Retronative** (`retronative/`) | builds open-source React Native apps and their modules from source as native iOS 6 apps | React Native apps |
 
-An app is written as for the latest iOS. It is built with the build tools against Apple's SDK and links the system
-frameworks by their system names. On a device with revenant installed, the system answers what it lacked. Nothing in
-the app names revenant.
+An app is written as for the latest iOS. Its own build system builds it with Rewind against Apple's SDK, and it links
+the system frameworks by their system names. On a device with revenant installed, the system answers what it lacked.
+Nothing in the app names revenant, and nothing is "ported": a library builds with its own build system because Rewind
+gives that build system a normal target.
+
+### Names
+
+The names above are proposals; the owner picks. Two or three options each:
+
+| Product | Options | Why |
+| --- | --- | --- |
+| build tools | **Rewind**, Throwback, Backdate | it takes today's code back to yesterday's devices; one short word, no "legacy" |
+| platform | **revenant**, Afterlife, Phoenix | the old system comes back to life; revenant is already the deb's and the repository's name |
+| emulator | **Relic**, Timewarp, Vintage | an old device kept alive on a new machine |
+| recompiler | **Downshift**, Narrow, Halfstep | from 64 bits down to 32 |
+| React Native builder | **Retronative**, Rewind Native, Oldnative | native React Native apps for an old system |
 
 ## The products
 
 | Product | Inside | Public interface (what it gives others) | Depends on |
 | --- | --- | --- | --- |
-| legacy-ios-toolchain | the patched compiler and linker packages (`llvm`, `swift`, `ld64`, `ldid`, `cctools`), start files for old releases, the xmake toolchain and rules (`app`, `tweak`, `daemon`, `library`, `swift`, `rust`), packaging into `.deb`, the import check against a target system, Apple's firmware as packages, the device plugin, the Swift SDK bundle and the Bazel toolchain | an xmake addon `legacy-ios` at a release tag; an xmake package repository of its packages; a SwiftPM Swift SDK bundle; a Bazel toolchain repository | Apple's SDK from Xcode; upstream packages |
-| revenant | the backports (Objective-C and Swift), SwiftUI, Combine, WebKit as system frameworks, the Swift runtime as a system library, the gateway (frameworks at system paths, the shared cache with re-exports and its installer) | a `.deb` in a Cydia repository; on the device, Apple's install names | build: the toolchain's addon; tests: the emulator's command line |
-| legacy-ios-emulator | the emulated kernel and devices, the CPU translator, graphics, audio and input on macOS, device images, snapshots | a macOS app with a command-line tool (create, boot, install, launch, screenshot, log, shutdown); an xmake addon `legacy-ios-emulator` with the `emulate` plugin and a test runner | firmware packages from the toolchain's package repository; its own host packages; the toolchain only to build its guest test programs |
-| legacy-ios-recompiler | the arm64 lifter, the armv7 re-emitter, the Objective-C metadata rewriter and its support runtime | a command-line tool and an xmake rule: arm64 Mach-O in, armv7 Mach-O out | the toolchain's packages (LLVM) and addon; its own host packages (Rellume) |
-| legacy-ios-react-native | the package recipes of React Native, Hermes and the community modules (upstream, unpatched), the codegen and JavaScript bundling steps as xmake rules | an xmake package repository and rules: `add_requires("react-native")`, `add_rules("@addon/legacy-ios-react-native/app")` | the toolchain's addon |
+| Rewind | the compiler and linker packages (`llvm`, `swift`, `ld64`, `ldid`, `cctools`) with deployment-target patches only, start files for old releases, the integrations for each build system ([below](#how-each-build-system-takes-rewind)), packaging into `.deb`, the import check against a target system, Apple's firmware as packages, the device commands | an Xcode toolchain; a Bazel module; a Swift SDK bundle; a CMake toolchain file; a Meson cross file; a Theos toolchain; an xmake addon `rewind`; an xmake package repository; each at a release tag | Apple's SDK from Xcode; upstream packages |
+| revenant | the backports (Objective-C and Swift), SwiftUI, Combine, WebKit as system frameworks, the Swift runtime as a system library, the gateway (frameworks at system paths, the shared cache with re-exports and its installer) | a `.deb` in a Cydia repository; on the device, Apple's install names | build: Rewind's addon; tests: Relic's command line |
+| Relic | the emulated kernel and devices, the CPU translator, graphics, audio and input on macOS, device images, snapshots | a macOS app with a command-line tool (create, boot, install, launch, screenshot, log, shutdown); an xmake addon `relic` with the `emulate` plugin and a test runner | Rewind's firmware packages, and Rewind to build its guest test programs |
+| Downshift | the arm64 lifter, the armv7 re-emitter, the Objective-C metadata rewriter and its support runtime | a command-line tool and an xmake rule: arm64 Mach-O in, armv7 Mach-O out | Rewind's packages (LLVM) and addon; Rellume |
+| Retronative | the package recipes of React Native, Hermes and the community modules (upstream, unpatched), the codegen and JavaScript bundling steps as xmake rules | an xmake package repository and rules | Rewind's addon |
 
 ```mermaid
 graph LR
-  app[any app] -->|build with| tc[legacy-ios-toolchain]
-  app -->|test on| emu[legacy-ios-emulator]
-  rnapp[React Native app] -->|build with| rn[legacy-ios-react-native]
+  app[any app] -->|build with| tc[Rewind]
+  app -->|test on| emu[Relic]
+  rnapp[React Native app] -->|build with| rn[Retronative]
   rn -->|build with| tc
   rev[revenant] -->|build with| tc
   rev -->|test on| emu
   emu -->|guest test programs, firmware packages| tc
-  rec[legacy-ios-recompiler] -->|LLVM packages, build with| tc
-  app -.->|runs on, through the device's system only| dev[(device or emulator image with revenant's .deb)]
+  rec[Downshift] -->|LLVM packages, build with| tc
+  app -.->|runs on, through the device's system only| dev[(device or Relic image with revenant's .deb)]
 ```
 
-Every arrow is through a public interface: an addon at a tag, a package, a command-line tool or a `.deb`. Nothing
-points back: the toolchain names no other product; the emulator names no backport; the recompiler links nothing of
+Every arrow is through a public interface: a release of a build-system integration, a package, a command-line tool or a
+`.deb`. Nothing points back: Rewind names no other product; Relic names no backport; Downshift links nothing of
 revenant; revenant is reached by apps only through the device's system.
 
-## One repository or several
+## One repository with isolated products
 
-| | Separate repositories | One repository, isolated folders |
+The owner allows one repository when the isolation is hard. The layout:
+
+```
+LICENSES/  REUSE.toml  README.md  AGENTS.md      the repository's own files, nothing else at the top
+rewind/        xmake.lua  README.md  src/ include/ tests/ docs/ packages/ ...   one product each,
+revenant/      xmake.lua  ...                                                    each its own xmake project
+relic/         xmake.lua  ...
+downshift/     xmake.lua  ...
+retronative/   xmake.lua  ...
+```
+
+- **Each product is its own xmake project.** There is no root `xmake.lua` that includes the products; a product is
+  built with `xmake -P <product>`. A product takes another only through that product's released interface: revenant
+  takes Rewind's addon at a release tag with stock `add_addons`, exactly as an outside app does, never Rewind's folder.
+- **Isolation is checked mechanically, in `xmake test`:**
+  - a static check loads each product's project with xmake's own loader (`core.project.project`) and fails when a
+    target's files, include directories, link directories, `includes()` or `import()` resolve outside that product's
+    folder;
+  - before a release, the product is exported alone (`git archive HEAD <product>/` into its build folder) and
+    configured, built and tested there; a product that reaches into another folder cannot build.
+- **Releases are per product**, as tags `rewind/v1.2.0`, `relic/v0.4.0`. A change across two products is two
+  commits and a release of the one that is used.
+
+Compared with separate repositories, this keeps one history, one place and no new repositories to publish, and gives
+the same guarantee, because the export check builds each product exactly as a separate repository would. Separate
+repositories remain possible later with `git filter-repo` per folder, with no change to any product.
+
+## How each build system takes Rewind
+
+Rewind builds nothing in place of an app's build system. Every common build system already has a documented place
+where a cross-compiler is plugged in; Rewind fills that place and nothing else. What every integration shares is
+one install of Rewind: the compiler, linker and start files, used with Apple's SDK from the installed Xcode, unchanged.
+
+| Build system | Its stock extension point | What Rewind ships for it | What a user does |
+| --- | --- | --- | --- |
+| Xcode and `xcodebuild` (and CocoaPods, Tuist, XcodeGen, which drive Xcode) | a toolchain bundle, `<Name>.xctoolchain` with an `Info.plist` whose `CFBundleIdentifier` names it, in `~/Library/Developer/Toolchains`; chosen in Xcode's menu, with `xcodebuild -toolchain <id>` or the `TOOLCHAINS` variable, as swift.org ships its toolchains ([Ole Begemann: Swift toolchains](https://oleb.net/2024/swift-toolchains/)) | `Rewind.xctoolchain` | sets `ARCHS = armv7` and `IPHONEOS_DEPLOYMENT_TARGET = 6.0` in the project and picks the toolchain |
+| Swift Package Manager | a Swift SDK bundle ([SE-0387](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0387-cross-compilation-destinations.md)), an `.artifactbundle` installed with `swift sdk install <url>` | `rewind-ios6-armv7.artifactbundle.zip` per release, with its checksum | `swift build --swift-sdk rewind-ios6-armv7` |
+| Bazel | a module with a `platform` and C/C++ and Swift toolchains, given to Bazel by `register_toolchains` in `MODULE.bazel` ([Bazel: toolchains](https://bazel.build/extending/toolchains)); `apple_support` registers its Apple C/C++ toolchain the same way, and `rules_swift` takes a custom Xcode toolchain by `TOOLCHAINS` | a `rewind` Bazel module in the Bazel Central Registry or by `archive_override` | `bazel_dep(name = "rewind")` and `--platforms=@rewind//:ios_armv7` |
+| CMake | a toolchain file, `-DCMAKE_TOOLCHAIN_FILE=` ([cmake-toolchains: cross compiling for iOS](https://cmake.org/cmake/help/latest/manual/cmake-toolchains.7.html#cross-compiling-for-ios-tvos-visionos-or-watchos)) | `rewind.cmake` setting `CMAKE_SYSTEM_NAME iOS`, `CMAKE_OSX_ARCHITECTURES armv7`, `CMAKE_OSX_DEPLOYMENT_TARGET 6.0` and the compilers | `cmake -DCMAKE_TOOLCHAIN_FILE=…/rewind.cmake` |
+| Meson | a cross file, `--cross-file` ([Meson: cross compilation](https://mesonbuild.com/Cross-compilation.html)) | `rewind-ios-armv7.ini` with `[binaries]`, `[host_machine]` (`system = 'darwin'`, `subsystem = 'ios'`, `cpu_family = 'arm'`) | `meson setup --cross-file …` |
+| Autotools | `--host` with `CC`, `CFLAGS` and the rest, or a `config.site` file read through `CONFIG_SITE` ([Autoconf: site defaults](https://www.gnu.org/software/autoconf/manual/autoconf-2.72/html_node/Site-Defaults.html)) | `rewind-config.site` | `CONFIG_SITE=…/rewind-config.site ./configure --host=armv7-apple-darwin` |
+| Theos | its toolchain folder, `$THEOS/toolchain/<host>/iphone/bin`, and `TARGET := iphone:clang:<sdk>:6.0` with `ARCHS = armv7` ([Theos: installation](https://theos.dev/docs/installation-linux)) | the same compilers laid out as that folder | links Rewind's folder there, sets `TARGET` and `ARCHS` |
+| xmake | a toolchain (`toolchain()`), rules and plugins, given by an addon (`add_addons`) and a package repository (`add_repositories`) | the `rewind` addon and package repository at each release | `add_addons("rewind <version>")` and `add_rules("@addon/rewind/app")`, which selects the toolchain |
+| Cargo | the target `armv7-apple-ios` (tier 3, standard library built with `-Zbuild-std`) and a linker in `.cargo/config.toml` ([rustc: Apple iOS targets](https://doc.rust-lang.org/rustc/platform-support/apple-ios.html)) | the linker and SDK settings in a `config.toml` fragment | `cargo +nightly build -Zbuild-std --target armv7-apple-ios` |
+
+What each needs to work with no step of ours, and what is not yet known:
+
+- **The linker reads current SDK stubs for armv7.** Every row needs it: Xcode's own `.tbd` files list arm64 only,
+  and an armv7 link against them fails ([Theos issue 700](https://github.com/theos/theos/issues/700)). Rewind's ld64
+  treats a stub without an armv7 target as listing its symbols for armv7 (rule 4). With that, no build system needs
+  a rewritten SDK.
+- **The start files and the deployment target.** Rewind's clang passes its own start files for an iOS 6 target, so
+  no build system has to name them.
+- **Xcode's deployment-target range.** Xcode reads the range it offers from the SDK's `SDKSettings.json`
+  (`SupportedTargets`); a value below it has been a warning. To verify: whether the current Xcode turns it into an
+  error, and whether Xcode's asset compiler and storyboard compiler, which are Xcode's and not the toolchain's,
+  accept iOS 6. Where they refuse, the app's resources go through Rewind's `actool`-compatible step selected by the
+  toolchain bundle, not by a change to Xcode.
+- **Bazel.** `apple_support` no longer defines an `ios_armv7` platform and `rules_apple` runs Xcode's `actool`,
+  `codesign`, Metal compiler and Swift library copying directly. To verify: what `rules_apple` builds for armv7 with
+  Rewind registered as the toolchain; where a step has no extension point, the change goes upstream to
+  `rules_apple` as an option, and an app that cannot wait builds with `rules_cc` and `rules_swift` alone.
+- **Cargo** builds the standard library from source on nightly, because `armv7-apple-ios` is tier 3; that is
+  Rust's stock way for such targets.
+- **Not supported by its upstream:** Go dropped 32-bit iOS (Go 1.15). Rewind does not add it back.
+
+**Today's two plugins, checked:**
+
+- `toolchain/plugins/swift-sdk` writes an SE-0387 bundle, which is the stock format, but the documented use needs
+  `swift build --build-system native`, the old build system SwiftPM is moving away from. In the target the bundle
+  works with SwiftPM's default build system, and it is a release file installed with `swift sdk install`, not made by
+  a plugin in the user's tree.
+- `toolchain/plugins/bazel-toolchain` is not stock: it patches `apple_support` twice (adds an `ios_armv7`
+  platform, drops the SDK version) and `rules_apple` ten times (its `actool`, `codesign`, Metal, PNG copying, Swift
+  library copying, `lipo`, provisioning profile and environment plist replaced by commands we give), and writes an
+  `.bazelrc` and a repository into the user's tree. In the target it is replaced by the `rewind` Bazel module above,
+  which defines its own platform and toolchains and patches no rule set.
+
+## No more ports
+
+Today "port" means four different things, and none of them is a concept the target needs:
+
+| What is called a port today | What it is | In the target |
 | --- | --- | --- |
-| Build | each is its own xmake project; a change in one never reconfigures or rebuilds another | one root project; today's `--component` option and the 30 package wrappers are the cost of filtering one tree |
-| Versions | each has release tags; a consumer pins one with xmake's own addon and package versions, which is how an app must take the toolchain anyway | one version for five products; a product that did not change still gets a release |
-| Checks without CI | `xmake test` in one repository runs that product's tests only | a filter decides which tests a change needs, which is the logic that grew into `prepush.lua` |
-| Disk | a checkout of only the product worked on; packages shared through xmake's store by their build hash | one checkout of everything in each worktree (today 16 GB of `.cache` per checkout) |
-| Isolation | mechanical: a file cannot reach a path in another repository; the only way in is the interface | needs a check that no file imports another folder's file, plus the discipline that the check is not waived |
-| Convenience | a change across two products is two pull requests and a tag; history is per product | one pull request; one history |
+| `packages/*/port/digest.lua` (30 files) | a digest of our sources so a package of our code rebuilds when they change | gone with our code as packages (rule 2) |
+| `packages/e/emulator/port/sources.lua` | the list of the emulator's source files | gone: the emulator is our code, a target with `add_files` |
+| `packages/l/llvm/port/inputs.lua`, `packages/s/swiftshader/port/spirv_tools_generated.lua`, `packages/x/xz/port/config.h` | files we wrote in place of what the upstream's own build makes (its file lists, generated sources, its configured `config.h`) | gone: each upstream builds with its own CMake or configure, as shipped (rule 3) |
+| `packages/m/metal-toolchain/port/image.lua` | where the Metal compiler's disk image is | gone: a configuration option naming the user's file |
+| `packages/l/libcxx/port/operators-not-weak.exp` | a link list for our own libc++ | gone with the `libcxx` package |
+| "a port" of an app, as in the tutorial "Write a port" and "run a port on the emulator" | an app built for iOS 6 | an **app**: it is built, not ported, since nothing in it changes |
+| "the WebKit port" | WebKit built for iOS 6 and installed as the system framework | **WebKit**, one of revenant's frameworks, from the `webkit` package |
+| `-ffile-prefix-map=<project>=/port` in the toolchain rules | a made-up path written into debug information | the project folder mapped to `.`, the stock way to keep build paths out of binaries |
 
-**Recommendation: separate repositories.** The owner's requirement that an app does not know revenant already makes
-the toolchain an outside dependency taken at a tag; the same holds for the emulator and the recompiler. Separate
-repositories make the boundary a fact instead of a rule, end the filtering of one tree (the root of today's rebuilds
-and disk use), and let each product be released and tested alone. The cost, a second pull request and a tag when an
-interface changes, is small because the interfaces are narrow. The repositories are made from this one with their
-history (`git filter-repo` per folder), after the owner approves, since they are published from the owner's account.
+What remains is one case: an upstream with no build system at all. Its recipe's `on_install` writes the build file
+for it, as xmake-repo's recipes do with `io.writefile("xmake.lua", …)`. That is part of the recipe and has no name
+of its own. The word "port" leaves the code and the docs.
 
 ## Where everything in the tree goes
 
-Every folder and tool of today's tree, and its owner after the split. "Deleted" means it does what a standard tool
-does, or it serves a crutch the split removes.
+Every folder and tool of today's tree, and the product folder it moves to. "Deleted" means it does what a standard
+tool does, or it serves a crutch the split removes. The move is `git mv` inside this repository, so each file keeps
+its history.
 
 | Today | Goes to | Note |
 | --- | --- | --- |
 | `xmakew`, `packages/x/xmake` and its 26 patches | deleted | stock xmake; the patches served our packages of our own code, our store and an addon from a folder, none of which remain |
-| `xmake.lua` (root) | each product's own `xmake.lua` | the `component` option and `tree_clone` target are deleted |
+| `xmake.lua` (root) | deleted; each product folder has its own `xmake.lua` | the `component` option and `tree_clone` target are deleted |
 | `tools/prepush.lua`, `tools/clean.lua`, `tools/analysis_cache.lua`, `tools/dyld_caches.lua`, `tools/publish.lua` | deleted | `xmake test`, `xmake require --clean`, firmware packages, `git filter-repo` |
-| `tools/snapshot/`, `tools/snapshot_ledger.lua`, `tools/snapshot_round_trip.lua`, `tools/booted_members.lua` | legacy-ios-emulator (`tools/`, or `add_tests` where they check) | they read only emulator sources |
-| `toolchain/toolchains`, `toolchain/rules`, `toolchain/includes` | legacy-ios-toolchain | the rules stop attaching backports (`apple/backports.lua`) |
-| `toolchain/plugins/deb`, `device`, `firmware`, `swift-sdk`, `bazel-toolchain`, `compile-commands`, `where`, `check` | legacy-ios-toolchain | |
-| `toolchain/plugins/emulate`, `toolchain/includes/emulate`, `toolchain/modules/emulator.lua` | legacy-ios-emulator | its addon |
-| `toolchain/modules`: `macho`, `dyld`, `sdkstubs`, `platform`, `firmware`, `bundle`, `asset_catalog`, `compile_metal`, `debian`, `packaging`, `swift`, `rust`, `device` | legacy-ios-toolchain | |
+| `tools/snapshot/`, `tools/snapshot_ledger.lua`, `tools/snapshot_round_trip.lua`, `tools/booted_members.lua` | `relic/` (`tools/`, or `add_tests` where they check) | they read only emulator sources |
+| `toolchain/toolchains`, `toolchain/rules`, `toolchain/includes` | `rewind/` | the rules stop attaching backports (`apple/backports.lua`) |
+| `toolchain/plugins/deb`, `device`, `firmware`, `swift-sdk`, `bazel-toolchain`, `compile-commands`, `where`, `check` | `rewind/` | |
+| `toolchain/plugins/emulate`, `toolchain/includes/emulate`, `toolchain/modules/emulator.lua` | `relic/` | its addon |
+| `toolchain/modules`: `macho`, `dyld`, `sdkstubs`, `platform`, `firmware`, `bundle`, `asset_catalog`, `compile_metal`, `debian`, `packaging`, `swift`, `rust`, `device` | `rewind/` | |
 | `toolchain/modules`: `digest`, `memo`, `cache`, `analysis_cache`, `heavy`, `retention`, `store_retention`, `cleaning`, `generations`, `workspace` (scratch part), `package_recipes`, `apple/wrapper`, `apple/backports_package`, `apple/backports`, `apple/lowered`, `apple/runtime_reads`, `apple/overlay_stubs`, `apple/flat_classes` | deleted | digests, memos, caches and the parts that made the compiler know the backports |
 | `toolchain/tools/cache_index`, `tree_clone`, `pin_repository.lua`, `recipe_digests.lua` | deleted | |
-| `toolchain/tools/deb_check.lua`, `order_file`, `assets_extract`, `sdk_inventory.lua`, `library_versions.lua` | legacy-ios-toolchain | `sdk_inventory` reads the firmware package |
-| `toolchain/src/apple-compat` | revenant (`frameworks/Backports` libSystem) | one definition, reached through the gateway |
-| `toolchain/src/swift-runtime` (overlays) | revenant | the Swift runtime is a system library |
-| `toolchain/src/iphoneos-sdk`, `bazel`, `rust`, `assets-extract`, `render-png`, `firmware-tools` | legacy-ios-toolchain | `iphoneos-sdk` keeps only the start files; Apple's SDK is not rewritten |
-| `toolchain/src/guest-memory` | legacy-ios-emulator | a guest helper |
-| `toolchain/src/swift-embedded` | revenant if a framework uses it, else deleted | decided by its users when the split runs |
-| `toolchain/tests` | legacy-ios-toolchain, minus the tests of deleted modules | |
-| `emulator/` | legacy-ios-emulator | |
-| `recompiler/` | legacy-ios-recompiler | minus `tools/recaptcha_build.lua` (one SDK of one app) and the relink against `BACKPORTS_DIR` |
-| `neon/` | legacy-ios-toolchain | the AArch64 intrinsics on armv7 are a compiler header |
-| `frameworks/Backports`, `SwiftUI`, `Combine`, `WebKit` | revenant | `src/air2es` goes to the toolchain (a Metal shader compiler step) |
-| `frameworks/ReactNative` | legacy-ios-react-native (build side); what is a system API goes to revenant | see [React Native](#legacy-ios-react-native) |
-| `packages/` | the product whose code requires each package; a package nothing requires is deleted | decided by the `add_requires` graph, not by hand |
-| `addons/r/revenant` | legacy-ios-toolchain (as `addons/l/legacy-ios`) | |
-| `agent-skills/`, `.claude/skills/` | each product's own `.claude/skills/` | a skill describes one product |
-| `docs/` | each product's own `docs/`, by the same Diátaxis kinds | the documents about one application (Telegram surveys) are deleted |
-| `LICENSES/`, `REUSE.toml`, `AGENTS.md`, `README.md`, `CONTRIBUTING.md`, `SECURITY.md` | every product, each with what it holds | |
+| `toolchain/tools/deb_check.lua`, `order_file`, `assets_extract`, `sdk_inventory.lua`, `library_versions.lua` | `rewind/` | `sdk_inventory` reads the firmware package |
+| `toolchain/src/apple-compat` | `revenant/` (`frameworks/Backports` libSystem) | one definition, reached through the gateway |
+| `toolchain/src/swift-runtime` (overlays) | `revenant/` | the Swift runtime is a system library |
+| `toolchain/src/iphoneos-sdk`, `bazel`, `rust`, `assets-extract`, `render-png`, `firmware-tools` | `rewind/` | `iphoneos-sdk` keeps only the start files; Apple's SDK is not rewritten |
+| `toolchain/src/guest-memory` | `relic/` | a guest helper |
+| `toolchain/src/swift-embedded` | `revenant/` if a framework uses it, else deleted | decided by its users at the move |
+| `toolchain/tests` | `rewind/`, minus the tests of deleted modules | |
+| `emulator/` | `relic/` | |
+| `recompiler/` | `downshift/` | minus `tools/recaptcha_build.lua` (one SDK of one app) and the relink against `BACKPORTS_DIR` |
+| `neon/` | `rewind/` | the AArch64 intrinsics on armv7 are a compiler header |
+| `frameworks/Backports`, `SwiftUI`, `Combine`, `WebKit` | `revenant/` | `src/air2es` goes to `rewind/` (a Metal shader compiler step) |
+| `frameworks/ReactNative` | `retronative/` (the build side); what is a system API goes to revenant | see [React Native](#retronative) |
+| `packages/` | `<product>/packages/` of the product whose code requires each package; a package nothing requires is deleted | decided by the `add_requires` graph, not by hand |
+| `addons/r/revenant` | `rewind/` | the addon is Rewind's own project | |
+| `agent-skills/`, `.claude/skills/` | `.claude/skills/` at the top, one skill per product task | AGENTS.md keeps agent files at the top |
+| `docs/` | each product folder's own `docs/`, by the same Diátaxis kinds | the documents about one application (Telegram surveys) are deleted |
+| `LICENSES/`, `REUSE.toml`, `AGENTS.md`, `README.md`, `CONTRIBUTING.md`, `SECURITY.md` | stay at the top; each product folder adds its own `README.md` and `AGENTS.md` | |
 | `private/tmp`, `device.iphone.env`, `device.ipad.env` | deleted; device settings are the user's, outside git | |
 
-The packages by owner, as their users stand today (the `add_requires` graph decides at the split):
+The packages by owner, as their users stand today (the `add_requires` graph decides at the move):
 
 - **toolchain:** `llvm`, `swift`, `swift-bootstrap`, `swift-syntax`, `ld64`, `ldid`, `cctools-lipo`, `cctools-strip`,
   `iphoneos-sdk` (start files), `rust`, `bazel`, `rules-apple`, `rules-swift`, `apple-support`, `meson`, `resvg`,
@@ -128,7 +223,7 @@ The packages by owner, as their users stand today (the `add_requires` graph deci
 
 ## The products in detail
 
-### legacy-ios-toolchain
+### Rewind
 
 What an app needs to be built for an old iOS, and nothing else. It never names revenant.
 
@@ -174,19 +269,8 @@ sees Apple's headers.
 
 #### How an app takes the build tools
 
-Inside every product and every app the build tools are a stock xmake addon at a release tag. The toolchain's own
-tests install the addon from their checkout into a throwaway xmake folder (`XMAKE_GLOBALDIR` under the build folder)
-with stock `xmake addon --install <folder>`, as a library is tested by installing it.
-
-An application connects the same way:
-
-```lua
-add_repositories("legacy-ios https://github.com/<owner>/legacy-ios-toolchain.git <tag>")
-add_addons("legacy-ios <version>")
-includes("@addon/legacy-ios/ios")
-target("app")
-    add_rules("@addon/legacy-ios/app")
-```
+Through its own build system, as [above](#how-each-build-system-takes-rewind). revenant, Relic, Downshift and
+Retronative take Rewind the same way as any outside app: the `rewind` xmake addon at a release tag.
 
 The import check of the build tools checks an image against a target system: a firmware's shared cache plus the
 packages installed on that system, read from the device or the emulator image the application targets. It names no
@@ -269,7 +353,7 @@ From [loading the backports](backports-loading.md):
   class binds, the `BACKPORT_IMPL` forwarders that call the system's symbol through `dlsym` (the loader's order does
   it), and the lowered overlay that marks backported declarations available.
 
-### legacy-ios-emulator
+### Relic
 
 Runs an old iPhone or iPad on a Mac so that any app can be started and checked without the device. It knows nothing
 of revenant or backports: an image is a firmware's own system, and whatever packages the user installs into it.
@@ -281,18 +365,18 @@ frameworks run unchanged ([how it works](emulator/how-it-works.md)).
 
 **Native on macOS** means it behaves like Xcode's Simulator:
 
-- **An app and a command.** A signed `Legacy iOS Emulator.app` with a window per running device (the screen in a
+- **An app and a command.** A signed `Relic.app` with a window per running device (the screen in a
   Metal view, the mouse as touch, the keyboard, the Home and lock buttons in the menu and as shortcuts, audio through
   Core Audio), and a command-line tool inside it, as `simctl` is inside Xcode. It is installed as a Homebrew cask or as
-  the `legacy-ios-emulator` xmake package.
-- **Devices like simulators.** `legacy-ios-emulator create iPhone4,1 6.1.3` makes a device from the firmware
+  the `relic` xmake package.
+- **Devices like simulators.** `relic create iPhone4,1 6.1.3` makes a device from the firmware
   packages; `boot`, `shutdown`, `erase`, `delete`, `list`. A device is a folder under
-  `~/Library/Developer/LegacyIOSEmulator/Devices/<UUID>`, its disk an APFS clone of the firmware's root filesystem
+  `~/Library/Developer/Relic/Devices/<UUID>`, its disk an APFS clone of the firmware's root filesystem
   (`clonefile`), so a new device costs no copy.
 - **Apps in and results out.** `install <device> <app.ipa | package.deb>` installs as the device would (dpkg for a
   `.deb`), `launch <device> <bundle-id>`, `run <device> <command>` for a test program, `screenshot`, `log`,
   `record`. Each command exits with the app's result: passed, failed, crashed with the crash report, timed out.
-- **From xmake.** The `legacy-ios-emulator` addon gives the `emulate` plugin (`xmake emulate install|launch|run`) and
+- **From xmake.** The `relic` addon gives the `emulate` plugin (`xmake emulate install|launch|run`) and
   a test runner, so a target's `add_tests` can run on a device image with `xmake test`.
 - **Snapshots.** A booted device is saved and restored, so a test starts from the home screen in seconds instead of a
   boot ([snapshot](emulator/snapshot.md)).
@@ -305,7 +389,7 @@ frameworks run unchanged ([how it works](emulator/how-it-works.md)).
 - start from a snapshot, not a boot;
 - run the guest clock at the device's pace once the speed allows it, so no scaling is needed (today `--scale 10`).
 
-### legacy-ios-recompiler
+### Downshift
 
 Turns a finished arm64 iOS app into an armv7 one, without its source ([README](../../recompiler/README.md)): it lifts
 each function to LLVM IR with Rellume, rewrites the Objective-C metadata for the 32-bit runtime and emits armv7. Its
@@ -314,7 +398,7 @@ source; on a device with revenant installed it runs as any other app. So it no l
 (`BACKPORTS_DIR`, `translate.lua`) and no longer moves class binds to them; its support runtime keeps only what the
 translation itself needs (the ABI bridges), never a system function, which is revenant's.
 
-### legacy-ios-react-native
+### Retronative
 
 React Native is a library inside the app. Its parts:
 
@@ -355,11 +439,12 @@ are deleted; each file is decided by what it provides.
    code that applications build from source (React Native and its community modules, the libraries they use) has no
    patches at all: its recipe is an url, a tag and its stock build, and whatever it lacks on iOS 6 is provided by the
    platform (Backports, the toolchain, the rules).
-5. **Products in their own repositories.** revenant is the platform: the frameworks, classes and symbols an iOS
-   release lacks, installed into the device's system by a `.deb` and loaded by the system's own loader. The build
-   tools (compiler, linker, start files, packaging, the xmake toolchain and rules, the emulator) are a separate
-   repository with its own name and releases, which knows nothing of revenant (see
-   [legacy-ios-toolchain](#legacy-ios-toolchain)). revenant builds itself with those tools as any application does.
+5. **Products are isolated folders.** Each top-level product folder is its own xmake project with its own
+   `README.md`, `AGENTS.md`, docs, packages, tests and release tags. A product reaches another only through that
+   product's released interface (an addon or package repository at a tag, a command-line tool, a `.deb`), never by a
+   path into its folder, an `includes()`, an `import()` or an include directory. revenant is the platform; Rewind is
+   the build tools and knows nothing of revenant; revenant builds itself with Rewind as any application does. The
+   check is mechanical ([One repository with isolated products](#one-repository-with-isolated-products)).
 6. **An application knows nothing of revenant.** It is built with the stock build tools against Apple's latest
    iOS SDK, unmodified, with the deployment target it builds for, and links the system frameworks by their system
    install names. Its code, build, recipes, packages and documents name revenant nowhere; it does not link, pin,
@@ -414,8 +499,8 @@ Removed: the 30 recipes with no url (`activitykit`, `air2es`, `appintents`, `app
 `widgetkit`, `metal-toolchain`), `wrapper.lua`, `package_recipes.lua`, `digest.lua`, every `port/digest.lua`,
 `recipe_digests.lua`, the `sources` and `recipe` configs, and the `flags=` digest in the toolchain's name. Each
 becomes the target it wraps, consumed with `add_deps`. A host tool the rules run (the emulator, firmware-tools,
-render-png, air2es) is a target of the build tools' repository, built for the host, and the rule that needs it
-depends on it.
+render-png, air2es) is a target of the product that owns it (`rewind/` or `relic/`), built for the host, and the
+rule that needs it depends on it.
 `metal-toolchain`, which installs a file the user supplies, becomes a configuration option naming that file, read by
 the rule that compiles Metal.
 
@@ -461,9 +546,9 @@ Removed: `memo.lua`, `cache.lua`, `analysis_cache.lua`, `heavy.lua`, `retention.
 `cleaning.lua`, the scratch helpers of `workspace.lua`, `toolchain/tools/cache_index`, `toolchain/tools/tree_clone`
 and its root target, `tools/prepush.lua`, `tools/clean.lua`, `tools/analysis_cache.lua`, `tools/dyld_caches.lua`,
 `tools/publish.lua`, and the device claim folders under `~/.revenant/devices` (a lock of our own). The checks a
-component has are its `add_tests`; `xmake test` runs them, with groups for the ones that need a device, an emulator
-image or firmware. Every remaining tool of `tools/` lives in the component it serves, or becomes a plugin when it is
-a repository-wide command.
+product has are its `add_tests`; `xmake test` runs them, with groups for the ones that need a device, an emulator
+image or firmware. Every remaining tool of `tools/` lives in the product it serves, or becomes a plugin when it is
+a command of that product.
 
 #### Pins
 
@@ -487,15 +572,19 @@ name an application's hosts) leave the tree. What they found stays as tests of t
 
 ## How the result is checked
 
-- With stock xmake 3.1.3 and no `xmakew`, `xmake f -p iphoneos -a armv7 && xmake build` builds every component,
-  and `xmake test` on the host is green.
+- With stock xmake 3.1.3 and no `xmakew`, `xmake f -P <product> -p iphoneos -a armv7` and
+  `xmake build -P <product>` build every product, and `xmake test` on the host is green.
 - A commit that changes one source file of Backports rebuilds the objects of that target and its dependents only:
   `xmake require --list` shows the same buildhash for every package before and after, and no folder appears in the
   package store or its build cache.
 - No recipe has a config whose value comes from a file of this repository; no recipe without an url exists; no file
   of the tree names `~/.revenant`.
 - The checks of [the platform](#how-the-result-is-checked-for-the-platform) above pass.
-- The lines of code on `main` before and after, by component.
+- The isolation check of each product passes: the static check of its project, and the build and tests of its folder
+  exported alone.
+- Each integration of Rewind builds its sample project with the build system's stock commands only, and the result
+  runs on Relic.
+- The lines of code on `main` before and after, by product.
 - Three counters of the goals, each read from the tree and reported with every step:
   - React Native modules built from source with no change: the number of React Native and community module
     recipes, and the number of them with any patch (the target is zero);
@@ -517,7 +606,8 @@ name an application's hosts) leave the tree. What they found stays as tests of t
 
 ## Order of work
 
-**Now, in this repository, in pull request #312** (nothing here depends on how the products are split):
+All of it is in this repository. Steps 1 to 4 do not depend on the names; step 5 waits for the owner's choice of
+names.
 
 1. This document.
 2. Our own infrastructure goes (`memo`, `cache`, `analysis_cache`, `heavy`, `retention`, `store_retention`,
@@ -527,27 +617,21 @@ name an application's hosts) leave the tree. What they found stays as tests of t
 4. The cross-product knowledge is cut inside the tree, so each folder already depends only on another's interface:
    the toolchain's rules stop attaching backports and the lowered overlay goes; the emulator's tests stop reading the
    Backports; the recompiler stops relinking against them; `apple-compat` joins the Backports' libSystem library.
-   An `add_tests` check reads every file's imports and include paths and fails when one product's folder reaches
-   into another's, so the split in the next step is mechanical.
-
-**After the owner approves the repositories** (they are published from the owner's account):
-
-5. The split: `legacy-ios-toolchain`, `legacy-ios-emulator`, `legacy-ios-recompiler`, `legacy-ios-react-native`
-   are made from this repository with their history; revenant keeps the platform. Each has its own `xmake.lua`,
-   `AGENTS.md`, docs, skills and first release; revenant takes the toolchain's addon at that release, and `xmakew`,
-   the xmake fork and `~/.revenant/store` leave with this step.
-
-**Then, each in its own repository:**
-
-6. revenant: our code as targets, no digests; `swift-runtime` as the system library; firmware as the toolchain's
-   packages; the Backports' own lists as build rules over clang's output; the gateway (frameworks at system paths,
-   the shared cache with re-exports and its installer) on the emulator, then on the iPhone 4S and the iPad 2.
-7. legacy-ios-emulator: the macOS app and the command-line tool, devices like simulators, Metal graphics, shared
-   translation.
-8. legacy-ios-toolchain: the stock SDK with start files and armv7 stub reading; the import check against a target
-   system.
-9. legacy-ios-react-native: recipes without patches; the shims become backports in revenant or are deleted.
-10. The test application in its own repository; then Classicgram's transition by its own lead.
+   The isolation check goes in as an `add_tests` test, first reporting, then failing.
+5. The move: each product folder is made with `git mv` ([where everything goes](#where-everything-in-the-tree-goes)),
+   with its own `xmake.lua`, `README.md`, `AGENTS.md`, docs and first release tag; revenant takes Rewind's addon at
+   that tag. `xmakew`, the xmake fork and `~/.revenant/store` leave with this step; the isolation check fails from
+   here on.
+6. `revenant/`: our code as targets, no digests; `swift-runtime` as the system library; the Backports' own lists as
+   build rules over clang's output; the gateway (frameworks at system paths, the shared cache with re-exports and its
+   installer) on the emulator, then on the iPhone 4S and the iPad 2.
+7. `rewind/`: the stock SDK with start files and armv7 stub reading; the integrations of
+   [each build system](#how-each-build-system-takes-rewind), each with a sample project that builds and runs on Relic;
+   the two plugins replaced; the import check against a target system.
+8. `relic/`: the macOS app and the command-line tool, devices like simulators, Metal graphics, shared translation.
+9. `retronative/`: recipes without patches; the shims become backports in revenant or are deleted.
+10. `downshift/`: no relink against the backports.
+11. The test application in its own repository; then Classicgram's transition by its own lead.
 
 ## Classicgram today, and what replaces each part
 
@@ -558,17 +642,17 @@ Classicgram's `main` at 90819f57, as its lead listed it:
 | What classicgram uses | Kind | In the target |
 | --- | --- | --- |
 | its sources call backports as system APIs | correct | unchanged |
-| `REVENANT_PATH`, `add_repositories("revenant … main")`, `add_addons("revenant")`, `includes("@addon/revenant/apple-ios")` | build tool reached through revenant | the `legacy-ios` addon at a tag |
+| `REVENANT_PATH`, `add_repositories("revenant … main")`, `add_addons("revenant")`, `includes("@addon/revenant/apple-ios")` | build tool reached through revenant | the `rewind` addon at a tag |
 | `@addon.revenant.binding.check()` | build tool | the build tools' import check against the target system |
-| third-party recipes through `@addon.revenant.apple.cmake/envs/compat/install/sources` | build tool | stock `package.tools.cmake` and `autoconf` with the `legacy-ios` toolchain; no helper module |
+| third-party recipes through `@addon.revenant.apple.cmake/envs/compat/install/sources` | build tool | stock `package.tools.cmake` and `autoconf` with the `rewind` toolchain; no helper module |
 | `revenant@apple-compat` | runtime linked into the app | gone: libSystem re-exports it through the gateway |
 | `revenant@libcxx` | runtime linked into the app | gone: the system's `libc++.1.dylib` plus the gateway |
 | `revenant@openssl` | third-party | xmake-repo's `openssl` |
 | `revenant@backports` with `AVFoundationBackports`, `GraphicsBackports`, `FoundationBackports` | runtime linked into the app | gone: the app links `AVFoundation`, `CoreGraphics`, `Foundation` |
-| rules `@addon/revenant/library|app|tweak|daemon|check` and `revenant.*` values (control, entitlements, strip, version, install) | build tool | the same rules and values in the `legacy-ios` addon; `rebind` goes |
+| rules `@addon/revenant/library|app|tweak|daemon|check` and `revenant.*` values (control, entitlements, strip, version, install) | build tool | the same rules and values in the `rewind` addon; `rebind` goes |
 | `/private/var/revenant/libexec` | a revenant path in the app | the app's own path |
 | `xmake-requires.lock` (48 `revenant@` entries), `scripts/check-revenant-pin.lua` | pin of revenant | gone; the lock holds the app's own packages |
-| tools reading revenant's checkout through `REVENANT_PATH` (device, root cleanup, gate, `~/.revenant/cache`) | build tool | the `legacy-ios` plugins (`device`, `emulate`) |
+| tools reading revenant's checkout through `REVENANT_PATH` (device, root cleanup, gate, `~/.revenant/cache`) | build tool | the `rewind` plugins (`device`, `emulate`) |
 | `Depends` on `org.revenant.backports` and `org.revenant.libcxx-…` added by the `app` rule | runtime dependency | none |
 
 The transition, in order:
@@ -576,7 +660,7 @@ The transition, in order:
 1. The build tools have a first release and revenant builds with them.
 2. revenant's deb with the gateway installs through Cydia on the iPhone 4S and the iPad 2, and the test application
    below passes.
-3. Classicgram replaces its `revenant` addon, repository, pin and tools with the `legacy-ios` addon, drops
+3. Classicgram replaces its `revenant` addon, repository, pin and tools with the `rewind` addon, drops
    `revenant@*` from its requires and links, takes OpenSSL from xmake-repo, and rebuilds; nothing in its sources
    changes.
 4. Its deb is installed on a device with revenant installed. When it runs, `~/.revenant/store` is removed.
