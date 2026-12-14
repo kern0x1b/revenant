@@ -4,13 +4,13 @@ package("webkit")
     set_description("WebKit for armv7 and iOS 6, its sources only: upstream WebKit at a commit of main with the port as an ordered series of patches, laid out for frameworks/WebKit to configure and build with CMake")
     set_license("LGPL-2.1-or-later AND BSD-2-Clause")
 
-    local commit = "c70a794b03410d0a7e8e134d35441139dfc5d502"
+    local commit = "421a4ac1b86c1341490b67962870e07f76a7d599"
     local tree = {"Source/JavaScriptCore", "Source/WTF", "Source/WebCore", "Source/WebKit", "Source/WebKitLegacy",
                   "Source/bmalloc", "Source/cmake", "Source/ThirdParty/ANGLE", "Source/ThirdParty/capstone",
                   "Source/ThirdParty/unifdef", "Source/ThirdParty/libwebrtc/Source/third_party/libwebm",
                   "Tools/Scripts", "Tools/TestWebKitAPI/Tests/WebKit/WKWebView",
                   "WebKitLibraries", "LayoutTests/ipc", "LayoutTests/media/media-source"}
-    add_urls("https://github.com/WebKit/WebKit.git", {includes = tree, submodules = false})
+    add_urls("https://github.com/revenant-ios/WebKit.git", {includes = tree, submodules = false})
     add_versions("2026.09.14", commit)
 
     local patches = {
@@ -51,7 +51,6 @@ package("webkit")
 
     local digests = {table.concat(tree, ",")}
     for _, patch in ipairs(patches) do
-        add_patches("2026.09.14", path.join(os.scriptdir(), "patches", patch[1]), patch[2])
         table.insert(digests, patch[1] .. "=" .. patch[2])
     end
     add_configs("recipe", {description = "The digest of the folders this recipe checks out and the patches it applies, so a changed patch is a different source tree.", default = hash.strhash128(table.concat(digests, ";")), type = "string", readonly = true})
