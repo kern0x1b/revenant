@@ -9,8 +9,6 @@ package("xz")
     add_links("xzcodec")
 
     local recipe = os.scriptdir()
-    local digest = {hash.sha256(path.join(recipe, "xmake.lua")), hash.sha256(path.join(recipe, "port", "config.h"))}
-    add_configs("recipe", {description = "The digest of this recipe and its config.h, so a changed flag is a different library.", default = hash.strhash128(table.concat(digest, ";")), type = "string", readonly = true})
 
     local FLAGS = {"-Os", "-fvisibility=hidden", "-fno-strict-aliasing", "-DLZMA_API_STATIC", "-DHAVE_CONFIG_H"}
     local SOURCES = {
