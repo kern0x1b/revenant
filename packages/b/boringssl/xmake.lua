@@ -8,8 +8,6 @@ package("boringssl")
         add_configs("debug", {description = "Build in the Debug configuration, which the debug mode of the project asks for.", default = true, readonly = true})
     end
 
-    includes(path.join(os.scriptdir(), "port", "digest.lua"))
-    add_configs("recipe", {description = "The digest of this recipe and its patches, so a changed file list (such as the runtime archives the TLS backport reads) is a different package.", default = boringssl_sources_digest, type = "string", readonly = true})
 
     add_urls("https://github.com/google/boringssl/archive/cf6865731655cf49f473732aa87e0804f6011a25.tar.gz")
     add_versions("2024.03.06", "31025ff9a8d0900d8db0a79590afe772a22746d2acd9f5c749af7c07738c30fa")
