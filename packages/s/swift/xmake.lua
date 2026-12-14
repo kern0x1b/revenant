@@ -4,8 +4,8 @@ package("swift")
     set_description("The Swift compiler of a release, built from its sources with the changes an iOS older than the compiler's own minimum needs: the frontend takes a Swift runtime the program carries, and the driver stops refusing those releases")
     set_license("Apache-2.0 WITH Swift-exception")
 
-    add_urls("https://github.com/revenant-ios/swift/archive/af22a701451b11400cbe4276c2f7a1f7bf6273ce.tar.gz")
-    add_versions("6.4.0", "b6f817524478f5ed4eac9deea3c1b23db9ea25861d6717ed229e5236d97b4ed7")
+    add_urls("https://github.com/revenant-ios/swift/archive/5e15b0d6b45dc06a65285f80e3a62cf610b5d42b.tar.gz")
+    add_versions("6.4.0", "2f9d73155d93ce903edac9d2151b4a19de63c0545eb3345967a4d57de4f6a397")
 
     -- the rest of the release, each at its tag swift-6.4.0-RELEASE, but for
     -- swift-argument-parser (1.6.2) and swift-toolchain-sqlite (1.0.7); the name
