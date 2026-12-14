@@ -12,8 +12,8 @@ package("swift")
     -- of a resource is the folder the build looks for beside swift
     local siblings = {"llvm-project", "cmark", "swift-syntax", "swift-experimental-string-processing", "swift-driver",
                       "llbuild", "swift-tools-support-core", "swift-argument-parser", "swift-toolchain-sqlite"}
-    add_resources("6.4.0", "llvm-project", "https://github.com/revenant-ios/llvm-project/archive/8fc011023e06e086b92d598d55c68f5b56e0cc09.tar.gz",
-                  "06553545fe5c7812e6c21f276b31c63880876219b7b7e428b31890f78fb33503")
+    add_resources("6.4.0", "llvm-project", "https://github.com/revenant-ios/llvm-project/archive/7769637435e648222c0f9d3bcdb96ac6409fedcf.tar.gz",
+                  "3769766081f473cf1b87a733651102ee9c0e9e5f2f84d516d701c3f0b06d716d")
     add_resources("6.4.0", "cmark", "https://github.com/swiftlang/swift-cmark/archive/924936d0427cb25a61169739a7660230bffa6ea6.tar.gz",
                   "1c51659bd47c34df1c8976f893adc43ba039a98f6eac4fa95d53d1e08ba6072a")
     add_resources("6.4.0", "swift-syntax", "https://github.com/swiftlang/swift-syntax/archive/050f1a346fbbac0ca2cfb15a95274f7bd1cf0ccf.tar.gz",
