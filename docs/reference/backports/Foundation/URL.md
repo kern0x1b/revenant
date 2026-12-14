@@ -13,15 +13,15 @@ with a behaviour of its own. `percentEncoded: true` returns the component as wri
 `false` returns it percent-decoded, nil for an invalid UTF-8 sequence and an empty path for `path`. An empty host is nil unless user
 information or a port is present. The initialiser decides whether the path is a directory itself, as the system's does (`isDirectory` and `notDirectory` as
 named, `inferFromPath` by the trailing slash, `checkFileSystem` by `lstat` and the trailing slash for a path that is not there; an empty path is
-the current directory), strips trailing slashes, and calls `NSURL(fileURLWithPath:isDirectory:relativeTo:)`, which the backports implement,
-anchored at the current directory for a relative path. It does not call the Swift `URL(fileURLWithPath:isDirectory:relativeTo:)`, whose
+the current directory), strips trailing slashes, and calls `NSURL(fileURLWithPath:isDirectory:relativeTo:)` (the system's `fileURLWithPath:isDirectory:relativeToURL:`,
+which no backport replaces), anchored at the current directory for a relative path. It does not call the Swift `URL(fileURLWithPath:isDirectory:relativeTo:)`, whose
 Swift availability is iOS 9 and which the lowering does not touch.
 
 ## Checked
 
-`frameworks/Backports/tests/url_percent_encoded_test.lua` compiles the overlay with its names changed on the host,
-runs the same program against the host's `URL` and against ours, and requires identical output for the ASCII URLs with a scheme in
-`frameworks/Backports/tests/url_components/corpus.txt` (the set a CoreFoundation `NSURL` can represent), for eleven percent-encoded hosts and
+`toolchain/tests/swift-runtime/url_percent_encoded_test.lua` compiles the overlay with its names changed on the host,
+runs the same program (`toolchain/tests/swift-runtime/Foundation/url_percent_encoded/main.swift`) against the host's `URL` and against ours, and requires identical output for the ASCII URLs with a scheme in
+`toolchain/tests/swift-runtime/url_components/corpus.txt` (the set a CoreFoundation `NSURL` can represent), for eleven percent-encoded hosts and
 credentials, and for the initialiser with the default, the four hints and a base directory, over a set of paths.
 
 Not covered: a URL string with non-ASCII characters. An iOS 6 `NSURL` cannot be made from one, so the accessors never see one there;
@@ -60,7 +60,7 @@ and user directories), `NSHomeDirectory`, `NSTemporaryDirectory` or the current 
 ## Checked on the host
 
 `url_percent_encoded_test.lua` also compares the directory properties and `homeDirectory(forUser:)` for the current user, `root` and a
-name that does not exist, identical to the host's. `lowering_test.lua` and the Telegram replay below check that the Swift members typecheck.
+name that does not exist, identical to the host's. The swift-runtime recipe (`packages/s/swift-runtime/xmake.lua`) builds these overlay files, and the Telegram replay below checks that the Swift members typecheck.
 
 The real Bazel arguments of `//submodules/ListMessageItem` typecheck with the rebuilt `swift-runtime` and the lowered headers of this change. Without
 the members they fail with `value of type 'URLComponents' has no member 'encodedHost'`.

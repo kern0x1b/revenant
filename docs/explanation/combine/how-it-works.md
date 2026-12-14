@@ -1,12 +1,12 @@
 # How it works
 
-Combine is not a fork. The code is OpenCombine's, pinned at one upstream commit; what is
-ours is the patch series in `packages/c/combine/patches/`, applied by the `revenant@combine`
-recipe in `packages/c/combine/`, which builds the patched sources inside revenant.
+Combine is not a fork. The code is OpenCombine's, built on one upstream commit; what is ours is the
+series of commits on the `patched/2026.10.19` branch of `revenant-ios/OpenCombine`. The `revenant@combine`
+recipe in `packages/c/combine/` pins the head of that branch and builds the patched sources inside revenant.
 
-The recipe fetches OpenCombine at its pinned commit, applies the patches in order, and merges
-the three upstream modules into one tree. The patches carry only content edits. The layout of
-the tree is in [the package reference](../../reference/combine/package.md#how-the-tree-is-laid-out).
+The recipe downloads the archive at that pin and merges the three upstream modules into one tree. The
+commits carry only content edits. The layout of the tree is in
+[the package reference](../../reference/combine/package.md#how-the-tree-is-laid-out).
 
 There are two ways to take the package:
 

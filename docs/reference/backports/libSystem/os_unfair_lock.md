@@ -18,7 +18,7 @@ It is a real mutual exclusion with the documented behaviour of the release:
 - The lock word is `0` when free and holds the owner's Mach thread port with the low bit as the "no waiters" flag when taken. An uncontended
   lock and unlock leave it `0`.
 - A thread that finds the lock taken records that it waits and sleeps in `__ulock_wait`, which is the `pthread_cond_wait` of a hashed bucket
-  (`src/__ulock_wait.c`, `__ulock_wake.c`). It does not spin. The unlock wakes every waiter of the bucket and the waiters compete again.
+  (`toolchain/src/apple-compat/src/__ulock_wait.c`, `__ulock_wake.c`). It does not spin. The unlock wakes every waiter of the bucket and the waiters compete again.
 - Locking a lock the thread owns, unlocking a lock nobody holds and unlocking from a thread that is not the owner print
   `BUG IN CLIENT OF LIBPLATFORM` and call `abort`. macOS ends the process for the same three mistakes, with a trap rather than `SIGABRT`.
 

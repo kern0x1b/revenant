@@ -16,14 +16,14 @@ APP_DIR is the application's folder with its `babel.config.js`. The result is `D
 | --- | --- | --- |
 | babel profile `hermes-stable` | profile `default` | With the Hermes profile async functions stay native and return the engine's own promises. React Native replaces `global.Promise` with its polyfill unless `HermesInternal` says the engine owns it, so `result instanceof Promise` is false for every async result. The `default` profile compiles async functions to generators over `global.Promise`, as for any JavaScriptCore target. |
 | bytecode | none | JavaScriptCore reads source. |
-| `inlineRequires: false` | `inlineRequires: true` | With it off every module of the 24 MB bundle runs at start. With it on a module runs at its first use. |
-| nothing in front | `src/jsc-prelude.js` | Hermes has `atob` and `btoa`; JavaScriptCore does not, and the application's relay handshake calls them. |
+| nothing in front | `frameworks/ReactNative/src/jsc-prelude.js` | Hermes has `atob` and `btoa`; JavaScriptCore does not, and the application's relay handshake calls them. |
 
 No `HermesInternal` object is faked: the engine is what it is, and the bundle is made for it.
 
 ## How it works
 
-The tool copies `babel.config.js` to `babel.config.hermes.js` and `metro.config.cjs` to `metro.config.original.cjs`, writes a babel config that loads the copy and sets
-`unstable_transformProfile` to `default` on `babel-preset-expo`, runs `npx expo export --platform ios --no-bytecode`, and puts
-the original back whether the export worked or not. It refuses to start if `babel.config.hermes.js` is already there, because
+The tool copies `babel.config.js` to `babel.config.hermes.js` and `metro.config.cjs` (or `.js`) to `metro.config.original.cjs`, writes a babel config that loads the copy and sets
+`unstable_transformProfile` to `default` (`hermes-stable` with `--hermes`) on `babel-preset-expo`, writes a metro config that sets
+`inlineRequires: true` in both exports, so a module runs at its first use (with it off every module of the 24 MB bundle runs at start), runs `npx expo export --platform ios --no-bytecode`, and puts
+the original back whether the export worked or not. It refuses to start if `babel.config.hermes.js` or a `metro.config.original.*` file is already there, because
 that means an earlier run was cut off and the two files need a look.

@@ -95,13 +95,16 @@ local function differing_step(platform, opt, found)
     end
 end
 
+local EMBEDDABLE = {cryptokit = true, uniformtypeidentifiers = true}
+
 local function staged_package(shared, folder, alias, name, library, needs)
     local installdir = path.join(folder, alias)
     shared.stage({packages = {{name = name, version = "1.0+11111111", title = alias, description = "A library of " .. alias,
                                libraries = library}},
                   root = path.join(installdir, "share", "root"), metadata = path.join(installdir, "share", "shared-packages"), strip = {"-x"}})
     local found = package(alias, installdir)
-    found.envs = function () return {REVENANT_SHARED_PACKAGE = needs and (name .. "=" .. needs) or name} end
+    local embeddable = EMBEDDABLE[alias] and "1" or nil
+    found.envs = function () return {REVENANT_SHARED_PACKAGE = needs and (name .. "=" .. needs) or name, REVENANT_EMBEDDABLE = embeddable} end
     return found, layout.within(path.join(installdir, "share", "root"), layout.lib(name))
 end
 
@@ -142,7 +145,7 @@ local function embed_step(platform, opt, found)
     app.values = function (_, key) return declared[key] end
     os.mkdir(app:targetdir())
     local refused = slice_only(function () platform.application(app) end)
-    if not refused or not refused:find("only swift-crypto, cryptokit, uniformtypeidentifiers can be carried by an application", 1, true) then
+    if not refused or not refused:find("names revenant.embed swift-runtime, which the target does not require as a package an application can carry", 1, true) then
         table.insert(found, "an app that embeds the Swift runtime is not refused by name: " .. tostring(refused))
         return
     end
@@ -173,7 +176,7 @@ local function embed_step(platform, opt, found)
         table.insert(found, "the app must load an embedded library from its Frameworks and a kept one from the device: " .. linked)
     end
     local reached = listing("-L", copy_of_top)
-    if not reached:find(layout.lib_root() .. "/" .. first .. "/libbase.dylib", 1, true) or reached:find("@executable_path/Frameworks/", 1, true) then
+    if not reached:find(layout.lib_root() .. "/" .. first .. "/libbase.dylib", 1, true) or reached:find("@executable_path/Frameworks/libbase", 1, true) then
         table.insert(found, "an embedded library must load a library the Swift runtime keeps on the device from there: " .. reached)
     end
     if not listing("-D", copy_of_top):find("@executable_path/Frameworks/libtop.dylib", 1, true) then
@@ -190,7 +193,8 @@ local function embed_step(platform, opt, found)
     for _, file in ipairs(platform.provided_libraries(app)) do
         table.insert(provided, path.filename(file))
     end
-    if table.concat(provided, " ") ~= "libkept.dylib" then
+    table.sort(provided)
+    if table.concat(provided, " ") ~= "libbase.dylib libkept.dylib libunused.dylib" then
         table.insert(found, "what an app embeds is not provided to the import check, and what stays on the device is, got: " .. table.concat(provided, " "))
     end
 end

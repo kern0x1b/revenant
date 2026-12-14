@@ -55,6 +55,8 @@ local function translate(corpus, spirvcross, glslang, outdir)
 end
 
 function main(spirvcross, glslang, outdir, corpus)
-    corpus = corpus or path.join(os.scriptdir(), "..", "..", "Backports", "tests", "OpenGLES", "glsl_translator", "corpus")
+    if not (spirvcross and glslang and corpus) then
+        raise("usage: xmake l -P . frameworks/ReactNative/tools/glsl_translator.lua <spirv-cross> <glslang> <outdir> <corpus>")
+    end
     translate(corpus, spirvcross, glslang, outdir or path.join(os.tmpdir(), "glsl-translator"))
 end

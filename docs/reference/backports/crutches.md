@@ -345,11 +345,11 @@ that are not text.
 - Why: Tesseract is built with `-DOPENMP_BUILD=OFF`, Leptonica without its codecs, and the TIFF probe is answered in the build
   (`LEPT_TIFF_RESULT`, `LEPT_TIFF_COMPILE_SUCCESS`, `packages/t/tesseract/xmake.lua`). Tesseract finds NEON at run time only through `getauxval`
   or `elf_aux_info`, which Darwin lacks, so the compiled NEON matrix path is not selected by default.
-  `packages/t/tesseract/patches/5.5.3-apple-neon-sysctl.patch` reads `hw.optional.neon` on Apple ARM instead.
+  The package pins a commit of the `revenant-ios/tesseract` fork (`packages/t/tesseract/xmake.lua`), whose commit reads `hw.optional.neon` on Apple ARM instead.
 - Behavior: Tesseract runs on one of the two A5 cores. Leptonica prints `pixReadMemTiff`, `bmfCreate` and `changeFormatForMissingLib` on stderr;
   none changes a result. With the patch the NEON path is selected (`dotproduct neon`), and the text is unchanged.
 - Removal: an OpenMP build of Tesseract for iOS, which lets the LSTM use both cores, or a Tesseract release that reads `hw.optional.neon` on Darwin,
-  which drops the patch.
+  which drops the fork's commit.
 
 ### C36. The recognition time stands in for Vision's latency on the device
 
@@ -525,8 +525,8 @@ The find backport stands in for the find of WebKit behind `UIFindInteraction` (i
 
 ### C47. `UIKeyboardAppearanceLight` is the Default appearance on iOS 6
 
-- Stands in for: `UIKeyboardAppearanceLight`, which the SDK declares as value 2 for iOS 7. The lowered header in `toolchain/modules/revenant/apple/lowered.lua`
-  (lines 131 to 137) declares it `UIKeyboardAppearanceLight API_AVAILABLE(ios(6.0)) = UIKeyboardAppearanceDefault`, so the value is 0. On iOS 6 the
+- Stands in for: `UIKeyboardAppearanceLight`, which the SDK declares as value 2 for iOS 7. The lowered header rule for it in `toolchain/modules/revenant/apple/lowered.lua`
+  (the rule at line 131) replaces its declaration with `UIKeyboardAppearanceLight = UIKeyboardAppearanceDefault,`, so the value is 0. On iOS 6 the
   keyboard has one light appearance, Default, and one dark one, Alert (value 1, the same as Dark).
 - Gaps: the light and default appearances are one value on iOS 6, so an app cannot tell them apart there, and nothing else changes.
 - Checked: the iOS 27.2 SDK header `UIKit.framework/Headers/UITextInputTraits.h` declares the three values and the alias of Alert to Dark. The enum
@@ -634,10 +634,11 @@ The find backport stands in for the find of WebKit behind `UIFindInteraction` (i
   `.current` when the item is downloaded, `.notDownloaded` when it is not, and nil when the key is absent. The fallback builds those two values from the
   status names rather than naming the constants: iOS 6 does not export them, and the backport defines them with the same string values
   (`frameworks/Backports/src/Foundation/NSURL+UbiquitousItemTransfer.m`).
-- Binding: iOS 6.0 and 6.1.3 do not have `NSURLUbiquitousItemDownloadingStatusKey`; no image in either dyld shared cache exports it. The header keeps
-  it at iOS 7.0, so the import binds weakly and is NULL on iOS 6. Lowering it to iOS 6.0 would make the import strong and stop the image from loading on
-  iOS 6. Foundation exports `NSURLUbiquitousItemIsDownloadedKey` on both releases, so it binds strongly; the header lowers its iOS 7 deprecation to
-  iOS 5.0.
+- Binding: iOS 6.0 and 6.1.3 do not have `NSURLUbiquitousItemDownloadingStatusKey`; no image in either dyld shared cache exports it. The lowering
+  adds `__attribute__((weak_import))` to its declaration (`weakify` in `toolchain/modules/revenant/apple/lowered.lua`), so the import binds weakly and
+  is NULL on iOS 6. Lowering it to iOS 6.0 would make the import strong and stop the image from loading on iOS 6. Foundation exports
+  `NSURLUbiquitousItemIsDownloadedKey` on both releases, so it binds strongly; the lowering drops the SDK's deprecation annotation from its declaration.
+  `toolchain/tests/addon/lowered_import_test.lua` checks both bindings.
 - Gaps: `.downloaded`, a local copy that is not the newest version, is never returned, because iOS 6 does not report it. Downloading, uploading and
   their errors are not mapped. The deprecated key is only as exact as iOS 6 is.
 - Checked: the getter text was compiled against stand-in types at an iOS 7 target; the Swift overlay itself was not typechecked for iOS 6. The 6.1.3

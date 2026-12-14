@@ -4,14 +4,15 @@ local workspace = import("revenant.workspace", {anonymous = true})
 
 local TESTS = path.absolute(os.scriptdir())
 local BACKPORTS = path.absolute(path.join(TESTS, ".."))
-local ROOT = path.absolute(path.join(BACKPORTS, "..", ".."))
 local SRC = path.join(BACKPORTS, "src", "Compression")
 
-local function recipe_commit(package)
-    local recipe = io.readfile(path.join(ROOT, "packages", package:sub(1, 1), package, "xmake.lua"))
-    local commit = recipe:match('add_urls%("https://github%.com/[^"]+/archive/(%x+)%.tar%.gz"%)')
-    assert(commit, package .. " has no archive of a pinned commit in its recipe")
-    return commit
+local function pinned(name, version, url, sparse)
+    local folder, repo = import("private.action.require.impl.repository").packagedir(name, {name = "revenant"})
+    local package = import("core.package.package").load_from_repository(name, folder, {repo = repo})
+    assert(table.contains(package:versions(), version), name .. " names no version " .. version)
+    local commit = package:urls()[1]:match("/archive/(%x+)%.tar%.gz$")
+    assert(commit, name .. " has no archive of a pinned commit in its recipe")
+    return {name = name, url = url, tag = version, commit = commit, sparse = sparse}
 end
 
 -- The clones are made in a folder of this run and removed with it: git makes their packs read-only,
@@ -26,9 +27,9 @@ local function sources()
     clones = path.join(workspace.fresh("compression-sources"), "sources")
     local into = clones
     checkout.pinned(into, {
-        {name = "lzfse", url = "https://github.com/lzfse/lzfse.git", tag = "lzfse-1.0", commit = recipe_commit("lzfse"), sparse = {"src"}},
-        {name = "lz4", url = "https://github.com/lz4/lz4.git", tag = "v1.9.2", commit = recipe_commit("lz4"), sparse = {"lib"}},
-        {name = "xz", url = "https://github.com/tukaani-project/xz.git", tag = "v5.8.4", commit = recipe_commit("xz"), sparse = {"src/liblzma/api"}},
+        pinned("lzfse", "lzfse-1.0", "https://github.com/lzfse/lzfse.git", {"src"}),
+        pinned("lz4", "v1.9.2", "https://github.com/lz4/lz4.git", {"lib"}),
+        pinned("xz", "v5.8.4", "https://github.com/tukaani-project/xz.git", {"src/liblzma/api"}),
     })
     return path.join(into, "lzfse"), path.join(into, "lz4"), path.join(into, "xz")
 end

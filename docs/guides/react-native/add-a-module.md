@@ -65,8 +65,8 @@ service, and the host is still running afterwards. Add a screenshot of anything 
 Change the module's row in `frameworks/ReactNative/src/coverage.json` (status, checked, and a note that says what was done or what is
 left), then run `xmake l -P . frameworks/ReactNative/tools/coverage.lua` and commit both files. The tool checks the data against
 `frameworks/ReactNative/src/stubs.json`: a stub the build stands in with is listed there with its owner row and its reason, a row
-that a stub stands in for cannot say `verified`, and a row whose file a local copy replaces cannot say `real`. `xmake test -P . 'react-native/*'`
-runs the checks on fixtures; the document and the data must match.
+that a stub stands in for cannot say `verified`, and a row whose file a local copy replaces cannot say `real`. Each run checks the data; `xmake l -P . frameworks/ReactNative/tools/coverage.lua --check`
+fails when the document is not what the data makes.
 
 ## 6. Check the tree
 

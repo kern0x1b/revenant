@@ -86,25 +86,17 @@ local function react_native_headers()
     return path.join(os.projectdir(), "build", "rn-headers")
 end
 
-local function package_store()
-    return path.join(os.getenv("REVENANT_CACHE") or path.join(os.projectdir(), ".cache"), "xmake-global", ".xmake", "packages")
-end
-
-local function newest_installed(package, version)
-    local newest, stamp = nil, 0
-    for _, dir in ipairs(os.dirs(path.join(package_store(), package:sub(1, 1), package, version, "*", "include"))) do
-        if os.mtime(dir) >= stamp then
-            newest, stamp = dir, os.mtime(dir)
-        end
-    end
-    return newest
+local function package_include(name)
+    local package = import("core.project.project").required_package(name)
+    local include = package and path.join(package:installdir(), "include")
+    return include and os.isdir(include) and include or nil
 end
 
 local function response_for_swift_cxx(lines, response)
     return function (target)
         local all = table.copy(lines)
         for _, dep in ipairs({{"folly", "2024.11.18.00"}, {"boost", "1.84.0"}, {"glog", "0.3.5"}, {"fmt", "12.1.0"}, {"double-conversion", "1.1.6"}, {"fast_float", "8.0.0"}}) do
-            local dir = newest_installed(dep[1], dep[2])
+            local dir = package_include(dep[1])
             if dir then
                 table.join2(all, {"-Xcc", "-I" .. dir})
             end
@@ -171,7 +163,10 @@ target("expo-jsi-probe")
     add_files(path.join(src, "ExpoModulesJSI-Cxx", "TypedArray.cpp"))
     local swinc = {}
     local incs = {rc, path.join(rc, "jsi"), path.join(rc, "runtimeexecutor"), path.join(rc, "callinvoker"), path.join(rc, "react", "renderer", "debug"), path.join(rc, "react", "timing"), path.join(rc, "react", "debug"), path.join(rc, "react", "performance", "timeline"), path.join(src, "ExpoModulesJSI-Cxx", "include"), path.join(src, "ExpoModulesJSI-Cxx", "include", "Public")}
-    for _, d in ipairs(os.dirs(path.join(package_store(), "s", "swift", "*", "*", "include"))) do table.insert(swinc, d) end
+    local compiler = package_include("swift")
+    if compiler then
+        table.insert(swinc, compiler)
+    end
     add_includedirs(incs)
     add_includedirs(swinc)
     local flags = {"-faligned-allocation", "-DFOLLY_MOBILE=1", "-DFOLLY_USE_LIBCPP=1", "-DFOLLY_CFG_NO_COROUTINES=1"}
@@ -331,7 +326,7 @@ target("expo-app-modules")
     set_values("swift.module", "ExpoAppModules")
     add_deps("expo-core-probe")
     add_packages("swift-runtime", "libcxx", "combine", "cryptokit", "swiftui", "uniformtypeidentifiers")
-    add_packages("folly")
+    add_packages("backports", "folly")
     for _, pod in ipairs(POD_MODULES) do
         if pod_wanted(pod) then
             add_packages(pod.alias)

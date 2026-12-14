@@ -43,7 +43,7 @@ The target has `has-thread-local = false`, so std uses pthread keys for thread-l
 
 ## Verification
 
-The package's on_test:
+The package's test:
 
 1. checks that `liblibsql.a` exists;
 2. runs dyld.check against the iOS 6.0 armv7 dyld cache with apple-compat as the provider;

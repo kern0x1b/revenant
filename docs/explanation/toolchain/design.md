@@ -15,7 +15,7 @@ How the toolchain reaches the SwiftPM and Bazel builds of an application is in [
 
 ## Why the compiler is clang from `llvm`
 
-Xcode is not needed. The Command Line Tools supply only a few tools the toolchain still calls, `strip` among them; the compiler is clang 21.1.6, the release archive of the `llvm` package (the LLVM of Swift 6.4.0 with our patches), with its own runtime. Using one compiler for every release means one set of behaviour to test, and the flags for an old release (`-mlinker-version`, emulated TLS, the minimum OS version) are the toolchain's to set rather than Xcode's to choose.
+Xcode is not needed. Each step runs a package of the toolchain, not a program of the Command Line Tools: `strip` is the `cctools-strip` package. The compiler is clang 21.1.6, the release archive of the `llvm` package (the LLVM of Swift 6.4.0 with our patches), with its own runtime. Using one compiler for every release means one set of behaviour to test, and the flags for an old release (`-mlinker-version`, emulated TLS, the minimum OS version) are the toolchain's to set rather than Xcode's to choose.
 
 ## Why the SDK is patched
 
@@ -40,7 +40,7 @@ Each check has a name, so a port that cannot meet one says so, with a reason, ra
 
 ## Why the import check fetches firmware
 
-The check needs the release's libraries, and the SDK does not contain them. The `firmware` verb fetches only the system image of the release from Apple's servers, reads the shared cache out of it, and keeps the result under `.cache/dyld/`. Those files cannot be made again from the repository, so they are fetched once and kept, and a missing one is offered for fetch rather than guessed.
+The check needs the release's libraries, and the SDK does not contain them. The `iphoneos-firmware` package of the release fetches the system image from Apple's servers, checks it by its sha256 and decrypts it, so that its root filesystem holds the shared cache the check reads; configuring the project installs the package. Those files cannot be made again from the repository, so they are fetched once and kept, and a release that no firmware is pinned for stops the build rather than being guessed.
 
 ## Why there is an emulator
 

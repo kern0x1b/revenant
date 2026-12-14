@@ -10,11 +10,12 @@
 - To run the tests and rendered scenarios: revenant's emulator, which `xmake emulate -P .` drives once the project is
   configured with `--emulate=y`. `frameworks/SwiftUI/tools/emulate.lua` does that configure itself; use the emulator the way the
   repository's skill `emulator-session` says.
-- To measure on hardware: an iPhone 4S or an iPad 2 on iOS 6.1.3, reached with `xmake device -P .` (skill
-  `device-session`).
+- To measure on hardware: an iPhone 4S or an iPad 2 on iOS 6.1.3, reached through the device plugin,
+  `xmake device -P . <action>` (skill `device-session`).
 
 Run output (logs, pictures, API dumps, the copy of Apple's framework) goes under `build/scratch/swiftui/`,
-never into the tree; `toolchain/modules/revenant/workspace.lua` names the task and the iOS 26.2 SDK the tools read.
+never into the tree; `toolchain/modules/revenant/workspace.lua` places it, and the SDK the tools read is the folder
+that `REVENANT_GEN_SDK` names.
 
 ## Build
 

@@ -1,6 +1,6 @@
 -- The imports of what a build linked, checked against the phone's iOS with the check `xmake build` runs.
 --
--- `xmake lua check_imports.lua --output FILE --cache CACHE --backports FOLDER --libraries FOLDER...` and then either
+-- `xmake lua check_imports.lua --output FILE --cache CACHE --provided FOLDER --libraries FOLDER...` and then either
 -- `--bundle ARCHIVE`, an application as it is installed, or `--binary FILE [--library FILE...]`, a linked image and
 -- the libraries the build linked it to. FILE is written when every non-weak import resolves.
 
@@ -8,7 +8,7 @@ import("apple.dyld", {rootdir = path.join(os.scriptdir(), "..")})
 import("apple.macho", {rootdir = path.join(os.scriptdir(), "..")})
 
 local function parsed(arguments)
-    local values = {["--output"] = {}, ["--cache"] = {}, ["--backports"] = {}, ["--libraries"] = {},
+    local values = {["--output"] = {}, ["--cache"] = {}, ["--provided"] = {}, ["--libraries"] = {},
                     ["--bundle"] = {}, ["--binary"] = {}, ["--library"] = {}}
     for index = 1, #arguments, 2 do
         local option, value = arguments[index], arguments[index + 1]
@@ -45,7 +45,7 @@ function main(...)
     local architecture = path.filename(cache):match("_([^_]+)$")
     local release = path.filename(path.directory(cache))
     if not os.exists(cache) then
-        raise("the imports cannot be checked: there are no libraries of iOS %s at %s; run `xmake firmware --arch=%s fetch %s`",
+        raise("the imports cannot be checked: there are no libraries of iOS %s at %s; the firmware that holds them is required by require_firmware(\"%s\", \"%s\") in toolchain/modules/revenant/apple/firmware_pins.lua, and configuring the project again installs it",
               release, cache, architecture, release)
     end
     local folder = path.absolute(output .. ".images")
@@ -61,9 +61,8 @@ function main(...)
     if #binaries == 0 then
         raise("%s holds no Mach-O image to check", values["--bundle"][1] or values["--binary"][1])
     end
-    -- The Backports and the runtime are the phone's, installed by their own packages, so no bundle carries them.
     local provided = {}
-    for _, library_folder in ipairs(table.join(values["--backports"], values["--libraries"])) do
+    for _, library_folder in ipairs(table.join(values["--provided"], values["--libraries"])) do
         table.join2(provided, os.files(path.join(library_folder, "*.dylib")))
     end
     dyld.check(cache, table.join(binaries, provided), folder, {exempt = provided})

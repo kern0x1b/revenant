@@ -1,10 +1,14 @@
 local layout = import("device_layout", {anonymous = true})
-local EMBEDDABLE = {"swift-crypto", "cryptokit", "uniformtypeidentifiers"}
 
-function libraries(all, aliases)
+local function embeddable(package)
+    return table.wrap((package:envs() or {}).REVENANT_EMBEDDABLE)[1] ~= nil
+end
+
+function libraries(target, all, aliases)
     for _, alias in ipairs(aliases) do
-        if not table.contains(EMBEDDABLE, alias) then
-            raise("revenant.embed names %s, and only %s can be carried by an application", alias, table.concat(EMBEDDABLE, ", "))
+        local package = target:pkg(alias)
+        if not package or not embeddable(package) then
+            raise("target(%s) names revenant.embed %s, which the target does not require as a package an application can carry", target:name(), alias)
         end
     end
     local embedded, taken = {}, {}

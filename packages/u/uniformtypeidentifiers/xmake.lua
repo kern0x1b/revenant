@@ -33,5 +33,6 @@ package("uniformtypeidentifiers")
                 library = path.join(package:installdir("lib"), "libswiftUniformTypeIdentifiers.dylib"), title = "UniformTypeIdentifiers",
                 description = "libswiftUniformTypeIdentifiers.dylib of one build of Revenant's revenant@uniformtypeidentifiers,",
                 needs = {kind = "swift-runtime", package = package:dep("swift-runtime")}})
+            package:setenv("REVENANT_EMBEDDABLE", "1")
         end
     end)

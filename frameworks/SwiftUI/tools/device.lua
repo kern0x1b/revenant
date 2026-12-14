@@ -69,7 +69,7 @@ end
 
 local function provision(device, settings, file, remote)
     if not os.isfile(file) then
-        raise("%s was not built: it is a target of the SwiftUIDemo component", file)
+        raise("%s was not built: xmake build of the guest targets did not produce it", file)
     end
     local current = (on_device(device, settings, "sha256sum " .. remote .. " | cut -d' ' -f1") or ""):match("%x+")
     if current ~= hash.sha256(file) then
@@ -82,14 +82,22 @@ local function provision(device, settings, file, remote)
     device.run(settings, "chmod 755 " .. remote)
 end
 
+local function toolchain_version()
+    local folder = import("private.action.require.impl.repository").packagedir("revenant", {name = "revenant", rootdir = "addons"})
+    return import("revenant.apple.shared_runtime", {anonymous = true}).released_version(path.join(folder, "VERSION"), path.join(folder, "xmake.lua"))
+end
+
 local function guest_stamp()
     local digests = {}
     local shared = path.join(os.projectdir(), "frameworks", "SwiftUI", "examples", "showcase", "device")
-    for _, file in ipairs(table.join(os.files(path.join(os.projectdir(), "toolchain", "src", "guest", "*")),
-                                     os.files(path.join(shared, "hid.*")))) do
-        table.insert(digests, path.filename(file) .. "=" .. hash.sha256(file))
+    local guest = import("core.project.project").required_package("emulator-guest")
+    if not guest then
+        raise("the project requires no emulator-guest: configure the device tests, which require it")
     end
-    table.insert(digests, "daemon=" .. hash.sha256(path.join(os.projectdir(), "toolchain", "rules", "daemon", "xmake.lua")))
+    for _, file in ipairs(table.join(os.files(path.join(guest:installdir(), "**")), os.files(path.join(shared, "hid.*")))) do
+        table.insert(digests, path.relative(file, guest:installdir()) .. "=" .. hash.sha256(file))
+    end
+    table.insert(digests, "toolchain=" .. toolchain_version())
     table.insert(digests, "sdk=" .. import("revenant.workspace", {anonymous = true}).sdk())
     table.sort(digests)
     return hash.strhash128(table.concat(digests, ";"))

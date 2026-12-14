@@ -19,7 +19,7 @@ application's checkout (a workspace root with the application in its app package
   `react-native` source tree in place of the revenant package.
 - `--real p,q` replaces the default Expo packages with the named ones, on top of the base that is always built (the
   parity list, `RN_EXPO_REAL`, described below).
-- `rn-headers` takes its curated `react.modulemap` list from `frameworks/ReactNative/tools/data/expo-core-react-headers.txt`.
+- The `expo-core` input takes the curated `react.modulemap` list of the React headers from `frameworks/ReactNative/tools/data/expo-core-react-headers.txt`.
 
 The Expo inputs (`expo-pods`, `expo-src`, `expo-core`) take one list of packages, in two modes:
 
@@ -35,13 +35,13 @@ The Expo inputs (`expo-pods`, `expo-src`, `expo-core`) take one list of packages
 xmake l -P . frameworks/ReactNative/tools/inputs.lua make <project> --real expo-audio,expo-camera,expo-clipboard,expo-document-picker,expo-file-system,expo-font,expo-haptics,expo-image,expo-image-manipulator,expo-image-picker,expo-router,expo-sharing,expo-splash-screen,expo-sqlite,expo-symbols
 ```
 
-The first run installs the packages into the revenant store of the checkout, the `REVENANT_CACHE` of the worktree. In a linked
-worktree `REVENANT_CACHE` must be set; the tool does not fall back to the main checkout's cache. Each input folder is emptied
+The first run installs the packages into the cache: `REVENANT_CACHE` when it is set, otherwise `.cache` of the checkout the tool
+runs in. In a linked worktree `REVENANT_CACHE` must be set; the tool does not fall back to the main checkout's cache. Each input folder is emptied
 before it is written, so a run replaces the previous output of that input only.
 
 The Swift headers are made by the tool through `swift_header`, which compiles the Swift targets with the host's flags in a probe
-project under the private cache. The probe links the checkout's `toolchain` folder, because the swift-runtime recipe reads its
-overlay from the project root.
+project under the private cache. The probe includes the checkout's `toolchain` folder (`frameworks/ReactNative/tools/preamble.lua`), which gives it the
+revenant repository and the apple-ios toolchain.
 
 The `app-assets` input is made from the application's Expo configuration (`npx expo config --type public --json`) and the images
 it names. The icon sizes (57, 114), the launch image canvases (320×480, 640×960) and the iOS 6 keys of `Info.plist`

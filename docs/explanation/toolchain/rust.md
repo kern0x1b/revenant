@@ -36,7 +36,7 @@ on-test then run against the new compiler.
 
 ## What iOS 6 lacks
 
-Checked against the iOS 6.0 armv7 dyld cache (`.cache/dyld/6.0`), a staticlib that uses `std::thread`, `HashMap`,
+Checked against the iOS 6.0 armv7 dyld cache (of the `iphoneos-firmware` package of that release), a staticlib that uses `std::thread`, `HashMap`,
 `SystemTime`, `Instant`, a `thread_local!`, `sin` and `cos` has 13 non-weak imports missing:
 
 | Symbol | First release | Shim |
@@ -49,7 +49,7 @@ Checked against the iOS 6.0 armv7 dyld cache (`.cache/dyld/6.0`), a staticlib th
 | `fclonefileat` | iOS 10.0 | `ENOTSUP`, so std copies with `fcopyfile` |
 | `sysdir_start_search_path_enumeration`, `sysdir_get_next_search_path_enumeration` | iOS 10.0 | the user domain's directories, from the SDK's `sysdir.h` |
 
-The first release of a symbol is the first cache under `.cache/dyld` that exports it. The SDK's availability macros
+The first release of a symbol is the first held release whose cache exports it. The SDK's availability macros
 agree for `sysdir_*` and `fclonefileat`.
 
 The shims use only what the release can do. iOS 6 has no descriptor-relative system call, and rebuilding a path from a
@@ -105,7 +105,7 @@ The rule and package are `revenant::rust` and `revenant@rust`. The rule builds t
 through `REVENANT_RUST_BIN` and `REVENANT_RUST_CARGO_HOME`, which the package exports, and takes C flags and the
 deployment target from the apple-ios toolchain, so cargo's build scripts compile for the device with the same clang.
 Each build has its own cargo home in its build folder, which links only the downloaded crate archives, the index and
-cargo's locks from the package's home; the shared store keeps no unpacked crate. The crate's sources are tracked
+cargo's locks from the package's home; the shared package folder keeps no unpacked crate. The crate's sources are tracked
 through a stamp of their hashes, because xmake's own Rust language support looks for `rustc` on the path for `.rs`
 files. The package's test runs `rustc --print cfg` on the spec under the pinned nightly, builds the probe as a
 staticlib, and checks that the dylib and the binary stop at the link panic.

@@ -12,12 +12,15 @@ The xmake verbs the toolchain adds, their options and defaults, the verdicts and
 | `xmake compile-commands [-o FILE] [TARGETS]` | Writes `compile_commands.json` for the named targets. |
 | `xmake check [--staged \| --changed] [NAMES]` | Runs the project's checks. `--staged` and `--changed` limit them to the staged or changed files. |
 | `xmake check --install-hook` | Makes the git pre-commit hook run the staged checks. |
-| `xmake swift-sdk DIRECTORY` | Writes `DIRECTORY/revenant-ios.artifactbundle`, a Swift SDK for `armv7-apple-ios6.0`. |
-| `xmake bazel-toolchain [--backports=NAMES] DIRECTORY WORKSPACE` | Writes into `DIRECTORY` a Bazel repository and `revenant.bazelrc`, with which the Bazel workspace `WORKSPACE` builds C, Objective-C and Swift for `armv7-apple-ios6.0`, and with `rules_apple` an application of them. |
+| `xmake swift-sdk [--packages=NAMES] DIRECTORY` | Writes `DIRECTORY/revenant-ios.artifactbundle`, a Swift SDK for `armv7-apple-ios6.0`. |
+| `xmake bazel-toolchain [--platform=REQUIRES] [--platform-libraries=NAMES] [--metal-translator=REQUIRES] DIRECTORY WORKSPACE` | Writes into `DIRECTORY` a Bazel repository and `revenant.bazelrc`, with which the Bazel workspace `WORKSPACE` builds C, Objective-C and Swift for `armv7-apple-ios6.0`, and with `rules_apple` an application of them. |
 
 ## bazel-toolchain
 
 The project it runs in needs `add_repositories` and `add_addons` for revenant, with a repository that holds `toolchain/`.
+`--platform` (default `revenant@backports`) is the requirement of the package of the platform libraries every image links, and
+`--platform-libraries` names the libraries of that package an image links, comma separated (empty: the package's own).
+`--metal-translator` (default `revenant@air2es`) is required only when `REVENANT_METAL_TOOLCHAIN_DMG` names the Metal toolchain image.
 `WORKSPACE` has a `MODULE.bazel` whose root module names `rules_cc` and `platforms` with `bazel_dep`, under any
 `repo_name`; the task refuses one without them. The Swift toolchain is written only when it names `rules_swift` too,
 at the commit of the `rules-swift` package ([packages](packages.md)). `DIRECTORY` is outside `WORKSPACE`, which is not written to.
@@ -26,7 +29,7 @@ The task configures two projects in `DIRECTORY`, `bazel.project` and `project`, 
 `repository/`, with the `ios_armv7` platform, the C and Objective-C toolchain and, in `repository/swift/`, the Swift
 toolchain, for a workspace that names `rules_apple` the Xcode configuration and the environment `Info.plist` in
 `repository/apple/`, and `revenant.bazelrc`. The compilers, the archiver, `strip`, the SDK, the Swift runtime and the
-lowered overlay are named by their paths in the package store and in `DIRECTORY`, so both have to stay in place; the
+lowered overlay are named by their paths in the installed packages and in `DIRECTORY`, so both have to stay in place; the
 task is run again after either changes.
 
 The tools a rule set builds during a build, such as rules_swift's worker, are built for the build machine by its own
@@ -40,8 +43,8 @@ libraries are marked `MH_DEAD_STRIPPABLE_DYLIB`, so an image loads by `@rpath` o
 Objective-C which take nothing from them neither. The link names `libc++` first, which re-exports `libc++abi`, so an
 image which takes a symbol of `libc++abi`, as a thread-local variable does, loads `libc++`, and that loads `libc++abi`.
 An image also links the
-Backports libraries `--backports` names, comma separated, `FoundationBackports` without it: they are the config
-`libraries` of `revenant@backports`, and an image loads them where the phone has them installed, under
+libraries `--platform-libraries` names, comma separated, the platform package's own without it: they are the config
+`libraries` of the package `--platform` requires (`revenant@backports` by default), and an image loads them where the phone has them installed, under
 `/private/var/revenant/lib/org.revenant.backports/`.
 
 When the root module names `rules_apple`, it has to name `apple_support` with `bazel_dep` too. The rc file then gives
@@ -49,14 +52,14 @@ both packages `apple-support` and `rules-apple` with `--override_module`, and:
 
 - `--ios_multi_cpus=armv7` and apple_support's `ios_armv7_platform` flag naming the repository's platform, from which
   rules_apple's transition derives `--platforms`;
-- `--xcode_version_config` naming a configuration with no Xcode, and `--ios_sdk_version` of the store's SDK. For an
+- `--xcode_version_config` naming a configuration with no Xcode, and `--ios_sdk_version` of the installed SDK. For an
   action whose environment names an Xcode or an SDK version, Bazel itself runs `xcode-locator` and `xcrun`, which
   `aquery` does not show;
-- `environment_plist_ios` of rules_apple naming `repository/apple/environment.plist`, the versions of the store's SDK
+- `environment_plist_ios` of rules_apple naming `repository/apple/environment.plist`, the versions of the installed SDK
   an `Info.plist` takes, with no `DTXcode`, `DTXcodeBuild` or `BuildMachineOSBuild`;
-- `signing_command` of rules_apple naming `repository/apple:sign_bundle`, with which rules_apple runs the store's xmake
-  on `repository/apple/tools/apple/sign_bundle.lua` where it would run Xcode's `codesign`. It signs with the store's
-  `ldid`, as `xmake build` does: each library and framework of `Frameworks/`, then the bundle's executable, with the
+- `signing_command` of rules_apple naming `repository/apple:sign_bundle`, with which rules_apple runs xmake
+  on `repository/apple/tools/apple/sign_bundle.lua` where it would run Xcode's `codesign`. It signs with the `ldid`
+  package, as `xmake build` does: each library and framework of `Frameworks/`, then the bundle's executable, with the
   entitlements rules_apple gives it when there are any. There is no identity and no provisioning profile;
 - `--aspects` naming `repository/apple:imports.bzl%bundled_imports`, which checks the imports of every `.app` a command
   builds (below);
@@ -66,14 +69,14 @@ both packages `apple-support` and `rules-apple` with `--override_module`, and:
   `cctools-lipo` package, with which rules_apple thins an imported dynamic framework and takes its bitcode out where it
   would ask `xcrun` for Xcode's. Such a framework is not signed on its own: `sign_bundle` signs it with the bundle;
 - `asset_catalog_command` of rules_apple naming `repository/apple:compile_asset_catalog`, with which rules_apple runs
-  the store's xmake on `repository/apple/tools/apple/compile_asset_catalog.lua` where it would run Xcode's `actool`
+  xmake on `repository/apple/tools/apple/compile_asset_catalog.lua` where it would run Xcode's `actool`
   ([asset catalogs](#asset-catalogs));
-- `png_command` of rules_apple naming `repository/apple:copy_png`, with which rules_apple runs the store's xmake on
+- `png_command` of rules_apple naming `repository/apple:copy_png`, with which rules_apple runs xmake on
   `repository/apple/tools/apple/copy_png.lua` where it would run Xcode's `pngcrush` for each plain PNG file of a bundle.
   The script copies the file unchanged and refuses a file which is no PNG. The copy needs no Xcode: iOS 6 reads a plain
   PNG file as it is, and the `-iphone` rewrite of pngcrush, which Xcode makes to compress a PNG file, is not needed for
   that;
-- `metal_command` of rules_apple naming `repository/apple:compile_metal`, with which rules_apple runs the store's xmake
+- `metal_command` of rules_apple naming `repository/apple:compile_metal`, with which rules_apple runs xmake
   on `repository/apple/tools/apple/compile_metal.lua` where it would run Xcode's `metal` and `metallib`
   ([Metal libraries](#metal-libraries)).
 
@@ -159,7 +162,7 @@ is the last argument:
     bazel --nohome_rc --nosystem_rc --bazelrc=DIRECTORY/revenant.bazelrc --output_user_root=WORKSPACE.out build TARGET --config=revenant
 
 The workspace's own `.bazelrc` still takes part. No action calls `xcrun` or sets a developer directory, and the actions
-which compile and link for `armv7-apple-ios6.0` use the package store alone. A `.stripped` target of `cc_binary` is
+which compile and link for `armv7-apple-ios6.0` use the installed packages alone. A `.stripped` target of `cc_binary` is
 stripped by the `cctools-strip` package, which signs nothing. What they do not do:
 
 - put beside a `cc_binary` the Swift runtime and libc++ it links by `@rpath`: that is done for a bundle;
@@ -172,8 +175,8 @@ stripped by the `cctools-strip` package, which signs nothing. What they do not d
 The project it runs in needs `add_repositories` and `add_addons` for revenant, with a repository that holds `toolchain/`.
 The task writes `DIRECTORY/revenant-ios.project`, configures it for iphoneos armv7, which installs the packages, and
 writes the bundle with the flags the addon gives that project. The bundle links the compilers and the linker of the
-package store, names the SDK in the store and the lowered overlay and the framework stubs in
-`DIRECTORY/revenant-ios.project`, so the store and that folder have to stay in place. It holds a copy of revenant's NEON
+installed packages, names the SDK in its package and the lowered overlay and the framework stubs in
+`DIRECTORY/revenant-ios.project`, so those packages and that folder have to stay in place. It holds a copy of revenant's NEON
 headers, which it adds through `includeSearchPaths`: they come as `-I`, not `-isystem`, and Swift sees them too. It is
 made for this machine's copy of Apple's SDK and is not for publishing.
 
@@ -183,9 +186,9 @@ A package is built with the swift.org toolchain of the version of revenant's com
     swift build --swift-sdk revenant-ios --build-system native
 
 The bundle sets the deployment target 6.0, whatever the manifest declares, and no availability floor. It links the
-backport packages that the project running `xmake swift-sdk` requires with `add_requires`, with the flags the addon
-gives an xmake target for them. It finds them by the package's name, under any alias, and stops when the project
-requires one of them twice. The program names those libraries by their install names under
+packages `--packages` names, empty by default, which the project running `xmake swift-sdk` requires with `add_requires`,
+with the flags the addon gives an xmake target for them. It finds them by the package's name, under any alias, and stops
+when the project requires one of them twice. The program names those libraries by their install names under
 `/private/var/revenant/lib/<package>/`, so the phone must have the packages installed; nothing copies them beside the program.
 
 The program links the Swift runtime, libc++ and libc++abi as shared libraries by `@rpath`, and a debug build
@@ -206,9 +209,10 @@ the program. The build does not put the libraries there: whoever packages the pr
 | `install` | Builds and packages as `xmake deb` does, then installs the packages on the phone with `dpkg -i`. Refuses an application over one with another bundle identifier. |
 | `uninstall [--keep]` | Removes the packages named. `--keep` leaves the shared runtime packages no program needs any more. |
 | `log [TEXT]` | Reads the phone's log for `-s` seconds (default 15), filtered by `TEXT`. |
-| `run COMMAND` | Runs a command on the phone for `-s` seconds. |
+| `run COMMAND` | Runs a command on the phone. `-s` is read by `log` only. |
 | `where` | Prints the phone the bound `device.env` names. |
 | `list` | Lists the attached devices, with their UDID, product, iOS release and tunnel. |
+| `runtimes` | Lists the Swift runtime each installed package links, and reports each package that links a runtime other than the one it is loaded with. `install` makes the same check after it installs. |
 
 `-d NAME` picks `device.NAME.env`. The phone is named in that file by `DEVICE_HOST`, `DEVICE_PORT`, `DEVICE_UDID` and `DEVICE_PASSWORD`.
 
@@ -218,8 +222,8 @@ the program. The build does not put the libraries there: whoever packages the pr
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `-s`, `--seconds` | 60 | how long a run may take to start; with `launch`, how long SpringBoard may take to accept the launch, and with `until-exit`, how long the application may run |
-| `-t`, `--timeout` | 900 | the wall-clock limit of a whole boot; after it the emulator is told to quit, then killed |
+| `-s`, `--seconds` | 60 | how long the command run may take to start; with `launch`, how long SpringBoard may take to accept the launch; with `until-exit`, how long the application may run from the moment it is frontmost (guest seconds) |
+| `-t`, `--timeout` | 900 | how long a boot may go without output from the emulator before it is stopped; a whole boot may run ten times that |
 | `-n`, `--network` | the target's `emulate.network`, else `isolated` | `isolated`, `loopback` or `host` |
 | `--scale` | 10 | host seconds per guest second; see [the scale](../../explanation/toolchain/design.md#the-guest-clock) |
 | `-k`, `--keep` | off | keeps the root filesystem a run booted, beside its log |
@@ -228,7 +232,7 @@ the program. The build does not put the libraries there: whoever packages the pr
 
 | Action | What it does |
 | --- | --- |
-| `install` | Puts the packages of the port, and the Backports targets if it is used, into the image of the emulated device, and runs their maintainer scripts against it. |
+| `install` | Puts the packages the port builds into the image of the emulated device, and runs their maintainer scripts against it. |
 | `run COMMAND` | Starts `COMMAND` in a fresh clone of the image and reports a verdict. |
 | `launch BUNDLE-ID [STEP ...]` | Installs, registers the application with SpringBoard, has SpringBoard launch it, and keeps its output and a snapshot. Steps follow the identifier: `tap X Y`, `drag X1 Y1 X2 Y2` (in points), `home`, `until-exit`. |
 | `debug COMMAND` | Starts `COMMAND` as the guest's first process under the emulator's debugger, and prints where it stopped. |
@@ -282,44 +286,26 @@ by configuring the project, like every package; this command downloads nothing.
 The emulator boots the package the project requires as `emulated-firmware`: `emulate_firmware`, as `release+device`
 (for example `6.1.3+iPhone4.1`), or by default the firmware pinned for the architecture and `apple_minimum`.
 
-## clean
+## Freeing disk
 
-`xmake l -P . tools/clean.lua [--all | --scratch] [--dry-run]` frees disk. It is not a plugin; the code is
-`tools/clean.lua`, `toolchain/modules/revenant/cleaning.lua` and `toolchain/modules/revenant/retention.lua`. `--dry-run` lists what each
-level would remove and what it keeps, and removes nothing. It is the only form to run while work is going on.
-
-Every level asks one question of a folder it may remove, `busy` in `retention.lua`, and keeps the folder when the answer
-is yes, printing `kept <folder>: <reason>`:
-
-- a process has a file of it open (a working directory and a lock a process holds are open files);
-- a process names it in its command line;
-- something in it was written lately: in the last seven days for a scratch folder of `--scratch`, in the last hour in
-  the `build/`, `.xmake/` and scratch folder that the other levels remove.
-
-A worktree is in use when it is itself, or the scratch folder named after it is, by that test. Then its `build/`,
-`.xmake/` and scratch folder all stay. What is open in a worktree nested in a checkout, or in the cache root inside it,
-belongs to that one, not to the checkout. The run that started the command and its parents do not count. When `lsof` or
-`pgrep` cannot list what runs, nothing is removed, and the command exits with status 1 and prints why: the tool that
-failed (`lsof` or `pgrep`) and its error. That holds at every level, with `--dry-run` too, and for the store sweep and
-the `--scratch` sweep that run before it; the daily sweep that `xmake` runs says that it did not finish.
-
-| Level | Removes | Keeps |
-| --- | --- | --- |
-| default | the `build/` and `.xmake/` folders of the checkout and of every worktree, and every folder of `.cache/scratch/` | what is in use, as above; the xmake binaries, the package store and the rest of the cache root |
-| `--all` | the same, the links of the cache root to the shared xmake, and the rest of the cache root | what is in use, as above (also a folder of the cache root a process has open, such as a firmware folder being used), and the package store, which `--all` refuses to run beside |
-| `--scratch` | the scratch folders no live worktree is named after, that nothing wrote in for seven days and no process uses; and the firmware the kept releases do not need | what is in use, as above; every scratch folder named after a live worktree; every build output |
-
-`--scratch` is also the daily sweep that `xmake` runs before a command. The store has its own rules, in
-[store](store.md).
+No command removes packages or build output. `xmake emulate` removes, before each run, the images and root filesystems
+that nothing has used for `--prune-hours`. The installed packages are in xmake's global folder, and the `build/` and
+`.xmake/` folders of a checkout hold its build output; those are removed by hand once they are no longer wanted. The
+cache folders revenant keeps are described in [the cache and package folders](store.md).
 
 ## Environment
 
 | Variable | Read by | Meaning |
 | --- | --- | --- |
-| `REVENANT_CACHE` | `toolchain/modules/revenant/cache.lua`, and `xmake` for the xmake folders | the one folder of everything revenant keeps outside its sources, default `.cache` of the main checkout; see `docs/guides/machine.md` |
+| `REVENANT_CACHE` | `toolchain/modules/revenant/cache.lua` | the folder of what revenant keeps outside its sources (scratch, downloads, device and emulator state); default the `.cache` of the checkout or worktree the command runs in |
+| `REVENANT_STORE` | `toolchain/modules/revenant/cache.lua` | an absolute folder that holds `xmake-global`, which the analysis cache reads the SDK's packages from; default the cache folder |
+| `REVENANT_TOOLCHAIN` | `pin.lua` in the repository root | the checkout whose `toolchain/` a project includes, in place of this one; made absolute |
 | `REVENANT_RELEASE` | the import check | pins the release, so weak imports the release lacks are refused |
 | `REVENANT_DEVICE` | `xmake device` | the `device.NAME.env` of the whole shell |
+| `REVENANT_LINK_FIRST` | `toolchain/modules/revenant/apple/linking.lua`, set by a package with `package:setenv` | `1`: the package's libraries link ahead of the other libraries of an application's link line |
+| `REVENANT_EMBEDDABLE` | `toolchain/modules/revenant/apple/embedded.lua`, set by a package with `package:setenv` | `1`: `revenant.embed` may carry the package; any other package is refused |
+| `REVENANT_METAL_TOOLCHAIN_DMG` | the `metal-toolchain` package and `xmake bazel-toolchain` | the exported Metal toolchain image that the `metal-toolchain` package unpacks |
 | `REVENANT_SWIFT_MODULES` | the `swift` rule | folders of the Swift modules a package installs, set by the package with `package:setenv` |
 | `REVENANT_ASSETS_EXTRACT_CACHE` | `toolchain/tools/assets_extract` | where the tool builds itself |
-| `LLVM_PREFIX` | the `ld64` package | the prefix of the `llvm` package, from which `llvm-config` finds `libLTO` |
-| `XMAKE_GLOBALDIR` | `xmake` | the package store, set by `xmake` to `xmake-global` in the cache |
+| `LLVM_PREFIX` | the `ld64` package | the prefix of an LLVM installation, whose `llvm-config` finds `libLTO`; Homebrew's `llvm` is also looked for |
+| `XMAKE_GLOBALDIR` | `xmake` | xmake's global folder, where the installed packages are; without it xmake's own default applies |

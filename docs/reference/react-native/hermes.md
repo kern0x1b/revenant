@@ -8,20 +8,20 @@ How the engine is built and why is in [how Hermes is built](../../explanation/re
 
 | Item | Value |
 | --- | --- |
-| Upstream | `https://github.com/facebook/hermes.git` |
+| Source | `https://github.com/revenant-ios/hermes`, the archive of commit `4048ffabca168d25de12d681002790bf8efe2656` (a branch of the fork) |
 | Version | 250829098.0.17 |
-| Commit | `3477757eb2475555cf8d8df24bfb1deb0613880d`, tag `hermes-v250829098.0.17` |
+| Upstream base | `3477757eb2475555cf8d8df24bfb1deb0613880d`, tag `hermes-v250829098.0.17` |
 | Pinned by | `sdks/.hermesv1version` of react-native 0.86.3, the default when `RCT_HERMES_V1_ENABLED` is not `0` |
 | Companion compiler | `hermes-compiler` 250829098.0.17 of npm, whose bytecode header is identical to the hermesc built from the commit |
 | Line not packaged | `hermes-v0.17.0` (`829dcd74f5b774d19a86ab1dc47e3dee9e44d190`), the `sdks/.hermesversion` pin used only with `RCT_HERMES_V1_ENABLED=0` |
 
-The package carries three patches, applied in order:
+The fork branch carries three commits on the upstream base, in this order. The package takes the branch as it is; the recipe has no patch files:
 
-| Patch | sha256 | Change |
-| --- | --- | --- |
-| `patches/sysroot-from-toolchain.patch` | `05ad39c3cae3f864853c8da08c7a87bdf016f97012835c1e2cbdc852f3b5cc0b` | `CMAKE_OSX_SYSROOT` is set only when `HERMES_APPLE_TARGET_PLATFORM` is given, so the SDK the toolchain selects is kept. |
-| `patches/hermesvalue-align8.patch` | `a51b4cea850c7a6eeba742aca1466dbf39ea1ba61bdfaaeb45434022ac268770` | `HermesValueBase` gets 8-byte alignment. Needed by `HEAP_HV_64` on armv7, see [how Hermes is built](../../explanation/react-native/hermes-engine.md#the-heap-encoding). |
-| `patches/truncate-int32-vfp.patch` | `603dcd9761d768ea98f10e28b72d6cb39cec567b500aaaf377255239400902ec` | On armv7, the helper `_sh_ljs_tryfast_truncate_to_int32` converts a number below 2^31 in magnitude with `vcvt` in VFP registers. The helper is used by `ToInt32`, the bitwise and shift operators and `BitNot`. See [how Hermes is built](../../explanation/react-native/hermes-engine.md#interpreter-truncation-to-int32). |
+| Commit | Change |
+| --- | --- |
+| `e43c25eae2` | `CMAKE_OSX_SYSROOT` is set only when `HERMES_APPLE_TARGET_PLATFORM` is given, so the SDK the toolchain selects is kept. |
+| `0b382c3192` | `HermesValueBase` gets 8-byte alignment. Needed by `HEAP_HV_64` on armv7, see [how Hermes is built](../../explanation/react-native/hermes-engine.md#the-heap-encoding). |
+| `4048ffabca` | On armv7, the helper `_sh_ljs_tryfast_truncate_to_int32` converts a number below 2^31 in magnitude with `vcvt` in VFP registers. The helper is used by `ToInt32`, the bitwise and shift operators and `BitNot`. See [how Hermes is built](../../explanation/react-native/hermes-engine.md#interpreter-truncation-to-int32). |
 
 ## Build products
 
@@ -56,4 +56,4 @@ The host `hermesc` is built with the host compiler from the same source tree, wi
 The recipe passes no link-time optimisation flag and no `-mfpu` or `-mfloat-abi`, so the armv7 target's defaults apply.
 The armv7 target is built in Thumb-2.
 
-Probe and benchmark: [the Hermes probe](../../guides/react-native/hermes-probe.md) and [use Hermes](../../guides/react-native/use-hermes.md#engine-benchmark).
+Probe and benchmark: [the Hermes probe](../../guides/react-native/hermes-probe.md) and [use Hermes](../../guides/react-native/use-hermes.md).

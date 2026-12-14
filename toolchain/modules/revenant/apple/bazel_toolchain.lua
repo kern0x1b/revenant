@@ -300,14 +300,14 @@ end
 -- against, from the firmware package of that release.
 local function write_import_check(repository, swift)
     copy_modules(IMPORT_CHECK, path.join(repository, "check", "tools"))
-    local backports = toolchain_module("apple.device_layout").within(path.join(project.required_package("backports"):installdir(), "share", "root"), toolchain_module("apple.device_layout").lib("org.revenant.backports"))
+    local provided = toolchain_module("apple.device_layout").within(path.join(project.required_package("platform"):installdir(), "share", "root"), toolchain_module("apple.device_layout").lib("org.revenant.backports"))
     local cache = toolchain_module("apple.firmware").cache_of("armv7", CHECKED_RELEASE)
     write_paths(path.join(repository, "check"), "# Written by xmake bazel-toolchain: what the imports are checked with.",
-                {BACKPORTS = backports, CACHE = cache, LIBRARY_FOLDERS = library_folders(swift), XMAKE = os.programfile()})
+                {PROVIDED = provided, CACHE = cache, LIBRARY_FOLDERS = library_folders(swift), XMAKE = os.programfile()})
 end
 
--- The program of a package the project required, or an empty string for one it did not: the Metal toolchain and air2es
--- are required only where the task was given the toolchain's image.
+-- The program of a package the project required, or an empty string for one it did not: the Metal toolchain and the
+-- Metal translator are required only where the task was given the toolchain's image.
 local function optional_program(name, program)
     local package = project.required_package(name)
     return package and path.join(package:installdir(), program) or ""
@@ -327,7 +327,7 @@ local function write_bundling_commands(repository)
                  RESVG = path.join(project.required_package("resvg"):installdir(), "bin", "resvg"),
                  METAL = optional_program("metal-toolchain", "usr/bin/metal"),
                  METALLIB = optional_program("metal-toolchain", "usr/bin/metallib"),
-                 AIR2ES = optional_program("air2es", "bin/air2es")})
+                 AIR2ES = optional_program("metal-translator", "bin/air2es")})
 end
 
 -- What rules_apple needs besides the toolchain. Its transition derives --platforms from the architectures and
@@ -374,7 +374,7 @@ local function write_toolchain(directory)
     end
 
     local repository = path.join(directory, "repository")
-    local neon = path.normalize(path.join(os.scriptdir(), "..", "..", "..", "..", "neon", "include"))
+    local neon = path.normalize(path.join(os.scriptdir(), "..", "..", "..", "neon", "include"))
     local copied_neon = path.join(repository, "neon")
     os.cp(neon, copied_neon)
 

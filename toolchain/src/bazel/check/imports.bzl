@@ -4,7 +4,7 @@ The rc file names the aspect, so it is applied to the targets a command builds. 
 bundle, by apple/imports.bzl; here is a linked image by itself.
 """
 
-load(":paths.bzl", "BACKPORTS", "CACHE", "LIBRARY_FOLDERS", "XMAKE")
+load(":paths.bzl", "CACHE", "LIBRARY_FOLDERS", "PROVIDED", "XMAKE")
 
 # The rules whose output is an image the linker made.
 _LINKED = [
@@ -41,7 +41,7 @@ def check_imports(ctx, target, inputs, arguments):
     args.add(ctx.file._script)
     args.add("--output", output)
     args.add("--cache", CACHE)
-    args.add("--backports", BACKPORTS)
+    args.add("--provided", PROVIDED)
     args.add_all(LIBRARY_FOLDERS, before_each = "--libraries")
     args.add_all(arguments)
     ctx.actions.run(

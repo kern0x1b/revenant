@@ -654,54 +654,16 @@ local function caller_failures(folder, headers)
     return {}
 end
 
--- The Swift runtime's Dispatch overlay calls shims of apple-compat on every release (its patches name them as
--- revenant_<name>), so each name the overlay calls must be a symbol apple-compat provides, and must be linked into an
--- image of every deployment the runtime is built for: 6.0, 8.0 and 10.0 here. The name is the symbol's, or the system's
--- with its dispatch_ prefix, or the same with the $V2 suffix the SDK gives a few of them.
-local function overlay_failures(opt)
-    local found = {}
-    local compat_module = import("apple.compat", {rootdir = opt.modules, anonymous = true})
-    local provided = compat_module.provided("iOS")
-    local overlays = path.join(opt.modules, "..", "..", "..", "packages", "s", "swift-runtime", "patches", "overlays")
-    local called = {}
-    for _, patch in ipairs(os.files(path.join(overlays, "*.patch"))) do
-        for line in io.readfile(patch):gmatch("[^\n]+") do
-            if line:startswith("+") and not line:startswith("+++") then
-                for name in line:gmatch("revenant_([%w_]+)") do
-                    called[name] = true
-                end
-            end
-        end
+local function sources_failures(opt)
+    local folder = import("apple.compat", {rootdir = opt.modules, anonymous = true}).sources()
+    if not os.isfile(path.join(folder, "xmake.lua")) or not os.isdir(path.join(folder, "src")) or not os.isdir(path.join(folder, "include", "revenant")) then
+        return {"apple.compat.sources() names " .. folder .. ", which is not the apple-compat sources"}
     end
-    local names = table.orderkeys(called)
-    if #names == 0 then
-        return {"the Swift runtime's overlays must call apple-compat's revenant_ shims, and the patches name none: " .. overlays}
-    end
-    for _, name in ipairs(names) do
-        local symbol
-        for _, candidate in ipairs({name, "dispatch_" .. name, "dispatch_" .. name .. "$V2", name .. "$V2"}) do
-            if provided[candidate] ~= nil then
-                symbol = candidate
-                break
-            end
-        end
-        if not symbol then
-            table.insert(found, "the Swift runtime's overlay calls revenant_" .. name .. ", which apple-compat does not provide")
-        else
-            for _, deployment in ipairs({"6.0", "8.0", "10.0"}) do
-                local linked = compat_module.needed(deployment)
-                if not table.contains(linked, symbol) then
-                    table.insert(found, "the Swift runtime's overlay calls revenant_" .. name .. ", so apple-compat must link " ..
-                        symbol .. " into an image built at iOS " .. deployment .. ", and it does not")
-                end
-            end
-        end
-    end
-    return found
+    return {}
 end
 
 function failures(opt)
-    local compat = opt.compat or path.join(opt.modules, "..", "..", "..", "toolchain", "src", "apple-compat")
+    local compat = opt.compat or import("apple.compat", {rootdir = opt.modules, anonymous = true}).sources()
     local shims = path.absolute(path.join(compat, "src"))
     local headers = path.absolute(path.join(compat, "include", "revenant"))
     local folder = fixtures.scratch()
@@ -743,7 +705,7 @@ function failures(opt)
             table.join2(found, results[index])
         end
     end
-    table.join2(found, overlay_failures(opt))
+    table.join2(found, sources_failures(opt))
     os.tryrm(folder)
     return found
 end

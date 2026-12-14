@@ -24,7 +24,7 @@ somewhere else, with no log line.
 | `ios6_media_stubs.cpp` | The AVFoundation media engine, which is not built for this port. `registerMediaEngine` does nothing, because there is no engine to register |
 | `ios6_uicolor.m`, `ios6_uttype.m`, `ios6_avaudio.m` | Single methods added after this release |
 
-`src/compat/stubs/` holds headers that close the gap between the iOS 16.4 SDK and what WebKit expects:
+`src/compat/stubs/` holds headers that close the gap between the iPhoneOS SDK the build compiles against and what WebKit expects:
 declarations for constants and enum values from later releases, and SPI headers. A constant that the
 SDK declares but iOS 6 does not export is defined in `ios6_missing_constants.c`, so that the image
 binds it to itself and not weakly to NULL.

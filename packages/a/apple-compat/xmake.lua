@@ -9,10 +9,9 @@ package("apple-compat")
     add_configs("sources", {description = "The digest of this recipe and the shims it compiles, so a changed shim or recipe is a different package.", default = apple_compat_sources_digest, type = "string", readonly = true})
 
     on_load("iphoneos", function (package)
-        local toolchain = assert(package:toolchains(), "apple-compat is built with the apple-ios toolchain")[1]
-        toolchain:load()
+        local architectures = import("revenant.apple.architectures", {anonymous = true})
         local compat = import("revenant.apple.compat", {anonymous = true})
-        local symbols, sharing = compat.needed(toolchain:config("deployment"))
+        local symbols, sharing = compat.needed(architectures.package_deployment(package))
         package:data_set("provided", symbols)
         package:data_set("process_wide", sharing)
         if #symbols > 0 then
@@ -24,22 +23,18 @@ package("apple-compat")
         local toolchain = package:toolchains()[1]
         toolchain:load()
         local data = import("revenant.data", {anonymous = true})
-        local root = path.translate(path.join(package:scriptdir(), "..", "..", ".."))
+        local wrapper = import("revenant.apple.wrapper", {anonymous = true})
         local recipes = import("revenant.package_recipes", {anonymous = true})
         local project = recipes.compat_project(package)
         os.mkdir(project)
-        io.writefile(path.join(project, "xmake.lua"), table.concat({
-            "add_repositories(\"revenant " .. root .. "\")",
-            "includes(\"" .. path.join(root, "toolchain") .. "\")",
-            "set_config(\"apple_minimum\", \"" .. toolchain:config("deployment") .. "\")",
-            "set_config(\"apple_sdk\", \"" .. package:config("apple_sdk") .. "\")",
-            "set_config(\"apple_compat_only\", true)",
-            "includes(\"" .. path.join(root, "toolchain", "includes", "apple-ios") .. "\")",
+        local lines = wrapper.preamble(package, {lines = {"set_config(\"apple_compat_only\", true)"}})
+        table.join2(lines, {
             "option(\"component\", {type = \"string\", default = \"\"})",
             "includes(\"" .. data.src("apple-compat") .. "\")",
             "set_defaultplat(\"iphoneos\")",
             "set_defaultarchs(\"iphoneos|" .. package:arch() .. "\")",
-            ""}, "\n"))
+            ""})
+        io.writefile(path.join(project, "xmake.lua"), table.concat(lines, "\n"))
         if #(package:data("provided") or {}) > 0 then
             os.vrunv(os.programfile(), {"f", "-P", project, "-p", "iphoneos", "-a", package:arch(), "-m", "release", "-y"}, {curdir = project})
             os.vrunv(os.programfile(), {"build", "-P", project, "-y", "apple-compat"}, {curdir = project, envs = {REVENANT_RELEASE = "1"}})

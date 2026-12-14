@@ -47,16 +47,14 @@ local function compiler_flags(target, source, neon, triple)
     return kept
 end
 
--- Of two equal definitions ld takes the one of the library named first, so the Backports are named first; a stronger one wins
--- anyway, as the runtime's does for the symbols libFoundationBackports shares with it today, weak there. The runtime is named
--- ahead of every other flag of the link, so a symbol it shares with a library named later is its own too.
+-- Of two equal definitions ld takes the one of the library named first, so the libraries of the packages with
+-- REVENANT_LINK_FIRST are named first; a stronger one wins anyway, as the runtime's does for the symbols they share
+-- with it, weak there. The runtime is named ahead of every other flag of the link, so a symbol it shares with a
+-- library named later is its own too.
 local function in_link_order(target, linked, runtime)
     local backported = {}
-    for _, name in ipairs(import("backports", {rootdir = os.scriptdir(), anonymous = true}).package_names()) do
-        local package = target:pkg(name)
-        for _, link in ipairs(package and table.wrap(package:get("links")) or {}) do
-            backported["-l" .. link] = true
-        end
+    for _, link in ipairs(import("linking", {rootdir = os.scriptdir(), anonymous = true}).link_first_libraries(target)) do
+        backported["-l" .. link] = true
     end
     local first, rest = {}, {}
     for _, flag in ipairs(linked) do
@@ -169,7 +167,7 @@ function main(directory)
         targetTriples = {[triple] = {sdkRootPath = toolchain:config("sdkdir"), swiftResourcesPath = "resources", toolsetPaths = {"toolset.json"},
                                      includeSearchPaths = {"neon"}, librarySearchPaths = {"link-only"}}}
     })
-    local neon = path.normalize(path.join(os.scriptdir(), "..", "..", "..", "..", "neon", "include"))
+    local neon = path.normalize(path.join(os.scriptdir(), "..", "..", "..", "neon", "include"))
     os.cp(neon, path.join(sdk, "neon"))
     json.savefile(path.join(sdk, "toolset.json"), {
         schemaVersion = "1.0",

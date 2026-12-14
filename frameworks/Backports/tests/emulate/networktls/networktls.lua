@@ -1,5 +1,5 @@
 local layout = import("revenant.apple.device_layout", {anonymous = true})
-local runs = import("runs", {rootdir = path.join(os.scriptdir(), "..", "..", "..", "..", "..", "toolchain", "tests", "common"), anonymous = true})
+local runs = import("revenant.emulate_runs", {anonymous = true})
 local backports = path.absolute(path.join(os.scriptdir(), "..", "..", ".."))
 local root = path.absolute(path.join(os.scriptdir(), "..", "..", "..", "..", ".."))
 local PROGRAM = "emulatenetworktls"
@@ -24,9 +24,6 @@ function main(device, release)
     for _, name in ipairs({"xmake.lua", "control", "main.swift"}) do
         os.cp(path.join(here, name), path.join(out, name))
     end
-    for _, name in ipairs({"toolchain", "packages", "frameworks", "addons"}) do
-        os.ln(path.join(root, name), path.join(out, name))
-    end
     local identity = import("Network.tls.identity", {rootdir = path.join(backports, "tests"), anonymous = true}).write(out)
     local bytes = io.readfile(identity, {encoding = "binary"})
     local values = {}
@@ -35,7 +32,7 @@ function main(device, release)
     end
     io.writefile(path.join(out, "identity.swift"), string.format("let identityBytes: [UInt8] = [%s]\n", table.concat(values, ",")))
 
-    os.setenv("REVENANT_ROOT", root)
+    os.setenv("REVENANT_REPO", root)
     local function xmake(args, log, opt)
         return os.execv(os.programfile(), args, table.join({curdir = out, stdout = log, stderr = log}, opt or {}))
     end

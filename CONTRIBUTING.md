@@ -1,8 +1,8 @@
 # Contributing
 
 revenant is an openly AI-built project (developed with Claude). Contributions are welcome. [AGENTS.md](AGENTS.md) at the top is the working guide of the whole
-repository: how the members fit together, the layout and the rules. Each member's guide (architecture, gotchas,
-how to build and test) is `docs/guides/<component>/contributing.md`, and [the documentation index](docs/README.md)
+repository: how the members fit together, the layout and the rules. A member that has a contributor guide keeps it at
+`docs/guides/<component>/contributing.md` (architecture, gotchas, how to build and test), and [the documentation index](docs/README.md)
 lists every document.
 
 - **Commits:** plain imperative subject, one commit per member a change touches. Keep the
@@ -10,9 +10,7 @@ lists every document.
 - **Tests:** `xmake test -P .` runs every test a host can run once the packages are
   installed. [AGENTS.md](AGENTS.md)
   says how the tests are declared, and which ones need a device.
-- **Comments:** a comment explains why the code is the way it is, when the reason is not visible in the code: a limit of the
-  platform, a behaviour of an upstream, a value that must match another file. A comment that restates what the next line does
-  is not written.
+- **Comments:** source files carry no comments, except licence notices and lines a tool reads ([AGENTS.md](AGENTS.md)).
 - **No personal data.** No device addresses, host names, credentials or absolute `/Users/<name>/…` paths in tracked
   files. Use `$HOME`, placeholders and the git-ignored `device.env` and `local.env`.
 - **No Apple code or assets.** A reimplemented framework is written from its public shape; nothing from Apple's

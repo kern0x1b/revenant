@@ -6,8 +6,10 @@ local USAGE = [[usage: xmake l -P . frameworks/ReactNative/tools/module_build.lu
 
 local BASE = "expo-image-picker,expo-sqlite,expo-notifications,expo-haptics,expo-sharing,expo-audio,expo-clipboard,expo-font,expo-file-system,expo-document-picker,expo-image-manipulator,expo-image,expo-camera,expo-secure-store,expo-network,expo-device,expo-brightness,expo-linear-gradient,expo-store-review,expo-web-browser,expo-blur,expo-screen-orientation,expo-mail-composer,expo-sms,expo-print"
 
+local recipes = import("recipes", {rootdir = os.scriptdir(), anonymous = true})
+
 function recipe_deps(root, name)
-    local file = path.join(root, "packages", name:sub(1, 1), name, "xmake.lua")
+    local file = recipes.recipe(root, name)
     local deps = {}
     if os.isfile(file) then
         for line in io.readfile(file):gmatch("[^\n]*add_deps%(([^)]*)%)") do

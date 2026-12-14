@@ -107,9 +107,9 @@ GUARDS = {
 PACKAGES = {
     ["swift-system"] = {
         ["libswiftSystem.dylib"] = {
-            ["_mach_port_destruct"] = "patch packages/s/swift-system/patches/route-the-libc-calls-through-csystem.patch:53 (csystem_mach_port_destruct tests the address at :53 before the call at :56)",
-            ["_mach_port_guard"] = "patch packages/s/swift-system/patches/route-the-libc-calls-through-csystem.patch:37 (csystem_mach_port_guard tests the address at :37 before the call at :40)",
-            ["_mach_port_unguard"] = "patch packages/s/swift-system/patches/route-the-libc-calls-through-csystem.patch:45 (csystem_mach_port_unguard tests the address at :45 before the call at :48)",
+            ["_mach_port_destruct"] = "commit 8158f55678ef of revenant-ios/swift-system (patched/1.8.1, pinned by packages/s/swift-system/xmake.lua:7): Sources/CSystem/csystem_port.c:49 tests the address before the call at :52 (csystem_mach_port_destruct)",
+            ["_mach_port_guard"] = "commit 8158f55678ef of revenant-ios/swift-system (patched/1.8.1, pinned by packages/s/swift-system/xmake.lua:7): Sources/CSystem/csystem_port.c:33 tests the address before the call at :36 (csystem_mach_port_guard)",
+            ["_mach_port_unguard"] = "commit 8158f55678ef of revenant-ios/swift-system (patched/1.8.1, pinned by packages/s/swift-system/xmake.lua:7): Sources/CSystem/csystem_port.c:41 tests the address before the call at :44 (csystem_mach_port_unguard)",
         },
     },
 }

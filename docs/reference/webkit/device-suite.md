@@ -8,8 +8,8 @@ xmake l -P . frameworks/WebKit/tests/device/run.lua --port 8898    # another por
 ```
 
 The runner serves these pages over plain HTTP and reads the verdicts from that server's request
-log. A page that reports nothing is a failure. Each page gets a fresh browser, because a busy Safari
-does not reliably open another URL.
+log. A page that reports nothing is a failure. Safari is restarted once before the first page. Before each
+page, a warm-up page checks that the tweak is in this Safari; if it is not, Safari is restarted, up to three times.
 
 | Page | What it checks |
 | --- | --- |

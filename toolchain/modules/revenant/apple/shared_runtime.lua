@@ -6,6 +6,7 @@ import("core.base.json")
 import("byteorder", {rootdir = path.join(os.scriptdir(), "..")})
 local layout = import("device_layout", {anonymous = true})
 
+local INSTALLED_VERSION = path.join(os.scriptdir(), "..", "..", "..", "VERSION")
 local ADDON = path.join(os.scriptdir(), "..", "..", "..", "..", "addons", "r", "revenant", "xmake.lua")
 
 -- The identity of a runtime package, the same for every architecture of one build: a universal app ships one fat
@@ -32,14 +33,21 @@ function package_name(kind, key)
     return "org.revenant." .. kind .. "-" .. key:sub(1, 8)
 end
 
-function package_version(buildhash)
+function released_version(installed, recipe)
+    if os.isfile(installed) then
+        return io.readfile(installed):trim()
+    end
     local released
-    for version in io.readfile(ADDON):gmatch('add_versions%("v(%d[%d%.]*)"') do
+    for version in io.readfile(recipe):gmatch('add_versions%("v(%d[%d%.]*)"') do
         if not released or dyld.compare_versions(version, released) > 0 then
             released = version
         end
     end
-    return assert(released, "the addon recipe names no Revenant release") .. "+" .. hash.strhash128(buildhash .. ";" .. layout.root()):sub(1, 8)
+    return assert(released, "the addon recipe names no Revenant release")
+end
+
+function package_version(buildhash)
+    return released_version(INSTALLED_VERSION, ADDON) .. "+" .. hash.strhash128(buildhash .. ";" .. layout.root()):sub(1, 8)
 end
 
 function folder_of(name)

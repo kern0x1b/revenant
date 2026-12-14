@@ -191,7 +191,7 @@ function shared_runtime(target)
     if #all == 0 then
         return nil
     end
-    local embedded, taken = carry.libraries(all, table.wrap(target:values("revenant.embed")))
+    local embedded, taken = carry.libraries(target, all, table.wrap(target:values("revenant.embed")))
     for _, library in ipairs(embedded) do
         identities[library.name] = nil
     end
@@ -235,8 +235,6 @@ function shared_runtime(target)
     return {packages = listed, identities = identities, libraries = provided, embedded = embedded}
 end
 
-local PLATFORM_FOLDER = layout.lib("org.revenant.backports") .. "/"
-
 function platform_libraries(target)
     local libraries, seen = {}, {}
     local pending = table.wrap(target:values("revenant.platform"))
@@ -248,8 +246,10 @@ function platform_libraries(target)
         if not seen[file] then
             seen[file] = true
             table.insert(libraries, file)
-            for _, reference in ipairs(macho.images(macho.read(file))[1].libraries) do
-                if reference:startswith(PLATFORM_FOLDER) then
+            local image = macho.images(macho.read(file))[1]
+            local folder = path.directory(image.identity)
+            for _, reference in ipairs(image.libraries) do
+                if reference:startswith(layout.lib_root() .. "/") and path.directory(reference) == folder then
                     table.insert(pending, path.join(path.directory(file), path.filename(reference)))
                 end
             end

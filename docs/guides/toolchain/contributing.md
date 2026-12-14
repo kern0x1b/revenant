@@ -16,15 +16,16 @@ What the toolchain is, and why it is built this way, is in [design](../../explan
 
 | Path | Holds |
 | --- | --- |
-| `addon.lua`, `../addons/r/revenant/xmake.lua` | the addon `revenant`, and the package that installs it for `add_addons` |
+| `../addons/r/revenant/xmake.lua` | the package that installs the addon `revenant` for `add_addons` |
 | `toolchains/apple-ios/` | the `apple-ios` toolchain: the compilers, SDK and flags every target gets |
-| `rules/` | the target rules: `app`, `apple-ios`, `check`, `daemon`, `library`, `macro`, `swift`, `tweak` |
+| `rules/` | the target rules: `app`, `apple-ios`, `check`, `daemon`, `library`, `macro`, `rust`, `swift`, `tweak` |
 | `includes/apple-ios/`, `includes/emulate/` | what a port includes: `revenant::apple-ios` and `revenant::emulate` |
-| `plugins/` | the verbs: `check`, `compile-commands`, `deb`, `device`, `emulate`, `firmware`, `where` |
-| `modules/apple/` | the Lua the rules and verbs run |
+| `plugins/` | the verbs: `bazel-toolchain`, `check`, `compile-commands`, `deb`, `device`, `emulate`, `firmware`, `swift-sdk`, `where` |
+| `modules/revenant/` and `modules/revenant/apple/` | the Lua the rules and verbs run |
+| `neon/` | the AArch64 NEON intrinsics for armv7, [its README](../../../toolchain/neon/README.md) |
 | `packages/<letter>/<name>/` | package definitions, under the first letter of the name; [the packages reference](../../reference/toolchain/packages.md) groups them by role |
 | `tools/` | developer tools, see [tools](../../reference/toolchain/tools.md) |
-| `tests/` | `xmake.lua`, the test targets of the toolchain; `addon/` the suites, `common/` what they share, `emulate/` and `swiftui/` the device fixtures |
+| `tests/` | `xmake.lua`, the test targets of the toolchain; `addon/` the suites, and `bench/`, `data/`, `emulate/`, `packages/`, `swift-runtime/` and `swift_cxx/` what they run on |
 
 ## Before handing a change over
 
@@ -40,7 +41,7 @@ What the toolchain is, and why it is built this way, is in [design](../../explan
 - A host test or test tool makes no sound, speaks nothing, shows no window, posts no notification and starts no other program
   on the machine, and a device test makes no sound and no vibration on the phone (issue #285).
 - Build output (`build/`, `.xmake/`) is gitignored, and comes back from the package definitions.
-- Comments explain why the code is the way it is; [the contributing guide](../../../CONTRIBUTING.md) says what counts.
+- Source files carry no comments, except licence notices and lines a tool reads; the repository's `AGENTS.md` sets this rule.
 - A package takes a dependency by its own name, `package:dep("name")`. A host tool brings its own dependencies,
   and they meet a target's dependencies under the same key, where the later one wins: a host library can be linked in place of the target's own. Keep a host tool, or anything with library dependencies, out of a package other packages
   depend on. Where a dependency's folder goes to CMake or a linker, take the dependency from `package:orderdeps()`
@@ -50,13 +51,12 @@ What the toolchain is, and why it is built this way, is in [design](../../explan
 
 Each entry: the wrong pattern, the right one, and the mechanical reason.
 
-- **The shared package store.** Wrong: `xmake require --force`, `xrepo install --force`, deleting anything under the
-  store, or a private `XMAKE_GLOBALDIR` to pick up a changed recipe or patch. Right: build normally.
-  `xmake` points `XMAKE_GLOBALDIR` at `.cache/xmake-global`. Reason: the packages that matter
-  (`swift-runtime`, `libcxx`, `swift`) hash their sources, patches and definition into a
-  digest (`packages/s/swift-runtime/xmake.lua`, `packages/s/swift-runtime/port/digest.lua`), so a changed
-  backport or patch is already a different package with its own install path. A private store re-resolves the whole
-  chain from the network, up to downloading the LLVM archive and building Swift. A build's own output that must survive (a crash log) goes to a file
+- **The shared package folder.** Wrong: `xmake require --force`, `xrepo install --force`, deleting anything under
+  xmake's global folder, or a private `XMAKE_GLOBALDIR` to pick up a changed recipe or patch. Right: build normally.
+  Reason: the packages that hold this repository's code (`swift-runtime`, `backports`) take a recipe digest from
+  `port/digest.lua` (`packages/s/swift-runtime/xmake.lua`, `packages/s/swift-runtime/port/digest.lua`), so a changed
+  backport or patch is already a different package with its own install path. A private global folder re-resolves the
+  whole chain from the network, up to downloading the LLVM archive and building Swift. A build's own output that must survive (a crash log) goes to a file
   of its own: `xmake build -P . ... > ".cache/scratch/<task>/build.log" 2>&1`.
 
 - **Installing one package of a project on its own after its recipes changed.** Wrong: `xmake require -P . revenant@swift-runtime`
@@ -113,9 +113,9 @@ Each entry: the wrong pattern, the right one, and the mechanical reason.
 - **`revenant.libraries` and `verify_placed`.** Wrong: a target `add_requires`s and `add_packages` a backport package,
   and linking still fails with "these imports are not exported by the device's iOS". Right:
   `set_values("revenant.libraries", "<the alias add_requires gave the package>")`. Reason: `verify_placed` in
-  `modules/apple/platform.lua` takes the plain, weak-linked path while `revenant.libraries` is empty, and that path
+  `toolchain/modules/revenant/apple/platform.lua` takes the plain, weak-linked path while `revenant.libraries` is empty, and that path
   does not recognise the backport dylib as build-provided. Related: `revenant::*` resolves to a version-pinned
-  copy under `.cache/xmake-global/.xmake/addons/revenant/<version>/`, not to the working tree, so an
+  copy in xmake's global folder (`.xmake/addons/revenant/<version>/`), not to the working tree, so an
   uncommitted edit under `modules/` reaches a build only once it is committed.
 
 - **`+load` in a backport.** Wrong: expecting `+load` to see a method that the library's categories add, or replacing
@@ -149,8 +149,7 @@ Each entry: the wrong pattern, the right one, and the mechanical reason.
   returns. Every object is written, nothing is printed, and the process stays alive, whatever `isolate` says.
 
 - **A working copy installed as the addon.** Wrong: a scratch project with `add_addons("revenant")` whose
-  `add_repositories` points at a worktree or clone, run against the shared store
-  `.cache/xmake-global`. Right: test a package or a module
+  `add_repositories` points at a worktree or clone, run against the shared xmake global folder. Right: test a package or a module
   with a `XMAKE_GLOBALDIR` of its own. Reason: on xmake 3.1.1 every addon install
   becomes the machine's active version, and every new project then locks that copy instead of the version it declares.
 

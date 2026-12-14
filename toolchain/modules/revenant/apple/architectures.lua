@@ -52,3 +52,12 @@ function deployment(architecture, declared)
           #reached > 0 and ("%s runs it, so build that architecture, or raise apple_minimum to %s"):format(table.concat(reached, " and "), bounds.first)
                         or ("no architecture this toolchain builds runs it, so raise apple_minimum to %s"):format(bounds.first))
 end
+
+function package_deployment(package)
+    local toolchain = assert(package:toolchains(), "a package that reads the deployment is built with the apple-ios toolchain")[1]
+    local declared = toolchain:config("minimum")
+    if not declared then
+        raise("%s is built with the apple-ios toolchain, which needs apple_minimum", package:name())
+    end
+    return deployment(package:arch(), declared)
+end

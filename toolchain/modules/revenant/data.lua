@@ -1,5 +1,9 @@
 local TOOLCHAIN = path.directory(path.directory(os.scriptdir()))
 
+function toolchain()
+    return TOOLCHAIN
+end
+
 function licence()
     return path.join(TOOLCHAIN, "LICENSE")
 end

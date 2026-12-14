@@ -2,7 +2,7 @@
 
 `UIFeedbackGenerator` and its three subclasses (`UIImpactFeedbackGenerator`, `UINotificationFeedbackGenerator`,
 `UISelectionFeedbackGenerator`) are iOS 10 API. Their Swift members are lowered for an iOS 6 target
-(`frameworks/Backports/tools/lowered-members.txt` lists the classes), and their Objective-C implementations are in
+(`toolchain/src/lowering/lowered-members.txt` lists the classes), and their Objective-C implementations are in
 `frameworks/Backports/src/UIKit/`. iOS 6 has no Taptic Engine and no haptic engine: the shims vibrate through the
 vibrator the phone already has, and do nothing where it is absent.
 
