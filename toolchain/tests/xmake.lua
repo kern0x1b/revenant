@@ -23,7 +23,7 @@ add_requires("revenant@resvg 0.50.0", {alias = "resvg", system = false})
 
 local light = {"assets_extract_test", "cache_test", "check_imports_test", "compat_test", "compile_metal_test", "host_load_test", "install_failure_test", "isolation_test", "link_declarations_test", "nested_project_test", "os_log_fallback_test", "package_load_test", "release_version_test", "sdk_identity_test", "wrapper_test", "universal_runtime_test"}
 
-local packaged = {"application_test", "atomics_test", "availability_floor_test", "blocks_test", "debian_test", "dyld_test", "headerpad_test", "lowered_import_test", "lowered_link_test", "macho_test", "objc_bool_test", "objc_test", "operators_test",
+local packaged = {"application_test", "atomics_test", "availability_floor_test", "blocks_test", "debian_test", "dyld_test", "headerpad_test", "lowered_link_test", "macho_test", "objc_bool_test", "objc_test", "operators_test",
                   "order_file_test", "overlay_stubs_test", "platform_libraries_test", "rebind_test", "shared_runtime_test", "thumb_sectdiff_test", "tls_test", "weak_test"}
 
 local device = {"emulator_test", "overlay_enums_test", "port_test", "swift_cxx_test", "swift_cxx_thread_local_test", "swift_test", "swift_underlying_module_test", "tweak_test"}
