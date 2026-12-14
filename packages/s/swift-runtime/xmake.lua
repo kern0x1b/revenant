@@ -107,7 +107,7 @@ package("swift-runtime")
             os.vrunv("patch", {"-p1", "-i", patch}, {curdir = source})
         end
 
-        io.writefile(path.join(source, "utils", "availability-macros.def"), swift.bundled_availability(source))
+        io.writefile(path.join(source, "utils", "availability-macros.def"), swift.current_availability(source))
 
         local overlay_shims = path.join(source, "stdlib", "public", "SwiftShims", "swift", "shims", "LibcOverlayShims.h")
         local renamed_shims, calls = io.readfile(overlay_shims):gsub("return openat%(", "return revenant_openat(")
@@ -143,7 +143,7 @@ package("swift-runtime")
         local includes = compat.force_includes(shims, renamed)
         local shim_library = os.isfile(path.join(shims:installdir("lib"), "libapple-compat.a")) and
                              {"-L" .. shims:installdir("lib"), "-lapple-compat"} or {}
-        local runtime_flags = table.join({"-clang-target", triple, "-Xfrontend", "-bundled-swift-runtime",
+        local runtime_flags = table.join({"-clang-target", triple, "-Xfrontend", "-current-swift-runtime",
                                           "-runtime-compatibility-version", "none",
                                           "-disable-autolinking-runtime-compatibility-dynamic-replacements",
                                           "-Xfrontend", "-disable-autolinking-runtime-compatibility-concurrency",
@@ -753,7 +753,7 @@ package("swift-runtime")
                                  {"-target", package:arch() .. "-apple-ios" .. toolchain:config("deployment"),
                                   "-clang-target", package:arch() .. "-apple-ios" .. toolchain:config("deployment"),
                                   "-sdk", toolchain:config("sdkdir"), "-resource-dir", resources, "-Rmodule-loading",
-                                  "-Xfrontend", "-bundled-swift-runtime", "-typecheck", source})
+                                  "-Xfrontend", "-current-swift-runtime", "-typecheck", source})
         for _, module in ipairs({"Darwin", "Synchronization", "Swift"}) do
             local from = loaded:match("loaded module '" .. module .. "'; source: '([^']*)'")
             assert(from and from:startswith(resources),
