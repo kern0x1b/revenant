@@ -70,4 +70,4 @@ runs the checks on fixtures; the document and the data must match.
 
 ## 6. Check the tree
 
-Commit first and run `./xmakew l -P . tools/prepush.lua` after. Packages are installed and tested with a private cache (`docs/guides/machine.md`), never with the shared `.cache`.
+Commit first and run `./xmakew test -P .` after. Packages are installed and tested with a private cache (`docs/guides/machine.md`), never with the shared `.cache`.
