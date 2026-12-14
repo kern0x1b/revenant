@@ -13,17 +13,34 @@ local function adler32(data)
 end
 
 local function container(plain, stream)
-    local padding = string.rep("\0", 8)
-    return "complzss" .. string.pack(">I4I4I4I4", adler32(plain), #plain, #stream, 1) .. padding .. stream
+    local header = "complzss" .. string.pack(">I4I4I4I4", adler32(plain), #plain, #stream, 1)
+    return header .. string.rep("\0", 0x180 - #header) .. stream
 end
 
-local function img3(folder, payload)
+local function der(tag, body)
+    local length = #body
+    if length < 0x80 then
+        return string.char(tag, length) .. body
+    end
+    local bytes = string.pack(">I4", length):gsub("^%z+", "")
+    return string.char(tag, 0x80 | #bytes) .. bytes .. body
+end
+
+local function encrypt(folder, payload)
     local padded = payload .. string.rep("\0", (16 - #payload % 16) % 16)
     local plainfile = path.join(folder, "payload.bin")
     local cipherfile = path.join(folder, "payload.enc")
     io.writefile(plainfile, padded, {encoding = "binary"})
     os.vrunv("openssl", {"enc", "-aes-256-cbc", "-nopad", "-K", KEY, "-iv", IV, "-in", plainfile, "-out", cipherfile})
-    local cipher = io.readfile(cipherfile, {encoding = "binary"})
+    return io.readfile(cipherfile, {encoding = "binary"})
+end
+
+local function im4p(folder, payload)
+    return der(0x30, der(0x16, "IM4P") .. der(0x16, "krnl") .. der(0x16, "KernelCacheBuilder") .. der(0x04, encrypt(folder, payload)))
+end
+
+local function img3(folder, payload)
+    local cipher = encrypt(folder, payload)
     local element = "ATAD" .. string.pack("<I4I4", 12 + #cipher, #payload) .. cipher
     return "3gmI" .. string.pack("<I4I4I4", 20 + #element, #element, 0) .. "lnrk" .. element
 end
@@ -41,6 +58,11 @@ function main(binary)
     local output = path.join(folder, "kernelcache")
     os.vrunv(binary, {"kernelcache", image, KEY, IV, output})
     assert(io.readfile(output, {encoding = "binary"}) == plain, "the decoded kernelcache differs from the plain image")
+    local packed = path.join(folder, "kernelcache.im4p")
+    io.writefile(packed, im4p(folder, container(plain, stream)), {encoding = "binary"})
+    local unpacked = path.join(folder, "kernelcache-im4p")
+    os.vrunv(binary, {"kernelcache", packed, KEY, IV, unpacked})
+    assert(io.readfile(unpacked, {encoding = "binary"}) == plain, "the kernelcache decoded from IM4P differs from the plain image")
     local wrong = KEY:sub(1, -3) .. "00"
     local decoded = try { function () os.runv(binary, {"kernelcache", image, wrong, IV, path.join(folder, "wrong")}) return true end }
     assert(not decoded, "a wrong key decoded to a kernelcache")

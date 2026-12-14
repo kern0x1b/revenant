@@ -120,6 +120,36 @@ func img3Payload(_ image: Data) -> (Data, Int) {
     fail("the IMG3 container holds no DATA element")
 }
 
+func derElement(_ data: Data, at offset: Int) -> (tag: UInt8, start: Int, end: Int) {
+    guard offset + 2 <= data.count else { fail("a DER element at offset \(offset) runs past the end of the file") }
+    let tag = data[offset]
+    var length = Int(data[offset + 1])
+    var start = offset + 2
+    if length & 0x80 != 0 {
+        let count = length & 0x7f
+        guard count > 0, count <= 4, start + count <= data.count else { fail("the DER element at offset \(offset) has a length of \(count) bytes") }
+        length = 0
+        for index in 0..<count {
+            length = length << 8 | Int(data[start + index])
+        }
+        start += count
+    }
+    guard start + length <= data.count else { fail("the DER element at offset \(offset) claims \(length) bytes, which the file does not hold") }
+    return (tag, start, start + length)
+}
+
+func im4pPayload(_ image: Data) -> Data {
+    let outer = derElement(image, at: 0)
+    guard outer.tag == 0x30 else { fail("the kernelcache is neither an IMG3 container nor a DER sequence") }
+    let magic = derElement(image, at: outer.start)
+    guard magic.tag == 0x16, image.subdata(in: magic.start..<magic.end) == Data("IM4P".utf8) else { fail("the kernelcache's DER sequence is not an IM4P payload") }
+    let kind = derElement(image, at: magic.end)
+    let description = derElement(image, at: kind.end)
+    let payload = derElement(image, at: description.end)
+    guard payload.tag == 0x04, payload.end <= outer.end else { fail("the IM4P payload holds no octet string after its type and description") }
+    return image.subdata(in: payload.start..<payload.end)
+}
+
 func aesCBC(_ payload: Data, key: [UInt8], iv: [UInt8]) -> Data {
     guard key.count == 16 || key.count == 32 else { fail("an AES key is 16 or 32 bytes, not \(key.count)") }
     guard iv.count == 16 else { fail("an AES-CBC IV is 16 bytes, not \(iv.count)") }
@@ -146,15 +176,14 @@ func adler32(_ data: Data) -> UInt32 {
 }
 
 func complzss(_ container: Data) -> Data {
-    guard container.count >= 24, container.prefix(8) == Data("complzss".utf8) else { fail("the decrypted kernelcache is not a complzss container, so the key or IV does not fit it") }
+    guard container.count >= 0x180, container.prefix(8) == Data("complzss".utf8) else { fail("the decrypted kernelcache is not a complzss container, so the key or IV does not fit it") }
     let checksum = bigEndian(container, at: 8, as: UInt32.self)
     let plainSize = Int(bigEndian(container, at: 12, as: UInt32.self))
     let packedSize = Int(bigEndian(container, at: 16, as: UInt32.self))
     guard bigEndian(container, at: 20, as: UInt32.self) == 1 else { fail("the complzss container is of a version other than 1") }
-    guard packedSize <= container.count - 24 else { fail("the complzss header names \(packedSize) packed bytes, and the payload holds \(container.count - 24)") }
-    let first = container.count - packedSize
-    guard container.subdata(in: 24..<first).allSatisfy({ $0 == 0 }) else { fail("the bytes between the complzss header and its stream are not zero padding") }
-    let source = [UInt8](container.subdata(in: first..<container.count))
+    let first = 0x180
+    guard first + packedSize <= container.count else { fail("the complzss header names \(packedSize) packed bytes after its 384-byte header, and the payload holds \(container.count - first)") }
+    let source = [UInt8](container.subdata(in: first..<first + packedSize))
     var window = [UInt8](repeating: 0x20, count: 4096)
     var at = 4096 - 18
     var plain = [UInt8]()
@@ -196,8 +225,13 @@ func complzss(_ container: Data) -> Data {
 
 func kernelcache(input: String, key: String, iv: String, output: String) {
     guard let image = FileManager.default.contents(atPath: input) else { fail("cannot read \(input)") }
-    let (payload, size) = img3Payload(image)
-    let container = aesCBC(payload, key: bytes(hex: key), iv: bytes(hex: iv)).prefix(size)
+    let container: Data
+    if image.prefix(4) == Data("3gmI".utf8) {
+        let (payload, size) = img3Payload(image)
+        container = aesCBC(payload, key: bytes(hex: key), iv: bytes(hex: iv)).prefix(size)
+    } else {
+        container = aesCBC(im4pPayload(image), key: bytes(hex: key), iv: bytes(hex: iv))
+    }
     let kernel = complzss(Data(container))
     let magic = littleEndian(kernel, at: 0, as: UInt32.self)
     guard [0xfeedface, 0xfeedfacf].contains(magic) else { fail("\(input) decodes to bytes that are not a Mach-O file") }
