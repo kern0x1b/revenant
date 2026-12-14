@@ -64,8 +64,7 @@ declaration with no availability annotation counts as present, and the summary s
 Where one name is declared by several SDK frameworks, the declaration that the SDK annotates explicitly, and that
 was introduced first, is the one that counts. A framework's own Swift module owns its Swift types.
 
-The SDK is the one `toolchain/modules/revenant/workspace.lua` names. `REVENANT_GEN_SDK` names another iPhoneOS SDK folder, and
-the run reads that one.
+The SDK is the iPhoneOS SDK folder `REVENANT_GEN_SDK` names. A test target sets it from its `iphoneos-sdk` package.
 
 ## How exact it is
 

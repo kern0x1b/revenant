@@ -299,15 +299,31 @@ if not is_plat("iphoneos") and is_arch("arm64", "x86_64") then
     add_requires("revenant@tessdata", {alias = "tessdata", configs = {languages = "all"}})
 end
 
+if not is_plat("iphoneos") then
+    add_requires("revenant@iphoneos-sdk 26.2", {alias = "iphoneos-sdk", system = false})
+    add_requires("revenant@boringssl", {alias = "boringssl", system = false})
+end
+
 local function backports_tests(name, scripts)
     target(name)
         set_kind("phony")
         set_default(false)
+        if not is_plat("iphoneos") then
+            add_packages("iphoneos-sdk", "boringssl")
+        end
         for suite in pairs(scripts) do
             add_tests(suite)
         end
         on_test(function (target, opt)
-            local ok = os.execv(os.programfile(), {"l", "-P", ROOT, path.join(TESTS, scripts[path.filename(opt.name)])}, {try = true, curdir = ROOT})
+            local envs = {}
+            local sdk = target:pkg("iphoneos-sdk")
+            if sdk then
+                envs.REVENANT_GEN_SDK = os.dirs(path.join(import("revenant.apple.sdk", {anonymous = true}).developer(sdk:installdir()), "Platforms", "iPhoneOS.platform", "Developer", "SDKs", "iPhoneOS*.sdk"))[1]
+            end
+            if target:pkg("boringssl") then
+                envs.REVENANT_BORINGSSL = target:pkg("boringssl"):installdir()
+            end
+            local ok = os.execv(os.programfile(), {"l", "-P", ROOT, path.join(TESTS, scripts[path.filename(opt.name)])}, {try = true, curdir = ROOT, envs = envs})
             if ok ~= 0 then
                 opt.errors = path.filename(opt.name) .. " failed"
             end
@@ -696,15 +712,6 @@ local function host_tests(folder, tests, library, frameworks, options)
             for _, package in ipairs(options.packages or {}) do
                 add_packages(package)
             end
-            if options.boringssl then
-                before_build(function (target)
-                    local boringssl = import("revenant.workspace", {anonymous = true}).package_of("boringssl", true)
-                    local include = "-I" .. path.join(boringssl, "include")
-                    target:add("cflags", include)
-                    target:add("mflags", include)
-                    target:add("ldflags", path.join(boringssl, "lib", "libssl.a"), path.join(boringssl, "lib", "libcrypto.a"), {force = true})
-                end)
-            end
             for _, define in ipairs(options.defines or {}) do
                 add_defines(define)
             end
@@ -732,7 +739,7 @@ if not is_plat("iphoneos") then
     host_tests("Vision", {rectangle = {"VNRectangleDetector.c", "VNRectangleImage.m", "VNConstants.m"}}, nil, {"Foundation", "Vision", "CoreImage", "CoreGraphics", "CoreVideo"}, {extension = "mm"})
     host_tests("Network", {privacy = {"nw_connection.m", "nw12-core.m", "nw12-parameters.m", "nw14-privacy.m", "RevenantNWObjects.m", "RevenantNWSupport.c", "nw-default-context.c",
                                       "../TLS/RevenantTLSEngine.m", "../TLS/SecProtocolOptions13_0.m", "../TLS/SecProtocolMetadata13_0.m", "../TLS/SecObjectWrappers12_0.m", "../TLS/SecObjectWrappersIdentity12_0.m"}},
-               nil, {"Foundation", "Network", "Security"}, {packages = {"boringssl"}, boringssl = true})
+               nil, {"Foundation", "Network", "Security"}, {packages = {"boringssl"}})
     host_tests("QuartzCore", QUARTZCORE_TESTS, "UIKit", {"Foundation", "QuartzCore", "CoreGraphics", "Metal"},
                {syslinks = {"sqlite3"}, defines = {"REVENANT_HOST_BUILD"}})
     host_tests("QuartzCore", {iosurface_contents = {"CALayer+IOSurfaceContents.m"}}, "Metal", {"Foundation", "QuartzCore", "CoreGraphics", "IOSurface"})

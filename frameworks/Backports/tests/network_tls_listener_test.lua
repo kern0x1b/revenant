@@ -19,7 +19,7 @@ end
 function main()
     local out = workspace.run("backports-tests", "NetworkTLSListener")
     local identity = identity_fixture.write(out)
-    local boringssl = workspace.package_of("boringssl", true)
+    local boringssl = os.getenv("REVENANT_BORINGSSL") or raise("REVENANT_BORINGSSL is unset; run this through xmake test")
     assert(os.isfile(path.join(boringssl, "include", "openssl", "err.h")), "the macOS BoringSSL install has no headers: " .. boringssl)
     local host = path.join(out, "host")
     local backport = path.join(out, "backport")
