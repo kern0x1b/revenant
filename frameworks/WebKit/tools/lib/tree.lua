@@ -31,12 +31,16 @@ function engine_source(given)
     return path.join(where("webkit"), "src")
 end
 
+local function webkit_package()
+    return (import("private.action.require.impl.repository").packagedir("webkit", {name = "revenant"}))
+end
+
 function patches()
-    return revenant("packages", "w", "webkit", "patches")
+    return path.join(webkit_package(), "patches")
 end
 
 function recipe()
-    return revenant("packages", "w", "webkit", "xmake.lua")
+    return path.join(webkit_package(), "xmake.lua")
 end
 
 function arguments(argv, flags)
