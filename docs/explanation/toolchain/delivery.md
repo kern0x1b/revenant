@@ -15,7 +15,7 @@ The first target is `armv7-apple-ios6.0`, with the platform `ios_armv7`. The rep
 
 - `swift-sdk.json` names the SDK root and the Swift resource directory of `armv7-apple-ios6.0`. The Swift runtime, libc++ and libc++abi are linked dynamically, from the `swift-runtime` and `libcxx` packages' folders under `/private/var/revenant/lib/`; the product carries none of them.
 - `toolset.json` names the compilers and the linker of the installed packages, and gives the flags the addon gives the target: the lowered overlay and emulated TLS. It links the packages that `xmake swift-sdk --packages` names, which the writing project requires, by their install names under `/private/var/revenant/lib/`, so the phone must have them installed. It names the Swift runtime after the Backports and before the system frameworks, because the SDK's `Foundation.tbd` declares Swift symbols that iOS 6 does not have. Its `-target` comes after the one SwiftPM derives from the manifest, so the toolset's flags are the ones that count.
-- The bundle sets the deployment target and no availability floor. The floor is the minimum the application's manifest declares, and it is passed on the command line with `-Xswiftc` and `-Xfrontend`.
+- The bundle sets the deployment target and no availability version. The availability version is not the application's input: revenant builds every application against the SDK version its Backports are built with, because it guarantees those APIs on every device it supports. The toolchain that builds the application passes it as `-availability-target-version` to Swift and `-mavailability-target-version` to clang; the bundle does not.
 
 The host builds with the swift.org toolchain of the version of revenant's compiler, which cross compilation requires:
 
@@ -24,9 +24,9 @@ The host builds with the swift.org toolchain of the version of revenant's compil
 
 The default build system, swift-build, is not used: it does not take the armv7 target. `native` is marked deprecated in the pinned SwiftPM, so a SwiftPM that removes it breaks this path. A Swift package built this way yields libraries and executables, not an installable application.
 
-## Availability floor
+## Availability version
 
-An unchanged build that turns `-Wunguarded-availability` into an error fails on its own declarations at the 6.0 deployment target. The fix is the floor in clang, not a weaker warning: the patched clang of the `llvm` package takes `-fapplication-availability-floor=<version>`, which checks the declarations outside system headers against that version. Neither the Swift SDK bundle nor the Bazel repository passes it.
+An unchanged build that turns `-Wunguarded-availability` into an error fails on the declarations of the SDK's headers at the 6.0 deployment target. The fix is the availability version, not a weaker warning: the application's code and the SDK's headers are checked against the SDK version revenant builds against, which its Backports guarantee on every device it supports. Clang takes it as `-mavailability-target-version=<version>` and Swift as `-availability-target-version <version>`; `-target` and the object's version-min keep the application's declared minimum for the slice.
 
 ## Bazel: a toolchain repository
 

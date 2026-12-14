@@ -157,6 +157,9 @@ function compile_flags(opt)
     if not opt.has_main then
         table.insert(flags, "-parse-as-library")
     end
+    if opt.availability then
+        table.join2(flags, {"-availability-target-version", opt.availability})
+    end
     return flags
 end
 

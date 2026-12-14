@@ -4,10 +4,6 @@ local function swift_flags(target)
     return table.join(table.wrap(target:values("swift.flags")), table.wrap(target:data("swift.grouped_flags")))
 end
 
-local function availability_floor_flags(version)
-    return version and {"-Xfrontend", "-application-availability-floor", "-Xfrontend", version} or {}
-end
-
 rule("swift")
     add_deps("apple-ios")
     set_extensions(".swift")
@@ -97,7 +93,6 @@ rule("swift")
                 end
             end
 
-            local floor = table.wrap(target:values("swift.application_floor"))[1]
             if target:pkg("swift-runtime") then
                 local modules, plugins = import("revenant.apple.swift_search").search_flags(target)
                 local imported = {}
@@ -144,7 +139,7 @@ rule("swift")
                     symbols = table.contains(table.wrap(target:get("symbols")), "debug"),
                     prefix_map = os.projectdir() .. "=/port",
                     has_main = has_main
-                }), modules, plugins, swift_flags(target), availability_floor_flags(floor), emitted, {"-c"},
+                }), modules, plugins, swift_flags(target), emitted, {"-c"},
                                     sourcebatch.sourcefiles, {"-o", objectfile})
                 depend.on_changed(function ()
                     progress.show(jobopt.progress, "${color.build.object}compiling.swift %s", target:name())
@@ -165,13 +160,14 @@ rule("swift")
                 architecture = target:arch(),
                 deployment = toolchain:config("deployment"),
                 sdk = toolchain:config("sdkdir"),
+                availability = toolchain:config("availability"),
                 modules = path.join(package:installdir(), "lib", "swift", "embedded"),
                 module = target:values("swift.module") or target:name(),
                 optimize = target:get("optimize"),
                 symbols = table.contains(table.wrap(target:get("symbols")), "debug"),
                 prefix_map = os.projectdir() .. "=/port",
                 has_main = has_main
-            }), swift_flags(target), availability_floor_flags(floor), {"-emit-bc"}, sourcebatch.sourcefiles,
+            }), swift_flags(target), {"-emit-bc"}, sourcebatch.sourcefiles,
                                     {"-o", bitcode})
             local codegen = table.join(table.wrap(toolchain:get("cxflags")), swift.codegen_flags({optimize = target:get("optimize")}),
                                        {"-c", bitcode, "-o", objectfile})
