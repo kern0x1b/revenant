@@ -107,114 +107,10 @@ function where(settings)
     return settings.host .. ":" .. settings.port
 end
 
-local function leases()
-    local named = os.getenv("REVENANT_DEVICE_LEASES")
-    if named and named ~= "" then
-        return path.absolute(named)
-    end
-    local home = os.getenv("HOME")
-    if not home or home == "" then
-        raise("the claims of a phone live in ~/.revenant/devices, shared by every cache; HOME is unset, so set REVENANT_DEVICE_LEASES to the folder")
-    end
-    return path.join(home, ".revenant", "devices")
-end
-
-function holder_name(given)
-    return given or os.getenv("REVENANT_DEVICE_HOLDER")
-end
-
-local function lease_of(udid)
-    local file = path.join(leases(), udid .. ".lease", "holder")
-    if not os.isfile(file) then
-        return nil
-    end
-    local name, expires = io.readfile(file):match("^([^\n]*)\n(%d+)")
-    if not name then
-        return nil
-    end
-    return {holder = name, expires = tonumber(expires)}
-end
-
-function lease(udid)
-    local found = lease_of(udid)
-    if found and found.expires <= os.time() then
-        os.tryrm(path.join(leases(), udid .. ".lease"))
-        return nil
-    end
-    return found
-end
-
-local function identified(settings)
-    if settings.udid ~= "" then
-        return settings.udid
-    end
-    if settings.host ~= "127.0.0.1" then
-        return (settings.host .. "-" .. settings.port):gsub("[^%w%-%.]", "_")
-    end
-    raise("claiming the device on %s needs its UDID, because that port can serve any attached device: set DEVICE_UDID in device.env or the environment; xmake device list shows the attached ones", where(settings))
-end
-
-function held(settings, holder)
-    local current = lease(identified(settings))
-    local name = holder_name(holder)
-    return current ~= nil and name ~= nil and name ~= "" and current.holder == name
-end
-
-function claim(settings, holder, minutes)
-    local udid = identified(settings)
-    if not holder or holder == "" then
-        raise("a claim names who holds the device: --holder=NAME or REVENANT_DEVICE_HOLDER")
-    end
-    os.mkdir(leases())
-    local folder = path.join(leases(), udid .. ".lease")
-    local current = lease(udid)
-    if current and current.holder ~= holder then
-        raise("%s is held by %s until %s; wait for xmake device release there, or for the claim to expire", udid, current.holder, os.date("%H:%M:%S", current.expires))
-    end
-    if not current and not os.isdir(folder) then
-        local made = try { function () os.runv("mkdir", {folder}); return true end }
-        if not made then
-            current = lease(udid)
-            raise("%s was claimed at the same moment by %s", udid, current and current.holder or "another holder")
-        end
-    end
-    local expires = os.time() + minutes * 60
-    io.writefile(path.join(folder, "holder"), holder .. "\n" .. expires .. "\n")
-    return expires
-end
-
-function release(settings, holder)
-    local udid = identified(settings)
-    local current = lease(udid)
-    if current and current.holder ~= holder then
-        raise("%s is held by %s, not by %s", udid, current.holder, tostring(holder))
-    end
-    os.tryrm(path.join(leases(), udid .. ".lease"))
-end
-
 SCRATCH_ROOT = "/var/root/revenant-scratch"
 
-function scratch(holder)
-    local name = holder_name(holder)
-    if not name or not name:match("^%w[%w%.%-_]*$") or name:find("..", 1, true) then
-        raise("the scratch folder on the phone is named after the holder, which must be letters, digits, dots, dashes and underscores: set REVENANT_DEVICE_HOLDER or --holder (got %s)", tostring(name))
-    end
-    return SCRATCH_ROOT .. "/" .. name
-end
-
-function wipe_scratch(settings, holder)
-    if not held(settings, holder) then
-        return false
-    end
-    local folder = scratch(holder)
-    local erased = try { function ()
-        run(settings, "rm -rf " .. folder)
-        return true
-    end }
-    if not erased then
-        wprint("could not erase %s on the phone; release again when it answers, or erase it by hand", folder)
-    end
-    return erased
+function scratch()
+    return SCRATCH_ROOT
 end
 
 function with_scratch(settings, name, body)
@@ -239,26 +135,7 @@ function with_scratch(settings, name, body)
 end
 
 function staging()
-    local name = holder_name()
-    if name and name ~= "" then
-        return scratch(name)
-    end
-    return SCRATCH_ROOT .. "/unclaimed"
-end
-
-local function admitted(settings)
-    local key = settings.udid
-    if key == "" then
-        if settings.host == "127.0.0.1" then
-            return
-        end
-        key = (settings.host .. "-" .. settings.port):gsub("[^%w%-%.]", "_")
-    end
-    local current = lease(key)
-    local holder = holder_name()
-    if current and current.holder ~= holder then
-        raise("%s is held by %s until %s; this process runs as %s. Wait for the release, or claim it after that", key, current.holder, os.date("%H:%M:%S", current.expires), holder or "no holder (REVENANT_DEVICE_HOLDER is unset)")
-    end
+    return SCRATCH_ROOT .. "/staging"
 end
 
 local function tunnelled_device(port)
@@ -286,7 +163,7 @@ function attached()
                     port = listened
                 end
             end
-            table.insert(found, {udid = udid, product = key("ProductType"), release = key("ProductVersion"), port = port, lease = lease(udid)})
+            table.insert(found, {udid = udid, product = key("ProductType"), release = key("ProductVersion"), port = port})
         end
     end
     return found
@@ -300,7 +177,6 @@ local function port_open(host, port)
 end
 
 function tunnel(settings)
-    admitted(settings)
     if settings.host ~= "127.0.0.1" then
         return
     end
@@ -788,7 +664,6 @@ function identity_conflicts(settings, stage)
 end
 
 function log(settings, seconds, text)
-    admitted(settings)
     local syslog = find_tool("idevicesyslog")
     if not syslog then
         raise("idevicesyslog is not installed; brew install libimobiledevice reads the phone's log over USB without Xcode")

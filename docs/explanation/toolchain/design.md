@@ -62,12 +62,6 @@ A guest that kills a process writes a CrashReporter report, and the toolchain co
 
 No debugger on an arm64 host talks to an armv7 guest. `xmake emulate debug` therefore speaks the debugger's protocol itself, starts the program as the guest's first process so that nothing else is in the report, and prints where it stopped. The frames follow the frame pointer chain, named by dyld's own list of images, so the library names are the guest's and not the host's.
 
-## Why sessions wait for the device
-
-Several sessions can run against one device. `xmake device claim` holds it for one holder for a time; every other holder's command on it is refused until the release or the expiry, so one session's install is not overwritten by another's. The holder is named by `--holder` or `REVENANT_DEVICE_HOLDER`, so a shell can carry it. The claim is a folder under `~/.revenant/devices`, outside every cache: workers run with a cache of their own, and a claim kept in the cache would be invisible to the others, so two sessions would hold the same device at once.
-
-The holder's name also names its one folder on the device, `/var/root/revenant-scratch/<holder>/`, for every file a check puts there. The release erases it, so a session that ends leaves nothing on the phone's small internal partition, and a stray file has a holder to ask. A claim that expires without a release leaves the folder until the holder's next release.
-
 ## Speed and memory
 
 The platform runs applications on the iPhone 4S and the iPad 2: an Apple A5 (two Cortex-A9 cores at 800 MHz or 1 GHz, with NEON), 512 MB of memory, and iOS 6.1.3. Apple tuned each release's code for the hardware that release supports, and nothing of iOS 7 or later was tuned for the A5. Every layer the toolchain adds (a backport, a shim, a lowered overlay, a runtime) runs on the A5 in place of code that ran natively on a newer device. So speed and memory are part of correctness for everything the repository writes or generates. An application that starts but stutters, drains the battery or is killed for memory has not been brought to the device.

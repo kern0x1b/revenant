@@ -203,7 +203,7 @@ the program. The build does not put the libraries there: whoever packages the pr
 
 ## device
 
-`xmake device [-d NAME] [-s SECONDS] [--holder=NAME] [--minutes=N] [--keep] ACTION [ARGUMENTS]`
+`xmake device [-d NAME] [-s SECONDS] [--keep] ACTION [ARGUMENTS]`
 
 | Action | What it does |
 | --- | --- |
@@ -212,8 +212,7 @@ the program. The build does not put the libraries there: whoever packages the pr
 | `log [TEXT]` | Reads the phone's log for `-s` seconds (default 15), filtered by `TEXT`. |
 | `run COMMAND` | Runs a command on the phone for `-s` seconds. |
 | `where` | Prints the phone the bound `device.env` names. |
-| `list` | Lists the attached devices, with their UDID, product, iOS release, tunnel and lease. |
-| `claim`, `release` | Holds the device for `--holder` for `--minutes` (default 30), so every other holder's command is refused until the release or the expiry. The claims are kept in `~/.revenant/devices` (`REVENANT_DEVICE_LEASES`), the same for every checkout, worktree and private cache. |
+| `list` | Lists the attached devices, with their UDID, product, iOS release and tunnel. |
 
 `-d NAME` picks `device.NAME.env`. The phone is named in that file by `DEVICE_HOST`, `DEVICE_PORT`, `DEVICE_UDID` and `DEVICE_PASSWORD`.
 
@@ -337,8 +336,6 @@ the `--scratch` sweep that run before it; the daily sweep that `xmake` runs says
 | `REVENANT_CACHE` | `toolchain/modules/revenant/cache.lua`, and `xmake` for the xmake folders | the one folder of everything revenant keeps outside its sources, default `.cache` of the main checkout; see `docs/guides/machine.md` |
 | `REVENANT_RELEASE` | the import check | pins the release, so weak imports the release lacks are refused |
 | `REVENANT_DEVICE` | `xmake device` | the `device.NAME.env` of the whole shell |
-| `REVENANT_DEVICE_HOLDER` | `xmake device` | the holder the whole shell claims as |
-| `REVENANT_DEVICE_LEASES` | `xmake device`, `toolchain/modules/revenant/device.lua` | the folder with the claims of the phones, default `~/.revenant/devices`; it does not depend on `REVENANT_CACHE`, so sessions with private caches see each other's claims |
 | `REVENANT_SWIFT_MODULES` | the `swift` rule | folders of the Swift modules a package installs, set by the package with `package:setenv` |
 | `REVENANT_ASSETS_EXTRACT_CACHE` | `toolchain/tools/assets_extract` | where the tool builds itself |
 | `LLVM_PREFIX` | the `ld64` package | the prefix of the `llvm` package, from which `llvm-config` finds `libLTO` |
