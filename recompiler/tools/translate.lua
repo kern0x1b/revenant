@@ -38,6 +38,46 @@ local function unique(list)
     return env.sorted(result)
 end
 
+-- The iOS 6.0 cache's own definition of each symbol the link could not find: one text stub per library that defines
+-- some of them, named by its install name. A symbol no library of the cache defines is an error, not a runtime lookup.
+local function cache_stubs(folder, stubdir, symbols, binary)
+    local dyld = import("@addon.revenant.apple.dyld", {anonymous = true})
+    local cache = dyld.load(path.join(folder, "dyld_shared_cache_armv7"))
+    local names = {}
+    for install in pairs(cache.libraries) do
+        table.insert(names, install)
+    end
+    names = env.sorted(names)
+    local by_install, order = {}, {}
+    for _, symbol in ipairs(symbols) do
+        local owner
+        for _, install in ipairs(names) do
+            if cache.libraries[install].exports[symbol] then
+                owner = install
+                break
+            end
+        end
+        if not owner then
+            raise("linking %s failed: %s is defined by neither the SDK nor any library of the iOS 6.0 cache", binary, symbol)
+        end
+        if not by_install[owner] then
+            by_install[owner] = {}
+            table.insert(order, owner)
+        end
+        table.insert(by_install[owner], symbol)
+    end
+    os.tryrm(stubdir)
+    os.mkdir(stubdir)
+    local files = {}
+    for index, install in ipairs(order) do
+        local file = path.join(stubdir, string.format("stub-%d.tbd", index))
+        io.writefile(file, table.concat({"--- !tapi-tbd", "tbd-version: 4", "targets: [ armv7-ios ]", "install-name: " .. install,
+                                         "exports:", "  - targets: [ armv7-ios ]", "    symbols: [ " .. table.concat(by_install[install], ", ") .. " ]", "..."}, "\n") .. "\n")
+        table.insert(files, file)
+    end
+    return files
+end
+
 local function readlines(file)
     return lines(io.readfile(file))
 end
@@ -155,7 +195,7 @@ end
 
 local function library_installs(file)
     local installs = {}
-    for _, line in ipairs(lines(tryiorun("otool", {"-L", file}))) do
+    for _, line in ipairs(lines(tryiorun("xcrun", {"llvm-objdump", "--macho", "--dylibs-used", file}))) do
         local install, compatibility, current = line:match("^%s+(%S+) %(compatibility version ([%d%.]+), current version ([%d%.]+)%)")
         if install then
             local leaf = path.filename(install)
@@ -188,7 +228,7 @@ local function probe_system_libraries(e, out, symbols, flags)
         table.insert(referenced, "&" .. symbol:sub(2))
     end
     io.writefile(source, table.concat(declared, "\n") .. "\nvoid *const probe[] = {" .. table.concat(referenced, ", ") .. "};\n")
-    local linked = os.execv("xcrun", table.join({"clang", "-target", "armv7-apple-ios6.0", "-isysroot", e.sdk, "-fuse-ld=" .. e.ld, "-dynamiclib", source}, flags,
+    local linked = os.execv("xcrun", table.join({"clang", "-target", env.armv7_triple(), "-isysroot", e.sdk, "-fuse-ld=" .. e.ld, "-dynamiclib", source}, flags,
                                                 {"-o", binary}), {stderr = log, try = true}) == 0
     if linked then
         local installs = library_installs(binary)
@@ -286,7 +326,7 @@ end
 
 local function otool_libraries(input)
     local result = {}
-    for _, line in ipairs(lines(iorun("otool", {"-L", input}))) do
+    for _, line in ipairs(lines(iorun("xcrun", {"llvm-objdump", "--macho", "--dylibs-used", input}))) do
         table.insert(result, {line = line, path = words(line)[1] or ""})
     end
     return result
@@ -449,7 +489,7 @@ function translate(input, includes, out, images, opt)
     end
     local base = getenv("XL_BASE") or "0x10000000"
     local guest = {"-target", "arm64-apple-ios12.0", "-isysroot", e.sdk, "-O2", "-fno-stack-protector", "-U_FORTIFY_SOURCE", "-D_FORTIFY_SOURCE=0", "-w"}
-    local host = {"-target", "armv7-apple-ios6.0", "-marm", "-isysroot", e.sdk, "-O2", "-w"}
+    local host = {"-target", env.armv7_triple(), "-marm", "-isysroot", e.sdk, "-O2", "-w"}
     if library then
         table.insert(host, "-fPIC")
     end
@@ -558,7 +598,9 @@ function translate(input, includes, out, images, opt)
     end
 
     local entitlements = o("entitlements.plist")
-    if os.execv("codesign", {"-d", "--entitlements", ":-", input}, {stdout = entitlements, stderr = os.nuldev(), try = true}) ~= 0 then
+    local signing = o("codesign.err")
+    if os.execv("codesign", {"-d", "--entitlements", ":-", input}, {stdout = entitlements, stderr = signing, try = true}) ~= 0 then
+        print("warning: no entitlements read from %s, the guest runs without them: %s", input, io.readfile(signing):trim())
         io.writefile(entitlements, "")
     end
     run(e.xlgen, table.join({"--entitlements", entitlements, "--sdk", e.sdk, "--resource-dir", e.resourcedir, "--includes", includes,
@@ -764,7 +806,7 @@ function translate(input, includes, out, images, opt)
         kind = {"-dynamiclib", "-install_name", getenv("XL_INSTALL_NAME") or "@rpath/" .. name .. ".dylib", "-Wl,-exported_symbols_list," .. o("exports.txt")}
     end
     local function link(more)
-        return os.execv("xcrun", table.join({"clang", "-target", "armv7-apple-ios6.0", "-isysroot", e.sdk, "-fuse-ld=" .. e.ld}, kind,
+        return os.execv("xcrun", table.join({"clang", "-target", env.armv7_triple(), "-isysroot", e.sdk, "-fuse-ld=" .. e.ld}, kind,
                                             backport_flags, {"-Wl,-no_objc_category_merging", "-Wl,-no_deduplicate"}, words(io.readfile(o("layout.txt"))),
                                             lifted_objs, runtime_objects,
                                             library and {o("library.o")} or {},
@@ -773,21 +815,24 @@ function translate(input, includes, out, images, opt)
                                             extra_libs, {"-o", binary}), {stderr = o("link.err"), try = true}) == 0
     end
     if not link() then
-        local retry = {}
+        local undefined = {}
         for symbol in io.readfile(o("link.err")):gmatch('"(_[%w_$]+)", referenced') do
             if symbol:find("^_xl_") then
                 io.stderr:write(io.readfile(o("link.err")))
                 raise("linking %s failed: %s belongs to the runtime this build links, so it must not be left to resolve at load", binary, symbol)
             end
-            table.insert(retry, "-Wl,-U," .. symbol)
+            table.insert(undefined, symbol)
         end
-        retry = unique(retry)
+        undefined = unique(undefined)
         io.stderr:write(io.readfile(o("link.err")))
-        if #retry == 0 then
+        if #undefined == 0 then
             raise("linking %s failed", binary)
         end
-        print("relinking, permitting undefined-at-link (resolve at runtime): %s ", table.concat(retry, " "))
-        if not link(retry) then
+        -- The SDK lacks these symbols but the iOS 6.0 cache defines them: each library that defines some gets a stub that names
+        -- it, so the link still checks every other undefined symbol and the image loads the library the device has.
+        local stubs = cache_stubs(e.dyld, o("stubs"), undefined, binary)
+        print("linking %s against the iOS 6.0 stubs of %d symbol(s): %s", binary, #undefined, table.concat(stubs, " "))
+        if not link(stubs) then
             io.stderr:write(io.readfile(o("link.err")))
             raise("linking %s failed", binary)
         end
@@ -848,7 +893,7 @@ function translate(input, includes, out, images, opt)
     run(e.ldid, {"-S", binary})
     if library then
         local registry = o(name .. "-classes.dylib")
-        run("xcrun", {"clang", "-target", "armv7-apple-ios6.0", "-isysroot", e.sdk, "-fuse-ld=" .. e.ld, "-dynamiclib", "-install_name",
+        run("xcrun", {"clang", "-target", env.armv7_triple(), "-isysroot", e.sdk, "-fuse-ld=" .. e.ld, "-dynamiclib", "-install_name",
                       "@rpath/" .. name .. "-classes.dylib", o("registry.c"), binary, "-o", registry})
         print("registry: renamed %d sections", macho.rename_sections(registry, false))
         run(e.ldid, {"-S", registry})

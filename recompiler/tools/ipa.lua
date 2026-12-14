@@ -34,7 +34,10 @@ function main(input, includes, output)
                 end
             end
             local thin = path.join(work, executable .. "-arm64")
-            if os.execv("lipo", {"-thin", "arm64", path.join(app, executable), "-output", thin}, {stderr = os.nuldev(), try = true}) ~= 0 then
+            local archs = os.iorunv("lipo", {"-archs", path.join(app, executable)}):trim()
+            if archs:find("arm64", 1, true) then
+                os.execv("lipo", {"-thin", "arm64", path.join(app, executable), "-output", thin})
+            else
                 os.cp(path.join(app, executable), thin)
             end
             translate.translate(thin, includes, path.join(work, "build"), images)
@@ -44,7 +47,7 @@ function main(input, includes, output)
             os.cp(path.join(work, "build", executable), path.join(app, executable))
             local plist = path.join(app, "Info.plist")
             os.execv("plutil", {"-convert", "xml1", plist})
-            os.execv("plutil", {"-replace", "MinimumOSVersion", "-string", "6.0", plist})
+            os.execv("plutil", {"-replace", "MinimumOSVersion", "-string", env.armv7_minimum(), plist})
             os.execv("plutil", {"-replace", "UIRequiredDeviceCapabilities", "-json", "[\"armv7\"]", plist})
             os.execv("plutil", {"-convert", "binary1", plist})
             local rules = path.join(path.directory(includes), path.basename(app) .. ".rules")
