@@ -4,8 +4,8 @@ package("swift-system")
     set_license("Apache-2.0")
     set_policy("package.strict_compatibility", true)
 
-    add_urls("https://github.com/apple/swift-system/archive/refs/tags/$(version).tar.gz")
-    add_versions("1.8.1", "5610bea8f1f390895137247e7e6aa6bf89a6cd108d75d3368aba5da3f06f0d7a")
+    add_urls("https://github.com/revenant-ios/swift-system/archive/8158f55678ef267202d85828aa18c47dae667b78.tar.gz")
+    add_versions("1.8.1", "c5516399c9c679a4209d129e0acf5d2f28e135f6474c98e13d8b172593820c7d")
 
     includes(path.join(os.scriptdir(), "port", "digest.lua"))
     add_configs("sources", {description = "The digest of this recipe, its patches and the apple-compat calls it builds, so a changed step is a different package.",
@@ -35,9 +35,6 @@ package("swift-system")
         os.mkdir(objects)
 
         os.cp(path.join(os.curdir(), "*"), tree)
-        for _, patch in ipairs(os.files(path.join(os.scriptdir(), "patches", "*.patch"))) do
-            os.vrunv("patch", {"-d", tree, "-p1", "-s", "-i", patch})
-        end
         local csystem = path.join(tree, "Sources", "CSystem")
         local cflags = {"-target", triple, "-isysroot", sdk, "-miphoneos-version-min=" .. minimum,
                         "-I", path.join(csystem, "include"), "-I", path.join(compat, "include")}
