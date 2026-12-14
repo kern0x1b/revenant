@@ -4,8 +4,8 @@ package("swift-crypto")
     set_license("Apache-2.0")
     set_policy("package.strict_compatibility", true)
 
-    add_urls("https://github.com/apple/swift-crypto/archive/refs/tags/$(version).tar.gz")
-    add_versions("5.0.1", "3df66e7942a2ed67ef472e9a8a6a1356a80156c4e21406b2b3b1ca5183956378")
+    add_urls("https://github.com/revenant-ios/swift-crypto/archive/812a1d33f0d0d00a8abda824f4aabfbb9d51132e.tar.gz")
+    add_versions("5.0.1", "63a1fb20f644dc7338802778c37a30715018e3c6a0ef0b739b8dcb3d5e35996a")
     add_resources("5.0.1", "swift-asn1", "https://github.com/apple/swift-asn1/archive/refs/tags/1.7.3.tar.gz",
                   "77add3684fd75a586529893288af51ed092c565ec0c154d2b4eedb3a6bdc294c")
 
@@ -60,9 +60,6 @@ package("swift-crypto")
         io.writefile(path.join(shims, "module.modulemap"), "module RevenantCompat {\n    header \"shims.h\"\n    export *\n}\n")
 
         os.cp(path.join(os.curdir(), "*"), tree)
-        for _, patch in ipairs(os.files(path.join(os.scriptdir(), "patches", "*.patch"))) do
-            os.vrunv("patch", {"-d", tree, "-p1", "-s", "-i", patch})
-        end
         local sources = path.join(tree, "Sources")
         if evolution then
             for _, file in ipairs(os.files(path.join(sources, "Crypto", "**.swift"))) do
