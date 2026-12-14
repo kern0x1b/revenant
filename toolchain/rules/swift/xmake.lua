@@ -132,6 +132,7 @@ rule("swift")
                 local argv = table.join(swift.runtime_flags({
                     architecture = target:arch(),
                     deployment = toolchain:config("deployment"),
+                    availability = toolchain:config("availability"),
                     sdk = toolchain:config("sdkdir"),
                     resources = path.join(package:installdir(), "lib", "swift"),
                     cxx_headers = cxx_headers,

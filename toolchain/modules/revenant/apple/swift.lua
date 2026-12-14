@@ -173,6 +173,9 @@ function toolchain_flags(opt)
     if opt.emulated_tls then
         table.join2(flags, {"-Xcc", "-femulated-tls"})
     end
+    if opt.availability then
+        table.join2(flags, {"-availability-target-version", opt.availability})
+    end
     return flags
 end
 

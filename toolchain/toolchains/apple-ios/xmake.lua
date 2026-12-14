@@ -62,6 +62,11 @@ toolchain("apple-ios")
         toolchain:set("toolset", "scld", found.clang, clangxx)
         toolchain:set("toolset", "scsh", found.clang, clangxx)
         toolchain:set("toolset", "strip", import("revenant.apple.located").strip_program())
+        local sdk_version = toolchain:config("sdk")
+        if semver.compare(declared, sdk_version) > 0 then
+            raise("apple_minimum %s is newer than the iOS SDK %s that revenant builds against: the release is not in the SDK, so lower apple_minimum or move to a revenant that ships that SDK", declared, sdk_version)
+        end
+        toolchain:config_set("availability", declared)
         toolchain:config_set("sdkdir", found.sdk)
         toolchain:config_set("deployment", minimum)
         toolchain:add("runenvs", "IPHONEOS_DEPLOYMENT_TARGET", minimum)
@@ -77,7 +82,7 @@ toolchain("apple-ios")
             table.join2(linked, {"-lBlocksRuntime", "-lobjc"})
         end
         local neon = toolchain:is_arch("armv7") and {"-isystem", path.join(os.scriptdir(), "..", "..", "neon", "include")} or {}
-        local compiled = table.join(target, thread_local, neon, toolchain:config("optimize") == "packages" and {"-Os"} or {})
+        local compiled = table.join(target, {"-mavailability-target-version=" .. declared}, thread_local, neon, toolchain:config("optimize") == "packages" and {"-Os"} or {})
         toolchain:add("cxflags", compiled)
         local objc = semver.compare(minimum, "5.0") < 0 and {"-Xclang", "-fobjc-runtime-has-weak"} or {}
         toolchain:add("mxflags", table.join(compiled, objc))
