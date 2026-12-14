@@ -7,7 +7,6 @@ if get_config("component") ~= "" then
     return
 end
 
-includes("codegen")
 includes("swift-runtime")
 
 local addon = path.join(os.scriptdir(), "addon")
