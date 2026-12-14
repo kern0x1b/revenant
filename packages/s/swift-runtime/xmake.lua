@@ -33,7 +33,13 @@ package("swift-runtime")
     add_configs("shared", {description = "Install the libraries under absolute install names and leave what a Debian package holding them is written from, which the programs built against this runtime depend on instead of carrying the libraries: the program that depends on it writes and signs that package, so this package needs no host tool.", default = false, type = "boolean"})
 
     on_load("iphoneos", function (package)
-        local sdk = assert(package:toolchains(), "swift-runtime is built with the apple-ios toolchain")[1]:config("sdk")
+        local toolchain = assert(package:toolchains(), "swift-runtime is built with the apple-ios toolchain")[1]
+        local sdk = toolchain:config("sdk")
+        local minimum = import("revenant.apple.architectures", {anonymous = true}).deployment(package:arch(), toolchain:config("minimum"))
+        local imports = import("revenant.apple.firmware_pins", {anonymous = true}).pinned_firmware(package:arch(), minimum)
+        if imports then
+            package:add("deps", "revenant@iphoneos-firmware " .. imports, {alias = "iphoneos-firmware", host = true, private = true})
+        end
         package:add("deps", "revenant@apple-compat", {alias = "apple-compat", configs = {apple_sdk = sdk}})
         package:add("deps", "revenant@libcxx", {alias = "libcxx", configs = {packaged = package:config("shared") or nil}})
         package:add("links", "swiftCore")
@@ -718,7 +724,9 @@ package("swift-runtime")
         toolchain:load()
 
         local minimum = toolchain:config("deployment")
-        local cachefile = import("revenant.apple.firmware", {anonymous = true}).ensure(package:arch(), minimum)
+        local firmware = import("revenant.apple.firmware", {anonymous = true})
+        local pinned = package:dep("iphoneos-firmware") or raise("the imports of the %s runtime for iOS %s are checked against the libraries of that release, and no %s firmware of iOS %s is pinned in toolchain/modules/revenant/apple/firmware_pins.lua", package:arch(), minimum, package:arch(), minimum)
+        local cachefile = firmware.shared_cache(firmware.rootfs(pinned), package:arch())
         local cache = dyld.load(cachefile)
         local differs = import("revenant.apple.runtime_guards", {anonymous = true}).compare(found, {
             imports = read.imports, exported = read.exported,
