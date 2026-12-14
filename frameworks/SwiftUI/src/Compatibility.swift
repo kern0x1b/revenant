@@ -78,7 +78,7 @@ extension View {
         }
     }
     public func edgesIgnoringSafeArea(_ edges: Edge.Set) -> some View { ignored(self, "edgesIgnoringSafeArea", "this release has no safe area to ignore: a screen is laid out below the status bar and below the navigation bar, and a UIViewController of iOS 6 has no way to be given edges to lay out under — the layout of an iOS 7 screen is not something the release can be asked for") }
-    public func ignoresSafeArea(_ regions: SafeAreaRegions = .all, edges: Edge.Set = .all) -> some View { ignored(self, "ignoresSafeArea", "this release has no safe area to ignore: a screen is laid out below the status bar and below the navigation bar, and a UIViewController of iOS 6 has no way to be given edges to lay out under — the layout of an iOS 7 screen is not something the release can be asked for") }
+    public func ignoresSafeArea(_ regions: SafeAreaRegions = .all, edges: Edge.Set = .all) -> some View { ignored(modifier(_SafeAreaRegionsIgnoringLayout(regions: regions, edges: edges)), "ignoresSafeArea", "this release has no safe area to ignore: a screen is laid out below the status bar and below the navigation bar, and a UIViewController of iOS 6 has no way to be given edges to lay out under — the layout of an iOS 7 screen is not something the release can be asked for") }
     public func blendMode(_ mode: BlendMode) -> some View { ignored(self, "blendMode", "the blend is a compositing filter on the layer, and a layer of this release is not composited with one: of the filters the nineteen blend modes name, iOS 6.1.3 has CIMultiplyCompositing, CISourceAtopCompositing and CISourceOverCompositing, and a layer rendered with one of them over a black background comes out the colour of the layer, unblended (measured on a jailbroken iOS 6 device, in _Probe.compositingFilterPaints)") }
     public func defersSystemGestures(on edges: Edge.Set) -> some View { ignored(self, "defersSystemGestures", "the edges of this release carry no system gesture: the interactive pop of the navigation bar and the pull of the notification centre are iOS 7 and iOS 8, so there is nothing for a view to be preferred over") }
     public func interactiveDismissDisabled(_ disabled: Bool = true) -> some View { ignored(self, "interactiveDismissDisabled", "a modal screen of this release is left with the buttons it has: there is no drag-to-dismiss of a sheet (that is iOS 13) for the modifier to turn off") }
@@ -229,4 +229,10 @@ extension View {
     public func allowsTightening(_ flag: Bool) -> some View {
         _ModifiedView(content: self, modifier: EnvironmentModifier(apply: { $0.allowsTightening = flag }, onUpdate: nil))
     }
+}
+
+public struct _SafeAreaRegionsIgnoringLayout: ViewModifier {
+    let regions: SafeAreaRegions
+    let edges: Edge.Set
+    public func body(content: Content) -> Content { content }
 }
