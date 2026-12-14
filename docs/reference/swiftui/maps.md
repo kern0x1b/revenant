@@ -92,5 +92,3 @@ interest of iOS 18), so the points of interest are not selectable, and the call 
 
 - `frameworks/SwiftUI/tests/typechecks/maps/positive.swift` takes the calls that `expo-maps` makes, and must compile.
   `maps-negative` refuses a `Marker` as a `View`. Both are targets of `SwiftUITypeChecks`.
-- `frameworks/SwiftUI/tests/main.swift`, the last section: the builder's elements, their tags and tints, the strokes and the
-  fills, and the equality of the camera positions. It runs in the emulator (`emulate.lua tests`).

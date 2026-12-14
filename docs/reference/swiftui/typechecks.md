@@ -16,6 +16,10 @@ the target's autogen folder, `<name>.log`.
 | `tables-negative-widget-concrete` | `frameworks/SwiftUI/tests/typechecks/tables/negative-widget-concrete.swift` | `could not be inferred`: the same with a named widget type |
 | `tabs-positive` | `frameworks/SwiftUI/tests/typechecks/tabs/positive.swift` | compiles |
 | `tabs-negative` | `frameworks/SwiftUI/tests/typechecks/tabs/negative.swift` | `conform to specified type 'TabContent'` |
+| `geometry-positive` | `frameworks/SwiftUI/tests/typechecks/geometry/positive.swift` | compiles |
+| `hosting-positive` | `frameworks/SwiftUI/tests/typechecks/hosting/positive.swift` | compiles |
+| `combine-positive` | `frameworks/SwiftUI/tests/typechecks/combine/positive.swift` | compiles |
+| `combine-negative` | `frameworks/SwiftUI/tests/typechecks/combine/negative.swift` | `cannot find type 'AnyCancellable' in scope` |
 
 The widget-bundle tests guard the bundle against a bare `if`. To check that they catch a regression, add the mutant:
 
