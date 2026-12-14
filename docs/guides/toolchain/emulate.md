@@ -41,7 +41,7 @@ Then, from the test port:
 
 `add_repositories` points at a working copy of the repository, so an edit under `modules/` or in a package reaches the test only once it is committed in that copy; see [the contributing guide](contributing.md#traps). `run` reports `pass`, `fail(exit N)`, `timeout`, `crash(signal N)` or `boot-blocked(...)` as its verdict, and its exit status is the same verdict.
 
-A test that needs a longer budget takes `-s` (the deadline of the command, in guest seconds) and `-t` (the wall-clock limit of the whole boot). A device test that must hold its own clock sets `set_values("emulate.timing", "strict")`, and the run then refuses any scale but 1.
+A test that needs a longer budget takes `-s`, how long the command run may take to start (with `launch`, how long SpringBoard may take to accept the launch; with `until-exit`, how long the application may run, in guest seconds), and `-t`, how long a boot may go without output from the emulator before it is stopped. A whole boot may run ten times the `-t` value, so a busy host slows a boot without failing it. A device test that must hold its own clock sets `set_values("emulate.timing", "strict")`, and the run then refuses any scale but 1.
 
 ## Launch an application
 

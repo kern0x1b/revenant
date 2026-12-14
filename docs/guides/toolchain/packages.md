@@ -12,7 +12,7 @@ Name the upstream by the URL of its archive and the archive's sha256, and never 
         add_urls("https://example.org/example-1.2.3.tar.gz")
         add_versions("1.2.3", "<sha256 of the archive>")
 
-A git repository is pinned by its commit instead: `add_urls` names the repository, and `add_versions` names the commit. `webkit` and `xmake` are examples of such packages.
+A git repository is pinned by its commit instead: `add_urls` names the repository, and `add_versions` names the commit. `webkit` is an example of such a package.
 
 A package with no `add_urls` never has `on_download` called, however complete that function is. The sources are fetched at the pinned version.
 
@@ -79,9 +79,9 @@ A package reaches a dependency by the dependency's own name, `package:dep("swift
 
 ## Sources
 
-A package takes each upstream as a pinned archive: `add_urls` and `add_versions` with its sha256, and `add_resources` for every further one. A git repository is the exception, pinned by commit as described above. xmake keeps the downloaded archive once in the store, unpacks it for an install into a cache folder named by the build hash, and removes that folder once the install has passed its test ([the package store](../../reference/toolchain/store.md#what-is-kept)). An install therefore must not name or link a file of its cache folder; one which has to sets the policy `package.keeps_cache` and says why beside it.
+A package takes each upstream as a pinned archive: `add_urls` and `add_versions` with its sha256, and `add_resources` for every further one. A git repository is the exception, pinned by commit as described above. xmake keeps the downloaded archive in its download cache, unpacks it for an install into a cache folder named by the build hash, and removes that folder once the install has passed its test ([the cache and package folders](../../reference/toolchain/store.md#what-is-kept)). An install therefore must not name or link a file of its cache folder; one which has to sets the policy `package.keeps_cache` and says why beside it.
 
-`modules/package_recipes.lua` holds what a recipe needs around that ([Sources and build folders](../../reference/toolchain/packages.md#sources-and-build-folders) describes each helper):
+`toolchain/modules/revenant/package_recipes.lua` holds what a recipe needs around that ([Sources and build folders](../../reference/toolchain/packages.md#sources-and-build-folders) describes each helper):
 
 - `place_resource(package, name, folder)` moves the one folder a resource's archive unpacks into to `folder`.
 - `take_resource(package, name)` moves a resource into the build folder.
@@ -103,7 +103,7 @@ The `swift` rule adds those folders to the compile of any target that requires t
 - **A `copy` that matches nothing is silent.** A download that leaves one directory is entered by the build, so `os.curdir()` is that directory. A copy written against the level above matches nothing and reports nothing, so a recipe that lays out an install asserts what it laid down.
 - **A library built with a SOVERSION.** Its build tree holds `libfoo.dylib` as a link to `libfoo.1.2.3.dylib`. A copy of `*.dylib` that matches the unversioned name copies the link, not the file, and the package ends with a dangling symlink. Copy the real file, and recreate the short name with `os.symlink` if consumers link against it.
 - **Two `xmake` processes on one project** hold each other's package locks. A build that appears to make no progress for a long time is usually a second one left over from an earlier run.
-- **A build cut short** can leave `.git/index.lock` in the cache folder of that build, under `xmake-global/.xmake/cache/packages/` of the store. Remove that lock file before building again.
+- **A build cut short** can leave `.git/index.lock` in the cache folder of that build, under `.xmake/cache/packages/` of xmake's global folder. Remove that lock file before building again.
 - **`table.sort` on strings depends on the locale.** A list that goes into a build hash, or that is compared across machines, is sorted with `byteorder.sort` ([the build hash](../../reference/toolchain/packages.md#the-build-hash)).
 - **xmake asks before installing a package**, and a command run in the background waits for that answer forever. Pass `-y` there.
 - **A changed backport source or build module** is a different package with its own install path, but a port caches how it resolved its packages. `xmake f -c` installs the new one; `xmake f` alone keeps the port linking against the install it had.

@@ -62,21 +62,19 @@ An application that runs on more than one architecture names them:
 
 `xmake deb` builds each slice for the release its architecture first runs, merges the bundles itself (every file
 but a `.plist` has to be the same in every slice), and checks the merged binaries. Pin `MinimumOSVersion` in the
-plist. A slice built without its shared cache under `.cache/dyld` is said to be unchecked.
+plist. A slice whose iOS release has no shared cache in the `iphoneos-firmware` package is said to be unchecked.
 
 ## Frameworks and runtimes
 
-A port takes a package by its name and an alias, adds it to the target, and names its libraries where a tweak or daemon loads them:
+A port takes the Backports libraries from the `backports` package. It requires the package, and adds it to each target that uses a Backports API:
 
-    add_deps("UIKitBackports")
+    add_requires("revenant@backports", {alias = "backports"})
 
     target("example")
         add_rules("revenant::app")
-        add_deps("FoundationBackports")
+        add_packages("backports")
 
-The notification classes are in `UserNotificationsBackports`, not `UIKitBackports`, so an app that uses them adds `add_deps("UserNotificationsBackports")` beside `UIKitBackports`.
-
-The Backport libraries are the component's own targets, and the package a program depends on for them is written by `xmake deb -P .`; see [the packages reference](../../reference/toolchain/packages.md#backports). `revenant.libraries` is needed for the check to see the backport dylib as the build's own. Without it, a link fails with "these imports are not exported by the device's iOS", even though the package is there.
+The toolchain attaches nothing by itself, so a target that does not name the package does not get the libraries. The package is written by `xmake deb -P .` in this repository; see [the packages reference](../../reference/toolchain/packages.md#backports). `revenant.libraries` names the libraries a tweak or daemon carries; it is needed for the check to see the backport dylib as the build's own. Without it, a link fails with "these imports are not exported by the device's iOS", even though the package is there.
 
 ### Swift
 
@@ -101,9 +99,9 @@ Combine is `revenant@combine`, the package of OpenCombine with our patches. It i
     target("example")
         add_packages("combine", "swift-runtime", "libcxx")
 
-SwiftUI is not a package of this repository: the target `SwiftUI` of `frameworks/SwiftUI` is built inside the checkout. A port outside the checkout takes SwiftUI from the packages that `xmake package` writes for our targets, as [the architecture](../../explanation/architecture.md) describes; that route is not yet verified for iOS.
+SwiftUI is the target `SwiftUI` of its component, installed for a port by the wrapper package `revenant@swiftui`: `add_requires("revenant@swiftui", {alias = "swiftui"})` and `add_packages("swiftui")`. See [the packages reference](../../reference/toolchain/packages.md).
 
-A SwiftUI port takes the three packages as they are: the runtime has no `backports` variant. Combine's own weak import is answered by the `frameworks/Backports` targets, which the port links by `add_deps` where it uses Core Data. The runtime's weak imports are checked against `modules/apple/runtime_guards.lua`.
+A SwiftUI port takes the three packages as they are: the runtime has no `backports` variant. Combine's own weak import is answered by the `frameworks/Backports` targets, which the port links by `add_deps` where it uses Core Data. The runtime's weak imports are checked against `toolchain/modules/revenant/apple/runtime_guards.lua`.
 
 ## Next
 

@@ -9,22 +9,22 @@ reference says what runs where.
 | Target | Tests | Needs | Declared |
 | --- | --- | --- | --- |
 | `toolchain_light` | the suites of `tests/addon/` that need no package builds | the repository | always |
-| `toolchain_packages` | the suites of `tests/addon/` that compile with `ld64`, `ldid`, `iphoneos-sdk` and `llvm`, and `bazel_test`, which runs the `bazel` package | the installed packages | always |
+| `toolchain_packages` | the suites of `tests/addon/` that compile with `ld64`, `ldid`, `iphoneos-sdk`, `llvm` and `strip`: `sincospi_test`, and `bazel_test`, which runs the `bazel` package | the installed packages | always |
 | `toolchain_asset_catalog` | `asset_catalog_test` | the packages `render-png` and `resvg`, and the host compiler | always |
-| `toolchain_device` | the suites `bazel_imports_test`, `bazel_metal_test`, `callkit_screen_test`, `emulator_test`, `launchd_home_test`, `overlay_enums_test`, `port_test`, `swift_cxx_test`, `swift_cxx_thread_local_test`, `swift_test`, `swift_underlying_module_test` and `tweak_test` | the packages, firmware data and device or emulator state each suite needs (`overlay_enums_test` needs the installed `swift-runtime` for iphoneos and compares each of its overlay modules with the SDK's enumerations) | only with `xmake f -P . --tests=device` |
-| `toolchain_firmware` | `flat_classes_test`, `bazel_toolchain_test` | the installed packages (the Backports package among them) and the dyld cache and class inventory of the firmware | only with `xmake f -P . --tests=device` |
-| `backports_firmware` | `device`, `deviceglobals` and `devicereads`: the iOS 6.0 inventory, the iOS 6.1.3 dyld cache and the Backports built for iphoneos | the firmware data and `build/iphoneos/armv7/release`, which a missing one names | only with `xmake f -P . --tests=device` |
-| `backports_air2es` | `air2es`: the loop limits of the AIR to OpenGL ES 2 translation | `revenant@llvm` | only with `xmake f -P . --air2es=y` |
-| `packages` | `sdwebimage`, `sdwebimage_webp`, `libwebp` and `zxingobjc`: each a binary of `toolchain/tests/packages/` that links its package for iphoneos armv7, and the test checks the architecture; `libsql`: the `imports` test checks every undefined symbol of the armv7 `liblibsql.a` against the iOS 6.0 dyld cache and the `apple-compat` shims (`libsql_test` of `tests/addon/`); `rnscreens`: a static library of react-native-screens' sources and its codegen output, compiled for armv7 iOS 6 against React Native 0.86.3, with `-Werror=unguarded-availability-new`, and the test checks the archive's architecture; `backports_install`: each package of the `PACKAGES` table of `toolchain/modules/revenant/apple/backports.lua` is configured alone for iphoneos armv7 on iOS 6.0 in its own scratch project, and the test checks that it installs a library; a refusal "not yet backported to iOS below N" that points at `frameworks/Backports/README.md` passes only if the same package installs on iOS N | the packages, for iphoneos | only with an iphoneos configure of the whole build or `--component=packages` |
-| `codegen` | `rnscreens_headers`: the codegen of react-native-screens writes the Fabric headers of its `rnscreens` component | `node`, `react-native-codegen` and `react-native-screens`, on the host | always |
-| `bench` | five workloads of `tests/bench/workloads/` (`msgsend`, `alloc`, `collections`, `strings` and the C `compute`, a package-style kernel of CRC-32, FNV-1a and a matrix product), run as the first process of an iPhone 4S boot of iOS 6.1.3 under the emulator; each one fails when its guest instructions, the calls to its own methods or its resident memory grow beyond the tolerance in `tests/data/bench/baselines.json` | the packages, the emulator built by `xmake build -P . emulator`, and the root filesystem from `xmake firmware -P . --device=iPhone4,1 rootfs 6.1.3` | only with `xmake f -P . --tests=device` |
+| `toolchain_device` | the suites `bazel_imports_test`, `bazel_metal_test`, `emulator_test`, `launchd_home_test`, `overlay_enums_test`, `port_test`, `swift_cxx_test`, `swift_cxx_thread_local_test`, `swift_test`, `swift_underlying_module_test` and `tweak_test` | the packages, firmware data and device or emulator state each suite needs (`overlay_enums_test` needs the installed `swift-runtime` for iphoneos and compares each of its overlay modules with the SDK's enumerations) | only with `xmake f -P . --tests=device` |
+| `backports_firmware` | `devicereads` (`frameworks/Backports/xmake.lua`, the iOS 6.1.3 dyld cache and the Backports built for iphoneos), and the packaging suites `flat_classes_test` and `bazel_toolchain_test` (`frameworks/Backports/tests/packaging/`, which need the installed packages, the Backports package among them, and the firmware's dyld cache and class inventory) | the firmware data and `build/iphoneos/armv7/release`, which a missing one names | only with `xmake f -P . --tests=device` |
+| `backports_device` | `callkit_screen_test` and `swift_link_test` (`frameworks/Backports/tests/packaging/`) | the installed packages and the `swift` package | only with `xmake f -P . --tests=device` |
+| `backports_air2es` | `air2es`: the loop limits of the AIR to OpenGL ES 2 translation (`frameworks/Backports/xmake.lua`) | `revenant@llvm` | only with `xmake f -P . --air2es=y` |
+| `packages` | `libwebp`: a binary of `toolchain/tests/packages/` that links its package for iphoneos armv7, and the test checks the architecture; `libsql`: the `imports` test checks every undefined symbol of the armv7 `liblibsql.a` against the iOS 6.0 dyld cache and the `apple-compat` shims (`libsql_test` of `tests/addon/`). In `frameworks/ReactNative/tests/packages/`: `sdwebimage`, `sdwebimage_webp` and `zxingobjc`, each a binary that links its package for iphoneos armv7; `rnscreens`: a static library of react-native-screens' sources and its codegen output, compiled for armv7 iOS 6 against React Native 0.86.3, with `-Werror=unguarded-availability-new`, and the test checks the archive's architecture. In `frameworks/Backports/tests/packaging/`, `backports_install`: each framework package the test reads from `revenant.apple.backports` is configured alone for iphoneos armv7 on iOS 6.0 in its own scratch project, and the test checks that it installs a library; a refusal "not yet backported to iOS below N" that points at `frameworks/Backports/README.md` passes only if the same package installs on iOS N | the packages, for iphoneos | only with an iphoneos configure of the whole build or `--component=packages` |
+| `codegen` | `rnscreens_headers` (`frameworks/ReactNative/tests/codegen`): the codegen of react-native-screens writes the Fabric headers of its `rnscreens` component | `node`, `react-native-codegen` and `react-native-screens`, on the host | always |
+| `bench` | five workloads of `toolchain/tests/bench/workloads/` (`msgsend`, `alloc`, `collections`, `strings` and the C `compute`, a package-style kernel of CRC-32, FNV-1a and a matrix product), run as the first process of an iPhone 4S boot of iOS 6.1.3 under the emulator; each one fails when its guest instructions, the calls to its own methods or its resident memory grow beyond the tolerance in `toolchain/tests/data/bench/baselines.json` | the packages, the emulator built by `xmake build -P . emulator`, and the root filesystem of iOS 6.1.3 that the emulator boots | only with `xmake f -P . --tests=device` |
 
 The `bench` tests measure what the emulator counts: guest instructions are its CPU ticks for the boot, and a call count is the number of runs of the entry block of a method, which the block profile reports for the top 30 blocks of a run. A count is never a time. `REVENANT_BENCH_RECORD=1` records the baselines of the workloads that run, and `REVENANT_BENCH_REPORT=1` prints the counts, the resident size and the size of each binary without comparing them, which is how a compiler setting is measured. `REVENANT_BENCH_FLAGS` replaces the compiler flags of the workloads (default `-Os`).
 
 The `rnscreens` build supplies two things a CocoaPods build gets from its environment rather than from the sources: a
 prefix include of `UIKit/UIKit.h`, which makes Foundation visible to `RNSEnums.h` in the translation units that import
 it first, and folly's mobile defines with `-faligned-allocation`, as folly's own package compiles. Both are set in
-`toolchain/tests/packages/rnscreens.lua`, and the sources are not changed for them.
+`frameworks/ReactNative/tests/packages/rnscreens.lua`, and the sources are not changed for them.
 
 Each toolchain suite is a module of `tests/addon/` with `failures(options)`, which returns the failures it found. A test
 prints each failure and fails. Run one target with `xmake test -P . 'toolchain_light/*'`, or one suite with
@@ -33,7 +33,7 @@ prints each failure and fails. Run one target with `xmake test -P . 'toolchain_l
 `toolchain_device` is outside the default run by declaration: without `--tests=device` it
 is not in the project, so `xmake test -P .` does not see it. The recompiler's corpus checks are declared in [its repository](https://github.com/revenant-ios/recompiler), not here. `swift_test` reads the system libraries of the
 `iphoneos-firmware` packages the device tests require, one for each architecture and release it checks. `emulator_test` checks its own xmake addon install: the addon lands in
-the store the run names, and the machine's own addons are left alone. The `emulate` tests under `toolchain/tests/emulate`
+the xmake global folder the run names (`XMAKE_GLOBALDIR`), and the machine's own addons are left alone. The `emulate` tests under `toolchain/tests/emulate`
 set `REVENANT_EMULATOR_ROOT` to a folder of their run, so they write no golden image to the machine's emulator folder.
 
 `bazel_test` checks the version of the `bazel` package, then reads `output_base`, `repository_cache` and
@@ -43,7 +43,7 @@ set `REVENANT_EMULATOR_ROOT` to a folder of their run, so they write no golden i
 The registry is an empty local one, and these keys need no module of it, so Bazel reaches no network.
 It stops the server it started with `bazel shutdown`.
 
-`bazel_toolchain_test` writes the toolchain of `tests/data/bazel_toolchain/` with `xmake bazel-toolchain` and builds its
+`bazel_toolchain_test` (`frameworks/Backports/tests/packaging/`) writes the toolchain of `toolchain/tests/data/bazel_toolchain/` with `xmake bazel-toolchain` and builds its
 `//lib:all`, a `cc_library`, an `objc_library`, a `swift_library` that imports the `objc_library` and Foundation, and
 two `cc_binary`, then reads the architecture and `LC_VERSION_MIN_IPHONEOS` of the products. It then builds
 `//lib:app.stripped` with `--stripopt=-x` and checks that a local symbol of the program is gone from it. Every process
@@ -60,7 +60,7 @@ Xcode or SDK version in its environment, for which Bazel runs `xcrun` itself; th
 and the actions for armv7 iOS name neither Xcode nor a macOS SDK; that where an action of the execution platform names
 one of those, it is a path the task wrote to `repository/exec/paths.bzl` or lies inside one; that no link carries a flag
 of a GNU linker or `swiftrt.o`; and that `local_config_xcode`, `local_config_apple_cc` and `local_config_cc` are not
-loaded. In the `.ipa` it checks that the store's `ldid` reads a signature from every image and that the executable
+loaded. In the `.ipa` it checks that the installed `ldid` package reads a signature from every image and that the executable
 carries its entitlements. Its builds are run with `--norun_validations`, since the libraries the imports are checked
 against come from a firmware. Bazel resolves the fixture's modules from the Bazel Central Registry into the scratch output root, so the suite
 needs the network. It stops its server with `bazel shutdown` and removes its scratch folder.
@@ -98,10 +98,10 @@ checked against the image in the default run.
 
 The suites that run only for the iPhone OS platform (`SwiftUITypeChecks`, `CombineGenerated`, and the WebKit host
 tests behind `webkit_host_tests`) are declared by the platform, not by the default run; they belong to the components
-that define them. The fixtures of `tests/emulate/` and `tests/swiftui/` are built for a device and are not xmake tests
-yet. Each `tests/emulate/<case>/` runs with `xmake l -P . toolchain/tests/emulate/<case>/<case>.lua [DEVICE] [RELEASE]`:
+that define them. The fixtures of `toolchain/tests/emulate/` are built for a device and are not xmake tests yet. Each
+`toolchain/tests/emulate/<case>/` runs with `xmake l -P . toolchain/tests/emulate/<case>/<case>.lua [DEVICE] [RELEASE]`:
 `install` (the install places the build's program in the image), `launchd` (the program runs under launchd and prints
-its probe line), `baseline` (a UIKit string, and a CoreText line, run and frame, drawn with and without `NSBaselineOffsetAttributeName`
+its probe line), `baseline`, in `frameworks/Backports/tests/emulate/baseline/` (a UIKit string, and a CoreText line, run and frame, drawn with and without `NSBaselineOffsetAttributeName`
 lands at two heights, and their line metrics and frame origins are read with and without it; the run says whether the system
 honours the attribute and what the CoreText backport does with it), `output` (a program's stdout and stderr reach the host, through a run that ends and through one
 that hangs), `fontapp` (an app that UIApplicationMain launches through SpringBoard gets its system font and prints `FONT-APP-DONE`), `classpair` (a Swift program makes five subclasses of a Swift class with `objc_allocateClassPair`, and each line says `OK` when the Swift metatype it gets is the class object, not its Objective-C wrapper; the run fails on a `WRONG`, an `ERROR` or a missing line), `nsdata` (a Swift program reads an NSData by position inside the data and past both ends of it, between two runs of a sentinel byte; each line says `OK` when the answer outside is 0 and not the sentinel, which is what the overlay's fallback for a release before iOS 7 must answer; `nsdata_fallback_test` compares the same fallback lines of the patch with and without their bounds check on the host), and `pin-leak` (a guest pins a folder from 600 short-lived threads, more than the emulator's host descriptor
@@ -109,7 +109,7 @@ limit, and keeps working; the case runs the emulate command under a limit of 512
 are `.cache/scratch/<task>/emulate-<case>/`, where `<task>` is the checkout's folder.
 
 The emulate cases run by hand: each one boots a firmware image on the emulator for minutes, and a cold
-emulator store builds the emulator first, so they run with the command above.
+emulator build runs first, so they run with the command above.
 
 ## Known gaps
 

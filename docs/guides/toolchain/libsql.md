@@ -53,11 +53,8 @@ xmake require -P . -y revenant@libsql
 
 ## Testing
 
-The package includes a test that:
-1. Opens an in-memory database
-2. Creates a table
-3. Inserts and reads data
-4. Verifies all imports against the iOS 6.0 dyld cache
+The package's test checks that `liblibsql.a` exists, and that every non-weak import of it is satisfied by the iOS 6.0 dyld
+cache, with `apple-compat` as the provider (`toolchain/tests/addon/libsql_test.lua`). It opens no database, and no binary runs.
 
 The import check is a test of the `packages` component, which is configured for iphoneos because the package is built only there; a host configure does not require the package:
 ```bash

@@ -8,7 +8,7 @@ The developer tools under `toolchain/tools/`. They are Lua run with `xmake l -P 
 
     xmake l -P . toolchain/tools/assets_extract/assets_extract.lua [--scales 1,2,3] [--keep-appearance] Assets.car OUTPUT-FOLDER
 
-It is a macOS tool and a step of the conversion, run on the resource stage of the build, not on the device. It uses the CoreUI of the Mac, which decodes every format Xcode writes. `tests/addon/assets_extract_test.lua` checks it, and extracts the catalogue named by `REVENANT_TEST_ASSET_CATALOGUE` when that is set. Exit codes: 0 on success, 64 for a bad command line, 65 for a file that is not a compiled catalogue, 69 on a machine without CoreUI.
+It is a macOS tool and a step of the conversion, run on the resource stage of the build, not on the device. It uses the CoreUI of the Mac, which decodes every format Xcode writes. `toolchain/tests/addon/assets_extract_test.lua` checks it, and extracts the catalogue named by `REVENANT_TEST_ASSET_CATALOGUE` when that is set. Exit codes: 0 on success, 64 for a bad command line, 65 for a file that is not a compiled catalogue, 69 on a machine without CoreUI.
 
 What comes out:
 
@@ -19,16 +19,6 @@ What comes out:
 - `data/NAME` for each data set that is not a PDF.
 
 Left out: the dark appearance, Display P3 renditions, size classes, device subtypes, right-to-left and localisations, and the television, car and watch idioms. The `@3x` files are written for later releases; iOS 6 ignores them. The template rendering mode and cap insets are in the plist, not the files: the code that names an image sets them.
-
-## cache_index
-
-`toolchain/tools/cache_index/` answers "in which release does this name first appear" from an index, instead of reading every held cache for each name. The index is read once, and a lookup is a binary search.
-
-    xmake l -P . toolchain/tools/cache_index/build.lua                 read each cache once, write the index
-    xmake l -P . toolchain/tools/cache_index/first_rung.lua NAME...    name, a tab, the first held rung, or NONE
-    xmake l -P . toolchain/tools/cache_index/first_rung.lua --self-test
-
-The index is written to `.cache/cache-index/`: one file per release of the names it holds, and `first-rung.tsv.gz` for every name. "First" means the oldest held release that carries the name, on the ladder `dyld.held_ladder({"armv7","armv7s"})` gives in `modules/apple/dyld.lua`. The reading child runs under `nice -n 19`; run one build at a time.
 
 ## order_file
 
