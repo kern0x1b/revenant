@@ -257,17 +257,10 @@ function failures(opt)
         table.insert(found, "a package with no licence folder has no licence files, so the write refuses it: " .. #bare[1].files)
     end
 
-    local collision = fixtures.refusal(function ()
-        backports.write({targets = {target("VisionBackports", vision)}, ldid = opt.ldid, packages = {}, provided = {},
-                         carried = {{leaf = "libVisionFixture.dylib", file = vision}}, workdir = path.join(folder, "collision"), outputdir = outputs})
-    end)
-    if not collision or not collision:find("already is", 1, true) then
-        table.insert(found, "a carried runtime that names a library of the package must be refused: " .. tostring(collision))
-    end
-
+    local FFMPEG = "org.example.ffmpeg-22222222"
     io.writefile(path.join(folder, "fake.c"), "int fake(void) { return 7; }\n")
     fixtures.link(folder, opt.ld64, "libavcodec.1.dylib", "armv7-apple-ios6.0", "fake.c",
-                  {"-dynamiclib", "-install_name", layout.lib("org.example.ffmpeg-22222222") .. "/libavcodec.1.dylib"})
+                  {"-dynamiclib", "-install_name", layout.lib(FFMPEG) .. "/libavcodec.1.dylib"})
     io.writefile(path.join(folder, "decoder.c"), "extern int fake(void);\nint decoder(void) { return fake() + 1; }\n")
     fixtures.link(folder, opt.ld64, "libDecoderBackports.dylib", "armv7-apple-ios6.0", "decoder.c",
                   {"-dynamiclib", "-install_name", "@rpath/libDecoderBackports.dylib", "-L.", "-lavcodec.1"})
@@ -275,35 +268,36 @@ function failures(opt)
     os.mkdir(path.join(models, "best"))
     io.writefile(path.join(models, "best", "eng.traineddata"), "eng model")
     io.writefile(path.join(models, "LICENSE"), "tessdata license")
+    local decoder = layout.lib(FFMPEG) .. "/libavcodec.1.dylib"
+    local ffmpeg = {name = FFMPEG, version = "1.0+22222222", held = {[decoder] = true}}
     local decoded = backports.write({targets = {target("DecoderBackports", path.join(folder, "libDecoderBackports.dylib"))},
-                                     ldid = opt.ldid, packages = {}, provided = {},
-                                     carried = {{leaf = "libavcodec.1.dylib", file = path.join(folder, "libavcodec.1.dylib")}},
+                                     ldid = opt.ldid, packages = {ffmpeg}, provided = {["libavcodec.1.dylib"] = decoder},
                                      models = {{source = path.join(models, "best", "eng.traineddata"), destination = MODEL}},
                                      licenses = {{component = "tessdata", file = path.join(models, "LICENSE")}},
                                      notices = {{component = "fixture-static", files = {{file = path.join(models, "LICENSE"), name = "nested/LICENSE"}}}},
                                      workdir = path.join(folder, "data-work"), outputdir = path.join(folder, "data-debs")})
     local tree, control_folder = unpack(decoded.deb, path.join(folder, "data-unpacked"))
-    if decoded.depends[1] ~= nil then
-        table.insert(found, "the FFmpeg decoder and the Vision models add no Depends, got " .. table.concat(decoded.depends, ", "))
+    if #decoded.depends ~= 1 or decoded.depends[1] ~= FFMPEG .. " (= 1.0+22222222)" then
+        table.insert(found, "the FFmpeg package the libraries link is the one Depends, at its exact version, and the Vision models add none, got " .. table.concat(decoded.depends, ", "))
     end
     local listed = tree_files(tree)
-    local wanted = {layout.lib_root():sub(2) .. "/" .. NAME .. "/libDecoderBackports.dylib", layout.lib_root():sub(2) .. "/" .. NAME .. "/libavcodec.1.dylib",
+    local wanted = {layout.lib_root():sub(2) .. "/" .. NAME .. "/libDecoderBackports.dylib",
                     "usr/share/doc/" .. NAME .. "/licenses/tessdata/LICENSE", MODEL,
                     REVENANT, "usr/share/doc/" .. NAME .. "/licenses/fixture-static/nested/LICENSE"}
     table.sort(wanted)
     if table.concat(listed, ",") ~= table.concat(wanted, ",") then
-        table.insert(found, "the package carries the FFmpeg decoder, the Vision model and the tessdata license in its own folders: " .. table.concat(listed, ","))
+        table.insert(found, "the package carries its libraries, the Vision model and the tessdata license in its own folders, and not the FFmpeg decoder: " .. table.concat(listed, ","))
     end
     local control_data = io.readfile(path.join(control_folder, "control"))
     if not control_data:find("with the Vision text models in /" .. vision_text.folder(), 1, true) or control_data:find("FFmpeg", 1, true) then
         table.insert(found, "a package that carries the Vision models describes them, and no FFmpeg decoder it does not carry: " .. control_data)
     end
-    if control_data:find("\nDepends:", 1, true) then
-        table.insert(found, "the package names no Depends for a library it carries: " .. control_data)
+    if not control_data:find("\nDepends: " .. FFMPEG .. " (= 1.0+22222222)", 1, true) then
+        table.insert(found, "the package names the FFmpeg package its libraries link as its Depends: " .. control_data)
     end
     local decoder_names = fixtures.run(folder, "xcrun", {"otool", "-L", path.join(layout.within(tree, layout.lib(NAME)), "libDecoderBackports.dylib")})
-    if not decoder_names:find(FOLDER .. "/libavcodec.1.dylib", 1, true) or decoder_names:find("org.example.ffmpeg", 1, true) then
-        table.insert(found, "a Backports library names the FFmpeg decoder it carries in the package's folder: " .. decoder_names)
+    if not decoder_names:find(decoder, 1, true) or decoder_names:find(FOLDER .. "/libavcodec.1.dylib", 1, true) then
+        table.insert(found, "a Backports library names the FFmpeg decoder in the folder of the package it depends on: " .. decoder_names)
     end
 
     os.tryrm(folder)

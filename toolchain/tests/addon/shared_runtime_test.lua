@@ -38,25 +38,30 @@ function failures(opt)
     end
 
     local embedded = import("apple.embedded", {rootdir = opt.modules, anonymous = true})
+    local requires = {
+        cryptokit = {envs = function () return {REVENANT_EMBEDDABLE = "1"} end},
+        ["swift-runtime"] = {envs = function () return {} end},
+    }
+    local target = {name = function () return "app" end, pkg = function (_, alias) return requires[alias] end}
     local installed = {{name = first, alias = "swift-runtime", root = root}, {name = second, alias = "cryptokit", root = root, needs = first}}
-    local carried, taken = embedded.libraries(installed, {"cryptokit"})
+    local carried, taken = embedded.libraries(target, installed, {"cryptokit"})
     if #carried ~= 1 or carried[1].source ~= top or not taken[second] or taken[first] then
         table.insert(found, "an application that embeds a package carries that package's libraries and leaves the package it needs on the device")
     end
-    local none, kept = embedded.libraries(installed, {})
+    local none, kept = embedded.libraries(target, installed, {})
     if #none ~= 0 or kept[first] or kept[second] then
         table.insert(found, "an application that embeds nothing carries nothing and leaves every package on the device")
     end
-    local swift = fixtures.refusal(function () embedded.libraries(installed, {"swift-runtime"}) end)
-    if not swift or not swift:find("only swift-crypto, cryptokit, uniformtypeidentifiers can be carried by an application", 1, true) then
-        table.insert(found, "the Swift runtime is not carried by an application, and the refusal names the packages that are: " .. tostring(swift))
+    local swift = fixtures.refusal(function () embedded.libraries(target, installed, {"swift-runtime"}) end)
+    if not swift or not swift:find("names revenant.embed swift-runtime, which the target does not require as a package an application can carry", 1, true) then
+        table.insert(found, "the Swift runtime is not carried by an application, and the refusal names the package: " .. tostring(swift))
     end
     local linked = {{name = second, alias = "cryptokit", root = root}, {name = "org.example.kept-11111111", alias = "uniformtypeidentifiers", root = root, needs = second}}
-    local stays = fixtures.refusal(function () embedded.libraries(linked, {"cryptokit"}) end)
+    local stays = fixtures.refusal(function () embedded.libraries(target, linked, {"cryptokit"}) end)
     if not stays or not stays:find("stays on the device and is linked against it", 1, true) then
         table.insert(found, "a package left on the device that is linked against an embedded one must be refused: " .. tostring(stays))
     end
-    local cxx = fixtures.refusal(function () embedded.libraries(installed, {"libcxx"}) end)
+    local cxx = fixtures.refusal(function () embedded.libraries(target, installed, {"libcxx"}) end)
     if not cxx or not cxx:find("libcxx", 1, true) then
         table.insert(found, "a name that cannot be embedded must be refused by name: " .. tostring(cxx))
     end
