@@ -31,33 +31,49 @@ our own, and a pre-push runner.
    target of the one project, and a target that uses another names it with `add_deps`. xmake tracks the files of a
    target itself; there is no digest, stamp or memo of ours anywhere.
 3. **Packages are upstream code only.** A recipe under `packages/` has an url pinned by version and commit or
-   checksum, its changes as `git format-patch` files under `patches/`, and its upstream's own build system run as
-   shipped. **A package never depends on our code**: no recipe reads a path of the checkout, and no recipe requires a
-   recipe of our code. That is what keeps a commit to our code from rebuilding a package.
-4. **The toolchain is part of the project inside the checkout, and an addon outside it.** Inside the checkout the
+   checksum, and its upstream's own build system run as shipped. **A package never depends on our code**: no recipe
+   reads a path of the checkout, and no recipe requires a recipe of our code. That is what keeps a commit to our code
+   from rebuilding a package. A package is at its upstream's latest release (Swift at its latest release, WebKit at
+   the latest commit that can be made to work); what upstream removed and iOS 6 needs is carried from upstream's git
+   history onto that version, never kept by staying on an old one.
+4. **A patch of upstream is deployment-target support, and nothing else.** A `git format-patch` file under a
+   recipe's `patches/` is allowed in one case only: the upstream cannot build or run for armv7 and iOS 6 as a
+   deployment target (a target triple, an architecture case, a minimum version check, a build option it lacks). Such
+   a patch is general and could go upstream as support for that deployment target. A patch never implements an API
+   that iOS 6 lacks: that is the Backports, which every image links. The criterion is the question "would this change
+   still be needed if iOS 6 had every API the upstream calls?"; if not, it is a backport and not a patch. Upstream
+   code that applications build from source (React Native and its community modules, the libraries they use) has no
+   patches at all: its recipe is an url, a tag and its stock build, and whatever it lacks on iOS 6 is provided by the
+   platform (Backports, the toolchain, the rules).
+5. **The toolchain is part of the project inside the checkout, and an addon outside it.** Inside the checkout the
    root `xmake.lua` takes the toolchain, rules, modules and plugins from `toolchain/` with the stock interfaces:
    `includes`, `add_moduledirs`, `add_plugindirs`. Outside, an application takes the same folder as the stock xmake
    addon `revenant` at a release tag (`addons/r/revenant`), with no patch to how xmake installs or pins an addon.
-5. **Applications take revenant at a release tag.** An application outside names this repository as a package
+6. **Applications take revenant at a release tag.** An application outside names this repository as a package
    repository and requires what it uses. The recipes of what we publish (the toolchain addon, the Backports, SwiftUI,
    the runtimes) fetch this repository at a tag with `add_urls` and `add_versions` and build it with
    `package.tools.xmake`, as any xmake-repo recipe builds an upstream that uses xmake. Inside the checkout these
    recipes are never used.
-6. **Generated things are built, not committed, and are made by reading.** What is derived from the SDK, the
+7. **Generated things are built, not committed, and are made by reading.** What is derived from the SDK, the
    firmware or our sources (the lowered overlay, the member lists, shadowed and re-exported classes, framework stubs)
    is the output of a build rule with its inputs declared, so xmake rebuilds it when they change. A rule reads its
    input through a parser of the format (clang's own AST and ExtractAPI output for headers, the Mach-O and `.tbd`
    readers for binaries), never by matching lines of text. No generated file is in git.
-7. **Nothing of ours around xmake.** No lock, queue, cache layer, index, store, retention, cleaning step, generation,
+8. **Nothing of ours around xmake.** No lock, queue, cache layer, index, store, retention, cleaning step, generation,
    tree clone or scratch manager of our own. Concurrency is xmake's own package and project locks; disk is xmake's
    own store, cleaned with `xmake require --clean` and `xmake clean`; tests are `add_tests` run by `xmake test`;
    pins of the packages a build resolves are xmake's `xmake-requires.lock`. Growth is fixed at its cause.
-8. **The mechanism names no application.** No path, name, code, test or document of the toolchain, the frameworks or
+9. **The mechanism names no application.** No path, name, code, test or document of the toolchain, the frameworks or
    the emulator names an application (Telegram, Classicgram or any other). What one application needs is an issue
    here, and the result is a general capability; the application's own surveys and recipes live in its own
    repository.
-9. **Backports implement what iOS 6 lacks.** A missing API is implemented. An error, a constant, a no-op or a log is
+10. **Backports implement what iOS 6 lacks.** A missing API is implemented. An error, a constant, a no-op or a log is
    the answer only where the hardware is missing, and then it is the answer Apple's API gives on such hardware.
+11. **Nothing is hard-coded.** Code holds no path, version, address, host, magic number or list of names. Each comes
+   from where it is defined: the SDK (its headers, `.tbd` stubs and settings), a package (its install folder, its
+   version, its exports), the xmake configuration (options, `xmake-requires.lock`) or the parse of a file (a Mach-O
+   image, a shared cache, a header). There is no special case for one application, one device or one test: a
+   behaviour that holds for one holds for all.
 
 ## The layers after the rebuild
 
@@ -106,14 +122,20 @@ the rule that compiles Metal.
 
 ### Packages that depended on our code
 
-- `libcxx` and `swift-runtime` stop depending on `apple-compat`. What the upstream runtime calls and iOS 6 lacks is
-  a patch of that upstream, so the runtime is complete when it is built; `apple-compat` stops defining what the
-  runtime then provides, so each definition exists once.
+- `libcxx` and `swift-runtime` stop depending on `apple-compat`. Each is built by its upstream's own build for the
+  armv7 iOS 6 deployment target; a patch exists only where that build cannot target armv7 or iOS 6 (rule 4). A
+  function of the system that the runtime calls and iOS 6 lacks is not a patch of the runtime: it is implemented
+  in the Backports, and the image that links the runtime links the Backports library that defines it. Each
+  definition exists once.
+- `swift` and `swift-runtime` are at Swift's latest release. What a newer Swift removed that iOS 6 needs is carried
+  from Swift's git history onto that release, as deployment-target support.
 - The Foundation overlays in `toolchain/src/swift-runtime/overlay`, which the `swift-runtime` recipe reads by path,
   become a target built against the installed runtime.
-- `webkit-engine`, which reads `frameworks/WebKit` by path, becomes the upstream `webkit` package at a pinned commit
-  with our engine changes as patches; the port's own code (the compat library, the loader, the Settings pane) are
-  targets of `frameworks/WebKit` that link it.
+- `webkit-engine`, which reads `frameworks/WebKit` by path, becomes the upstream `webkit` package at the latest
+  commit that can be made to work. Its patches are deployment-target support only (the 32-bit armv7 build, the
+  iOS 6 minimum, code upstream removed and carried back from its history); a system function WebKit calls and iOS 6
+  lacks is in the Backports. The port's own code (the loader, the Settings pane) is targets of `frameworks/WebKit`
+  that link it.
 - No recipe sets a config read from a file of ours, and `add_requireconfs` gives no package a config that changes
   with our sources.
 
@@ -152,7 +174,10 @@ every pin refreshes that file and the recipes' own `add_versions`.
 
 The environment inputs (`RN_INPUTS`, `RN_SRC`, `RN_DEPS_REPO`) and the tools that copy, isolate or rewrite module
 sources (`tools/isolate.lua`, `tools/host_install.lua`, `tools/inputs.lua`) go. React Native and each community
-module are packages at their upstream tags with patches; the framework's own code is targets.
+module are packages: an url, an upstream tag and the module's stock build, with no patch, no rewrite, no copied or
+skipped source and no list of what is built. Whatever React Native or a module lacks on iOS 6 is provided by the
+platform: an API by the Backports, a build need by the toolchain and the rules. The framework's own code is
+targets.
 
 ### Names of applications
 
@@ -177,6 +202,12 @@ frameworks' sources, and every upstream package with its patches. The delivery t
   of the tree names `~/.revenant`.
 - An application outside builds against a release tag with `add_addons` and `add_requires` alone.
 - The lines of code on `main` before and after, by component.
+- Three counters of the goals, each read from the tree and reported with every step:
+  - React Native modules built from source with no change: the number of React Native and community module
+    recipes, and the number of them with any patch (the target is zero);
+  - Swift modules with no workaround: the number of Swift targets and packages that build and pass their tests with
+    no skip list, no disabled availability check and no fixed answer, out of all of them;
+  - the WebKit version: the commit the `webkit` package builds, and how far it is behind upstream's main.
 
 ## Order of work in the one pull request
 
