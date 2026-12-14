@@ -30,7 +30,7 @@ The loader and the compat dylib are different files, and the package installs ea
 place. Installing the compat dylib under the loader's name, or the reverse, makes Safari use the
 system engine.
 
-All paths in this table are relative to `frameworks/WebKit/`.
+Paths in this table are relative to `frameworks/WebKit/`, except `packages/w/webkit`, which is at the top of revenant.
 
 ## The Settings pane
 
@@ -74,7 +74,7 @@ All paths in this table are relative to `frameworks/WebKit/`.
 - **`/usr/bin/shot` always writes `/tmp/screenshot.png`** and ignores any path argument.
 - **The engine is upstream plus a series of commits** (`packages/w/webkit`). A change to the engine is a commit
   on branch `patched/2026.09.14` of `revenant-ios/WebKit`. Make it in a clone of that fork on the branch,
-  push the branch, and update the head commit and the archive sha256 in the recipe. Never edit the
+  push the branch, and update the head commit in the recipe. Never edit the
   fetched source in the package cache: the next fetch discards it.
 
 ## Conventions
@@ -108,7 +108,7 @@ All paths in this table are relative to `frameworks/WebKit/`.
   Preferences. The engine loads when an injected app launches, so a new one needs the browser restarted.
   A respring would re-lock the phone.
 - Tests: `frameworks/WebKit/tests/device/run-batteries.lua` and `frameworks/WebKit/tests/device/*.lua`, run with
-  `xmake l -P .`. The host tests are `xmake test -P .` after `xmake f -P . --webkit_host_tests=y`.
+  `xmake l -P .`. The host tests are `xmake test -P .`; the ICU checks need `xmake f -P . --webkit_host_tests=y` first, and `frameworks/WebKit/tests/packaging` runs in every host configure.
 - Documentation: the guides beside this file, the explanations in [`docs/explanation/webkit/`](../../explanation/webkit/),
   and the reference in [`docs/reference/webkit/`](../../reference/webkit/). The index is in
   [`docs/README.md`](../../README.md).
@@ -130,9 +130,10 @@ src/                    The port's code: its packages, modules, compat library, 
     prefs/      The RevWebKit Settings PreferenceBundle
     device/     What is installed on the phone beside the engine
   LICENSE       The licence of the port's code, shipped in its packages
-tests/          The numeric device suite, host tests, and JS conformance checks
+tests/          The numeric device suite and JS conformance checks (device/), the ICU host checks (host/),
+                the webkit-engine package test (packaging/), and the symbol gate's fixture test (gate/)
   data/         Reference data the checks read: carry-manifest.txt, carry-symbols.txt, device.env.example
-tools/          Diagnostic instruments on the device, and the maintenance scripts on the host
+tools/          The maintenance scripts on the host; the device probes are in device-tools/
 xmake.lua       The member: its packages, targets, checks and host tests
 ```
 

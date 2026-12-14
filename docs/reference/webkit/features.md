@@ -60,7 +60,7 @@ reading pixels and glyph widths. The device suite is described in [the device su
 - **Web Crypto** performs ECDSA, ECDH, RSA-OAEP, RSASSA-PKCS1, PBKDF2, AES-GCM, AES-CBC, AES-CFB,
   AES-CTR, HMAC, HKDF and AES key wrapping, through WebKit's own OpenSSL backend. Upstream routes these
   through CryptoKit, which has no armv7 target.
-- **Console.** The Settings pane's Diagnostics switch sends what a page logs, uncaught errors
+- **Console.** With the Settings pane's Log page console switch on (under Diagnostics), what a page logs, uncaught errors
   included, to `/tmp/rev-safari-stderr.log` with the file and line.
 - **`requestIdleCallback`** is enabled.
 - **User agent.** The `Version` token is `18.7` (`Version/18.7 Mobile/15E148 Safari/604.1`), beside
