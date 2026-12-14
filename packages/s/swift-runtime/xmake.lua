@@ -276,6 +276,12 @@ for position in [-margin, -1, 0, 1, 2, 3, 4, payload.count + margin - 1] {
 
         local no_interface = "-DSwiftCore_NO_MODULE_INTERFACE=" .. (package:config("library_evolution") and "ON" or "OFF")
 
+        local layouts = "layouts-" .. package:arch() .. ".yaml"
+        local legacy = path.join(source, "stdlib", "toolchain", "legacy_layouts", "iphoneos", layouts)
+        assert(os.isfile(legacy), "the sources of Swift " .. package:version_str() .. " have no legacy type layouts for " .. package:arch())
+        os.mkdir(path.join(install, "iphoneos"))
+        os.cp(legacy, path.join(install, "iphoneos", layouts))
+
         configure("core", path.join(source, "Runtimes", "Core"), {
             cxxflags = {"-DSWIFT_CLASS_IS_SWIFT_MASK=1ULL"},
             swiftflags = {"-Xfrontend", "-disable-legacy-type-info"},
