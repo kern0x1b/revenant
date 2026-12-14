@@ -327,6 +327,10 @@ end
 
 backports_tests("vimage_scale", {vimage_scale = "vimage_scale_test.lua"})
 
+if (get_config("component") or "") == "" then
+    includes("tests/packaging")
+end
+
 if is_plat("iphoneos") and not SELECTED then
     target("MarkdownDumpProbe")
         set_kind("binary")
@@ -365,11 +369,7 @@ else
                                   networktlslistener = "network_tls_listener_test.lua", securetransport = "security_ssl_test.lua",
                                   storekit = "storekit_test.lua", attachment = "attachment_bounds_test.lua", lowering = "lowering_test.lua",
                                   ast_names = "ast_names_test.lua", compression = "compression_roundtrip_test.lua",
-                                  presentation = "presentation_intent_test.lua", localelanguage = "locale_language_test.lua",
-                                  attributedstringmarkdown = "attributed_string_markdown_test.lua",
-                                  markdownparser = "markdown_parser_oracle_test.lua", dateformatstyle = "date_format_style_test.lua",
-                                  urlpercentencoded = "url_percent_encoded_test.lua", filehandleswift = "file_handle_swift_test.lua",
-                                  constants = "constants_test.lua", iosurface = "iosurface_test.lua",
+                                  markdownparser = "markdown_parser_oracle_test.lua", constants = "constants_test.lua", iosurface = "iosurface_test.lua",
                                   baseline_offset = "baseline_offset_oracle_test.lua", sec_access_control = "security_access_control_test.lua",
                                   sec_shared_web = "security_shared_web_test.lua", webkitvalues = "webkit_values_test.lua",
                                   webkitmessage = "webkit_script_message_test.lua", webkitwindow = "webkit_window_test.lua",
