@@ -53,7 +53,6 @@ function sync_slice_locks(opt)
 end
 
 function universal(target, architectures, stage)
-    local root = import("workspace").root()
     import("apple.merge")
     import("apple.platform")
     import("apple.macho")
