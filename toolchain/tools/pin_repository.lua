@@ -9,7 +9,7 @@
 --
 -- an absent lock names no repository, so nothing is pinned; the configure then writes the lock (xmakew: --require=y)
 function main(root, lockfile)
-    local pin = import("repo_pin", {rootdir = path.join(os.scriptdir(), "..", "modules"), anonymous = true})
+    local pin = import("repo_pin", {rootdir = path.join(os.scriptdir(), "..", "modules", "revenant"), anonymous = true})
     local config = import("core.project.config")
     if not os.isfile(lockfile) then
         return

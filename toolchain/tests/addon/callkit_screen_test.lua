@@ -1,16 +1,17 @@
 import("fixtures")
 
 local PROJECT = [[
-add_repositories("revenant %s")
-add_addons("revenant %s")
+local revenant = "%s"
+add_repositories("revenant " .. revenant)
+includes(path.join(revenant, "toolchain"))
 set_config("apple_minimum", "6.0")
-includes("@addon/revenant/apple-ios")
+includes(path.join(revenant, "toolchain", "includes", "apple-ios"))
 set_allowedplats("iphoneos")
 set_allowedarchs("iphoneos|armv7")
 set_defaultplat("iphoneos")
 set_defaultarchs("iphoneos|armv7")
 target("revenant-callkit-screen")
-    add_rules("@addon/revenant/tweak")
+    add_rules("revenant::tweak")
     add_files("RevenantCallScreenTweak.m")
     add_frameworks("UIKit", "Foundation", "QuartzCore", "CoreGraphics")
     set_values("tweak.filter", "springboard.plist")
@@ -20,17 +21,17 @@ target("revenant-callkit-screen")
 function failures(opt)
     local found = {}
     local folder = fixtures.scratch()
-    local copy, version = fixtures.repository(folder)
+    local copy = fixtures.repository(folder)
     local root = path.directory(path.directory(path.directory(path.absolute(os.scriptdir()))))
     local tweak = path.join(root, "frameworks", "Backports", "src", "CallKit", "tweak")
     local at = path.join(folder, "probe")
     os.mkdir(at)
     os.cp(path.join(tweak, "*"), at .. "/")
-    io.writefile(path.join(at, "xmake.lua"), string.format(PROJECT, copy, version))
+    io.writefile(path.join(at, "xmake.lua"), string.format(PROJECT, copy))
 
     local refused = fixtures.refusal(function () fixtures.build(at) end)
     if refused then
-        table.insert(found, "the callkit-screen tweak, out of the addon already installed and this checkout's own sources, must build: " .. refused)
+        table.insert(found, "the callkit-screen tweak, out of a copy of the toolchain and this checkout's own sources, must build: " .. refused)
     else
         local out = path.join(folder, "install")
         os.vrunv(os.programfile(), {"install", "-P", at, "-y", "-o", out}, {curdir = at})

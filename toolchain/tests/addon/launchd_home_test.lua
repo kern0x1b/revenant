@@ -30,12 +30,12 @@ function failures(opt)
     local folder = fixtures.scratch()
     local firmware = path.join(os.getenv("HOME"), ".revenant", "firmware", "rootfs", FIRMWARE[1], FIRMWARE[2])
     if not os.isdir(firmware) then
-        table.insert(found, "the iOS 6.1.3 root filesystem is not under ~/.revenant/firmware: ./xmakew firmware --device=iPhone4,1 rootfs 6.1.3")
+        table.insert(found, "the iOS 6.1.3 root filesystem is not under ~/.revenant/firmware: xmake firmware --device=iPhone4,1 rootfs 6.1.3")
         return found
     end
     local program = path.join(os.projectdir(), "build", "macosx", "arm64", "release", "emulator")
     if not os.isfile(program) then
-        table.insert(found, "the emulator is not built: ./xmakew f -P . -p macosx -a arm64 -y, then ./xmakew build -P . emulator")
+        table.insert(found, "the emulator is not built: xmake f -P . -p macosx -a arm64 -y, then xmake build -P . emulator")
         return found
     end
     local rootfs = path.join(folder, "rootfs")

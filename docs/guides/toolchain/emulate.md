@@ -26,7 +26,7 @@ A device test of a library is a program that prints its own result and exits wit
 
     target("backports-test")
         set_kind("binary")
-        add_rules("@addon/revenant/daemon")
+        add_rules("revenant::daemon")
         add_files("test.m")
         add_deps("FoundationBackports")
         add_frameworks("Foundation")

@@ -6,14 +6,14 @@ The target rules and the values each one reads, the settings a port sets for the
 
 | Rule | Target | Reads |
 | --- | --- | --- |
-| `@addon/revenant/tweak` | a MobileSubstrate dylib | `tweak.filter`, `revenant.install`, `revenant.libraries` |
-| `@addon/revenant/daemon` | an executable in `/private/var/revenant/libexec` | `revenant.install` (an Apple folder, when the system must find the program there), `revenant.libraries`; its LaunchDaemons plist through `add_installfiles` |
-| `@addon/revenant/app` | `Name.app` | `app.plist-file`, `app.plist`, `app.resources`, `app.frameworks`, `app.url-scheme` |
-| `@addon/revenant/library` | a shared library an application bundles | the values on any target below; checked, stripped, signed and import-checked with the bundle |
-| `@addon/revenant/swift` | added beside one of the rules above | `swift.module` (default the target's name), `swift.flags`, `swift.application_floor` (a version such as `15`: a reference to a declaration outside the system modules is checked as if the deployment target were at least that version; system declarations are still checked against the deployment target) |
-| `@addon/revenant/rust` | a Rust staticlib for armv7 on iOS 6.0, built by cargo | `rust.crate` (the folder with its `Cargo.toml` and `Cargo.lock`, relative to the project), `rust.library` (the crate's `[lib]` name; default the target's name, with `-` as `_`), `rust.package` (the `-p` package of a workspace), `rust.features` (the exact feature set; the default features are off), `rust.rustflags` (rustc flags, added to `RUSTFLAGS`) |
-| `@addon/revenant/rn-codegen` | runs the codegen of a React Native library when the project is configured, as an input generator: the output (the Fabric component headers and the generated sources the library's `codegenConfig` names) is written under `build/.gens`, keyed by a digest of the spec files, the library's `package.json`, and the node and codegen trees, so a change to any of them writes a new output and the old one is removed; the output folder is an include directory of the target | `rn.codegen.library` (the package of the library, which the target requires); the output is in the `rn.codegen.output` data of the target |
-| `@addon/revenant/check` | a project check | `check.*`, see below |
+| `revenant::tweak` | a MobileSubstrate dylib | `tweak.filter`, `revenant.install`, `revenant.libraries` |
+| `revenant::daemon` | an executable in `/private/var/revenant/libexec` | `revenant.install` (an Apple folder, when the system must find the program there), `revenant.libraries`; its LaunchDaemons plist through `add_installfiles` |
+| `revenant::app` | `Name.app` | `app.plist-file`, `app.plist`, `app.resources`, `app.frameworks`, `app.url-scheme` |
+| `revenant::library` | a shared library an application bundles | the values on any target below; checked, stripped, signed and import-checked with the bundle |
+| `revenant::swift` | added beside one of the rules above | `swift.module` (default the target's name), `swift.flags`, `swift.application_floor` (a version such as `15`: a reference to a declaration outside the system modules is checked as if the deployment target were at least that version; system declarations are still checked against the deployment target) |
+| `revenant::rust` | a Rust staticlib for armv7 on iOS 6.0, built by cargo | `rust.crate` (the folder with its `Cargo.toml` and `Cargo.lock`, relative to the project), `rust.library` (the crate's `[lib]` name; default the target's name, with `-` as `_`), `rust.package` (the `-p` package of a workspace), `rust.features` (the exact feature set; the default features are off), `rust.rustflags` (rustc flags, added to `RUSTFLAGS`) |
+| `revenant::rn-codegen` | runs the codegen of a React Native library when the project is configured, as an input generator: the output (the Fabric component headers and the generated sources the library's `codegenConfig` names) is written under `build/.gens`, keyed by a digest of the spec files, the library's `package.json`, and the node and codegen trees, so a change to any of them writes a new output and the old one is removed; the output folder is an include directory of the target | `rn.codegen.library` (the package of the library, which the target requires); the output is in the `rn.codegen.output` data of the target |
+| `revenant::check` | a project check | `check.*`, see below |
 
 `rust` needs `revenant@rust` (see [packages](packages.md)) and an armv7 target with `apple_minimum` 6.0. It builds the crate with the pinned nightly's cargo for [the armv7 iOS 6 spec](../../../toolchain/src/rust/armv7-apple-ios6.json), `-Zbuild-std` over core, alloc, std and panic_abort, and the apple-ios toolchain's clang for the crate's C code. Its archive is a static library, so a target that `add_deps()` it links it, and the public `links` and `linkdirs` it sets reach that target. The how-to is in [build a Rust crate](../../guides/toolchain/rust.md).
 
@@ -61,7 +61,7 @@ The rule passes no flag for the sysroot. Clang warns `-Wincompatible-sysroot` wh
 | --- | --- |
 | `apple_minimum` | the oldest release the port runs on, for example `6.0`. A release the architecture cannot run is refused, naming the architectures that can. |
 | `apple_sdk` | the SDK version. The default is 26.2, the one SDK every configure uses; `16.4` is also available. |
-| `apple_lowered_modules` | the third-party module headers the overlay lowers, as `name=directory` entries separated by `;`. A name must be one of `THIRD_PARTY_MODULES` in `toolchain/modules/apple/lowered.lua`; only the protocol members the backports consult are lowered. The app's source is not changed. |
+| `apple_lowered_modules` | the third-party module headers the overlay lowers, as `name=directory` entries separated by `;`. A name must be one of `THIRD_PARTY_MODULES` in `toolchain/modules/revenant/apple/lowered.lua`; only the protocol members the backports consult are lowered. The app's source is not changed. |
 
 ## Checks on every linked binary
 
@@ -80,7 +80,7 @@ The import check reads the release's system libraries from `.cache/dyld/<release
 
 ## Checks as targets
 
-A check is a target with `add_rules("@addon/revenant/check")`:
+A check is a target with `add_rules("revenant::check")`:
 
 | Value | Meaning |
 | --- | --- |

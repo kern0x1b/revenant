@@ -1,12 +1,12 @@
-import("byteorder", {rootdir = path.join(os.scriptdir(), "..", "modules")})
+import("byteorder", {rootdir = path.join(os.scriptdir(), "..", "modules", "revenant")})
 
 function main()
-    local dyld = import("apple.dyld", {rootdir = path.join(os.scriptdir(), "..", "modules"), anonymous = true})
+    local dyld = import("apple.dyld", {rootdir = path.join(os.scriptdir(), "..", "modules", "revenant"), anonymous = true})
     local held
     for _, release in ipairs({"6.0", "6.1.3"}) do
         local cachefile = path.join(dyld.root(), release, "dyld_shared_cache_armv7")
         if not os.isfile(cachefile) then
-            raise("%s is not held, so its install names cannot be listed: fetch it with ./xmakew firmware -P . -a armv7 fetch %s", cachefile, release)
+            raise("%s is not held, so its install names cannot be listed: fetch it with xmake firmware -P . -a armv7 fetch %s", cachefile, release)
         end
         local names = {}
         for install in pairs(dyld.load(cachefile).images) do

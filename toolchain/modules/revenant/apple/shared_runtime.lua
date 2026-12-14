@@ -6,7 +6,7 @@ import("core.base.json")
 import("byteorder", {rootdir = path.join(os.scriptdir(), "..")})
 local layout = import("device_layout", {anonymous = true})
 
-local ADDON = path.join(os.scriptdir(), "..", "..", "..", "addons", "r", "revenant", "xmake.lua")
+local ADDON = path.join(os.scriptdir(), "..", "..", "..", "..", "addons", "r", "revenant", "xmake.lua")
 
 -- The identity of a runtime package, the same for every architecture of one build: a universal app ships one fat
 -- library under one install name, so the name cannot be xmake's buildhash, which folds in the architecture. It is the

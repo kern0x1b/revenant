@@ -1,4 +1,4 @@
-local MODULES = path.join(os.scriptdir(), "..", "..", "modules")
+local MODULES = path.join(os.scriptdir(), "..", "..", "modules", "revenant")
 local dyld = import("apple.dyld", {rootdir = MODULES, anonymous = true})
 local workspace = import("workspace", {rootdir = MODULES, anonymous = true})
 local byteorder = import("byteorder", {rootdir = MODULES, anonymous = true})
@@ -34,11 +34,11 @@ end
 local function open_table(file)
     local index = file .. ".idx"
     if not os.isfile(file) then
-        fail("first_rung.lua: " .. file .. " is not there. Build it: ./xmakew l toolchain/tools/cache_index/build.lua")
+        fail("first_rung.lua: " .. file .. " is not there. Build it: xmake l toolchain/tools/cache_index/build.lua")
     end
     if not os.isfile(index) then
         fail("first_rung.lua: " .. index .. " is not there, so " .. file .. " cannot be read in blocks. Rebuild both: "
-            .. "./xmakew l toolchain/tools/cache_index/build.lua")
+            .. "xmake l toolchain/tools/cache_index/build.lua")
     end
     local self = {path = file, size = os.filesize(file), offsets = {}, firsts = {}, cached = nil}
     each_line(io.readfile(index, {encoding = "binary"}), function (line)
@@ -310,7 +310,7 @@ local function lookup(names, timing)
     end
 end
 
-local USAGE = "usage: ./xmakew l toolchain/tools/cache_index/first_rung.lua [--stdin] [--timing] [NAME...] | --rungs NAME... | --self-test"
+local USAGE = "usage: xmake l toolchain/tools/cache_index/first_rung.lua [--stdin] [--timing] [NAME...] | --rungs NAME... | --self-test"
 
 function main(...)
     local args = {...}

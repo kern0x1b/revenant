@@ -1,6 +1,6 @@
 # Commands
 
-The xmake verbs the toolchain adds, their options and defaults, the verdicts and files of an emulated run, and the environment variables the toolchain reads. The verbs are plugins under `toolchain/plugins/`. Run them from a port's folder, with `xmake`; the revenant checkout itself is built with `./xmakew`.
+The xmake verbs the toolchain adds, their options and defaults, the verdicts and files of an emulated run, and the environment variables the toolchain reads. The verbs are plugins under `toolchain/plugins/`. Run them from a port's folder, with `xmake`; the revenant checkout itself is built with `xmake`.
 
 ## Build and package
 
@@ -145,7 +145,7 @@ drawn at.
 ### The check of the imports
 
 Every build with `--config=revenant` checks what it links against iOS 6.1.3, with the check `xmake build` runs
-(`toolchain/modules/apple/dyld.lua`). It is a validation action, `CheckImports`, which an aspect the rc file names adds
+(`toolchain/modules/revenant/apple/dyld.lua`). It is a validation action, `CheckImports`, which an aspect the rc file names adds
 to the targets the command builds: for a `cc_binary`, `cc_shared_library`, `cc_test`, `swift_binary` or `swift_test` the
 linked image, with the libraries of its runfiles and what the C++ and Swift runtimes it links would put beside it; for
 an `ios_application` every image of its bundle, and the installed Backports. A non-weak import nothing of those exports
@@ -302,8 +302,8 @@ The catalogue lookup, the archive range reads and the Keys page need the network
 
 ## clean
 
-`./xmakew l -P . tools/clean.lua [--all | --scratch] [--dry-run]` frees disk. It is not a plugin; the code is
-`tools/clean.lua`, `toolchain/modules/cleaning.lua` and `toolchain/modules/retention.lua`. `--dry-run` lists what each
+`xmake l -P . tools/clean.lua [--all | --scratch] [--dry-run]` frees disk. It is not a plugin; the code is
+`tools/clean.lua`, `toolchain/modules/revenant/cleaning.lua` and `toolchain/modules/revenant/retention.lua`. `--dry-run` lists what each
 level would remove and what it keeps, and removes nothing. It is the only form to run while work is going on.
 
 Every level asks one question of a folder it may remove, `busy` in `retention.lua`, and keeps the folder when the answer
@@ -319,7 +319,7 @@ A worktree is in use when it is itself, or the scratch folder named after it is,
 belongs to that one, not to the checkout. The run that started the command and its parents do not count. When `lsof` or
 `pgrep` cannot list what runs, nothing is removed, and the command exits with status 1 and prints why: the tool that
 failed (`lsof` or `pgrep`) and its error. That holds at every level, with `--dry-run` too, and for the store sweep and
-the `--scratch` sweep that run before it; the daily sweep that `./xmakew` runs says that it did not finish.
+the `--scratch` sweep that run before it; the daily sweep that `xmake` runs says that it did not finish.
 
 | Level | Removes | Keeps |
 | --- | --- | --- |
@@ -327,20 +327,20 @@ the `--scratch` sweep that run before it; the daily sweep that `./xmakew` runs s
 | `--all` | the same, the links of the cache root to the shared xmake, and the rest of the cache root | what is in use, as above (also a folder of the cache root a process has open, such as a firmware folder being used), and the package store, which `--all` refuses to run beside |
 | `--scratch` | the scratch folders no live worktree is named after, that nothing wrote in for seven days and no process uses; and the firmware the kept releases do not need | what is in use, as above; every scratch folder named after a live worktree; every build output |
 
-`--scratch` is also the daily sweep that `./xmakew` runs before a command. The store has its own rules, in
+`--scratch` is also the daily sweep that `xmake` runs before a command. The store has its own rules, in
 [store](store.md).
 
 ## Environment
 
 | Variable | Read by | Meaning |
 | --- | --- | --- |
-| `REVENANT_CACHE` | `toolchain/modules/cache.lua`, and `./xmakew` for the xmake folders | the one folder of everything revenant keeps outside its sources, default `.cache` of the main checkout; see `docs/guides/machine.md` |
-| `REVENANT_CCACHE` | `toolchain/modules/apple/ccache.lua` | `off` compiles the Backports libraries without ccache, the compile cache of the Backports build; any other value, or none, uses ccache when it is installed |
+| `REVENANT_CACHE` | `toolchain/modules/revenant/cache.lua`, and `xmake` for the xmake folders | the one folder of everything revenant keeps outside its sources, default `.cache` of the main checkout; see `docs/guides/machine.md` |
+| `REVENANT_CCACHE` | `toolchain/modules/revenant/apple/ccache.lua` | `off` compiles the Backports libraries without ccache, the compile cache of the Backports build; any other value, or none, uses ccache when it is installed |
 | `REVENANT_RELEASE` | the import check | pins the release, so weak imports the release lacks are refused |
 | `REVENANT_DEVICE` | `xmake device` | the `device.NAME.env` of the whole shell |
 | `REVENANT_DEVICE_HOLDER` | `xmake device` | the holder the whole shell claims as |
-| `REVENANT_DEVICE_LEASES` | `xmake device`, `toolchain/modules/device.lua` | the folder with the claims of the phones, default `~/.revenant/devices`; it does not depend on `REVENANT_CACHE`, so sessions with private caches see each other's claims |
+| `REVENANT_DEVICE_LEASES` | `xmake device`, `toolchain/modules/revenant/device.lua` | the folder with the claims of the phones, default `~/.revenant/devices`; it does not depend on `REVENANT_CACHE`, so sessions with private caches see each other's claims |
 | `REVENANT_SWIFT_MODULES` | the `swift` rule | folders of the Swift modules a package installs, set by the package with `package:setenv` |
 | `REVENANT_ASSETS_EXTRACT_CACHE` | `toolchain/tools/assets_extract` | where the tool builds itself |
 | `LLVM_PREFIX` | the `ld64` package | the prefix of the `llvm` package, from which `llvm-config` finds `libLTO` |
-| `XMAKE_GLOBALDIR` | `./xmakew` | the package store, set by `./xmakew` to `xmake-global` in the cache |
+| `XMAKE_GLOBALDIR` | `xmake` | the package store, set by `xmake` to `xmake-global` in the cache |

@@ -1,6 +1,6 @@
-local vision_text = import("apple.vision_text", {rootdir = path.join(os.scriptdir(), "..", "modules"), anonymous = true})
+local vision_text = import("apple.vision_text", {rootdir = path.join(os.scriptdir(), "..", "modules", "revenant"), anonymous = true})
 
-local layout = import("apple.device_layout", {rootdir = path.join(os.scriptdir(), "..", "modules"), anonymous = true})
+local layout = import("apple.device_layout", {rootdir = path.join(os.scriptdir(), "..", "modules", "revenant"), anonymous = true})
 local BACKPORTS = "." .. layout.lib("org.revenant.backports") .. "/"
 local LINKED = {"libUIKitBackports.dylib", "libCoreDataBackports.dylib"}
 local RUNTIME = {["libc++.1.dylib"] = true, ["libc++abi.1.dylib"] = true}

@@ -1,4 +1,4 @@
-local TOOLCHAIN = path.directory(os.scriptdir())
+local TOOLCHAIN = path.directory(path.directory(os.scriptdir()))
 
 function licence()
     return path.join(TOOLCHAIN, "LICENSE")
@@ -9,5 +9,5 @@ function src(...)
 end
 
 function modules(...)
-    return path.join(TOOLCHAIN, "modules", ...)
+    return path.join(TOOLCHAIN, "modules", "revenant", ...)
 end

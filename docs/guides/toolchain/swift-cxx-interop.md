@@ -118,4 +118,4 @@ it must load, and the dyld imports for iOS 6.0. The `thread_local` fixture is a 
 `swift_cxx_thread_local_test` also checks that the binary imports `___emutls_get_address` and not `__tlv_bootstrap`, that
 the bundled libc++abi exports `___emutls_get_address`, and that the dyld check binds the import through that libc++abi,
 which it passes to the check as a provided binary. No binary runs. Both need the packages installed for iphoneos first:
-`./xmakew f -P . -p iphoneos -a armv7`, then `./xmakew require -P . -y revenant@swift-runtime` and `revenant@libcxx`.
+`xmake f -P . -p iphoneos -a armv7`, then `xmake require -P . -y revenant@swift-runtime` and `revenant@libcxx`.

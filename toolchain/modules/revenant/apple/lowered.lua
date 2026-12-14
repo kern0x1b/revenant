@@ -644,7 +644,7 @@ local MODULE_DIR = os.scriptdir()
 local DEVICE_EXPORT_FILES = {"device-globals.txt", "device-unlisted.txt"}
 
 local function device_export_file(file)
-    return path.absolute(path.join(MODULE_DIR, "..", "..", "..", "frameworks", "Backports", "tools", file))
+    return path.absolute(path.join(MODULE_DIR, "..", "..", "..", "..", "frameworks", "Backports", "tools", file))
 end
 
 local function device_exports_text()
@@ -2029,7 +2029,7 @@ end
 local built = {}
 
 function members_file()
-    return path.absolute(path.join(MODULE_DIR, "..", "..", "..", "frameworks", "Backports", "tools", "lowered-members.txt"))
+    return path.absolute(path.join(MODULE_DIR, "..", "..", "..", "..", "frameworks", "Backports", "tools", "lowered-members.txt"))
 end
 
 local MEMBERS_HEADER = table.concat({
@@ -2387,7 +2387,7 @@ function inventory_file()
 end
 
 function device_members_file()
-    return path.absolute(path.join(MODULE_DIR, "..", "..", "..", "frameworks", "Backports", "tools", "device-members.txt"))
+    return path.absolute(path.join(MODULE_DIR, "..", "..", "..", "..", "frameworks", "Backports", "tools", "device-members.txt"))
 end
 
 function device_text(set)
@@ -2408,7 +2408,7 @@ local SHADOWED_HEADER = table.concat({
 }, "\n") .. "\n"
 
 function shadowed_file()
-    return path.absolute(path.join(MODULE_DIR, "..", "..", "..", "frameworks", "Backports", "tools", "shadowed-classes.txt"))
+    return path.absolute(path.join(MODULE_DIR, "..", "..", "..", "..", "frameworks", "Backports", "tools", "shadowed-classes.txt"))
 end
 
 local function has_any(set)

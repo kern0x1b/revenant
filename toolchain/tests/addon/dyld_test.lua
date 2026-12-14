@@ -1,6 +1,6 @@
 import("core.base.json")
 import("fixtures")
-local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
+local layout = import("revenant.apple.device_layout", {anonymous = true})
 
 local function cache(file, architecture, exported, installed)
     installed = installed or "/usr/lib/libSystem.B.dylib"

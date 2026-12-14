@@ -1,11 +1,11 @@
 import("fixtures")
-local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
+local layout = import("revenant.apple.device_layout", {anonymous = true})
 
 local NAME = "org.revenant.backports"
 local FOLDER = layout.lib_root() .. "/" .. NAME
 local BASE = "org.example.base-11111111"
 local REVENANT = "usr/share/doc/" .. NAME .. "/licenses/revenant/LICENSE"
-local vision_text = import("@addon.revenant.apple.vision_text", {anonymous = true})
+local vision_text = import("revenant.apple.vision_text", {anonymous = true})
 local MODEL = vision_text.folder() .. "/best/eng.traineddata"
 
 local function members(deb)

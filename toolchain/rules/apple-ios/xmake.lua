@@ -1,6 +1,6 @@
 rule("apple-ios")
     on_load(function (target)
-        import("@self.binding").mark(target)
+        import("revenant.binding").mark(target)
         import("core.project.project")
         local toplevel = try { function () return os.iorunv("git", {"-C", os.workingdir(), "rev-parse", "--show-toplevel"}):trim() end }
         if toplevel and path.absolute(toplevel) ~= path.absolute(os.projectdir()) and path.absolute(toplevel):startswith(path.absolute(os.projectdir()) .. "/") then
@@ -8,7 +8,7 @@ rule("apple-ios")
         end
         local minimum = get_config("apple_minimum")
         if minimum then
-            minimum = import("@self.apple.slices").slice_minimum(get_config("arch"), minimum, os.getenv("REVENANT_SLICES"))
+            minimum = import("revenant.apple.slices").slice_minimum(get_config("arch"), minimum, os.getenv("REVENANT_SLICES"))
         end
         if not minimum then
             raise("target(%s) builds for apple-ios and its project names no oldest release: set_config(\"apple_minimum\", \"6.0\")", target:name())
@@ -17,25 +17,25 @@ rule("apple-ios")
         for _, name in ipairs({"iphoneos-sdk", "ld64", "llvm"}) do
             local required = project.required_package(name)
             if not required then
-                raise("target(%s) builds for apple-ios without includes(\"@addon/revenant/apple-ios\") in its project", target:name())
+                raise("target(%s) builds for apple-ios without includes(\"<revenant>/toolchain/includes/apple-ios\") in its project", target:name())
             end
             versions[name] = required:requirestr():match("%s(%S+)$")
         end
-        target:set("toolchains", string.format("@addon/revenant/apple-ios[minimum=%s,sdk=%s,ld64=%s,llvm=%s]", minimum, versions["iphoneos-sdk"], versions.ld64, versions.llvm))
+        target:set("toolchains", string.format("revenant::apple-ios[minimum=%s,sdk=%s,ld64=%s,llvm=%s]", minimum, versions["iphoneos-sdk"], versions.ld64, versions.llvm))
         if not target:get("strip") then
             target:data_set("revenant.strip.unset", true)
         end
-        import("@self.apple.backports").attach(target, project)
+        import("revenant.apple.backports").attach(target, project)
         local mapped = "-ffile-prefix-map=" .. os.projectdir() .. "=/port"
         target:add("cxflags", mapped)
         target:add("mxflags", mapped)
         target:add("asflags", mapped)
-        local sdk = import("@self.apple.sdk").folder(project.required_package("iphoneos-sdk"):installdir(), versions["iphoneos-sdk"])
-        local lowered = import("@self.apple.lowered")
+        local sdk = import("revenant.apple.sdk").folder(project.required_package("iphoneos-sdk"):installdir(), versions["iphoneos-sdk"])
+        local lowered = import("revenant.apple.lowered")
         local modules = lowered.third_party_modules(get_config("apple_lowered_modules"))
-        local triple = import("@self.apple.swift").triple(get_config("arch"), minimum)
+        local triple = import("revenant.apple.swift").triple(get_config("arch"), minimum)
         local overlay_root = lowered.build_folder(os.projectdir(), triple)
-        local timing = import("@self.apple.timing")
+        local timing = import("revenant.apple.timing")
         local overlay = timing.run("lowered overlay of " .. target:name(), function ()
             return lowered.overlay(sdk, overlay_root, nil, nil, modules, triple)
         end, 1)
@@ -50,7 +50,7 @@ rule("apple-ios")
         end
         target:add("values", "swift.flags", "-vfsoverlay", overlay)
         target:add("values", "swift.flags", "-Xcc", "-I" .. include)
-        local stubs = import("@self.apple.overlay_stubs")
+        local stubs = import("revenant.apple.overlay_stubs")
         local stub_flags = timing.run("framework stubs of " .. target:name(), function ()
             local runtime = project.required_package("swift-runtime")
             local libraries = runtime and stubs.runtime_libraries(runtime:installdir()) or {}
@@ -62,7 +62,7 @@ rule("apple-ios")
         end, 1)
         target:add("ldflags", stub_flags, {force = true})
         target:add("shflags", stub_flags, {force = true})
-        for _, library in ipairs(import("@self.apple.platform").platform_libraries(target)) do
+        for _, library in ipairs(import("revenant.apple.platform").platform_libraries(target)) do
             target:add("ldflags", library, {force = true})
             target:add("shflags", library, {force = true})
         end
@@ -72,7 +72,7 @@ rule("apple-ios")
             if not compat then
                 raise("target(%s) names apple.compat symbols without add_packages(\"apple-compat\")", target:name())
             end
-            local flags = import("@self.apple.compat").force_includes(compat, symbols)
+            local flags = import("revenant.apple.compat").force_includes(compat, symbols)
             target:add("cxflags", flags, {force = true})
             target:add("mxflags", flags, {force = true})
         end
@@ -87,7 +87,7 @@ rule("apple-ios")
     end)
 
     on_config(function (target)
-        import("@self.apple.platform").verify_one_runtime(target)
+        import("revenant.apple.platform").verify_one_runtime(target)
     end)
 
     after_config(function (target)

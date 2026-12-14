@@ -71,5 +71,5 @@ function compat_project(package)
 end
 
 function missing_inventory_error(release, file)
-    return string.format("the iOS %s class inventory %s is missing: fill it with ./xmakew firmware --arch=armv7 classes %s, or clone a cache that holds it (docs/guides/machine.md, \"Which cache to clone\"); the generator decides which SDK classes get a proxy from exactly that release's inventory and does not fall back to another one", release, file, release)
+    return string.format("the iOS %s class inventory %s is missing: fill it with xmake firmware --arch=armv7 classes %s, or clone a cache that holds it (docs/guides/machine.md, \"Which cache to clone\"); the generator decides which SDK classes get a proxy from exactly that release's inventory and does not fall back to another one", release, file, release)
 end

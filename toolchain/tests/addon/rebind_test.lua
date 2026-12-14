@@ -1,5 +1,5 @@
 import("fixtures")
-local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
+local layout = import("revenant.apple.device_layout", {anonymous = true})
 
 -- Every case runs for each architecture a universal build rebinds: armv7 (iOS 6) and arm64 (iOS 7, the first release
 -- an arm64 device runs).

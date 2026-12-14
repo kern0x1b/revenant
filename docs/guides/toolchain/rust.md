@@ -21,12 +21,12 @@ The rule builds the crate's library target as a staticlib, so the crate's `Cargo
 The target names the folder, and the program that links it names the target:
 
     target("wallet")
-        add_rules("@addon/revenant/rust")
+        add_rules("revenant::rust")
         set_values("rust.crate", "rust/wallet")
         set_values("rust.library", "wallet_engine")
 
     target("Example")
-        add_rules("@addon/revenant/app")
+        add_rules("revenant::app")
         add_deps("wallet")
         add_packages("apple-compat")
 

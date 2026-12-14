@@ -68,10 +68,10 @@ function failures(opt)
     os.mkdir(compat)
     io.writefile(path.join(compat, "xmake.lua"), table.concat({
         "add_repositories(\"revenant " .. path.absolute(repository) .. "\")",
-        "add_addons(\"revenant\", {sourcedir = \"" .. path.absolute(path.join(repository, "toolchain")) .. "\"})",
+        "includes(\"" .. path.absolute(path.join(repository, "toolchain")) .. "\")",
         "set_config(\"apple_minimum\", \"6.1.3\")",
         "set_config(\"apple_compat_only\", true)",
-        "includes(\"@addon/revenant/apple-ios\")",
+        "includes(\"" .. path.join(path.absolute(repository), "toolchain", "includes", "apple-ios") .. "\")",
         "set_defaultplat(\"iphoneos\")",
         "set_defaultarchs(\"iphoneos|armv7\")",
         ""}, "\n"))

@@ -102,7 +102,7 @@ local function write_repository(directory, workspace)
     io.writefile(path.join(repository, "REPO.bazel"), "")
     local strip = located.strip_program()
     io.writefile(path.join(repository, "strip.bzl"), assignment("STRIP", strip) .. "\n")
-    local sources = path.join(os.scriptdir(), "..", "..", "src", "bazel")
+    local sources = path.join(os.scriptdir(), "..", "..", "..", "src", "bazel")
     for _, file in ipairs(table.join(STARLARK, names[SWIFT_MODULE] and SWIFT_STARLARK or {},
                                      names[APPLE_MODULE] and APPLE_STARLARK or {})) do
         local text = io.readfile(path.join(sources, file))
@@ -373,7 +373,7 @@ local function write_toolchain(directory)
     end
 
     local repository = path.join(directory, "repository")
-    local neon = path.normalize(path.join(os.scriptdir(), "..", "..", "..", "neon", "include"))
+    local neon = path.normalize(path.join(os.scriptdir(), "..", "..", "..", "..", "neon", "include"))
     local copied_neon = path.join(repository, "neon")
     os.cp(neon, copied_neon)
 

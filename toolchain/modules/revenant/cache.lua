@@ -33,7 +33,7 @@ local function working_tree_of(from)
     return path.directory(path.directory(path.normalize(path.absolute(from))))
 end
 
--- The cache of a checkout: its own .cache, as ./xmakew sets REVENANT_CACHE for a linked worktree. Each
+-- The cache of a checkout: its own .cache, as xmake sets REVENANT_CACHE for a linked worktree. Each
 -- checkout writes its scratch, its downloads and its device caches there. What is heavy and never
 -- changes (the dyld releases) is cloned in from another checkout by dyld_caches.provision at configure.
 function root_of(from)
@@ -56,11 +56,7 @@ function store()
         end
         return path.normalize(named)
     end
-    local home = os.getenv("HOME")
-    if not home or home == "" then
-        raise("HOME is unset, so the shared store has no default place: set %s", STORE_VARIABLE)
-    end
-    return path.join(home, ".revenant", "store")
+    return root()
 end
 
 local function kept_release(release)

@@ -52,7 +52,7 @@ The emulator is much slower than the device, and the guest measures its own watc
 
 `--scale` is how many host seconds one guest second takes; it defaults to 10. The scale is a property of the run, not a hidden correction: it is in the emulator's log, in the verdict, and in the line a run prints. A verdict carries `guest_seconds` (the guest's own clock) beside `host_seconds` (the wall-clock length of the boot), so a test that measures time can convert the two. A target that measures time itself sets `emulate.timing` to `strict`, and the run then refuses any scale but 1 rather than hand it a converted number.
 
-The default is 10 (`TIME_SCALE` in `toolchain/modules/emulator.lua`). At a scale of 1 the guest's daemons are killed by their own watchdogs. Everything the guest reads from its clock is scaled together: `mach_absolute_time`, `gettimeofday`, dispatch timers and kevent deadlines all come from the one virtual clock the emulator paces.
+The default is 10 (`TIME_SCALE` in `toolchain/modules/revenant/emulator.lua`). At a scale of 1 the guest's daemons are killed by their own watchdogs. Everything the guest reads from its clock is scaled together: `mach_absolute_time`, `gettimeofday`, dispatch timers and kevent deadlines all come from the one virtual clock the emulator paces.
 
 ### What a blocked boot says
 

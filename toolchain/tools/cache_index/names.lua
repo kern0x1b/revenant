@@ -1,11 +1,11 @@
-local dyld = import("apple.dyld", {rootdir = path.join(os.scriptdir(), "..", "..", "modules")})
-local macho = import("apple.macho", {rootdir = path.join(os.scriptdir(), "..", "..", "modules")})
-import("byteorder", {rootdir = path.join(os.scriptdir(), "..", "..", "modules")})
+local dyld = import("revenant.apple.dyld")
+local macho = import("revenant.apple.macho")
+import("revenant.byteorder")
 
 local WANTED = {__objc_methname = true, __objc_classname = true, __objc_methtype = true, __cstring = true}
 
 function main(source, architecture)
-    assert(source, "usage: ./xmakew l toolchain/tools/cache_index/names.lua SOURCE [ARCHITECTURE]")
+    assert(source, "usage: xmake l toolchain/tools/cache_index/names.lua SOURCE [ARCHITECTURE]")
 
     local CONTROL = "[%z\1-\31\127]"
 

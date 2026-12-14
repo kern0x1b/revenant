@@ -60,7 +60,7 @@ function configure(opt)
     local inventory = path.join(here, release, "classes_armv7.json")
     if not os.isfile(inventory) then
         raise("the iOS %s device caches are not in %s, and no checkout of this repository holds them to clone: "
-              .. "download them with ./xmakew firmware -P . --arch=armv7 fetch %s, then configure again", release, path.join(here, release), release)
+              .. "download them with xmake firmware -P . --arch=armv7 fetch %s, then configure again", release, path.join(here, release), release)
     end
 end
 

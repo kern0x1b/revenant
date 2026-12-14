@@ -1,4 +1,4 @@
-local MODULES = path.join(os.scriptdir(), "..", "..", "modules")
+local MODULES = path.join(os.scriptdir(), "..", "..", "modules", "revenant")
 local byteorder = import("byteorder", {rootdir = MODULES, anonymous = true})
 
 local function fail(message)
@@ -7,7 +7,7 @@ local function fail(message)
 end
 
 local function usage()
-    io.stderr:write("usage: ./xmakew l -P . toolchain/tools/order_file/order_file.lua --llvm-bin DIR [--image NAME] BLOCK-PROFILE BINARY OUTPUT\n")
+    io.stderr:write("usage: xmake l -P . toolchain/tools/order_file/order_file.lua --llvm-bin DIR [--image NAME] BLOCK-PROFILE BINARY OUTPUT\n")
     os.exit(64)
 end
 

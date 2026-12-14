@@ -29,7 +29,7 @@ function prepare(opt)
     os.mkdir(consumer)
     io.writefile(path.join(consumer, "xmake.lua"), table.concat({
         string.format("add_repositories(\"revenant .\", {rootdir = %q})", repository),
-        string.format("add_addons(\"revenant\", {sourcedir = %q})", path.join(repository, "toolchain")),
+        string.format("includes(%q)", path.join(repository, "toolchain")),
         ""}, "\n"))
     os.iorunv(os.programfile(), {"f", "-P", consumer, "-y"}, {curdir = consumer, envs = envs})
 

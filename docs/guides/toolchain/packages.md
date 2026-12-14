@@ -30,7 +30,7 @@ A package whose upstream builds with CMake calls the bridge from its install scr
 
     package("example")
         on_install("iphoneos", function (package)
-            import("@addon.revenant.apple.cmake").install(package, {"-DBUILD_TESTING=OFF"})
+            import("revenant.apple.cmake").install(package, {"-DBUILD_TESTING=OFF"})
         end)
 
 The third argument takes options: `cflags`, `cxxflags`, `ldflags`, `shflags`, and `system` (`Darwin` for a project that recognises Apple only by that name). `targets` builds only those; `install = false` skips `cmake --install` and returns the build folder. `deps = true`, or the names of dependencies, turns what those packages declare (include folders, defines, flags, links) into the toolchain file, so a C++ package says `{deps = {"libcxx"}}` rather than spelling the runtime out. `prune` removes installed paths such as `lib/cmake` or `lib/*.la`, and `licenses` copies the named files into the package's licences.
@@ -41,7 +41,7 @@ xmake's own `package.tools.cmake` does not pass a custom compiler for `iphoneos`
 
 A library without a build system of its own is compiled from a list of sources:
 
-    import("@addon.revenant.apple.sources").static(package, {
+    import("revenant.apple.sources").static(package, {
         files = {"src/a.c", "src/b.c"},
         includedirs = {"include"},
         defines = {},
@@ -57,8 +57,8 @@ It writes `lib<name>.a` with the toolchain's flags, and takes the language of ea
 A script that runs make or autoconf itself passes the toolchain's environment, and ends with `finish`:
 
     local envs = import("package.tools.autoconf").buildenvs(package)
-    import("@addon.revenant.apple.envs").build(package, envs)
-    import("@addon.revenant.apple.install").finish(package, {prune = {"lib/*.la"}, licenses = {"COPYING"}})
+    import("revenant.apple.envs").build(package, envs)
+    import("revenant.apple.install").finish(package, {prune = {"lib/*.la"}, licenses = {"COPYING"}})
 
 The include builds autotools' own `m4` and `pkgconf` packages, because macOS's `/usr/bin/m4` is GNU M4 1.4.6, which autoconf 2.72 refuses. A host step of a two-stage build, such as a generator built for macOS, runs with the process environment, which does not carry the toolchain's.
 
@@ -68,7 +68,7 @@ When the `optimize` config is `packages`, the apple-ios toolchain builds package
 
 A package whose sources call a function an old release lacks takes the `apple-compat` shim for it:
 
-    import("@addon.revenant.apple.compat").force_includes(package:dep("apple-compat"), {"clock_gettime"})
+    import("revenant.apple.compat").force_includes(package:dep("apple-compat"), {"clock_gettime"})
 
 The flags it returns force the shim's header into each file.
 

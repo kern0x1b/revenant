@@ -34,7 +34,7 @@ if get_config("tests") == "device" then
 end
 
 local install_hints = {
-    ["iphoneos-sdk"] = "configure the project with ./xmakew f -P . first, which installs it",
+    ["iphoneos-sdk"] = "configure the project with xmake f -P . first, which installs it",
 }
 
 local function suites(name, list, packages, group, own)
@@ -61,7 +61,7 @@ local function suites(name, list, packages, group, own)
                           install_hints[name] or "install it from the requirement of that name in toolchain/tests/xmake.lua")
                 end
             end
-            local arguments = {modules = path.join(toolchain, "modules")}
+            local arguments = {modules = path.join(toolchain, "modules", "revenant")}
             if #packages > 0 then
                 table.join2(arguments, {
                     ld64 = path.join(target:pkg("ld64"):installdir(), "bin", "ld"),

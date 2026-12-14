@@ -1,5 +1,5 @@
 import("fixtures")
-local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
+local layout = import("revenant.apple.device_layout", {anonymous = true})
 
 local TRIPLE = "armv7-apple-ios6.0"
 local DEP_COUNT = 20

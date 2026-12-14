@@ -18,7 +18,7 @@ Then link it in your target:
 
 ```lua
 target("myapp")
-    add_rules("@addon/revenant/app")
+    add_rules("revenant::app")
     add_deps("libsql")
     add_packages("apple-compat")
 ```
@@ -47,8 +47,8 @@ Available features from the libsql crate:
 The package uses the revenant Rust toolchain (nightly-2026-10-22) with `-Zbuild-std=core,alloc,std,panic_abort` to compile the standard library for the armv7-apple-ios6 target.
 
 ```bash
-./xmakew f -P . -p iphoneos -a armv7
-./xmakew require -P . -y revenant@libsql
+xmake f -P . -p iphoneos -a armv7
+xmake require -P . -y revenant@libsql
 ```
 
 ## Testing
@@ -61,8 +61,8 @@ The package includes a test that:
 
 The import check is a test of the `packages` component, which is configured for iphoneos because the package is built only there; a host configure does not require the package:
 ```bash
-./xmakew f -P . -p iphoneos -a armv7 --component=packages -y
-./xmakew test -P . 'libsql/*'
+xmake f -P . -p iphoneos -a armv7 --component=packages -y
+xmake test -P . 'libsql/*'
 ```
 
 ## Import Verification

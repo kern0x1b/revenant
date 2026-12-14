@@ -1,6 +1,6 @@
 import("core.base.option")
-import("@self.device")
-import("@self.packaging")
+import("revenant.device")
+import("revenant.packaging")
 
 local function report_runtimes(problems, warnings)
     for _, warning in ipairs(warnings) do

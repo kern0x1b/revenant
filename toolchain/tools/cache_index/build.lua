@@ -1,4 +1,4 @@
-local MODULES = path.join(os.scriptdir(), "..", "..", "modules")
+local MODULES = path.join(os.scriptdir(), "..", "..", "modules", "revenant")
 local dyld = import("apple.dyld", {rootdir = MODULES, anonymous = true})
 local workspace = import("workspace", {rootdir = MODULES, anonymous = true})
 
@@ -8,7 +8,7 @@ local BLOCK = 65536
 
 local HEADER = "# revenant-cache-index 2 format=2 order=byte release=%s arch=%s source=%s mtime=%d size=%d names=%d\n"
 
-local USAGE = "usage: ./xmakew l toolchain/tools/cache_index/build.lua [--only RELEASE]... [--force] [--no-merge]"
+local USAGE = "usage: xmake l toolchain/tools/cache_index/build.lua [--only RELEASE]... [--force] [--no-merge]"
 
 local function index_dir()
     return path.join(workspace.home(), "cache-index")

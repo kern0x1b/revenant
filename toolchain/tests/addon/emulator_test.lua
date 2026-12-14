@@ -1,7 +1,7 @@
 import("core.base.json")
 import("async.runjobs")
 import("fixtures")
-local layout = import("apple.device_layout", {rootdir = path.join(os.scriptdir(), "..", "..", "modules"), anonymous = true})
+local layout = import("revenant.apple.device_layout", {anonymous = true})
 
 local CONTROL = "Package: org.example.placed\nName: Placed\nArchitecture: iphoneos-arm\nDescription: files placed through the guest's links\n"
 

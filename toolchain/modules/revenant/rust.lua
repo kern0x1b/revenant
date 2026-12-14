@@ -7,7 +7,7 @@ function triple()
 end
 
 function spec()
-    return path.join(os.scriptdir(), "..", "src", "rust", TRIPLE .. ".json")
+    return path.join(os.scriptdir(), "..", "..", "src", "rust", TRIPLE .. ".json")
 end
 
 function cflags(toolchain)

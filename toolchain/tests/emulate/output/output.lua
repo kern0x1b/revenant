@@ -1,6 +1,6 @@
 import("core.base.json")
 
-local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
+local layout = import("revenant.apple.device_layout", {anonymous = true})
 local runs = import("runs", {rootdir = path.join(os.scriptdir(), "..", "..", "common"), anonymous = true})
 
 local KNOWN = "revenant-emulate-output"

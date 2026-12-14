@@ -1,6 +1,6 @@
 import("core.base.json")
 import("bazel_fixture")
-local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
+local layout = import("revenant.apple.device_layout", {anonymous = true})
 
 -- No action runs Xcode's selector or names a developer directory to it. For an action whose environment names an Xcode
 -- or an SDK version, Bazel runs the selector itself, which aquery does not list.

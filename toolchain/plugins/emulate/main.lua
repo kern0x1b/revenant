@@ -3,14 +3,14 @@ import("core.base.option")
 import("core.base.task")
 import("core.project.config")
 import("core.project.project")
-import("@self.emulator")
-import("@self.packaging")
-import("@self.apple.firmware")
+import("revenant.emulator")
+import("revenant.packaging")
+import("revenant.apple.firmware")
 
 local function required(name)
     local package = project.required_package(name)
     if not package then
-        raise("the project requires no %s; add includes(\"@addon/revenant/emulate\") after includes(\"@addon/revenant/apple-ios\")", name)
+        raise("the project requires no %s; add includes(\"<revenant>/toolchain/includes/emulate\") after includes(\"<revenant>/toolchain/includes/apple-ios\")", name)
     end
     return package
 end

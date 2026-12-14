@@ -100,7 +100,7 @@ function package_of(requirement, install)
     local lines = {string.format("add_repositories(%q)", "revenant " .. root()),
                    string.format("add_requires(%q, {system = false})", requirement)}
     if install then
-        table.insert(lines, string.format("add_addons(%q, {sourcedir = %q})", "revenant", path.join(root(), "toolchain")))
+        table.insert(lines, string.format("includes(%q)", path.join(root(), "toolchain")))
     end
     io.writefile(path.join(scratch, "xmake.lua"), table.concat(lines, "\n") .. "\n")
     local failure
@@ -169,6 +169,6 @@ function main(command, ...)
     elseif command == "fresh" and arguments[1] then
         print(fresh(arguments[1]))
     else
-        raise("usage: ./xmakew l toolchain/modules/workspace.lua sdk | sdk-package <version> | corpus [path ...] | task | run [path ...] | fresh <name>")
+        raise("usage: xmake l toolchain/modules/revenant/workspace.lua sdk | sdk-package <version> | corpus [path ...] | task | run [path ...] | fresh <name>")
     end
 end

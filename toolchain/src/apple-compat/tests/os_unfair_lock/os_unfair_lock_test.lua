@@ -1,5 +1,5 @@
-local lowered = import("@addon.revenant.apple.lowered", {anonymous = true})
-local workspace = import("@addon.revenant.workspace", {anonymous = true})
+local lowered = import("revenant.apple.lowered", {anonymous = true})
+local workspace = import("revenant.workspace", {anonymous = true})
 
 local function compiles(sdk, vfs, source, log)
     local code = os.execv("xcrun", {"clang", "-target", "armv7-apple-ios6.0", "-isysroot", sdk,

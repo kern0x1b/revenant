@@ -1,5 +1,3 @@
-import("core.package.addon")
-
 local timing = import("timing", {rootdir = os.scriptdir(), anonymous = true})
 
 local function built_library(project, name)
@@ -40,18 +38,17 @@ end
 function install(package, opt)
     local toolchain = assert(package:toolchains(), package:name() .. " is built with the apple-ios toolchain")[1]
     toolchain:load()
-    local revenant = addon.addons()[addon.dirname("revenant")] or raise("%s is built with the revenant addon's rules, and no revenant addon is installed", package:name())
-    local recipes = import("@addon.revenant.package_recipes", {anonymous = true})
+    local recipes = import("revenant.package_recipes", {anonymous = true})
     local project = path.join(recipes.build_folder(package), package:name())
     os.mkdir(project)
     local sdk = package:config("apple_sdk") or raise("%s names no iPhoneOS SDK: the apple-ios include gives every wrapper its SDK through add_requireconfs", package:name())
     local root, includes = reach(project, opt.root, opt.includes)
     local lines = {
         "add_repositories(\"revenant " .. root .. "\")",
-        "add_addons(\"revenant\", {sourcedir = \"" .. path.join(root, "toolchain") .. "\"})",
+        "includes(\"" .. path.join(root, "toolchain") .. "\")",
         "set_config(\"apple_minimum\", \"" .. toolchain:config("deployment") .. "\")",
         "set_config(\"apple_sdk\", \"" .. sdk .. "\")",
-        "includes(\"@addon/revenant/apple-ios\")",
+        "includes(\"" .. path.join(root, "toolchain", "includes", "apple-ios") .. "\")",
     }
     for _, folder in ipairs(includes) do
         table.insert(lines, "includes(\"" .. folder .. "\")")
@@ -59,7 +56,6 @@ function install(package, opt)
     table.join2(lines, opt.lines or {})
     table.join2(lines, {"set_defaultplat(\"iphoneos\")", "set_defaultarchs(\"iphoneos|" .. package:arch() .. "\")", ""})
     io.writefile(path.join(project, "xmake.lua"), table.concat(lines, "\n"))
-    io.save(path.join(project, "xmake-addons.lock"), {__meta__ = {version = "1.0"}, revenant = {version = revenant.version}})
     local label = package:name() .. " (" .. #opt.targets .. " targets)"
     timing.run("wrapper " .. label .. ": configure", function ()
         os.vrunv(os.programfile(), {"f", "-P", project, "-p", "iphoneos", "-a", package:arch(), "-m", "release", "-y"}, {curdir = project})
@@ -84,5 +80,5 @@ function install(package, opt)
     if opt.modules then
         package:setenv("REVENANT_SWIFT_MODULES", path.join(package:installdir("lib"), "swift", "iphoneos"))
     end
-    os.vcp(import("@addon.revenant.data", {anonymous = true}).licence(), package:installdir("licenses"))
+    os.vcp(import("revenant.data", {anonymous = true}).licence(), package:installdir("licenses"))
 end

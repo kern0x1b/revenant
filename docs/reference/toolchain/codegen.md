@@ -3,7 +3,7 @@
 This reference lists every place that sets code generation for the device (the iPhone OS slices, armv7 on the A5), and
 what each sets. The device settings are chosen by measurement on the A5, not inherited
 ([the design](../../explanation/toolchain/design.md#speed-and-memory)). The measurement method is the `bench/*` group of
-`./xmakew test -P .` (see [the toolchain's tests](tests.md)). Its emulator counts compare versions of the same code and
+`xmake test -P .` (see [the toolchain's tests](tests.md)). Its emulator counts compare versions of the same code and
 are never times.
 
 ## Settings
@@ -13,10 +13,10 @@ are never times.
 | CPU tuning, `-mcpu=cortex-a9` | WebKit only. The toolchain sets no `-mcpu`, so the other device targets get clang's default for `armv7-apple-ios6.0`, `-target-cpu generic` | `frameworks/WebKit/xmake.lua` (`add_cxflags`), `frameworks/WebKit/src/modules/engine.lua` |
 | `-mfpu=neon` | WebKit only; the default of the target already includes `+neon` and `+vfp3`, so the flag adds nothing | `frameworks/WebKit/xmake.lua`, `frameworks/WebKit/src/modules/engine.lua` |
 | `-O` of packages | `-Os` when the `optimize` config is `packages` | `toolchain/toolchains/apple-ios/xmake.lua` |
-| `-O` of app and library targets in release | `smallest` (`-Os` for C and Objective-C, `-Osize` for Swift). xmake's `mode.release` sets it on iphoneos; the toolchain does not change it | xmake's `share/xmake/rules/mode/xmake.lua`, `toolchain/modules/apple/swift.lua` |
-| `-O` of Swift in the runtime and the stdlib | `-O -wmo`; the stdlib core also builds with `-enforce-exclusivity=unchecked` | `packages/s/swift-runtime/xmake.lua`, `toolchain/modules/apple/swift.lua` |
-| Swift exclusivity, user code | checked (the default); `-enforce-exclusivity=unchecked` is set only for the stdlib build | `toolchain/modules/apple/swift.lua` |
-| Swift whole-module | `-wmo` on every user Swift compile and on the stdlib | `toolchain/modules/apple/swift.lua` (`compile_flags`, `runtime_flags`, `build_module`) |
+| `-O` of app and library targets in release | `smallest` (`-Os` for C and Objective-C, `-Osize` for Swift). xmake's `mode.release` sets it on iphoneos; the toolchain does not change it | xmake's `share/xmake/rules/mode/xmake.lua`, `toolchain/modules/revenant/apple/swift.lua` |
+| `-O` of Swift in the runtime and the stdlib | `-O -wmo`; the stdlib core also builds with `-enforce-exclusivity=unchecked` | `packages/s/swift-runtime/xmake.lua`, `toolchain/modules/revenant/apple/swift.lua` |
+| Swift exclusivity, user code | checked (the default); `-enforce-exclusivity=unchecked` is set only for the stdlib build | `toolchain/modules/revenant/apple/swift.lua` |
+| Swift whole-module | `-wmo` on every user Swift compile and on the stdlib | `toolchain/modules/revenant/apple/swift.lua` (`compile_flags`, `runtime_flags`, `build_module`) |
 | Backports | `set_optimize("smallest")`, `-Os -fvisibility=hidden`, ARC on the Objective-C libraries | `frameworks/Backports/xmake.lua` |
 | Combine | `set_optimize("fastest")` for C and `-O` for Swift | `frameworks/Combine/xmake.lua`, `packages/c/combine/xmake.lua` |
 | WebKit | `faster` (`-O2`) and `smallest` per target; WebCore `-Oz` behind `WEBKIT_IOS6_SIZE_OPTIMIZED`; the interpreter `-O3` | `frameworks/WebKit/xmake.lua` |
@@ -25,7 +25,7 @@ are never times.
 | ICU | `-O2`, with `-femulated-tls` where the toolchain asks for emulated TLS | `packages/i/icu/xmake.lua` |
 | libvpx | `-O2` | `packages/v/vpx/xmake.lua` |
 | Packages with `-Os` | zlib, xz, lz4, lzfse, ggml, opencv, box2d, monocypher, micro-ecc, quicly, picotls, suitesparse-ordering, swift-crypto, apple-compat (`-Os -fno-builtin`), the swift-runtime's C shims | the `FLAGS` of each `packages/<letter>/<name>/xmake.lua`, `toolchain/src/apple-compat/xmake.lua` |
-| CMake packages | `CMAKE_BUILD_TYPE=Release` (`-O3 -DNDEBUG`) with the toolchain's flags: opus, mozjpeg, TDLib, libcxx, swift-runtime | `toolchain/modules/apple/cmake.lua` |
+| CMake packages | `CMAKE_BUILD_TYPE=Release` (`-O3 -DNDEBUG`) with the toolchain's flags: opus, mozjpeg, TDLib, libcxx, swift-runtime | `toolchain/modules/revenant/apple/cmake.lua` |
 | dav1d | Meson, with the recipe's options and no buildtype; xmake's Meson default applies | `packages/d/dav1d/xmake.lua` |
 | LTO, device code | none in the toolchain or the app rules; thin LTO only in WebKit's engine (`-flto=thin`) | `frameworks/WebKit/src/modules/engine.lua` |
 | LTO, emulator | `--emulator_lto`, host only, release only | `emulator/xmake.lua`, [build and test](../../guides/emulator/build-and-test.md) |

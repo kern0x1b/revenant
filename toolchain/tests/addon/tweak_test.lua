@@ -1,21 +1,21 @@
 import("fixtures")
-import("core.package.addon")
 
 local CONTROL = "Package: org.revenant.tweaktest\nName: Tweak test\nArchitecture: iphoneos-arm\nDescription: a tweak the tests build\nDepends: mobilesubstrate\n"
 local FILTER = '{ Filter = { Bundles = ( "com.apple.Preferences" ); }; }\n'
 
 local PROJECT = [[
-add_repositories("revenant %s")
-add_addons("revenant %s")
+local revenant = "%s"
+add_repositories("revenant " .. revenant)
+includes(path.join(revenant, "toolchain"))
 set_config("apple_minimum", "6.0")
-includes("@addon/revenant/apple-ios")
+includes(path.join(revenant, "toolchain", "includes", "apple-ios"))
 set_allowedplats("iphoneos")
 set_allowedarchs("iphoneos|armv7")
 set_defaultplat("iphoneos")
 set_defaultarchs("iphoneos|armv7")
 
 target("safearea")
-    add_rules("@addon/revenant/tweak")
+    add_rules("revenant::tweak")
     add_files("safearea-tweak.m", "check.m")
     add_includedirs(".")
     add_frameworks("UIKit", "Foundation", "CoreGraphics")
@@ -23,7 +23,7 @@ target("safearea")
     set_values("revenant.control", "control")
 ]]
 
-local function tweak(folder, version, device)
+local function tweak(folder, device)
     local at = path.join(folder, "safearea")
     os.mkdir(at)
     os.cp(path.join(device, "safearea-tweak.m"), path.join(at, "safearea-tweak.m"))
@@ -31,17 +31,17 @@ local function tweak(folder, version, device)
     os.cp(path.join(device, "check.h"), path.join(at, "check.h"))
     io.writefile(path.join(at, "control"), CONTROL)
     io.writefile(path.join(at, "safearea.plist"), FILTER)
-    io.writefile(path.join(at, "xmake.lua"), string.format(PROJECT, folder .. "/revenant", version))
+    io.writefile(path.join(at, "xmake.lua"), string.format(PROJECT, folder .. "/revenant"))
     return at
 end
 
 function failures(opt)
     local found = {}
     local folder = fixtures.scratch()
-    local copy, version = fixtures.repository(folder)
+    local copy = fixtures.repository(folder)
     local device = path.join(copy, "toolchain", "tests", "addon", "tweak")
 
-    local at = tweak(folder, version, device)
+    local at = tweak(folder, device)
     local refused = fixtures.refusal(function () fixtures.build(at) end)
     if refused then
         table.insert(found, "a tweak built with the tweak rule, out of a source this repository already trusts on the device, must build: " .. refused)
@@ -64,8 +64,6 @@ function failures(opt)
         end
     end
 
-    addon.unregister("revenant", version)
-    os.tryrm(path.join(addon.installdir(), addon.dirname("revenant"), version))
     os.tryrm(folder)
     return found
 end

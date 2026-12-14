@@ -1,9 +1,9 @@
 local lowered = import("lowered", {rootdir = os.scriptdir(), anonymous = true})
 local byteorder = import("byteorder", {rootdir = path.join(os.scriptdir(), ".."), anonymous = true})
 
-local FOLDER = path.join(os.scriptdir(), "..", "..", "src", "swift-runtime", "reads")
+local FOLDER = path.join(os.scriptdir(), "..", "..", "..", "src", "swift-runtime", "reads")
 local RECORD = "REVENANT_RUNTIME_READS_RECORD"
-local BACKPORTS_TOOLS = path.join(os.scriptdir(), "..", "..", "..", "frameworks", "Backports", "tools")
+local BACKPORTS_TOOLS = path.join(os.scriptdir(), "..", "..", "..", "..", "frameworks", "Backports", "tools")
 
 function record_variable()
     return RECORD
@@ -58,7 +58,7 @@ end
 
 local function cached(sdk, action)
     local key = lowered_key(sdk)
-    local file = path.join(import("@addon.revenant.cache", {anonymous = true}).root(), "runtime-reads", key)
+    local file = path.join(import("revenant.cache", {anonymous = true}).root(), "runtime-reads", key)
     if os.isfile(file) then
         return io.readfile(file)
     end

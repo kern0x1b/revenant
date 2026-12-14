@@ -159,7 +159,7 @@ function main(directory)
         targetTriples = {[triple] = {sdkRootPath = toolchain:config("sdkdir"), swiftResourcesPath = "resources", toolsetPaths = {"toolset.json"},
                                      includeSearchPaths = {"neon"}, librarySearchPaths = {"link-only"}}}
     })
-    local neon = path.normalize(path.join(os.scriptdir(), "..", "..", "..", "neon", "include"))
+    local neon = path.normalize(path.join(os.scriptdir(), "..", "..", "..", "..", "neon", "include"))
     os.cp(neon, path.join(sdk, "neon"))
     json.savefile(path.join(sdk, "toolset.json"), {
         schemaVersion = "1.0",

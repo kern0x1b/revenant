@@ -1,11 +1,4 @@
-includes(path.join(os.scriptdir(), "..", "..", "modules", "launch.lua"))
-local problem = launch_problem({checkout = path.normalize(path.absolute(path.join(os.scriptdir(), "..", "..", ".."))), store = os.getenv("REVENANT_STORE"),
-                                globaldir = os.getenv("XMAKE_GLOBALDIR"), ceilings = os.getenv("GIT_CEILING_DIRECTORIES")})
-if problem then
-    printf("error: %s\n", problem)
-    start_the_build_with_the_xmakew_of_the_revenant_checkout_named_above()
-end
-includes(path.join(os.scriptdir(), "..", "..", "modules", "apple", "sdk.lua"))
+includes(path.join(os.scriptdir(), "..", "..", "modules", "revenant", "apple", "sdk.lua"))
 local named = get_config("apple_sdk") or ""
 local sdk = {name = "iphoneos-sdk", version = named ~= "" and named or apple_sdk_release()}
 for _, name in ipairs({"apple-compat", "activitykit", "appintents", "authenticationservices", "backports", "cloudkit", "createml", "cryptokit", "iosurface", "musickit", "network", "realityfoundation", "realitykit", "spatial", "storekit", "swift-crypto", "swift-data", "swift-embedded", "swiftui", "tipkit", "translation", "uniformtypeidentifiers", "weatherkit", "widgetkit"}) do
@@ -23,7 +16,7 @@ end
 
 add_requireconfs("**.iphoneos-sdk", {override = true, version = sdk.version})
 
-includes(path.join(os.scriptdir(), "..", "..", "modules", "apple", "requirements.lua"))
+includes(path.join(os.scriptdir(), "..", "..", "modules", "revenant", "apple", "requirements.lua"))
 -- strip runs on this machine, as ldid does, and strips every image of the build. The apple-ios toolchain names it as its strip
 -- tool when it loads, so every project with this toolchain requires it, the nested apple-compat project included.
 add_requires("revenant@cctools-strip 1030.6.3", {alias = "strip", host = true, system = false})
@@ -39,7 +32,7 @@ add_requireconfs("**.pkgconf", {system = false})
 
 local minimum = get_config("apple_minimum")
 
-includes(path.join(os.scriptdir(), "..", "..", "modules", "apple", "slices.lua"))
+includes(path.join(os.scriptdir(), "..", "..", "modules", "revenant", "apple", "slices.lua"))
 if minimum then
     local declared = minimum
     local other
@@ -55,6 +48,6 @@ if minimum then
     for _, file in ipairs({"toolchains/apple-ios/xmake.lua", "modules/apple/architectures.lua", "modules/apple/cmake.lua", "modules/apple/sources.lua", "modules/apple/deps.lua", "modules/apple/swift.lua"}) do
         table.insert(digests, file .. "=" .. hash.sha256(path.join(root, file)))
     end
-    local toolchain = string.format("@addon/revenant/apple-ios[minimum=%s,sdk=%s,ld64=%s,llvm=%s,optimize=packages,flags=%s]", minimum, sdk.version, ld64.version, llvm.version, hash.strhash128(table.concat(digests, ";")))
+    local toolchain = string.format("revenant::apple-ios[minimum=%s,sdk=%s,ld64=%s,llvm=%s,optimize=packages,flags=%s]", minimum, sdk.version, ld64.version, llvm.version, hash.strhash128(table.concat(digests, ";")))
     add_requireconfs("*|" .. sdk.name .. "|" .. ld64.name .. "|" .. ldid.name .. "|" .. llvm.name .. "|firmware-tools|emulator|swiftshader|libplist|openssl-host", {configs = {toolchains = toolchain}})
 end

@@ -7,7 +7,7 @@ The checks a port runs over its own files, the waivers a port states when a chec
 A check is a target of its own. It runs a script or a program over the files it names, when those are staged or changed:
 
     target("lint-strings")
-        add_rules("@addon/revenant/check")
+        add_rules("revenant::check")
         set_values("check.script", "scripts/lint-strings.sh")
         add_values("check.files", "src/**.m", "src/**.h")
         set_values("check.pass-files", true)

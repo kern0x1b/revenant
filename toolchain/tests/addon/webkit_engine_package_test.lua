@@ -1,5 +1,5 @@
 import("fixtures")
-local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
+local layout = import("revenant.apple.device_layout", {anonymous = true})
 
 local NAME = "org.revenant.webkit-engine"
 local FOLDER = layout.lib_root() .. "/webkit-engine"

@@ -3,9 +3,10 @@ import("fixtures")
 local PROJECT = [[
 set_project("dependency_images")
 add_repositories("revenant %s")
-add_addons("revenant", {sourcedir = "%s"})
+local toolchain = "%s"
+includes(toolchain)
 set_config("apple_minimum", "6.0")
-includes("@addon/revenant/apple-ios")
+includes(path.join(toolchain, "includes", "apple-ios"))
 %s
 ]]
 

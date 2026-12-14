@@ -59,7 +59,7 @@ function edited(source, destination, position, value)
 end
 
 function scratch()
-    return import("@addon.revenant.workspace", {anonymous = true}).fresh("tests")
+    return import("revenant.workspace", {anonymous = true}).fresh("tests")
 end
 
 function owner_loop(pidfile, name)
@@ -163,20 +163,10 @@ function repository(folder)
     local toolchain = path.directory(path.directory(path.absolute(os.scriptdir())))
     local top = path.directory(toolchain)
     local copy = path.join(folder, "revenant")
-    local addon = path.join(folder, "revenant-addon")
     os.mkdir(copy)
-    os.mkdir(addon)
-    working_tree(top, {"packages", "addons", "toolchain"}, copy, "")
-    working_tree(top, {"toolchain"}, addon, "toolchain/")
+    working_tree(top, {"packages", "toolchain"}, copy, "")
     commit(copy)
-    local head = commit(addon)
-    local version = "v0.0.0-" .. head:sub(1, 12)
-    os.vrunv("git", {"-C", addon, "tag", version})
-
-    local recipe = path.join(copy, "addons", "r", "revenant", "xmake.lua")
-    local text = io.readfile(recipe):gsub('add_urls%("[^"]*"%)', 'add_urls("file://' .. path.join(addon, ".git") .. '")', 1)
-    io.writefile(recipe, text .. string.format('    add_versions("%s", "%s")\n', version, head))
-    return copy, version
+    return copy
 end
 
 function build(at, mode)

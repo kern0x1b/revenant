@@ -61,7 +61,7 @@ function volume_of(folder)
     return {mount = mount, apfs = info:match("File System Personality:%s*(%S+)") == "APFS"}
 end
 
--- Whether a source is the cache of a checkout of this repository: the folder above its .cache folder holds xmakew
+-- Whether a source is the cache of a checkout of this repository: the folder above its .cache folder holds toolchain/xmake.lua
 -- and is the top of a git worktree, and no cache folder is inside another one (a scratch folder that holds a cache
 -- is not a checkout). The root is read from the path, not from git on the path: a cache folder can be a symlink
 -- into the store, which git does not walk. Anything else is refused before a copy.
@@ -70,7 +70,7 @@ function checkout_source(source)
     if not root or root == "" or inside:find("/.cache", 1, true) then
         return false
     end
-    if not os.isfile(path.join(root, "xmakew")) then
+    if not os.isfile(path.join(root, "toolchain", "xmake.lua")) then
         return false
     end
     local top = try { function () return os.iorunv("git", {"-C", root, "rev-parse", "--show-toplevel"}):trim() end }
@@ -133,7 +133,7 @@ function clone(source, target, here, opt)
         raise("cannot clone %s: it does not exist", source)
     end
     if not checkout_source(source) then
-        raise("cannot clone %s: it is not the cache of a checkout of this repository (a .cache folder at the top of a checkout that holds xmakew)", source)
+        raise("cannot clone %s: it is not the cache of a checkout of this repository (a .cache folder at the top of a checkout that holds toolchain/xmake.lua)", source)
     end
     local parent = path.directory(target)
     os.mkdir(parent)

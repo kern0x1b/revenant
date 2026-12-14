@@ -19,7 +19,7 @@ local WORKLOADS = {
 }
 
 local function scratch(name)
-    return path.join(import("@addon.revenant.workspace", {anonymous = true}).scratch(), path.filename(repository), "bench", name)
+    return path.join(import("revenant.workspace", {anonymous = true}).scratch(), path.filename(repository), "bench", name)
 end
 
 local function discard(folder)
@@ -58,11 +58,11 @@ end
 local function boot(name, binary, folder)
     local emulator = path.join(repository, "build", "macosx", "arm64", "release", "emulator")
     if not os.isexec(emulator) then
-        raise("the emulator is not built: ./xmakew build -P . emulator")
+        raise("the emulator is not built: xmake build -P . emulator")
     end
-    local firmware = path.join(import("@addon.revenant.workspace", {anonymous = true}).home(), "firmware", "rootfs", device, release)
+    local firmware = path.join(import("revenant.workspace", {anonymous = true}).home(), "firmware", "rootfs", device, release)
     if not os.isdir(firmware) then
-        raise("the %s %s root filesystem is not held: ./xmakew firmware -P . --device=%s rootfs 6.1.3", device, release, device)
+        raise("the %s %s root filesystem is not held: xmake firmware -P . --device=%s rootfs 6.1.3", device, release, device)
     end
     local rootfs = path.join(folder, "rootfs")
     discard(rootfs)
@@ -143,7 +143,7 @@ end
 
 local function compare(name, measured, recorded, failures)
     if not recorded then
-        table.insert(failures, string.format("%s has no baseline: record one with REVENANT_BENCH_RECORD=1 ./xmakew test -P . bench/%s", name, name))
+        table.insert(failures, string.format("%s has no baseline: record one with REVENANT_BENCH_RECORD=1 xmake test -P . bench/%s", name, name))
         return
     end
     if measured.fields.checksum ~= recorded.checksum then

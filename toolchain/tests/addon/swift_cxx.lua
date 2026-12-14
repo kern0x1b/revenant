@@ -56,7 +56,7 @@ function failures(opt, fixture, needs, tls)
     local runtime, libcxx = installed()
     if not runtime or not libcxx then
         table.insert(found, "swift-runtime and libcxx must be installed for iphoneos before this test runs; configure with "
-                            .. "./xmakew f -p iphoneos -a armv7, then require revenant@swift-runtime and revenant@libcxx")
+                            .. "xmake f -p iphoneos -a armv7, then require revenant@swift-runtime and revenant@libcxx")
         return found
     end
     local folder = fixtures.scratch()

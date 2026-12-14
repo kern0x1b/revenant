@@ -5,7 +5,7 @@ import("macho")
 import("signing")
 local debian = import("debian", {rootdir = path.join(os.scriptdir(), ".."), anonymous = true})
 import("byteorder", {rootdir = path.join(os.scriptdir(), "..")})
-local data = import("@addon.revenant.data", {anonymous = true})
+local data = import("revenant.data", {anonymous = true})
 import("shared_runtime", {alias = "staged"})
 local layout = import("device_layout", {anonymous = true})
 

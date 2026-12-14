@@ -8,7 +8,7 @@ Two things an application that links a prebuilt engine and the Backports package
 
 ```lua
 target("Host")
-    add_rules("@addon/revenant/app")
+    add_rules("revenant::app")
     add_packages("webkit-engine-prefixed")
     set_values("app.frameworks", "libcxx", "webkit-engine-prefixed")
 ```

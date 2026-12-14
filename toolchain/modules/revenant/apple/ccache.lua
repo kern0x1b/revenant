@@ -1,11 +1,11 @@
 local SLOPPINESS = "include_file_ctime,include_file_mtime"
 local KINDS = {"cc", "cxx", "mm", "mxx"}
 local KEPT = {"CCACHE_LOGFILE", "CCACHE_DEBUG", "CCACHE_DEBUGDIR", "CCACHE_DISABLE"}
-local CONFIG = "# Written by toolchain/modules/apple/ccache.lua. Every setting comes from the environment of the shim next to it,\n"
+local CONFIG = "# Written by toolchain/modules/revenant/apple/ccache.lua. Every setting comes from the environment of the shim next to it,\n"
                .. "# so this file only keeps the user's own ccache.conf from being read.\n"
 
 local function cache()
-    return import("@addon.revenant.cache", {anonymous = true})
+    return import("revenant.cache", {anonymous = true})
 end
 
 function folder()
@@ -38,7 +38,7 @@ end
 local function script(ccache, real, settings)
     return table.concat({
         "#!/bin/sh",
-        "# Written by toolchain/modules/apple/ccache.lua: " .. real:gsub("[\r\n]", " ") .. " through ccache, with its own settings and cache folder.",
+        "# Written by toolchain/modules/revenant/apple/ccache.lua: " .. real:gsub("[\r\n]", " ") .. " through ccache, with its own settings and cache folder.",
         "for name in $(env | sed -n 's/^\\(CCACHE_[A-Za-z0-9_]*\\)=.*/\\1/p'); do",
         "    case \"$name\" in",
         "        " .. table.concat(KEPT, "|") .. ") ;;",

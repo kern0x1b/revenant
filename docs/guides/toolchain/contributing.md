@@ -19,7 +19,7 @@ What the toolchain is, and why it is built this way, is in [design](../../explan
 | `addon.lua`, `../addons/r/revenant/xmake.lua` | the addon `revenant`, and the package that installs it for `add_addons` |
 | `toolchains/apple-ios/` | the `apple-ios` toolchain: the compilers, SDK and flags every target gets |
 | `rules/` | the target rules: `app`, `apple-ios`, `check`, `daemon`, `library`, `macro`, `swift`, `tweak` |
-| `includes/apple-ios/`, `includes/emulate/` | what a port includes: `@addon/revenant/apple-ios` and `@addon/revenant/emulate` |
+| `includes/apple-ios/`, `includes/emulate/` | what a port includes: `revenant::apple-ios` and `revenant::emulate` |
 | `plugins/` | the verbs: `check`, `compile-commands`, `deb`, `device`, `emulate`, `firmware`, `where` |
 | `modules/apple/` | the Lua the rules and verbs run |
 | `packages/<letter>/<name>/` | package definitions, under the first letter of the name; [the packages reference](../../reference/toolchain/packages.md) groups them by role |
@@ -28,7 +28,7 @@ What the toolchain is, and why it is built this way, is in [design](../../explan
 
 ## Before handing a change over
 
-- `./xmakew test -P . 'toolchain_*/*'` runs the toolchain's tests; [the tests reference](../../reference/toolchain/tests.md) says which target needs what.
+- `xmake test -P . 'toolchain_*/*'` runs the toolchain's tests; [the tests reference](../../reference/toolchain/tests.md) says which target needs what.
 - The skill `emulator-session` for a run on the emulator.
 - A change that spans components is one series in the repository, one commit per component it touches.
 
@@ -52,16 +52,16 @@ Each entry: the wrong pattern, the right one, and the mechanical reason.
 
 - **The shared package store.** Wrong: `xmake require --force`, `xrepo install --force`, deleting anything under the
   store, or a private `XMAKE_GLOBALDIR` to pick up a changed recipe or patch. Right: build normally.
-  `./xmakew` points `XMAKE_GLOBALDIR` at `.cache/xmake-global`. Reason: the packages that matter
+  `xmake` points `XMAKE_GLOBALDIR` at `.cache/xmake-global`. Reason: the packages that matter
   (`llvm`, `swift-runtime`, `libcxx`, `swift`) hash their sources, patches and definition into a
   digest (`packages/s/swift-runtime/xmake.lua`, `packages/s/swift-runtime/port/digest.lua`), so a changed
   backport or patch is already a different package with its own install path. A private store re-resolves the whole
   chain from the network, up to building LLVM. A build's own output that must survive (a crash log) goes to a file
-  of its own: `./xmakew build -P . ... > ".cache/scratch/<task>/build.log" 2>&1`.
+  of its own: `xmake build -P . ... > ".cache/scratch/<task>/build.log" 2>&1`.
 
-- **Installing one package of a project on its own after its recipes changed.** Wrong: `./xmakew require -P . revenant@swift-runtime`
-  and then `./xmakew require -P . revenant@backports` as the first steps.
-  Right: `./xmakew f -P . -p iphoneos -a armv7 ...` first. Reason: a required package is registered with the
+- **Installing one package of a project on its own after its recipes changed.** Wrong: `xmake require -P . revenant@swift-runtime`
+  and then `xmake require -P . revenant@backports` as the first steps.
+  Right: `xmake f -P . -p iphoneos -a armv7 ...` first. Reason: a required package is registered with the
   environment of every package it depends on, so installing the runtime alone leaves the records of its dependents
   (`combine`, `swiftui`, `swift-crypto`) naming the runtime they were built against, and the next command stops with
   `links 2 builds of swift-runtime`, two builds that differ in the recipe digest only. The configure rechecks the
@@ -92,7 +92,7 @@ Each entry: the wrong pattern, the right one, and the mechanical reason.
   by hand.
 
 - **Device-side binaries.** Wrong: building a device binary, even a throwaway probe, with the host's `cc` or `clang`.
-  Right: a `target()` using `@addon/revenant/daemon` (or `app`, `tweak`), built by the `apple-ios` toolchain like any
+  Right: a `target()` using `revenant::daemon` (or `app`, `tweak`), built by the `apple-ios` toolchain like any
   port. Reason: a Mach-O built for the wrong target dies with `Bad system call: 12` (SIGSYS) before its own code runs
   on the device's old kernel, which looks like a codesigning or sandbox rejection.
 
@@ -119,7 +119,7 @@ Each entry: the wrong pattern, the right one, and the mechanical reason.
   and linking still fails with "these imports are not exported by the device's iOS". Right:
   `set_values("revenant.libraries", "<the alias add_requires gave the package>")`. Reason: `verify_placed` in
   `modules/apple/platform.lua` takes the plain, weak-linked path while `revenant.libraries` is empty, and that path
-  does not recognise the backport dylib as build-provided. Related: `@addon/revenant/*` resolves to a version-pinned
+  does not recognise the backport dylib as build-provided. Related: `revenant::*` resolves to a version-pinned
   copy under `.cache/xmake-global/.xmake/addons/revenant/<version>/`, not to the working tree, so an
   uncommitted edit under `modules/` reaches a build only once it is committed.
 

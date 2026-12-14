@@ -1,0 +1,5 @@
+add_moduledirs(path.join(os.scriptdir(), "modules"))
+add_plugindirs(path.join(os.scriptdir(), "plugins"))
+namespace("revenant", function ()
+    includes(path.join(os.scriptdir(), "toolchains", "*", "xmake.lua"), path.join(os.scriptdir(), "rules", "*", "xmake.lua"))
+end)

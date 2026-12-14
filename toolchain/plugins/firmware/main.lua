@@ -4,8 +4,8 @@ import("core.project.config")
 import("core.project.project")
 
 function main()
-    local firmware = import("apple.firmware", {rootdir = path.join(os.scriptdir(), "..", "..", "modules"), anonymous = true})
-    local dyld = import("apple.dyld", {rootdir = path.join(os.scriptdir(), "..", "..", "modules"), anonymous = true})
+    local firmware = import("revenant.apple.firmware", {anonymous = true})
+    local dyld = import("revenant.apple.dyld", {anonymous = true})
     local action = option.get("action")
     if action == "list" then
         for _, folder in ipairs(os.dirs(path.join(dyld.root(), "*"))) do
@@ -37,7 +37,7 @@ function main()
     task.run("config", {plat = "macosx", component = "firmware-tools"}, {disable_dump = true})
     local tool = project.required_package("firmware-tools")
     if not tool then
-        raise("the project requires no firmware-tools; includes(\"@addon/revenant/apple-ios\") provides it")
+        raise("the project requires no firmware-tools; includes(\"<revenant>/toolchain/includes/apple-ios\") provides it")
     end
     local revenant_firmware = path.join(tool:installdir(), "bin", "revenant-firmware")
     if action == "rootfs" then
@@ -60,7 +60,7 @@ function main()
     end
     if action == "classes" then
         import("core.base.json")
-        local objc = import("apple.objc", {rootdir = path.join(os.scriptdir(), "..", "..", "modules"), anonymous = true})
+        local objc = import("revenant.apple.objc", {anonymous = true})
         local inventory = objc.inventory(held)
         local classes = {}
         for name, class in pairs(inventory.classes) do

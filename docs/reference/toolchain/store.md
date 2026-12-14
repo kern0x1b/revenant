@@ -8,16 +8,16 @@ disk are in [How to free disk](../../guides/machine.md#how-to-free-disk). The pa
 
 ## One store per machine
 
-- `REVENANT_STORE` names the store, as an absolute path; the default is `~/.revenant/store`. `./xmakew` refuses a relative
+- `REVENANT_STORE` names the store, as an absolute path; the default is `~/.revenant/store`. `xmake` refuses a relative
   path.
 - `<store>/xmake/<key>` is the pinned xmake of a key. It is built once per machine, under the lock `<store>/xmake/<key>.lock`
   (`lockf`, or `flock` where `lockf` is missing). A launcher that finds the lock held waits for the build, then uses it. The
   build log is `<store>/xmake/<key>.log`.
 - `XMAKE_GLOBALDIR` is `<store>/xmake-global`, so the packages are in one place for every checkout.
-- `./xmakew` links `xmake` and `xmake-global` of each checkout's cache to the store's folders. A cache that holds a real
+- `xmake` links `xmake` and `xmake-global` of each checkout's cache to the store's folders. A cache that holds a real
   `xmake` or `xmake-global` folder of its own is refused until those folders are removed.
 - The cache and the store are two folders. `REVENANT_CACHE` may not be the store, a folder inside it, or a link into it;
-  `./xmakew` refuses such a value before it starts anything. `tools/clean.lua --all` checks the same before it removes
+  `xmake` refuses such a value before it starts anything. `tools/clean.lua --all` checks the same before it removes
   anything.
 - A store never moves, so the absolute paths an install records (a CMake cache, a manifest, a `.pc` file) stay valid for
   every checkout.
@@ -114,18 +114,18 @@ a project whose folder no longer exists is kept, and the installs that only it n
 
 When the sweep runs:
 
-- `./xmakew` runs `tools/clean.lua --scratch` once a day per checkout, when the stamp `.cache/.scratch-swept` is more than a
+- `xmake` runs `tools/clean.lua --scratch` once a day per checkout, when the stamp `.cache/.scratch-swept` is more than a
   day old. The store part of that run happens at most once a day for the whole machine, by the time in
   `xmake-global/.xmake/swept.txt`.
-- `./xmakew l -P . tools/clean.lua` and `--all` sweep the store at once, without that daily limit.
+- `xmake l -P . tools/clean.lua` and `--all` sweep the store at once, without that daily limit.
 - `--dry-run` reads only. It lists each unused install and build folder with its reason and its size by `du`, which
   overstates clones.
 
 A sweep that removes takes `users.lock` exclusively while it examines the store; `--dry-run` takes no lock. A sweep whose `lsof` or `otool` call fails removes
-nothing and says why. The code is `toolchain/modules/store_retention.lua`, and the tool is `tools/clean.lua`.
+nothing and says why. The code is `toolchain/modules/revenant/store_retention.lua`, and the tool is `tools/clean.lua`.
 
 ## Limits
 
 - A program that loads an install by a path that no load command names is not seen by the sweep. The tool that uses such
   an install names it in `roots/`.
-- xmake's own clean (`require --clean`) is a separate command. In this repository, only `toolchain/modules/store_retention.lua` reads the records.
+- xmake's own clean (`require --clean`) is a separate command. In this repository, only `toolchain/modules/revenant/store_retention.lua` reads the records.

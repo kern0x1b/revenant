@@ -16,6 +16,6 @@ function check(targets)
     end
     if #unbound > 0 then
         byteorder.sort(unbound)
-        raise("%s builds for iphoneos without the revenant apple-ios toolchain: add_rules(\"@addon/revenant/apple-ios\") to each, or a revenant rule that depends on it", table.concat(unbound, ", "))
+        raise("%s builds for iphoneos without the revenant apple-ios toolchain: add_rules(\"revenant::apple-ios\") to each, or a revenant rule that depends on it", table.concat(unbound, ", "))
     end
 end
