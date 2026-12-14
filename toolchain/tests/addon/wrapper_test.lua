@@ -65,14 +65,14 @@ function failures(opt)
     end
 
     local checkout = path.join(folder, "checkout")
-    local kept = path.join(checkout, "frameworks", "kept.c")
+    local kept = path.join(checkout, "kits", "kept.c")
     io.writefile(kept, "int kept;\n")
     local build = path.join(folder, "build")
     os.mkdir(build)
     local outside = path.join(folder, "extra")
     wrapper.reach(build, path.join(folder, "project"), {})
-    local link, includes = wrapper.reach(build, checkout, {path.join(checkout, "frameworks"), outside})
-    if link ~= path.join(build, "revenant") or includes[1] ~= path.join(link, "frameworks") or includes[2] ~= outside
+    local link, includes = wrapper.reach(build, checkout, {path.join(checkout, "kits"), outside})
+    if link ~= path.join(build, "revenant") or includes[1] ~= path.join(link, "kits") or includes[2] ~= outside
        or not os.isfile(path.join(includes[1], "kept.c")) then
         table.insert(found, "a wrapper names the folders of the checkout through its link, whatever the build folder linked before, and leaves other folders alone: " .. table.concat(includes, " "))
     end
