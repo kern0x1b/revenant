@@ -8,7 +8,7 @@ revenant has three layers. Every top-level folder belongs to one of them, and ev
 
 **The package repository** holds external code and nothing else. A package is `packages/<letter>/<name>/`: the upstream by url and version or commit, our changes as `patches/` applied in order, and the build glue of an upstream that has no build files of its own (`port/`). The toolchain's inputs are packages too: llvm, swift, the iPhoneOS SDK, ld64 and the rest. `addons/<letter>/<name>/` is the one recipe that installs the addon itself.
 
-**The addon and the toolchain** are `toolchain/`, the xmake addon `revenant`. It holds the `apple-ios` toolchain, the rules that build an app, a daemon, a tweak, a library or Swift code, the checks that run against a built binary, and the `deb` and `emulate` plugins. Stock xmake installs it from `addons/r/revenant/xmake.lua`, which pins a commit; inside the checkout `xmake` takes it from `toolchain/` directly.
+**The addon and the toolchain** are `toolchain/`, the xmake addon `revenant`. It holds the `apple-ios` toolchain, the rules that build an app, a daemon, a tweak, a library or Swift code, the checks that run against a built binary, and the `deb` and `emulate` plugins. Stock xmake installs it from `addons/r/revenant/xmake.lua`, which pins a commit; inside the checkout, the root `pin.lua` includes `toolchain/` directly, and `REVENANT_TOOLCHAIN` names another location for it. Nested projects (the frameworks, the tools and the packages) take the toolchain through `pin.lua` too.
 
 ## What each top-level folder is
 
@@ -16,8 +16,7 @@ revenant has three layers. Every top-level folder belongs to one of them, and ev
 | --- | --- | --- |
 | `AGENTS.md`, `README.md`, `CONTRIBUTING.md`, `SECURITY.md` | | the documents of the repository |
 | `LICENSES/`, `REUSE.toml` | | every licence text once, and which paths each covers |
-| `xmake.lua`, `xmakew` | | the one build graph, and the pinned xmake that runs it |
-| `tools/` | | the repository's Lua tools: layout, keys, clean, publish |
+| `xmake.lua`, `pin.lua` | | the one build graph, and the pin that takes the toolchain into it |
 | `docs/` | | all documentation, by kind and then by component |
 | `frameworks/`, `agent-skills/` | components | our code |
 | `toolchain/` | addon | the addon `revenant`, and the `src/` of the tools and shims it builds |
@@ -59,7 +58,7 @@ add_packages("swiftui")
 
 The Backports libraries come as one package, `org.revenant.backports`, which `xmake deb -P .` writes; [the package guide](../guides/backports/package.md#what-the-package-holds) says what it holds.
 
-An app built outside the checkout gets the Backports through `revenant@backports` (alias `backports`), which the apple-ios include requires for every project that is not compat-only, except one that sets `REVENANT_BACKPORTS_LIBRARIES` and one configured with `--component=Backports` (it builds the libraries itself, so a package keyed by their sources would be a second build of the same code). A Swift target that imports Foundation, and is not one of the Backports' own targets, takes that package (`toolchain/modules/revenant/apple/backports.lua`), so it links `libFoundationBackports` from the package's links and link directories. The package is a shared package: packaging writes `org.revenant.backports` as a `Depends` of the app's deb when the binary records the library's path. The package builds only the libraries named by `REVENANT_BACKPORTS_LIBRARIES`, with the libraries they link from the same package. Packaging does not refuse the flat-namespace `NSURLComponents` and `NSURLQueryItem` references of the Swift Foundation overlay, so on iOS 6 an app that uses them needs FoundationBackports loaded at launch.
+The toolchain does not attach the Backports to a project. An app built outside the checkout takes them by requiring the package itself, `add_requires("revenant@backports", {alias = "backports"})`, as `packages/s/swiftui/xmake.lua` and `frameworks/ReactNative/xmake.lua` do, and links the libraries it uses (for example `FoundationBackports`) from the package's links and link directories. The package is a shared package: packaging writes `org.revenant.backports` as a `Depends` of the app's deb when the binary records the library's path. The package builds only the libraries named by `REVENANT_BACKPORTS_LIBRARIES`, with the libraries they link from the same package. Packaging does not refuse the flat-namespace `NSURLComponents` and `NSURLQueryItem` references of the Swift Foundation overlay, so on iOS 6 an app that uses them needs FoundationBackports loaded at launch.
 
 ## Targets and packages
 
@@ -71,9 +70,9 @@ Our code is a target of its component, and the component's `xmake.lua` defines i
 - `frameworks/Combine`: the test targets only. The module is the package `combine`.
 - `frameworks/Backports`: the Objective-C libraries, `RevenantCoding`, the `RevenantCKWebAuth` library and the tweak `revenant-callkit-screen`.
 
-External code stays a package: `combine` (OpenCombine with our patches in `patches/`), `micro-ecc` (the upstream library, unmodified), and the rest of `packages/`.
+External code stays a package: `combine` (a revenant-ios fork of OpenCombine, pinned by commit), `micro-ecc` (the upstream library, unmodified), and the rest of `packages/`.
 
-A package of our own code is allowed only as a **thin wrapper**: a recipe with no url, whose `on_install` generates a project that includes one component and installs that component's targets, and that holds no sources and no build logic of its own. `emulator-guest` is a wrapper of this kind, and the addon's rules and plugins take it by name, as they take any package. `emulator`, `recompiler` and `firmware-tools` are the other kind: a package whose url is the component's own repository, pinned to a commit, which builds that repository as a root project. The layout check (`tools/layout.lua`) enforces it: a recipe with no url must be a wrapper, or be listed in `FROM_THE_USER` (it installs from a file the user names and checks that file's checksum) or in `UNCONVERTED`.
+A package of our own code is allowed only as a **thin wrapper**: a recipe with no url, whose `on_install` generates a project that includes one component and installs that component's targets, and that holds no sources and no build logic of its own. `emulator-guest` is a wrapper of this kind, and the addon's rules and plugins take it by name, as they take any package. `emulator`, `recompiler` and `firmware-tools` are the other kind: a package whose url is the component's own repository, pinned to a commit, which builds that repository as a root project. A recipe with no url must be a wrapper, or be one of the recipes that install from a file the user names (for example `metal-toolchain`). No tool checks this on the current branch; review holds it.
 
 The rules behind this layout, and the check that enforces each, are in [placement rules](#placement-rules) below.
 
@@ -83,10 +82,10 @@ No tool checks these rules; review holds a change to them.
 
 - **Top-level folders.** Only the folders the repository already has are allowed at the top. A new one is a deliberate change, visible in review.
 - **Recipes.** `packages/<letter>/<name>/` holds `xmake.lua`, `patches/` (`.patch` files only) and `port/` (build files only: `project.lua`, `config.h`, Lua files and `.exp` lists, no folders). `addons/<letter>/<name>/` holds `xmake.lua` only.
-- **Scripts.** No tracked file ends in `.py`, and there is no shell script or `Makefile`. Apart from `xmakew`, a file that starts with `#!` is refused; a maintainer script under a `DEBIAN/` folder is exempt.
+- **Scripts.** No tracked file ends in `.py`, and there is no shell script or `Makefile`. A file that starts with `#!` is not kept, and a maintainer script under a `DEBIAN/` folder is exempt.
 - **Tools and tests** are Lua, run as `xmake l -P . <script>` and `xmake test -P .`. A script that needs a system program calls it with `os.iorunv` or `os.execv`. No check reads this rule.
 - **Addon modules.** Outside `toolchain/`, a file imports an addon module as `import("revenant.<module>")`. Code inside `toolchain/` imports its own modules by path.
-- **Member helpers.** `toolchain/modules/revenant/member.lua`, imported as `revenant.member`, holds `root(folder, ...)`, `checkout(member_root, ...)` and `arguments(argv, flags)`. Each `frameworks/<Framework>/tools/lib/tree.lua` imports it as `shared`, keeps its own bindings (`root` or `member`, and `revenant`) and its member-specific functions, and delegates `arguments` to it. The helpers take the calling tool's folder as an argument, because a module under `toolchain/modules` cannot tell which member imported it. Every member uses these names, so they stay stable.
+- **Member helpers.** `toolchain/modules/revenant/member.lua`, imported as `revenant.member`, holds `root(folder, ...)`, `checkout(member_root, ...)` and `arguments(argv, flags)`. The `tools/lib/tree.lua` of a member (SwiftUI and WebKit have one) imports it as `shared`, keeps its own bindings and its member-specific functions, and delegates `arguments` to it. The helpers take the calling tool's folder as an argument, because a module under `toolchain/modules` cannot tell which member imported it. Every member uses these names, so they stay stable.
 
 ## Upstream builds
 

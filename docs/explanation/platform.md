@@ -20,7 +20,7 @@ hardware the device does not have.
 - Clean room: the generator emits facts only (signatures, types, availability, relations). Behaviour is written
   as specs in our own words, from Apple's documentation and measurements, in `docs/reference/backports/`.
   Implementers read the specs, not the SDK. No text of Apple's headers is copied.
-- Each framework's tests are `.m` files (the Swift frameworks' are `.swift`). One driver, `xmake test -P .`, runs them in parallel against the real macOS framework.
+- Each framework's tests are Objective-C or Swift programs (`.m`, `.swift`) that Lua drivers (`*_test.lua`) build and run. `xmake test -P .` runs the suites, in parallel, against the real macOS framework.
 
 ## Delivery
 
@@ -38,8 +38,7 @@ iOS, including applications this toolchain did not build. No device run covers t
   later iOS that has the real framework. Every device path is written by one rule, [`device_layout.lua`](../../toolchain/modules/revenant/apple/device_layout.lua):
   the root, the `lib/<name>` folder of a package and the Applications folder. The system's own folders (tweaks, preference bundles,
   launch daemons) are the only ones a package may fill under `/usr`, `/Library` or `/System`, and a deb that puts more than 1 MB there is refused.
-  The rest of this bullet follows.
-  later iOS that has the real framework. Only an application that links a library loads it.
+  Only an application that links a library loads it.
 - Where the system has its own implementation it wins at run time: Objective-C through the class alias, which is built. The
   forwarder for C and Swift is not built yet. How, and what is still to measure: `backports-loading.md`.
 
@@ -55,5 +54,5 @@ Nothing in the repository refuses a tracked path that contains the application's
 
 ## What is worked on
 
-The toolchain and the backports. The emulator, the recompiler, SwiftUI, Combine, WebKit and the agent skills are
-frozen: their code stays and builds, and only the shared layout is applied to them.
+The toolchain and the backports. The emulator and the recompiler are in their own repositories, taken as packages pinned to a commit. SwiftUI, Combine,
+WebKit and the agent skills are frozen: their code stays and builds, and only the shared layout is applied to them.
