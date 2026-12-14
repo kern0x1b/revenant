@@ -3,10 +3,11 @@ import("core.package.repository")
 import("core.project.config")
 import("core.project.project")
 
--- The project's own requirements of the packages the addon attaches to an xmake target, which the bundle links.
-local function required_backports(modules)
+-- The project's own requirements of the packages named by --packages, which the bundle links.
+local function required_packages()
     local attached = {}
-    for _, name in ipairs(import("backports", {rootdir = modules, anonymous = true}).package_names()) do
+    local named = option.get("packages") or ""
+    for _, name in ipairs(named ~= "" and named:split("%s*,%s*") or {}) do
         attached[name] = true
     end
     config.load()
@@ -47,11 +48,11 @@ function main()
     local arch = "armv7"
     local modules = path.join(os.scriptdir(), "..", "..", "modules", "revenant", "apple")
     local architectures = import("architectures", {rootdir = modules, anonymous = true})
-    local backports = required_backports(modules)
+    local chosen = required_packages()
     local requires, packages = {}, {"libcxx"}
-    for _, name in ipairs(table.orderkeys(backports)) do
-        local configs = backports[name].configs
-        table.insert(requires, string.format("add_requires(%q, {alias = %q%s})", backports[name].requirestr, name,
+    for _, name in ipairs(table.orderkeys(chosen)) do
+        local configs = chosen[name].configs
+        table.insert(requires, string.format("add_requires(%q, {alias = %q%s})", chosen[name].requirestr, name,
                                              configs and ", configs = " .. string.serialize(configs, {strip = true, indent = false}) or ""))
         table.insert(packages, name)
     end

@@ -44,9 +44,9 @@ rule("swift")
         end
         import("revenant.apple.platform").verify_one_runtime(target)
         local runtime = target:pkg("swift-runtime")
-        -- libc++ and libapple-compat.a provide symbols the Backports export too, and the linker takes the first provider.
+        -- The runtime exports symbols that a package with REVENANT_LINK_FIRST exports too, and the linker takes the first provider.
         -- xmake applies no linkorders to this link and names the libraries in the packages' order, so the runtime
-        -- packages move behind every other one, whenever the Backports package was named
+        -- packages move behind every other one, whenever the target names swift-runtime
         if runtime then
             local others = table.remove_if(table.clone(table.wrap(target:get("packages"))), function (_, name)
                 return name == "swift-runtime" or name == "libcxx"

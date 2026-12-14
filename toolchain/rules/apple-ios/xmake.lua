@@ -25,7 +25,6 @@ rule("apple-ios")
         if not target:get("strip") then
             target:data_set("revenant.strip.unset", true)
         end
-        import("revenant.apple.backports").attach(target, project)
         local mapped = "-ffile-prefix-map=" .. os.projectdir() .. "=/port"
         target:add("cxflags", mapped)
         target:add("mxflags", mapped)
@@ -42,7 +41,7 @@ rule("apple-ios")
         local include = lowered.include_directory(overlay_root)
         target:add("cxflags", "-ivfsoverlay", overlay, {force = true})
         target:add("cxflags", "-I" .. include, {force = true})
-        if not path.absolute(target:scriptdir()):find(path.join("frameworks", "Backports"), 1, true) then
+        if table.wrap(target:values("apple.lowered_objc"))[1] ~= "false" then
             target:add("mflags", "-ivfsoverlay", overlay, {force = true})
             target:add("mflags", "-I" .. include, {force = true})
             target:add("mxflags", "-ivfsoverlay", overlay, {force = true})

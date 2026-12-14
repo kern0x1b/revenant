@@ -191,7 +191,7 @@ function shared_runtime(target)
     if #all == 0 then
         return nil
     end
-    local embedded, taken = carry.libraries(all, table.wrap(target:values("revenant.embed")))
+    local embedded, taken = carry.libraries(target, all, table.wrap(target:values("revenant.embed")))
     for _, library in ipairs(embedded) do
         identities[library.name] = nil
     end
