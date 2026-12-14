@@ -67,11 +67,10 @@ bound to a library of the device's shared cache
 same build, because the binary binds to the classes that build exports:
 
 ```
-xmake device -P . claim
-xmake device -P . run "mkdir -p /var/root/revenant-scratch/$REVENANT_DEVICE_HOLDER/combine-helpers"
-xmake l -P . frameworks/SwiftUI/tools/device.lua copy build/iphoneos/armv7/release/CombineHelpersTests /var/root/revenant-scratch/$REVENANT_DEVICE_HOLDER/combine-helpers/CombineHelpersTests
-xmake device -P . run "cd /var/root/revenant-scratch/$REVENANT_DEVICE_HOLDER/combine-helpers && DYLD_LIBRARY_PATH=/var/root/revenant-scratch/$REVENANT_DEVICE_HOLDER/combine-helpers ./CombineHelpersTests"
-xmake device -P . release
+xmake device -P . run "mkdir -p /var/root/revenant-scratch/combine-helpers"
+xmake l -P . frameworks/SwiftUI/tools/device.lua copy build/iphoneos/armv7/release/CombineHelpersTests /var/root/revenant-scratch/combine-helpers/CombineHelpersTests
+xmake device -P . run "cd /var/root/revenant-scratch/combine-helpers && DYLD_LIBRARY_PATH=/var/root/revenant-scratch/combine-helpers ./CombineHelpersTests"
+xmake device -P . run "rm -rf /var/root/revenant-scratch/combine-helpers"
 ```
 
 after the dylibs (`otool -L` of the binary lists them) are copied the same way. The folder is the holder's scratch
