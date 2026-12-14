@@ -9,11 +9,11 @@ device or your Cydia repository.
 
 ## What it stands on
 
-- [toolchain](https://github.com/kern0x1b/revenant/tree/main/toolchain): the [xmake](https://xmake.io) addon, the toolchain
+- [toolchain](https://github.com/revenant-ios/revenant/tree/main/toolchain): the [xmake](https://xmake.io) addon, the toolchain
   (clang, ld64, ldid, no Xcode), the backports of newer iOS APIs, and a Swift runtime for iOS 6;
-- [Combine](https://github.com/kern0x1b/revenant/tree/main/frameworks/Combine): Combine;
-- [SwiftUI](https://github.com/kern0x1b/revenant/tree/main/frameworks/SwiftUI): SwiftUI on the UIKit of iOS 6;
-- [emulator](https://github.com/kern0x1b/revenant/tree/main/emulator): the emulator that boots a real iOS firmware's userland.
+- [Combine](https://github.com/revenant-ios/revenant/tree/main/frameworks/Combine): Combine;
+- [SwiftUI](https://github.com/revenant-ios/revenant/tree/main/frameworks/SwiftUI): SwiftUI on the UIKit of iOS 6;
+- [emulator](https://github.com/revenant-ios/revenant/tree/main/emulator): the emulator that boots a real iOS firmware's userland.
 
 Each runtime's install line in the table below is marked with whether it has been verified.
 
@@ -34,10 +34,10 @@ The skills are in `skills/<name>/SKILL.md`, in the [Agent Skills](https://agents
 
 | Agent | Install | Verified |
 | --- | --- | --- |
-| Claude Code | `claude plugin marketplace add kern0x1b/revenant`, then `claude plugin install agent-skills@revenant` | not yet |
-| Codex | `codex plugin marketplace add kern0x1b/revenant`, then `codex plugin add agent-skills@revenant` | per its documentation, not tried |
-| opencode | `npx skills add https://github.com/kern0x1b/revenant/tree/main/agent-skills/skills -a opencode` | not yet |
-| Others | `npx skills add https://github.com/kern0x1b/revenant/tree/main/agent-skills/skills -a <agent>` | not yet |
+| Claude Code | `claude plugin marketplace add revenant-ios/revenant`, then `claude plugin install agent-skills@revenant` | not yet |
+| Codex | `codex plugin marketplace add revenant-ios/revenant`, then `codex plugin add agent-skills@revenant` | per its documentation, not tried |
+| opencode | `npx skills add https://github.com/revenant-ios/revenant/tree/main/agent-skills/skills -a opencode` | not yet |
+| Others | `npx skills add https://github.com/revenant-ios/revenant/tree/main/agent-skills/skills -a <agent>` | not yet |
 
 ## Use
 

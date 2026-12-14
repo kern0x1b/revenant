@@ -59,7 +59,7 @@ The toolchain is pinned by a pair of tags: `revenant-repo-<X>` for the package r
 the addon, the same `<X>`.
 
 ```
-git ls-remote --tags https://github.com/kern0x1b/revenant.git 'revenant-repo-*' 'v*'
+git ls-remote --tags https://github.com/revenant-ios/revenant.git 'revenant-repo-*' 'v*'
 ```
 
 Pin **0.8.10**: these skills were checked against that pair, and every fact they state holds at
@@ -83,7 +83,7 @@ the target. Write them yourself, in this order, one decision each:
   `xmake-requires.lock`;
 - the pin, exactly these two lines with your `<X>`:
   ```lua
-  add_repositories("revenant https://github.com/kern0x1b/revenant.git revenant-repo-0.8.10")
+  add_repositories("revenant https://github.com/revenant-ios/revenant.git revenant-repo-0.8.10")
   add_addons("revenant v0.8.10")
   ```
 - `set_config("apple_minimum", "<the lowest release from PROJECT.md>")`, before the include;
