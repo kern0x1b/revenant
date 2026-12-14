@@ -1,5 +1,6 @@
 import("core.base.json")
 import("core.project.config")
+import("core.project.depend")
 import("core.project.project")
 import("objc")
 import("dyld")
@@ -52,23 +53,23 @@ end
 function classes(folder, architecture)
     local cachefile = shared_cache(folder, architecture)
     local output = path.join(config.builddir({absolute = true}), "firmware", hash.strhash128(folder), "classes_" .. architecture .. ".json")
-    if os.isfile(output) and os.mtime(output) >= os.mtime(cachefile) then
-        return output
-    end
-    local found = {}
-    for name, class in pairs(objc.inventory(cachefile).classes) do
-        local function selectors(set)
-            local names = {}
-            for key in pairs(set) do
-                table.insert(names, key:sub(2))
+    local readers = {path.join(os.scriptdir(), "objc.lua"), path.join(os.scriptdir(), "dyld.lua"), path.join(os.scriptdir(), "macho.lua")}
+    depend.on_changed(function ()
+        local found = {}
+        for name, class in pairs(objc.inventory(cachefile).classes) do
+            local function selectors(set)
+                local names = {}
+                for key in pairs(set) do
+                    table.insert(names, key:sub(2))
+                end
+                table.sort(names)
+                return names
             end
-            table.sort(names)
-            return names
+            found[name] = {superclass = class.superclass, image = class.image, instance = selectors(class.instance),
+                           class = selectors(class.class), protocols = table.orderkeys(class.protocols)}
         end
-        found[name] = {superclass = class.superclass, image = class.image, instance = selectors(class.instance),
-                       class = selectors(class.class), protocols = table.orderkeys(class.protocols)}
-    end
-    os.mkdir(path.directory(output))
-    json.savefile(output, {release = system_version(folder, "ProductVersion"), architecture = architecture, classes = found})
+        os.mkdir(path.directory(output))
+        json.savefile(output, {release = system_version(folder, "ProductVersion"), architecture = architecture, classes = found})
+    end, {dependfile = output .. ".d", files = table.join(cachefile, readers), values = {architecture}, changed = not os.isfile(output)})
     return output
 end
