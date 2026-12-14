@@ -8,13 +8,6 @@ package("rules-swift")
     end})
     add_versions("2026.09.09", "685f9ee90e891e02b0addca87f1d57f8dc91849b2763deaaf4a2cd492b007852")
 
-    local digests = {"xmake.lua=" .. hash.sha256(path.join(os.scriptdir(), "xmake.lua"))}
-    for _, file in ipairs(os.files(path.join(os.scriptdir(), "patches", "*.patch"))) do
-        table.insert(digests, path.filename(file) .. "=" .. hash.sha256(file))
-    end
-    table.sort(digests)
-    add_configs("recipe", {description = "The digest of this recipe and its patches, so changed rules are a different package.", default = hash.strhash128(table.concat(digests, ";")), type = "string", readonly = true})
-
     on_fetch(function (package, opt)
         if opt.system then
             return false
