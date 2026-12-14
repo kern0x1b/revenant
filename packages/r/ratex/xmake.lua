@@ -1,13 +1,12 @@
 package("ratex")
     set_kind("library")
     set_homepage("https://github.com/erweixin/RaTeX")
-    set_description("RaTeX 0.1.14, the LaTeX math layout of react-native-enriched-markdown: the ratex-ffi staticlib built from the source archive for armv7 iOS 6.0 with the pinned nightly and build-std, with its C header. A patch adds the Cargo.lock the source archive ships without")
+    set_description("RaTeX 0.1.14, the LaTeX math layout of react-native-enriched-markdown: the ratex-ffi staticlib built from the source archive for armv7 iOS 6.0 with the pinned nightly and build-std, with its C header. The revenant-ios/RaTeX fork at patched/v0.1.14 adds the Cargo.lock the source archive ships without")
     set_license("MIT")
 
-    add_urls("https://github.com/erweixin/RaTeX/archive/refs/tags/v$(version).tar.gz")
-    add_versions("0.1.14", "2da907eb5dfcb464c7eef3b4c657fbdee144e3c6633e81efb1e56dcf1c76e01b")
+    add_urls("https://github.com/revenant-ios/RaTeX/archive/c12b87b1a76bdfae7a51663c8da83da4c6243166.tar.gz")
+    add_versions("0.1.14", "0b81cbcd431445225e3db26d6730dfff5e610a20ac6e74fd2a12ab8f0882970b")
     add_deps("revenant@rust nightly-2026-10-22", {alias = "rust", kind = "binary"})
-    add_patches("0.1.14", path.join(os.scriptdir(), "patches", "0001-Add-the-Cargo.lock-the-source-archive-ships-without.patch"), "500af3482299bad66a6af45e3d8736a6f79187fe9569382a32fbc7eba6ba832b")
     add_configs("revision", {description = "Raised when the install script changes, since the script is not part of the install path.", default = "3", readonly = true})
 
     on_install(function (package)
