@@ -6,7 +6,7 @@ if is_plat("iphoneos") then
         set_default(false)
         add_tests("install")
         on_test(function (target, opt)
-            local packages = import("revenant.apple.backports", {anonymous = true}).framework_packages()
+            local packages = import("packages", {rootdir = path.join(here, "..", "..", "tools"), anonymous = true}).framework_packages()
             local failures = {}
             for _, framework in ipairs(table.orderkeys(packages)) do
                 local name = packages[framework]
