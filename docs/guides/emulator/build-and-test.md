@@ -12,22 +12,22 @@
   to any driver the system has. Without a usable Vulkan driver a boot draws with the built-in reference renderer and
   logs one `[gles-renderer] Vulkan unavailable (...)` line saying why. The first install of the `swiftshader`
   package builds SwiftShader with CMake; an install already in xmake's package store is reused.
-- A root filesystem of the firmware to run, for example one unpacked by `./xmakew firmware -P . rootfs`.
+- A root filesystem of the firmware to run, for example one unpacked by `xmake firmware -P . rootfs`.
 
 ## Build
 
 The emulator is a member of revenant and builds from the top of revenant:
 
 ```sh
-./xmakew f -P . -y -m release --component=emulator
-./xmakew build -P . emulator
-./xmakew test -P . 'emulator_runtime_*/*' 'emulator_kernel_*/*'
-./xmakew test -P .
+xmake f -P . -y -m release --component=emulator
+xmake build -P . emulator
+xmake test -P . 'emulator_runtime_*/*' 'emulator_kernel_*/*'
+xmake test -P .
 ```
 
 `--component=emulator` configures only the emulator and its host packages. Without it, every component is configured.
 The options are `--emulator_vulkan` (on), `--emulator_sdl`, `--emulator_ffmpeg`, `--emulator_lto` (on, release only)
-and `--emulator_dynarmic_test_emit_failure`, given to `./xmakew f -P .`; `./xmakew f -P . --menu` lists them. Boost is the 1.81.0 release.
+and `--emulator_dynarmic_test_emit_failure`, given to `xmake f -P .`; `xmake f -P . --menu` lists them. Boost is the 1.81.0 release.
 
 Through the toolchain the build is the `emulator` package, which builds the `emulator` target of this checkout in a project of its own, so `xmake emulate` runs the emulator of the tree; `xmake emulate` is the port's task, see [the emulator skill](../../../.claude/skills/emulator-session/SKILL.md).
 

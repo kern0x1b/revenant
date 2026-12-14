@@ -43,12 +43,12 @@ channel (see [the control surface](control-surface.md)). The reasons for the cos
 ## Run profile
 
 `xmake emulate run` boots without SpringBoard. Its action removes `System/Library/LaunchDaemons/com.apple.SpringBoard.plist`
-from the clone of the image (`lean_run` in `toolchain/modules/emulator.lua`, called by `run` in
+from the clone of the image (`lean_run` in `toolchain/modules/revenant/emulator.lua`, called by `run` in
 `toolchain/plugins/emulate/main.lua`). The verdict does not need SpringBoard. Other actions keep it.
 
 ## Emulator slots
 
-Each emulator start takes a slot (`acquire` in `toolchain/modules/emulator.lua`). The slot files are in the `emulator-slots`
+Each emulator start takes a slot (`acquire` in `toolchain/modules/revenant/emulator.lua`). The slot files are in the `emulator-slots`
 folder next to the dyld root (`slots_folder`). A start waits while every slot is taken. The number of slots is
 `capacity_of(cores, megabytes)`, the smaller of two limits, and at least one:
 

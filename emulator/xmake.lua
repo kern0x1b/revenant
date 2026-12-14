@@ -110,7 +110,7 @@ target("emulator_io_proc_timeline_test")
     add_tests("default")
     add_tests("negative", {runargs = {"--negative"}, expect_failure = true})
     on_test(function (target, opt)
-        return import("@addon.revenant.host_test", {anonymous = true}).run(target, opt)
+        return import("revenant.host_test", {anonymous = true}).run(target, opt)
     end)
 
 target("emulator_image_slab_test")
@@ -148,6 +148,6 @@ target("emulator_shared_file_clone_test")
     add_deps("emulator_foundation")
     add_tests("shared_file_clone")
     on_test(function (target, opt)
-        opt.runargs = {import("@addon.revenant.workspace", {anonymous = true}).fresh("shared-file-clone")}
-        return import("@addon.revenant.host_test", {anonymous = true}).run(target, opt)
+        opt.runargs = {import("revenant.workspace", {anonymous = true}).fresh("shared-file-clone")}
+        return import("revenant.host_test", {anonymous = true}).run(target, opt)
     end)

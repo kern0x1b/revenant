@@ -86,7 +86,7 @@ is saved or wired. A populated member with no entry is refused by name.
 
 `tools/snapshot_round_trip.lua` checks that a restore gives the same machine:
 
-    ./xmakew l -P . tools/snapshot_round_trip.lua --rootfs DIR [--emulator EMU] [--binary GUEST] [--ios-build CODE]
+    xmake l -P . tools/snapshot_round_trip.lua --rootfs DIR [--emulator EMU] [--binary GUEST] [--ios-build CODE]
                                              [--save-ticks N[,N...]] [--ticks N] [--time-scale S] [--work DIR]
 
 For each save tick N, it saves a snapshot at N, boots a clone of the rootfs cold to `--ticks`, restores the snapshot on

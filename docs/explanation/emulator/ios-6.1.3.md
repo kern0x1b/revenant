@@ -35,7 +35,7 @@ the same. `/etc/launchd.conf` is read at boot, and its `bsexec` line starts a pr
 
     bsexec .. /private/var/revenant/libexec/revenant-runner --job /private/var/revenant/job
 
-The toolchain's emulator module writes this line (`toolchain/modules/emulator.lua`). The runner forks, and its parent exits
+The toolchain's emulator module writes this line (`toolchain/modules/revenant/emulator.lua`). The runner forks, and its parent exits
 so that `launchctl` returns.
 
 ## Tools for this target
