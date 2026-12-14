@@ -227,24 +227,33 @@ extension View {
         dialog(.actionSheet, isPresented: itemBinding(item)) { item.wrappedValue.map { sheetSpec(content($0)) } }
     }
 
-    public func alert<A: View>(_ titleKey: LocalizedStringKey, isPresented: Binding<Bool>, @ViewBuilder actions: @escaping () -> A) -> some View {
-        dialog(.alert, isPresented: isPresented) { DialogSpec(title: titleKey.text, message: nil, buttons: dialogButtons(actions())) }
+    public func alert<A: View>(_ titleKey: LocalizedStringKey, isPresented: Binding<Bool>, @ViewBuilder actions: () -> A) -> some View {
+        let buttons = dialogButtons(actions())
+        return dialog(.alert, isPresented: isPresented) { DialogSpec(title: titleKey.text, message: nil, buttons: buttons) }
     }
-    public func alert<S: StringProtocol, A: View>(_ title: S, isPresented: Binding<Bool>, @ViewBuilder actions: @escaping () -> A) -> some View {
-        dialog(.alert, isPresented: isPresented) { DialogSpec(title: String(title), message: nil, buttons: dialogButtons(actions())) }
+    public func alert<S: StringProtocol, A: View>(_ title: S, isPresented: Binding<Bool>, @ViewBuilder actions: () -> A) -> some View {
+        let buttons = dialogButtons(actions())
+        return dialog(.alert, isPresented: isPresented) { DialogSpec(title: String(title), message: nil, buttons: buttons) }
     }
-    public func alert<A: View>(_ title: Text, isPresented: Binding<Bool>, @ViewBuilder actions: @escaping () -> A) -> some View {
-        dialog(.alert, isPresented: isPresented) { DialogSpec(title: title.content, message: nil, buttons: dialogButtons(actions())) }
+    public func alert<A: View>(_ title: Text, isPresented: Binding<Bool>, @ViewBuilder actions: () -> A) -> some View {
+        let buttons = dialogButtons(actions())
+        return dialog(.alert, isPresented: isPresented) { DialogSpec(title: title.content, message: nil, buttons: buttons) }
     }
 
-    public func alert<A: View, M: View>(_ titleKey: LocalizedStringKey, isPresented: Binding<Bool>, @ViewBuilder actions: @escaping () -> A, @ViewBuilder message: @escaping () -> M) -> some View {
-        dialog(.alert, isPresented: isPresented) { DialogSpec(title: titleKey.text, message: dialogText(message()), buttons: dialogButtons(actions())) }
+    public func alert<A: View, M: View>(_ titleKey: LocalizedStringKey, isPresented: Binding<Bool>, @ViewBuilder actions: () -> A, @ViewBuilder message: () -> M) -> some View {
+        let buttons = dialogButtons(actions())
+        let text = dialogText(message())
+        return dialog(.alert, isPresented: isPresented) { DialogSpec(title: titleKey.text, message: text, buttons: buttons) }
     }
-    public func alert<S: StringProtocol, A: View, M: View>(_ title: S, isPresented: Binding<Bool>, @ViewBuilder actions: @escaping () -> A, @ViewBuilder message: @escaping () -> M) -> some View {
-        dialog(.alert, isPresented: isPresented) { DialogSpec(title: String(title), message: dialogText(message()), buttons: dialogButtons(actions())) }
+    public func alert<S: StringProtocol, A: View, M: View>(_ title: S, isPresented: Binding<Bool>, @ViewBuilder actions: () -> A, @ViewBuilder message: () -> M) -> some View {
+        let buttons = dialogButtons(actions())
+        let text = dialogText(message())
+        return dialog(.alert, isPresented: isPresented) { DialogSpec(title: String(title), message: text, buttons: buttons) }
     }
-    public func alert<A: View, M: View>(_ title: Text, isPresented: Binding<Bool>, @ViewBuilder actions: @escaping () -> A, @ViewBuilder message: @escaping () -> M) -> some View {
-        dialog(.alert, isPresented: isPresented) { DialogSpec(title: title.content, message: dialogText(message()), buttons: dialogButtons(actions())) }
+    public func alert<A: View, M: View>(_ title: Text, isPresented: Binding<Bool>, @ViewBuilder actions: () -> A, @ViewBuilder message: () -> M) -> some View {
+        let buttons = dialogButtons(actions())
+        let text = dialogText(message())
+        return dialog(.alert, isPresented: isPresented) { DialogSpec(title: title.content, message: text, buttons: buttons) }
     }
 
     public func alert<T, A: View>(_ titleKey: LocalizedStringKey, isPresented: Binding<Bool>, presenting data: T?, @ViewBuilder actions: @escaping (T) -> A) -> some View {
@@ -278,24 +287,33 @@ extension View {
         DialogSpec(title: visibility == .visible ? title : "", message: message, buttons: buttons)
     }
 
-    public func confirmationDialog<A: View>(_ titleKey: LocalizedStringKey, isPresented: Binding<Bool>, titleVisibility: Visibility = .automatic, @ViewBuilder actions: @escaping () -> A) -> some View {
-        dialog(.actionSheet, isPresented: isPresented) { confirmation(titleKey.text, titleVisibility, nil, dialogButtons(actions())) }
+    public func confirmationDialog<A: View>(_ titleKey: LocalizedStringKey, isPresented: Binding<Bool>, titleVisibility: Visibility = .automatic, @ViewBuilder actions: () -> A) -> some View {
+        let buttons = dialogButtons(actions())
+        return dialog(.actionSheet, isPresented: isPresented) { confirmation(titleKey.text, titleVisibility, nil, buttons) }
     }
-    public func confirmationDialog<S: StringProtocol, A: View>(_ title: S, isPresented: Binding<Bool>, titleVisibility: Visibility = .automatic, @ViewBuilder actions: @escaping () -> A) -> some View {
-        dialog(.actionSheet, isPresented: isPresented) { confirmation(String(title), titleVisibility, nil, dialogButtons(actions())) }
+    public func confirmationDialog<S: StringProtocol, A: View>(_ title: S, isPresented: Binding<Bool>, titleVisibility: Visibility = .automatic, @ViewBuilder actions: () -> A) -> some View {
+        let buttons = dialogButtons(actions())
+        return dialog(.actionSheet, isPresented: isPresented) { confirmation(String(title), titleVisibility, nil, buttons) }
     }
-    public func confirmationDialog<A: View>(_ title: Text, isPresented: Binding<Bool>, titleVisibility: Visibility = .automatic, @ViewBuilder actions: @escaping () -> A) -> some View {
-        dialog(.actionSheet, isPresented: isPresented) { confirmation(title.content, titleVisibility, nil, dialogButtons(actions())) }
+    public func confirmationDialog<A: View>(_ title: Text, isPresented: Binding<Bool>, titleVisibility: Visibility = .automatic, @ViewBuilder actions: () -> A) -> some View {
+        let buttons = dialogButtons(actions())
+        return dialog(.actionSheet, isPresented: isPresented) { confirmation(title.content, titleVisibility, nil, buttons) }
     }
 
-    public func confirmationDialog<A: View, M: View>(_ titleKey: LocalizedStringKey, isPresented: Binding<Bool>, titleVisibility: Visibility = .automatic, @ViewBuilder actions: @escaping () -> A, @ViewBuilder message: @escaping () -> M) -> some View {
-        dialog(.actionSheet, isPresented: isPresented) { confirmation(titleKey.text, titleVisibility, dialogText(message()), dialogButtons(actions())) }
+    public func confirmationDialog<A: View, M: View>(_ titleKey: LocalizedStringKey, isPresented: Binding<Bool>, titleVisibility: Visibility = .automatic, @ViewBuilder actions: () -> A, @ViewBuilder message: () -> M) -> some View {
+        let buttons = dialogButtons(actions())
+        let text = dialogText(message())
+        return dialog(.actionSheet, isPresented: isPresented) { confirmation(titleKey.text, titleVisibility, text, buttons) }
     }
-    public func confirmationDialog<S: StringProtocol, A: View, M: View>(_ title: S, isPresented: Binding<Bool>, titleVisibility: Visibility = .automatic, @ViewBuilder actions: @escaping () -> A, @ViewBuilder message: @escaping () -> M) -> some View {
-        dialog(.actionSheet, isPresented: isPresented) { confirmation(String(title), titleVisibility, dialogText(message()), dialogButtons(actions())) }
+    public func confirmationDialog<S: StringProtocol, A: View, M: View>(_ title: S, isPresented: Binding<Bool>, titleVisibility: Visibility = .automatic, @ViewBuilder actions: () -> A, @ViewBuilder message: () -> M) -> some View {
+        let buttons = dialogButtons(actions())
+        let text = dialogText(message())
+        return dialog(.actionSheet, isPresented: isPresented) { confirmation(String(title), titleVisibility, text, buttons) }
     }
-    public func confirmationDialog<A: View, M: View>(_ title: Text, isPresented: Binding<Bool>, titleVisibility: Visibility = .automatic, @ViewBuilder actions: @escaping () -> A, @ViewBuilder message: @escaping () -> M) -> some View {
-        dialog(.actionSheet, isPresented: isPresented) { confirmation(title.content, titleVisibility, dialogText(message()), dialogButtons(actions())) }
+    public func confirmationDialog<A: View, M: View>(_ title: Text, isPresented: Binding<Bool>, titleVisibility: Visibility = .automatic, @ViewBuilder actions: () -> A, @ViewBuilder message: () -> M) -> some View {
+        let buttons = dialogButtons(actions())
+        let text = dialogText(message())
+        return dialog(.actionSheet, isPresented: isPresented) { confirmation(title.content, titleVisibility, text, buttons) }
     }
 
     public func confirmationDialog<T, A: View>(_ titleKey: LocalizedStringKey, isPresented: Binding<Bool>, titleVisibility: Visibility = .automatic, presenting data: T?, @ViewBuilder actions: @escaping (T) -> A) -> some View {

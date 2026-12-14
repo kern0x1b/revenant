@@ -33,11 +33,11 @@ extension View {
         _ModifiedView(content: self, modifier: MaskModifier(mask: mask, alignment: .center))
     }
 
-    public func task<ID: Equatable>(id: ID, priority: TaskPriority = .userInitiated, _ action: @escaping () async -> Void) -> some View {
-        _ModifiedView(content: self, modifier: TaskModifier(id: id, same: { ($0 as? ID) == ($1 as? ID) }, priority: priority, action: action))
+    public func task<ID: Equatable>(id: ID, priority: TaskPriority = .userInitiated, _ action: @escaping @Sendable () async -> Void) -> some View {
+        _ModifiedView(content: self, modifier: _TaskModifier(id: id, same: { ($0 as? ID) == ($1 as? ID) }, priority: priority, action: action))
     }
-    public func task(priority: TaskPriority = .userInitiated, _ action: @escaping () async -> Void) -> some View {
-        _ModifiedView(content: self, modifier: TaskModifier(id: 0, same: { _, _ in true }, priority: priority, action: action))
+    public func task(priority: TaskPriority = .userInitiated, @_inheritActorContext _ action: @escaping @Sendable () async -> Void) -> some View {
+        _ModifiedView(content: self, modifier: _TaskModifier(id: 0, same: { _, _ in true }, priority: priority, action: action))
     }
 
     public func toolbar(_ visibility: Visibility, for bars: ToolbarPlacement...) -> some View {
@@ -91,11 +91,11 @@ final class TaskBox {
     deinit { task?.cancel() }
 }
 
-struct TaskModifier: NodeModifier {
+public struct _TaskModifier: NodeViewModifier {
     let id: Any
     let same: (Any, Any) -> Bool
     let priority: TaskPriority
-    let action: () async -> Void
+    let action: @Sendable () async -> Void
     func makeModifierNode(_ content: any View, _ env: EnvironmentValues) -> Node { TaskNode() }
 }
 
@@ -109,7 +109,7 @@ final class TaskNode: Node {
     override func update(_ view: any View, _ env: EnvironmentValues) {
         super.update(view, env)
         let m = view as! ModifiedViewLike
-        let modifier = m.modifierValue as! TaskModifier
+        let modifier = m.modifierValue as! _TaskModifier
         child = adopt(reconcile(child, m.modifiedContent, env))
         if let last = lastID, modifier.same(last, modifier.id) { return }
         lastID = modifier.id
