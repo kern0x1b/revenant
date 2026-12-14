@@ -1,6 +1,6 @@
 package("air2es")
     set_kind("binary")
-    set_homepage("https://github.com/kern0x1b/revenant/tree/main/frameworks/Backports/src/air2es")
+    set_homepage("https://github.com/revenant-ios/revenant/tree/main/frameworks/Backports/src/air2es")
     set_description("air2es: translates the AIR of a Metal render library into the OpenGL ES 2 folder (<metallib>.es2/) which the Metal port loads")
     set_license("MIT")
     set_policy("package.strict_compatibility", true)
