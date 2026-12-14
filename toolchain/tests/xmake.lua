@@ -118,7 +118,7 @@ if get_config("tests") == "device" then
     suites("toolchain_device", {"bazel_imports_test"}, packages, "device", {bazel_imports_test = {"bazel"}})
     suites("toolchain_device", {"bazel_metal_test"}, packages, "device", {bazel_metal_test = {"bazel"}})
     -- These install the Backports package, whose generator reads the iOS 6.1.3 class inventory of the firmware.
-    suites("toolchain_firmware", {"flat_classes_test", "dependency_images_test"}, packages, "device")
+    suites("toolchain_firmware", {"flat_classes_test"}, packages, "device")
     suites("toolchain_firmware", {"bazel_toolchain_test"}, packages, "device", {bazel_toolchain_test = {"bazel", "lipo"}})
 
     local bench = path.join(os.scriptdir(), "bench")

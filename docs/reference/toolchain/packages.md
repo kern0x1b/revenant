@@ -128,12 +128,9 @@ Each `packages/<letter>/<name>/` is one of three things:
 
 ## The build hash
 
-A package's key is xmake's build hash. It holds the platform, the architecture, the configs and the toolchain names, and four terms that revenant's xmake patches add:
-
-- **Sorting.** The strings of the hash are sorted by their bytes, not by the locale's collation (xmake patch `0025`, which is in `packages/x/xmake/patches/` and declares `Changes-build-output: yes`). The key is therefore the same under any locale, and `xmake` sets no `LC_COLLATE`. A recipe or a module of ours that sorts strings which are hashed or compared across machines uses `byteorder.sort` and `byteorder.keys` (`toolchain/modules/revenant/byteorder.lua`); `table.sort` with `<` compares by the locale.
-- **The xmake patch set.** `xmakew` writes `share/xmake/revenant-patch-set` beside the binary. It is a digest of the xmake commit and of the patches that declare `Changes-build-output: yes` (patch `0020`). A binary without that file refuses to compute a build hash. Only patch `0025` is marked.
-- **The addons a project pins** (patch `0022`). Each installed addon that the process pins adds `name@version`. An addon from a folder of the project has no version and adds nothing, and a process that pins nothing keeps its keys.
-- **The package's patches** (patch `0021`). The sha256 of each patch the package applies at its version, in order, is part of the hash. A package without patches adds nothing. At the latest version the packages with patches are `boringssl`, `combine`, `dynarmic`, `farmdec`, `ffmpeg`, `ldid`, `openssl`, `rellume`, `swiftshader`, `webkit` and `xmake`; `iphoneos-sdk`'s patch applies to 16.4 only, and `llvm`, `swift`, `swift-runtime` and `libcxx` declare no patches.
+A package's key is xmake's build hash: the platform, the architecture, the configs and the toolchain names. A
+dependency with the policy `package.strict_compatibility` (the libraries of this repository set it) puts its own hash
+into the hash of each dependent, so a changed dependency installs its dependents again.
 
 The recipe digest (`port/digest.lua`) is a separate input for the large packages, described in [Build each package once](../../guides/machine.md#build-each-package-once).
 
@@ -152,27 +149,3 @@ The recipe helpers in `toolchain/modules/revenant/package_recipes.lua` shape the
 A recipe copies no source tree of its own. `swift-runtime` copies the `share/swift-source` of the installed compiler into its build tree, so that it can patch the copy; the copy goes with that tree. The policy `package.keeps_cache` keeps a package's cache folder after its install, and no recipe sets it.
 
 Two builds of one build hash never run at once: xmake holds `<installdir>.lock` from the download through the install. Builds of one version with different hashes run at once when they use their own folders, which the `own_cache` and `build_folder` helpers give them.
-
-## Strict dependencies
-
-A dependency with the policy `package.strict_compatibility` (the libraries of this repository set it) makes its dependents be installed again when it changes. The hash of a dependent therefore holds, for each strict library dependency, the configurations that differ from their declared defaults, and the term that dependency has itself, so a difference reaches every dependent above it.
-
-These configurations do not count:
-
-- a configuration the dependent sets for the dependency in its own `add_deps`, which its recipe and its own configuration already stand for;
-- a configuration that xmake hands down from the dependent: `runtimes` and `pic` to a dependency that is not shared, and `lto` and `asan`. A configuration of the same name and value as the dependent's own counts, since it is the project's choice;
-- a configuration with no declared default, such as `apple_sdk`. It differs from nothing, so it is not in the term.
-
-A boolean configuration declared with `images_only = true` matters only to what links an image or records where the dependency is. Such a configuration is in the hash of a dependent only when the dependent is a binary, has the configuration `shared`, or declares the policy `package.links_dependencies`. The declaration is made by `libcxx`'s `packaged`. Five packages declare `package.links_dependencies`: `boringssl`, `swift-runtime`, `webkit-engine`, `tesseract` and `zxing-cpp`. Every other dependent keeps one key under both values.
-
-The two declarations change no build output, so the recipe digest (`toolchain/modules/revenant/digest.lua`) leaves them out, as it leaves out comments. A package whose dependencies are built as it asks keeps the key it had, and its patch declares `Changes-build-output: no`.
-
-The patch fails the install of a package that installs an image which loads a library of a dependency with an `images_only` configuration, when the package declares nothing.
-
-Limits, which are not implemented:
-
-- A recipe that records a dependency's path in a file, and links no image, must declare `package.links_dependencies` itself. Nothing checks it, and without it the two configurations share its folder.
-- A recipe that reads `package:buildhash()`, `package:installdir()` or `package:manifest_load()` in `on_load` sees the value without the strict-dependency term. `swift-runtime` takes its link mark in `on_load`, so a runtime built against a `libcxx` other than the one it asks for can carry the mark of the plain one.
-- Two projects that name different iPhoneOS SDKs share the keys of what depends on `apple-compat`, since `apple_sdk` has no default. A machine builds with one SDK today.
-
-The test is `toolchain/tests/addon/dependency_images_test.lua` (the five keys of `libcxx`'s two values differ, and the static libraries share one key).

@@ -6,7 +6,6 @@ package("swift-runtime")
         add_configs("debug", {description = "Build in the Debug configuration, which the debug mode of the project asks for.", default = true, readonly = true})
     end
     set_policy("package.strict_compatibility", true)
-    set_policy("package.links_dependencies", true)
 
     -- The version names the Swift of the runtime, whose sources come installed with
     -- revenant@swift. The archive is swift-6.2-RELEASE, the last to carry the

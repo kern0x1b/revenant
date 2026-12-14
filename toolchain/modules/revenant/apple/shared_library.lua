@@ -2,8 +2,8 @@ import("bundle")
 import("shared_runtime")
 
 function publish(package, opt)
-    assert(package:policy("package.keys_dependencies") == true,
-           package:name() .. " is shipped under a name made of its key: declare set_policy(\"package.keys_dependencies\", true), otherwise two builds over different dependencies have one name")
+    assert(package:policy("package.strict_compatibility") == true,
+           package:name() .. " is shipped under a name made of its key: declare set_policy(\"package.strict_compatibility\", true), otherwise two builds over different dependencies have one name")
     local name = shared_runtime.package_name(opt.kind, shared_runtime.identity(package))
     local folder = shared_runtime.folder_of(name)
     local leaf = path.filename(opt.library)

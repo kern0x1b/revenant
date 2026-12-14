@@ -268,10 +268,7 @@ makes, and a lookup outside the list fails the build. After a change that adds a
 A change to documentation rebuilds nothing. `swift-runtime` takes `swift` as a host, private dependency
 (`packages/s/swift-runtime/xmake.lua`); its recipe digest includes `swift`'s recipe and patches.
 
-The build hash has four terms beyond the platform, the architecture, the configs and the toolchain names; they are in
-[the packages reference](../reference/toolchain/packages.md#the-build-hash), with the strict-dependency term in
-[Strict dependencies](../reference/toolchain/packages.md#strict-dependencies). Installs of one key are never built at once
-([How a package gets into the store](../reference/toolchain/store.md#how-a-package-gets-into-the-store)).
+The build hash is described in [the packages reference](../reference/toolchain/packages.md#the-build-hash).
 
 The emulator's golden images under `golden.noindex` are published by swapping a link to a generation folder
 (`toolchain/modules/revenant/generations.lua`): a new image is built beside the old one, the name is swapped to it in one rename,

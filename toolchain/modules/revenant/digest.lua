@@ -4,15 +4,13 @@ local function long_bracket(source, at)
     return source:match("^%[(=*)%[", at)
 end
 
-local KEY_POLICIES = {["set_policy(\"package.links_dependencies\", true)"] = true, ["set_policy(\"package.keys_dependencies\", true)"] = true}
-local KEY_MARK = "^,[ \t]*images_only[ \t]*=[ \t]*true"
 
 function stripped(source)
     local out, line = {}, {}
     local at, size = 1, #source
     local function flush()
         local text = table.concat(line):gsub("^%s+", ""):gsub("%s+$", "")
-        if text ~= "" and not KEY_POLICIES[text] then
+        if text ~= "" then
             table.insert(out, text)
         end
         line = {}
@@ -48,8 +46,6 @@ function stripped(source)
             local last = found and found + #close - 1 or size
             table.insert(line, source:sub(at, last))
             at = last + 1
-        elseif char == "," and source:match(KEY_MARK .. "%f[^%w_]", at) then
-            at = at + #source:match(KEY_MARK, at)
         elseif char == "\n" then
             flush()
             at = at + 1

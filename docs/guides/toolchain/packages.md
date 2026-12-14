@@ -22,7 +22,6 @@ Give a package defined in a port's `xmake.lua` a revision it raises by hand when
 
 A library that other packages link against is marked `package.strict_compatibility`, so what depends on it is rebuilt when it changes. A port sets `package.librarydeps.strict_compatibility` in its own project for its own packages.
 
-A package that records a dependency's path in a file, or that installs an image which loads a dependency's library, declares `set_policy("package.links_dependencies", true)`. A configuration that matters only to such a package is declared with `images_only = true`. The install fails when an image loads such a library and nothing is declared. The rules are in [Strict dependencies](../../reference/toolchain/packages.md#strict-dependencies).
 
 ## Build with CMake
 
