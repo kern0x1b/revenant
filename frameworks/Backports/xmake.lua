@@ -23,6 +23,9 @@ includes("tools/library_list.lua")
 includes("tools/subset.lua")
 local LIBRARIES = backports_subset(backports_libraries(), SELECTED)
 
+add_requires("revenant@iphoneos-firmware 6.0+iPod4.1", {alias = "iphoneos-firmware-armv7-6.0", host = true})
+add_requires("revenant@iphoneos-firmware 6.1.3+iPhone4.1", {alias = "iphoneos-firmware-armv7-6.1.3", host = true})
+
 if is_plat("iphoneos") then
     for _, package in ipairs(backports_requires(LIBRARIES, component == "")) do
         add_requires(package.requirement, {alias = package.name, configs = package.configs})
@@ -236,10 +239,6 @@ if is_plat("iphoneos") then
                     target:add("includedirs", path.join(compat, "include"), path.join(compat, "share", "apple-compat", "process-wide"))
                 end
                 if not skeleton_generated then
-                    if get_config("plat") == "iphoneos" then
-                        -- generate.lua reads the iOS 6.1.3 inventory and dyld cache of this checkout: they are cloned in first
-                        import("revenant.apple.dyld_caches", {anonymous = true}).configure()
-                    end
                     local started = os.mclock()
                     os.execv(os.programfile(), {"l", "-P", ROOT, path.join(TOOLS, "generate.lua")})
                     print(string.format("timing: skeleton generation (generate.lua process): %.1f s", (os.mclock() - started) / 1000))

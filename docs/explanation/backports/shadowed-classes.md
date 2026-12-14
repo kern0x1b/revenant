@@ -23,9 +23,9 @@ A class that the device exports therefore gets no proxy in the generated skeleto
 A row that matches none of these keeps its proxy. The generator prints `device class refused, keeps its proxy: <class>
 (<framework>): stranger: ...` for each such row.
 
-The device class inventory is `<workspace>/dyld/6.1.3/classes_armv7.json` (`DEVICE_GLOBALS_RELEASE`
-in `generate.lua`). Without it the generator stops with the error from `missing_inventory_error`
-(`toolchain/modules/revenant/package_recipes.lua`).
+The device class inventory is read from the shared cache of the `iphoneos-firmware` package of iOS 6.1.3
+(`DEVICE_GLOBALS_RELEASE` in `generate.lua`), which the Backports project requires; `firmware.classes` writes it as
+`classes_armv7.json` under the build folder.
 
 `frameworks/Backports/tests/cf_cast_test.lua` asserts that no proxy in the generated skeleton aliases a class that the 6.1.3
 inventory has. The one exception the test names is `SKOverlay`, whose device class has another superclass.

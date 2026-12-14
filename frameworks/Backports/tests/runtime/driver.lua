@@ -20,7 +20,8 @@ local function home_cache()
 end
 
 local function firmware_root()
-    return path.join(import("revenant.workspace", {anonymous = true}).home(), "firmware", "rootfs", DEVICE, RELEASE .. "_" .. BUILD)
+    local firmware = import("revenant.apple.firmware", {anonymous = true})
+    return firmware.rootfs(firmware.required("armv7", RELEASE))
 end
 
 local function emulator_program()
@@ -426,8 +427,6 @@ function failures(case, target)
     local values, failure = guarded(function ()
         local app = path.absolute(target:dep("backports_runtime_app"):targetfile())
         require_present(emulator_program(), "the emulator is not built: xmake f -P . -p macosx -a arm64 -y, then xmake build -P . emulator")
-        require_present(firmware_root(), string.format("the %s iOS %s root filesystem is not in the cache's firmware folder: xmake firmware --device=%s rootfs %s",
-                                                      DEVICE, RELEASE, DEVICE, RELEASE))
         require_present(app, "the runtime app is not built: xmake build -P . backports_runtime_app")
         local guest = target:pkg("emulator-guest")
         if not guest then

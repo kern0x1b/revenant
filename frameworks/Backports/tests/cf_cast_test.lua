@@ -1,6 +1,6 @@
 import("core.base.json")
 
-local dyld = import("revenant.apple.dyld", {anonymous = true})
+local firmware = import("revenant.apple.firmware", {anonymous = true})
 
 local root = path.absolute(path.join(os.scriptdir(), "..", "..", ".."))
 
@@ -27,8 +27,7 @@ local function skeleton_aliases()
 end
 
 local function device_inventory()
-    local file = path.join(dyld.root(), RELEASE, "classes_armv7.json")
-    assert(os.isfile(file), "cf_cast_test: the iOS " .. RELEASE .. " class inventory " .. file .. " is missing")
+    local file = firmware.classes(firmware.rootfs(firmware.required("armv7", RELEASE)), "armv7")
     return json.decode(io.readfile(file)).classes
 end
 

@@ -10,6 +10,7 @@ local markers = import("markers", {rootdir = os.scriptdir(), anonymous = true})
 local libraries = import("library_list", {rootdir = os.scriptdir(), anonymous = true}).backports_libraries()
 local exclusive = import("revenant.exclusive", {anonymous = true})
 local dyld = import("revenant.apple.dyld", {anonymous = true})
+local firmware = import("revenant.apple.firmware", {anonymous = true})
 local timing = import("revenant.apple.timing", {anonymous = true})
 local byteorder = import("revenant.byteorder", {anonymous = true})
 
@@ -344,15 +345,12 @@ end
 local device_classes = nil
 
 function device_class_inventory_file()
-    return path.join(dyld.root(), DEVICE_GLOBALS_RELEASE, "classes_armv7.json")
+    return firmware.classes(firmware.rootfs(firmware.required("armv7", DEVICE_GLOBALS_RELEASE)), "armv7")
 end
 
 local function device_class_inventory()
     if device_classes == nil then
         local file = device_class_inventory_file()
-        if not os.isfile(file) then
-            raise(import("revenant.package_recipes", {anonymous = true}).missing_inventory_error(DEVICE_GLOBALS_RELEASE, file))
-        end
         device_classes = json.decode(io.readfile(file)).classes or {}
     end
     return device_classes
@@ -541,7 +539,7 @@ function device_globals_file()
 end
 
 function device_cache_file()
-    return path.join(dyld.root(), DEVICE_GLOBALS_RELEASE, "dyld_shared_cache_armv7")
+    return firmware.cache_of("armv7", DEVICE_GLOBALS_RELEASE)
 end
 
 local function device_image_of(exporters, name, own, listed)
@@ -559,9 +557,6 @@ end
 
 function device_globals_of(state, owner, definitions)
     local cachefile = device_cache_file()
-    if not os.isfile(cachefile) then
-        raise("device-globals: no iOS %s dyld cache at %s; the release's cache is read from the workspace's dyld folder", DEVICE_GLOBALS_RELEASE, cachefile)
-    end
     local cache = dyld.load(cachefile)
     local exporters = {}
     for install, library in pairs(cache.libraries) do

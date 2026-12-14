@@ -5,6 +5,7 @@ local ast = import("ast", {rootdir = os.scriptdir(), anonymous = true})
 local scanner = import("demand_scan", {rootdir = os.scriptdir(), anonymous = true})
 local products = import("demand_products", {rootdir = os.scriptdir(), anonymous = true})
 local dyld = import("revenant.apple.dyld", {anonymous = true})
+local firmware = import("revenant.apple.firmware", {anonymous = true})
 
 local TARGET = "6.1.3"
 local ARCHITECTURE = "armv7"
@@ -166,11 +167,7 @@ local function backed_index(keys, classes, protocols)
 end
 
 local function cache_of(ios)
-    local source = dyld.held_source(path.join(dyld.root(), ios), ARCHITECTURE)
-    if not source then
-        raise("demand: no %s dyld cache under %s; the iOS %s system is needed to classify", ARCHITECTURE,
-            path.join(dyld.root(), ios), ios)
-    end
+    local source = firmware.cache_of(ARCHITECTURE, ios)
     return dyld.load(source), source
 end
 
