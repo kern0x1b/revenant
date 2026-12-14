@@ -67,7 +67,7 @@ local RECIPES = {
                "toolchain/modules/revenant/apple/library_versions.lua",
                "toolchain/src/swift-runtime/**",
                "toolchain/modules/revenant/apple/gyb.lua",
-               "packages/s/swift-runtime/patches/**.patch", "packages/s/swift/xmake.lua",
+               "packages/s/swift-runtime/patches/simd/**.patch", "packages/s/swift/xmake.lua",
                "toolchain/src/apple-compat/src/*.c", "toolchain/src/apple-compat/src/*.h", "toolchain/src/apple-compat/include/revenant/*.h"},
      computed = "runtime_reads"},
     {folder = "packages/f/ffmpeg-hevc", variable = "ffmpeg_hevc_sources_digest",
