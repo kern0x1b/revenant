@@ -1,6 +1,6 @@
 import("fixtures")
 
-local SCANNED = {"packages", "toolchain", "frameworks", "emulator", "tools"}
+local SCANNED = {"packages", "toolchain", "frameworks"}
 local VERBS = {"f", "build", "install", "require"}
 
 local COMPAT_NEEDS = {"iphoneos-sdk", "ld64", "llvm", "strip"}

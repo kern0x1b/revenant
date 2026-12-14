@@ -26,7 +26,7 @@ local light = {"assets_extract_test", "compat_test", "compile_metal_test", "host
 local packaged = {"application_test", "atomics_test", "availability_floor_test", "backports_package_test", "blocks_test", "debian_test", "dyld_test", "headerpad_test", "lowered_import_test", "lowered_link_test", "macho_test", "objc_bool_test", "objc_test", "operators_test",
                   "order_file_test", "overlay_stubs_test", "platform_libraries_test", "rebind_test", "shared_runtime_test", "thumb_sectdiff_test", "tls_test", "weak_test", "webkit_engine_package_test"}
 
-local device = {"callkit_screen_test", "emulator_test", "launchd_home_test", "overlay_enums_test", "port_test", "swift_cxx_test", "swift_cxx_thread_local_test", "swift_link_test", "swift_test", "swift_underlying_module_test", "tweak_test"}
+local device = {"callkit_screen_test", "emulator_test", "overlay_enums_test", "port_test", "swift_cxx_test", "swift_cxx_thread_local_test", "swift_link_test", "swift_test", "swift_underlying_module_test", "tweak_test"}
 
 if get_config("tests") == "device" then
     includes(path.join(toolchain, "modules", "revenant", "apple", "firmware_pins.lua"))
@@ -35,6 +35,7 @@ if get_config("tests") == "device" then
     end
     local compiler = "6.4.0"
     add_requires("revenant@swift " .. compiler, {alias = "swift", system = false})
+    add_requires("revenant@emulator", {alias = "emulator"})
 end
 
 local install_hints = {
@@ -91,6 +92,9 @@ local function suites(name, list, packages, group, own)
             if target:pkg("swift") then
                 arguments.swift = target:pkg("swift"):installdir()
             end
+            if target:pkg("emulator") then
+                arguments.emulator = path.join(target:pkg("emulator"):installdir(), "bin", "emulator")
+            end
             local failures = {}
             try {
                 function ()
@@ -119,6 +123,7 @@ suites("toolchain_packages", {"bazel_test"}, packages, nil, {bazel_test = {"baze
 suites("toolchain_asset_catalog", {"asset_catalog_test"}, {}, nil, {asset_catalog_test = {"render-png", "resvg"}})
 if get_config("tests") == "device" then
     suites("toolchain_device", device, table.join(packages, {"swift"}), "device")
+    suites("toolchain_device", {"launchd_home_test"}, table.join(packages, {"swift"}), "device", {launchd_home_test = {"emulator"}})
     suites("toolchain_device", {"bazel_imports_test"}, packages, "device", {bazel_imports_test = {"bazel"}})
     suites("toolchain_device", {"bazel_metal_test"}, packages, "device", {bazel_metal_test = {"bazel"}})
     -- These install the Backports package, whose generator reads the iOS 6.1.3 class inventory of the firmware.
@@ -131,7 +136,7 @@ if get_config("tests") == "device" then
         set_kind("phony")
         set_default(false)
         set_group("device")
-        add_packages(table.unpack(packages))
+        add_packages(table.unpack(table.join(packages, {"emulator"})))
         for _, name in ipairs(workloads) do
             add_tests(name)
         end
@@ -140,6 +145,7 @@ if get_config("tests") == "device" then
             local sdk = os.dirs(path.join(target:pkg("iphoneos-sdk"):installdir(), "Developer.app", "Contents", "Developer",
                                           "Platforms", "iPhoneOS.platform", "Developer", "SDKs", "iPhoneOS*.sdk"))[1]
             local failures = import("run", {rootdir = bench, anonymous = true}).check(name, {
+                emulator = path.join(target:pkg("emulator"):installdir(), "bin", "emulator"),
                 clang = path.join(target:pkg("llvm"):installdir(), "bin", "clang"),
                 ld64 = path.join(target:pkg("ld64"):installdir(), "bin", "ld"),
                 ld64_version = import("core.project.project").required_package("ld64"):requirestr():match("%s(%S+)$"),

@@ -55,10 +55,9 @@ local function compile(opt, name, folder)
     return binary
 end
 
-local function boot(name, binary, folder)
-    local emulator = path.join(repository, "build", "macosx", "arm64", "release", "emulator")
+local function boot(emulator, name, binary, folder)
     if not os.isexec(emulator) then
-        raise("the emulator is not built: xmake build -P . emulator")
+        raise("the emulator package has no program at %s", emulator)
     end
     local pinned = import("revenant.apple.firmware", {anonymous = true})
     local firmware = pinned.rootfs(pinned.required("armv7", "6.1.3"))
@@ -169,7 +168,7 @@ function check(name, opt)
     discard(folder)
     os.mkdir(folder)
     local binary = compile(opt, name, folder)
-    local text = boot(name, binary, folder)
+    local text = boot(opt.emulator, name, binary, folder)
     local measured = measure(name, text, workload.gated, failures)
     if #failures == 0 then
         local recorded = {checksum = measured.fields.checksum, ticks = measured.ticks, resident = tonumber(measured.fields.resident), calls = measured.calls}
