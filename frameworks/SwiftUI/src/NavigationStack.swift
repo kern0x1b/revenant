@@ -16,6 +16,11 @@ public struct NavigationStack<Data, Root: View>: View, PrimitiveView {
     let root: Root
     let read: (() -> [AnyHashable])?
     let write: (([AnyHashable]) -> Void)?
+    public init(path: Binding<Data>, @ViewBuilder root: () -> Root) where Data: MutableCollection & RandomAccessCollection & RangeReplaceableCollection, Data.Element: Hashable {
+        self.root = root()
+        read = { path.wrappedValue.map { AnyHashable($0) } }
+        write = { items in path.wrappedValue = Data(items.compactMap { $0.base as? Data.Element }) }
+    }
     func makeNode(_ env: EnvironmentValues) -> Node { let n = NavigationStackNode(); n.update(self, env); return n }
 }
 
@@ -27,14 +32,6 @@ extension NavigationStack where Data == NavigationPath {
         self.root = root()
         read = { path.wrappedValue.items }
         write = { path.wrappedValue = NavigationPath($0) }
-    }
-}
-
-extension NavigationStack where Data: MutableCollection & RandomAccessCollection & RangeReplaceableCollection, Data.Element: Hashable {
-    public init(path: Binding<Data>, @ViewBuilder root: () -> Root) {
-        self.root = root()
-        read = { path.wrappedValue.map { AnyHashable($0) } }
-        write = { items in path.wrappedValue = Data(items.compactMap { $0.base as? Data.Element }) }
     }
 }
 

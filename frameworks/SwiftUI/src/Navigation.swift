@@ -34,19 +34,23 @@ final class NavigationNode: LayoutNode {
 public struct NavigationLink<Label: View, Destination: View>: View, PrimitiveView {
     public typealias Body = Never
     public var body: Never { neverBody(Self.self) }
-    let destination: Destination
+    let destination: Destination?
+    let value: AnyHashable?
     let label: Label
     var isActive: Binding<Bool>?
-    public init(destination: Destination, @ViewBuilder label: () -> Label) { self.destination = destination; self.label = label() }
+    public init(destination: Destination, @ViewBuilder label: () -> Label) { self.destination = destination; self.value = nil; self.label = label() }
     public init(destination: Destination, isActive: Binding<Bool>, @ViewBuilder label: () -> Label) {
-        self.destination = destination; self.label = label(); self.isActive = isActive
+        self.destination = destination; self.value = nil; self.label = label(); self.isActive = isActive
     }
     public init<V: Hashable>(destination: Destination, tag: V, selection: Binding<V?>, @ViewBuilder label: () -> Label) {
-        self.destination = destination; self.label = label()
+        self.destination = destination; self.value = nil; self.label = label()
         isActive = Binding(get: { selection.wrappedValue == tag }, set: { selection.wrappedValue = $0 ? tag : (selection.wrappedValue == tag ? nil : selection.wrappedValue) })
     }
     public init(isActive: Binding<Bool>, @ViewBuilder destination: () -> Destination, @ViewBuilder label: () -> Label) {
-        self.destination = destination(); self.label = label(); self.isActive = isActive
+        self.destination = destination(); self.value = nil; self.label = label(); self.isActive = isActive
+    }
+    init(destination: Destination?, value: AnyHashable?, label: Label) {
+        self.destination = destination; self.value = value; self.label = label
     }
     func makeNode(_ env: EnvironmentValues) -> Node { let n = NavigationLinkNode(); n.update(self, env); return n }
 }
@@ -56,15 +60,17 @@ extension NavigationLink where Label == Text {
     public init<S: StringProtocol>(_ title: S, destination: Destination) { self.init(destination: destination) { Text(title) } }
 }
 
-protocol NavigationLinkLike { var linkDestination: any View { get }; var linkLabel: any View { get }; var linkActive: Binding<Bool>? { get } }
+protocol NavigationLinkLike { var linkDestination: (any View)? { get }; var linkValue: AnyHashable? { get }; var linkLabel: any View { get }; var linkActive: Binding<Bool>? { get } }
 extension NavigationLink: NavigationLinkLike {
-    var linkDestination: any View { destination }
+    var linkDestination: (any View)? { destination }
+    var linkValue: AnyHashable? { value }
     var linkLabel: any View { label }
     var linkActive: Binding<Bool>? { isActive }
 }
 
 final class NavigationLinkNode: ContainerNode {
     var destination: (any View)?
+    var value: AnyHashable?
     var active: Binding<Bool>?
     weak var pushed: _HostingViewController?
     let tapTarget = ControlTarget()
@@ -74,6 +80,7 @@ final class NavigationLinkNode: ContainerNode {
         super.update(view, env)
         let l = view as! NavigationLinkLike
         destination = l.linkDestination
+        value = l.linkValue
         active = l.linkActive
         let accent = Color(env.foregroundColor ?? env.tint ?? UIColor(red: 0.2, green: 0.45, blue: 0.85, alpha: 1))
         content = adopt(reconcile(content, env.list == nil ? AnyView(l.linkLabel).foregroundColor(accent) : l.linkLabel, env))
@@ -84,8 +91,8 @@ final class NavigationLinkNode: ContainerNode {
             uiView.addGestureRecognizer(recognizer)
             uiView.isUserInteractionEnabled = true
         }
-        if let pushed, let host = env.host, host.navigationController?.viewControllers.contains(pushed) == true {
-            pushed.setRootView(l.linkDestination, env: env)
+        if let pushed, let host = env.host, host.navigationController?.viewControllers.contains(pushed) == true, let linked = l.linkDestination {
+            pushed.setRootView(linked, env: env)
         }
         guard let active else { return }
         if active.wrappedValue && pushed == nil {
@@ -102,11 +109,12 @@ final class NavigationLinkNode: ContainerNode {
     }
 
     func activate() {
-        if let valued = destination as? _ValueDestination, let value = valued.value, let state = env.stackState {
+        if let value, let state = env.stackState {
             state.append(value)
             return
         }
-        guard pushed == nil, let destination, let controller = pushDestination(destination, from: env) else { return }
+        let target: (any View)? = value.flatMap { value in env.destinations[ObjectIdentifier(type(of: value.base))].map { $0(value) } } ?? destination
+        guard pushed == nil, let target, let controller = pushDestination(target, from: env) else { return }
         pushed = controller
         active?.wrappedValue = true
         controller.onPopped = { [weak self] in
@@ -142,12 +150,6 @@ enum StackMeasure {
 @discardableResult
 func pushDestination(_ destination: any View, from env: EnvironmentValues) -> _HostingViewController? {
     guard let navigation = env.host?.navigationController else { return nil }
-    var destination = destination
-    if let valued = destination as? _ValueDestination {
-        guard let value = valued.value,
-              let build = env.destinations[ObjectIdentifier(type(of: value.base))] else { return nil }
-        destination = build(value)
-    }
     let controller = _HostingViewController(rootView: EmptyView())
     var inner = env
     inner.dismiss = DismissAction(action: { [weak controller] in

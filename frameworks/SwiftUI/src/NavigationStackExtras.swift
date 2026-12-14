@@ -100,23 +100,16 @@ extension View {
     }
 }
 
-extension NavigationLink where Label: View {
-    public init<D: Hashable>(value: D?, @ViewBuilder label: () -> Label) where Destination == _ValueDestination {
-        self.init(destination: _ValueDestination(value: value.map { AnyHashable($0) }), label: label)
+extension NavigationLink where Destination == Never {
+    public init<P: Hashable>(value: P?, @ViewBuilder label: () -> Label) {
+        self.init(destination: nil, value: value.map { AnyHashable($0) }, label: label())
     }
 }
 
-extension NavigationLink where Label == Text, Destination == _ValueDestination {
-    public init<D: Hashable>(_ titleKey: LocalizedStringKey, value: D?) {
-        self.init(destination: _ValueDestination(value: value.map { AnyHashable($0) })) { Text(titleKey) }
+extension NavigationLink where Destination == Never, Label == Text {
+    public init<P: Hashable>(_ titleKey: LocalizedStringKey, value: P?) {
+        self.init(destination: nil, value: value.map { AnyHashable($0) }, label: Text(titleKey))
     }
-}
-
-public struct _ValueDestination: View, PrimitiveView, GroupView {
-    public typealias Body = Never
-    public var body: Never { neverBody(Self.self) }
-    let value: AnyHashable?
-    var childViews: [any View] { [] }
 }
 
 public struct ColorPicker<Label: View>: View {
