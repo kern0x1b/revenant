@@ -8,13 +8,6 @@ package("rules-apple")
     end})
     add_versions("2026.09.14", "981abf00c21500581cd617332d0c4352dd4b1f8c8f2c2fa42a26a2b95d05c64f")
 
-    local digests = {"xmake.lua=" .. hash.sha256(path.join(os.scriptdir(), "xmake.lua"))}
-    for _, file in ipairs(os.files(path.join(os.scriptdir(), "patches", "*.patch"))) do
-        table.insert(digests, path.filename(file) .. "=" .. hash.sha256(file))
-    end
-    table.sort(digests)
-    add_configs("recipe", {description = "The digest of this recipe and its patches, so changed rules are a different package.", default = hash.strhash128(table.concat(digests, ";")), type = "string", readonly = true})
-
     on_fetch(function (package, opt)
         if opt.system then
             return false
