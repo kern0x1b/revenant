@@ -13,10 +13,6 @@ package("tesseract")
     add_deps("cmake", "ninja", {kind = "binary"})
     add_links("tesseract")
 
-    local digests = {"xmake.lua=" .. hash.sha256(path.join(os.scriptdir(), "xmake.lua"))}
-    add_configs("recipe", {description = "The digest of this recipe, so a changed recipe is a different build.",
-                           default = hash.strhash128(table.concat(digests, ";")), type = "string", readonly = true})
-
     local configs = {
         "-DBUILD_SHARED_LIBS=OFF",
         "-DBUILD_TESTS=OFF",
