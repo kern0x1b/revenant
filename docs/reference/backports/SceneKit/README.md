@@ -15,7 +15,7 @@ the spawned systems, `colliderNodes`, `handleEvent:forProperties:withBlock:`, th
 lowered with it. Coding and copying carry the properties.
 
 Limit: the renderer does not draw particles. A system attached to a node keeps its configuration and draws nothing; the
-renderer reports the count of such systems. The members are listed in `frameworks/Backports/tools/lowered-members.txt`.
+renderer reports the count of such systems. The members are listed in `toolchain/src/lowering/lowered-members.txt`.
 
 ## The Swift module
 

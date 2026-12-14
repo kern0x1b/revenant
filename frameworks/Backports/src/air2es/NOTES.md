@@ -110,8 +110,7 @@ and why, so it is not rediscovered later.
 - On Telegram-iOS-release-13.0.0 it gives 89 entry points: 43 fragment, 27 vertex and
   19 kernel. 66 translate (32 fragment, 23 vertex, 11 kernel) and 23 are refused, measured after the `air.point_size` and `air.any` change and the host element cap of
   `callBlobVertex`, which follows the half-precision change, the switch change, the bounded integers and the clamp-to-zero
-  emulation; `docs/explanation/backports/air2es-ios-verdicts.md` has the
-  history.
+  emulation.
 
 ## Precision and device checks still owed
 

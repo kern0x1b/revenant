@@ -229,13 +229,13 @@ is not covered by any test in the tree, and neither is the iPad 2.
   day-of-month search that starts on a day with a repeated hour returns a date 28 years early. Components that the walk does not model
   (era, week year, nanosecond, day of year, a quarter outside the Gregorian calendar) take the simpler path.
 - `Date.formatted(date:time:)`. The overlay has `Date.FormatStyle` with its date and time styles. The pattern comes from ICU's
-  `udatpg_*` with the locale and its calendar; the exports are in the iOS 6.0 libicucore. `frameworks/Backports/tests/date_format_style_test.lua`
+  `udatpg_*` with the locale and its calendar; the exports are in the iOS 6.0 libicucore. `toolchain/tests/swift-runtime/date_format_style_test.lua`
   compares the output with the host's.
 - `Locale.Language.maximalIdentifier`, built on `uloc_addLikelySubtags`. `minimalIdentifier`, `isEquivalent(to:)` and the two `Components`
   initializers come with it. `parent`, `hasCommonParent(with:)` and `systemLanguages` are not provided, because they need CLDR parent tables
   and the list of the system's languages, which iOS 6 does not have.
 - `NSAttributedString(markdown:options:baseURL:)`. The parser is `frameworks/Backports/src/Foundation/RevenantMarkdownParser.m`, a port of
-  cmark-gfm 0.29; the Swift side (`AttributedString`, `MarkdownParsingOptions`) is in the overlay. `frameworks/Backports/tests/attributed_string_markdown_test.lua`
+  cmark-gfm 0.29; the Swift side (`AttributedString`, `MarkdownParsingOptions`) is in the overlay. `toolchain/tests/swift-runtime/attributed_string_markdown_test.lua`
   compares the Swift side with the host's, but on the host that side calls the host's own parser, so it does not test the Backports parser.
   `frameworks/Backports/tests/markdown_parser_oracle_test.lua` checks the parser against the host's. The device probe is
   `frameworks/Backports/tests/device_probe/markdown_dump_main.m`; its output must equal `markdown_dump.expected`.
@@ -245,7 +245,7 @@ is not covered by any test in the tree, and neither is the iPad 2.
 Enumerations and structures of the overlays that the SDK declares differently:
 
 - `Locale.MeasurementSystem` is a structure in the SDK (`metric`, `us` and `uk` are static values of a string identifier). The overlay
-  has the same structure. `frameworks/Backports/tests/locale_language_test.lua` compares it with the host's.
+  has the same structure. `toolchain/tests/swift-runtime/locale_language_test.lua` compares it with the host's.
 - `OSLogPrivacy` is a frozen structure in the SDK, and the overlay has the same structure: the factories `public`, `private`, `sensitive`
   and `auto`, each with a `mask:` form, and the mask specifiers `hash`, `mailname`, `mailaddr`, `mailsubj`, `mailsumm`, `mailacco`,
   `mailbox`, `mailmbup` and `mailatta`. The mail masks are iOS 15 only, as in the SDK.
