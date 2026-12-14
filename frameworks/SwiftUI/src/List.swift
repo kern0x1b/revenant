@@ -281,7 +281,8 @@ final class ListController: NSObject, UITableViewDataSource, UITableViewDelegate
         cell.layoutIfNeeded()
         applySeparator(cell, row)
         let bounds = cell.contentView.bounds
-        row.place(CGRect(x: bounds.origin.x + 10, y: bounds.origin.y, width: bounds.size.width - 20, height: bounds.size.height))
+        let insets = row.traits.insets ?? EdgeInsets(top: 0, leading: 10, bottom: 0, trailing: 10)
+        row.place(CGRect(x: bounds.origin.x + insets.leading, y: bounds.origin.y + insets.top, width: bounds.size.width - insets.leading - insets.trailing, height: bounds.size.height - insets.top - insets.bottom))
     }
     func canDelete(_ indexPath: IndexPath) -> Bool {
         guard let node, let row = node.row(at: indexPath) else { return false }

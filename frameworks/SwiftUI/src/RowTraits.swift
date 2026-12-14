@@ -18,9 +18,34 @@ struct RowTraits {
     var leadingFullSwipe = true
     var separator: Visibility?
     var separatorTint: UIColor?
+    var insets: EdgeInsets?
 }
 
-struct RowTraitModifier: NodeModifier {
+protocol RowTraitWriting {
+    var apply: (inout RowTraits) -> Void { get }
+}
+
+protocol _TraitKey {
+    associatedtype Value
+    static var path: WritableKeyPath<RowTraits, Value> { get }
+}
+
+public struct ListRowInsetsTraitKey: _TraitKey {
+    static var path: WritableKeyPath<RowTraits, EdgeInsets?> { \.insets }
+}
+
+public struct ListRowBackgroundTraitKey: _TraitKey {
+    static var path: WritableKeyPath<RowTraits, UIColor?> { \.background }
+}
+
+public struct _TraitWritingModifier<Value>: NodeViewModifier, RowTraitWriting {
+    let value: Value
+    let path: WritableKeyPath<RowTraits, Value>
+    var apply: (inout RowTraits) -> Void { { $0[keyPath: path] = value } }
+    func makeModifierNode(_ content: any View, _ env: EnvironmentValues) -> Node { RowTraitNode() }
+}
+
+struct RowTraitModifier: NodeModifier, RowTraitWriting {
     let apply: (inout RowTraits) -> Void
     var badge: String? = nil
     func makeModifierNode(_ content: any View, _ env: EnvironmentValues) -> Node { RowTraitNode() }
@@ -34,7 +59,7 @@ final class RowTraitNode: Node {
     override func update(_ view: any View, _ env: EnvironmentValues) {
         super.update(view, env)
         let m = view as! ModifiedViewLike
-        apply = (m.modifierValue as! RowTraitModifier).apply
+        apply = (m.modifierValue as! RowTraitWriting).apply
         child = adopt(reconcile(child, m.modifiedContent, env))
         env.list?.traitsChanged()
     }

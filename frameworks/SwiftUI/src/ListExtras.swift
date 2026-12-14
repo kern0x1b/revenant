@@ -283,11 +283,11 @@ extension View {
             _Unsupported.note("listRowBackground(view)", "a row of a UITableView takes a colour behind it; a view that is not a colour is not drawn")
         }
         let color = (view as? Color)?.uiColor
-        return _ModifiedView(content: self, modifier: RowTraitModifier(apply: { $0.background = color }))
+        return _ModifiedView(content: self, modifier: _TraitWritingModifier(value: color, path: ListRowBackgroundTraitKey.path))
     }
 
     public func listRowInsets(_ insets: EdgeInsets?) -> some View {
-        padding(insets ?? EdgeInsets())
+        _ModifiedView(content: self, modifier: _TraitWritingModifier(value: insets, path: ListRowInsetsTraitKey.path))
     }
 
     public func listRowSeparator(_ visibility: Visibility, edges: VerticalEdge.Set = .all) -> some View {
