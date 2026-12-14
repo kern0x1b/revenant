@@ -21,10 +21,10 @@ From the revenant checkout:
 xmake l -P . agent-skills/tests/run.lua [--runtime claude] [--hours N] list timer …   # or: all
 ```
 
-Run output goes under `.cache/scratch/<task>/agent-skills/` (`toolchain/modules/revenant/workspace.lua`
-names the task). For each scenario `run.lua`:
+Run output goes under `build/scratch/agent-skills/` of the checkout (`workspace.run` and `workspace.fresh` in
+`toolchain/modules/revenant/workspace.lua`). For each scenario `run.lua`:
 
-1. makes a scratch directory `scratch.<random>` there, outside any repository, and in it a fresh
+1. makes a scratch directory `scratch.<random>` there, and refuses a scratch folder inside the checkout; in it a fresh
    `HOME`;
 2. clones revenant at `HEAD` (the tree must be committed) and installs the plugin into that `HOME`
    with the runtime's own commands: for Claude Code `claude plugin marketplace add <clone>` and
@@ -34,9 +34,9 @@ names the task). For each scenario `run.lua`:
 4. runs `check.lua` and copies the evidence (transcript, check, project without build products,
    `.deb`s) to `<run>/<id>/` next to the scratch directory.
 
-Shared on purpose, not isolated: the xmake package store (`XMAKE_GLOBALDIR` is the real home, so
-nothing is rebuilt into a private store) and Revenant's firmware, caches and emulator images
-(`REVENANT_CACHE`). A guard in front of `xmake` refuses `--force` and `xmake emulate clean`.
+Shared on purpose, not isolated: the xmake package folder (`XMAKE_GLOBALDIR` is the `xmake-global` folder of the
+cache, so nothing is rebuilt into a private folder) and Revenant's firmware, caches and emulator images
+(`REVENANT_CACHE`, the cache of the checkout). A guard in front of `xmake` refuses `--force` and `xmake emulate clean`.
 
 `run.lua` refuses to start unless `REVENANT_AGENT_SKILLS_ISOLATION_APPROVED=1` is set (the isolation is
 approved; the variable keeps an accidental run from starting it).
@@ -53,7 +53,7 @@ lifetime minus 15 minutes, so the copy never has to refresh the login.
 
 ## What counts
 
-`xmake l -P . agent-skills/tests/check.lua PROJECT SCENARIO PLUGIN [EVIDENCE]` prints one `ok`/`FAIL` line per check and ends with
+`xmake l agent-skills/tests/check.lua PROJECT_DIR SCENARIO_DIR PLUGIN_DIR [EVIDENCE_DIR]` prints one `ok`/`FAIL` line per check and ends with
 `RUN COUNTS` only if all pass:
 
 - the app's own sources are in the scenario's language, and `PROJECT.md` exists;

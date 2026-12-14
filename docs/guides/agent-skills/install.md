@@ -21,11 +21,11 @@ Each runtime's install line in the table below is marked with whether it has bee
 
 - A Mac with Apple silicon and the Command Line Tools (`xcode-select --install`). Xcode is not
   needed.
-- Disk and time for the first build: the toolchain's compiler and the Swift compiler are built
-  from source once and then reused by every project.
+- Disk and time for the first build: the Swift compiler and ld64 are built from source once, LLVM is
+  downloaded, and every project then reuses them.
 - A network connection. Nothing of Apple's is in this repository: no firmware, no SDK headers, no
-  frameworks. The system images the emulator boots and the libraries the build checks against are
-  downloaded from Apple's own servers on your machine, by you, when a skill asks you to.
+  frameworks. The firmware the emulator boots comes from Apple's servers, and the iPhoneOS SDK the
+  build checks against comes from a release on GitHub; both are downloaded on your machine when a skill asks you to.
 - For a real device: a jailbroken one with OpenSSH.
 
 ## Install
