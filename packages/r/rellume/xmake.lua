@@ -29,11 +29,11 @@ package("rellume")
     end
     add_configs("recipe", {description = "The digest of this recipe and the patches it applies, so a changed patch is a different build.", default = hash.strhash128(table.concat(digests, ";")), type = "string", readonly = true})
 
-    add_configs("llvm", {description = "The version of revenant's llvm package, with its libraries, that rellume is built against.", default = "23.1.3", type = "string"})
+    add_configs("llvm", {description = "The version of revenant's llvm package, with its libraries, that rellume is built against.", default = "21.1.6", type = "string"})
 
     add_deps("revenant@farmdec 2022.02.08", {alias = "farmdec"})
     on_load(function (package)
-        package:add("deps", "revenant@llvm " .. package:config("llvm"), {alias = "llvm", configs = {libraries = true}})
+        package:add("deps", "revenant@llvm " .. package:config("llvm"), {alias = "llvm"})
     end)
     add_configs("shared", {description = "Build rellume as a shared library, which its licence asks of a program that links it.", default = true, type = "boolean", readonly = true})
     add_links("rellume")
