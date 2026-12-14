@@ -37,6 +37,12 @@ function deployment(target)
     return found:config("deployment")
 end
 
+function minimum(target)
+    local found = target:toolchain("apple-ios")
+    found:load()
+    return found:config("minimum")
+end
+
 function verify_packages(target)
     local _, extra = project.requires_str()
     for _, required in ipairs(table.wrap(target:get("packages"))) do
@@ -827,7 +833,7 @@ function application(target)
     end
     bundle.retarget(binaries, identities, {provided = shared and shared.identities})
     bundle.copy_resources(target, folder)
-    bundle.write_plist(path.join(folder, "Info.plist"), bundle.info(target, deployment(target)))
+    bundle.write_plist(path.join(folder, "Info.plist"), bundle.info(target, minimum(target)))
     for _, binary in ipairs(binaries) do
         verify(target, binary, {imports = false})
         strip(target, binary)

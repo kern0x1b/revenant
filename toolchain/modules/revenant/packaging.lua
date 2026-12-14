@@ -255,9 +255,19 @@ function write(opt)
                 table.join2(dependencies, shared and shared.packages or {})
                 task.run("install", {target = target:name(), installdir = stage})
                 -- a universal app is merged before its packages are carried, so each carried library is fat too
-                local architectures = table.wrap(target:values("apple.architectures"))
+                local policy = import("apple.architectures")
+                local listed = table.wrap(target:values("apple.architectures"))
+                if #listed == 0 then
+                    listed = {config.arch()}
+                end
+                local declared, release = config.get("apple_minimum"), project.required_package("iphoneos-sdk"):requirestr():match("%s(%S+)$")
+                local architectures, skipped = policy.architectures_of(listed, declared, release)
+                if #skipped > 0 then
+                    print("note: the %s slice is not built: apple_minimum %s is newer than the revenant version %s, the release its armv7 device runs; the application is built for %s",
+                          table.concat(skipped, ", "), declared, release, table.concat(architectures, ", "))
+                end
                 local universal_of
-                if #architectures > 1 then
+                if #architectures > 1 or architectures[1] ~= config.arch() then
                     universal_of = {architectures = architectures, slices = universal(target, architectures, stage)}
                 end
                 for _, dependency in ipairs(dependencies) do

@@ -26,7 +26,7 @@ local function overrides(target)
     return found
 end
 
-function info(target, deployment)
+function info(target, minimum)
     local declared = target:values("app.plist-file")
     local content = {}
     if declared then
@@ -50,8 +50,16 @@ function info(target, deployment)
         CFBundleExecutable = name,
         CFBundleVersion = version,
         CFBundleShortVersionString = version,
-        MinimumOSVersion = deployment
+        MinimumOSVersion = minimum
     }
+    local listed = table.wrap(target:values("apple.architectures"))
+    if #listed == 0 then
+        listed = {target:arch()}
+    end
+    local built = import("architectures").architectures_of(listed, minimum, project.required_package("iphoneos-sdk"):requirestr():match("%s(%S+)$"))
+    if #built == 1 then
+        derived.UIRequiredDeviceCapabilities = {built[1]}
+    end
     for key, value in pairs(derived) do
         if content[key] == nil then
             content[key] = value

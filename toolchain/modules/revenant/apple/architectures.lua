@@ -53,6 +53,30 @@ function deployment(architecture, declared)
                         or ("no architecture this toolchain builds runs it, so raise apple_minimum to %s"):format(bounds.first))
 end
 
+local LOADER = "6.0"
+
+function slice_deployment(architecture, declared)
+    if architecture == "armv7" then
+        return LOADER
+    end
+    return deployment(architecture, declared)
+end
+
+function architectures_of(architectures, declared, release)
+    local built, skipped = {}, {}
+    for _, architecture in ipairs(architectures) do
+        if architecture == "armv7" and semver.compare(declared, release) > 0 then
+            table.insert(skipped, architecture)
+        else
+            table.insert(built, architecture)
+        end
+    end
+    if #built == 0 then
+        raise("no architecture of the application can be built: apple_minimum %s is newer than the revenant version %s, which only the armv7 slice is built for", declared, release)
+    end
+    return built, skipped
+end
+
 function package_deployment(package)
     local toolchain = assert(package:toolchains(), "a package that reads the deployment is built with the apple-ios toolchain")[1]
     local declared = toolchain:config("minimum")

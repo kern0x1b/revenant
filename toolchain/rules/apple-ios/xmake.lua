@@ -7,9 +7,6 @@ rule("apple-ios")
             raise("xmake found the project at %s, but this is the checkout at %s nested inside it; run xmake -P . here, or it builds and locks the outer project", os.projectdir(), toplevel)
         end
         local minimum = get_config("apple_minimum")
-        if minimum then
-            minimum = import("revenant.apple.slices").slice_minimum(get_config("arch"), minimum, os.getenv("REVENANT_SLICES"))
-        end
         if not minimum then
             raise("target(%s) builds for apple-ios and its project names no oldest release: set_config(\"apple_minimum\", \"6.0\")", target:name())
         end
@@ -30,7 +27,7 @@ rule("apple-ios")
         target:add("mxflags", mapped)
         target:add("asflags", mapped)
         local sdk = import("revenant.apple.sdk").folder(project.required_package("iphoneos-sdk"):installdir(), versions["iphoneos-sdk"])
-        local triple = import("revenant.apple.swift").triple(get_config("arch"), minimum)
+        local triple = import("revenant.apple.swift").triple(get_config("arch"), import("revenant.apple.architectures").slice_deployment(get_config("arch"), minimum))
         local timing = import("revenant.apple.timing")
         local stubs = import("revenant.apple.overlay_stubs")
         local stub_flags = timing.run("framework stubs of " .. target:name(), function ()

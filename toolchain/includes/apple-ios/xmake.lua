@@ -23,19 +23,14 @@ add_requireconfs("**.pkgconf", {system = false})
 
 local minimum = get_config("apple_minimum")
 
-includes(path.join(os.scriptdir(), "..", "..", "modules", "revenant", "apple", "slices.lua"))
-if minimum then
-    local declared = minimum
-    local other
-    minimum, other = slice_minimum(get_config("arch"), declared, os.getenv("REVENANT_SLICES"))
-    if minimum ~= declared then
-        print("note: the %s slice is built for iOS %s, the first release an %s device runs; apple_minimum %s holds for the %s slice", get_config("arch"), minimum, get_config("arch"), declared, other)
-    end
-end
-
 includes(path.join(os.scriptdir(), "..", "..", "modules", "revenant", "apple", "firmware_pins.lua"))
-if minimum and not compat_only then
-    require_firmware(get_config("arch"), minimum)
+if minimum then
+    if get_config("arch") == "armv7" and import("core.base.semver").compare(minimum, sdk.version) > 0 then
+        raise("apple_minimum %s is newer than the revenant version %s: the armv7 slice is not built for it, so configure the application for arm64", minimum, sdk.version)
+    end
+    if not compat_only then
+        require_firmware(get_config("arch"), import("revenant.apple.architectures", {anonymous = true}).slice_deployment(get_config("arch"), minimum))
+    end
 end
 
 if minimum then

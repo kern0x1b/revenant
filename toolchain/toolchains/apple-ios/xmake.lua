@@ -50,7 +50,7 @@ toolchain("apple-ios")
         if not os.isfile(path.join(found.sdk, "SDKSettings.json")) then
             raise("the iphoneos-sdk %s package is incomplete: %s has no SDKSettings.json, so configure again and xmake installs it", toolchain:config("sdk"), found.sdk)
         end
-        local minimum = import("revenant.apple.architectures").deployment(toolchain:arch(), declared)
+        local minimum = import("revenant.apple.architectures").slice_deployment(toolchain:arch(), declared)
         local clangxx = found.clang .. "++"
         toolchain:set("toolset", "cc", found.clang)
         toolchain:set("toolset", "cxx", found.clang, clangxx)
@@ -62,7 +62,7 @@ toolchain("apple-ios")
         toolchain:set("toolset", "scld", found.clang, clangxx)
         toolchain:set("toolset", "scsh", found.clang, clangxx)
         toolchain:set("toolset", "strip", import("revenant.apple.located").strip_program())
-        toolchain:config_set("availability", toolchain:config("sdk"))
+        toolchain:config_set("availability", declared)
         toolchain:config_set("sdkdir", found.sdk)
         toolchain:config_set("deployment", minimum)
         toolchain:add("runenvs", "IPHONEOS_DEPLOYMENT_TARGET", minimum)
@@ -78,7 +78,7 @@ toolchain("apple-ios")
             table.join2(linked, {"-lBlocksRuntime", "-lobjc"})
         end
         local neon = toolchain:is_arch("armv7") and {"-isystem", path.join(os.scriptdir(), "..", "..", "neon", "include")} or {}
-        local compiled = table.join(target, {"-mavailability-target-version=" .. toolchain:config("sdk")}, thread_local, neon, toolchain:config("optimize") == "packages" and {"-Os"} or {})
+        local compiled = table.join(target, {"-mavailability-target-version=" .. declared}, thread_local, neon, toolchain:config("optimize") == "packages" and {"-Os"} or {})
         toolchain:add("cxflags", compiled)
         local objc = semver.compare(minimum, "5.0") < 0 and {"-Xclang", "-fobjc-runtime-has-weak"} or {}
         toolchain:add("mxflags", table.join(compiled, objc))

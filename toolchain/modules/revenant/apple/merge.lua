@@ -40,8 +40,7 @@ local function difference(relative, slices, paths)
         end
         table.insert(described, key .. " (" .. table.concat(values, ", ") .. ")")
     end
-    local advice = keys.MinimumOSVersion and ". Each slice derives MinimumOSVersion from its own target; pin it in app.plist-file or app.plist" or ""
-    return relative .. " differs between slices in " .. table.concat(described, "; ") .. advice
+    return relative .. " differs between slices in " .. table.concat(described, "; ")
 end
 
 function plan(bundles, slices)
