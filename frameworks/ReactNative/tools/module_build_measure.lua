@@ -66,7 +66,7 @@ local function recipe_file(id)
     if id:startswith("@") then
         return nil
     end
-    return recipes.recipe(ROOT, id)
+    return recipes.recipe(id)
 end
 
 local function patch_files(file)
@@ -117,7 +117,7 @@ local function package_problems(id, top, seen, problems)
     local file = recipe_file(id)
     if not file or not os.isfile(file) then
         if top then
-            table.insert(problems, "no package in packages/ builds it")
+            table.insert(problems, "no recipe in the package repository builds it")
         end
         return
     end

@@ -67,7 +67,7 @@ umbrella header; there is no `<N>.c`.
   removes a top-level `const`, including one hidden behind a typedef: a const definition would sit in `__TEXT,__const`,
   and the load constructor would write into read-only memory.
   - A global that the iOS 6.1.3 release exports from an SDK framework that the SDK lists in an image gets no storage.
-    `toolchain/src/lowering/device-globals.txt` lists each one with its image (written by `generate.lua device-globals` from that
+    `frameworks/Backports/modules/revenant/apple/lowering/device-globals.txt` lists each one with its image (written by `generate.lua device-globals` from that
     release's dyld cache). The skeleton links that image (`-Wl,-weak_framework,NAME` or `-Wl,-weak_library,PATH`, plus
     `-Wl,-U,_X` where the SDK's stub does not list `X`), so in-library references bind to the system's `X` at dyld bind
     time, before any `+load` or constructor.
@@ -76,7 +76,7 @@ umbrella header; there is no `<N>.c`.
     `+load` must not read a copied global.
   - A global exported only from a private framework that the SDK has no stub for (`ASErrorDomain`, the ImageCapture and
     ColorSync constants, `kJSClassDefinitionEmpty`) stays a copy. A global the device exports from an SDK framework that
-    the SDK lists in no image (`toolchain/src/lowering/device-unlisted.txt`) keeps its storage and its export.
+    the SDK lists in no image (`frameworks/Backports/modules/revenant/apple/lowering/device-unlisted.txt`) keeps its storage and its export.
   - When the system has no `X`, an Objective-C global keeps a missing-value object that aborts on use, and a scalar stays
     zero. A global array has no size the copy can use, so it is not copied; `status` counts it as `not copied`.
   - Source that names a global through `BACKPORT_IMPL(X)` uses the library's own fallback, `__revenant_fb_X`, not the
@@ -367,7 +367,7 @@ error.
 ## Lowering gaps
 
 These demand-map references are SDK declarations whose availability lowering belongs to
-`toolchain/modules/revenant/apple/lowered.lua`:
+`frameworks/Backports/modules/revenant/apple/lowered.lua`:
 
 - `Accelerate.kvImage420Yp8_Cb8_Cr8` and `Accelerate.kvImageARGB8888` are enum values used by a consumer's
   `OngoingCallContext.swift`.

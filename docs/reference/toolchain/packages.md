@@ -41,7 +41,7 @@ These run on the build machine. Only the compiler runtimes reach the device.
 | `swift-runtime` | 6.4.0 | the Swift standard library, runtime, concurrency and overlays, built for the port's architecture and oldest release |
 | `swift-embedded` | | Embedded Swift's `Swift` module and the Unicode tables it calls |
 
-`swift-runtime` takes the configs below. `library_evolution` builds the resilient runtime and is a different package; `recipe` is the digest of the recipe and its changes. Its libraries install under absolute install names, in the Debian package that the programs built with it depend on. There is no `backports` config: the overlays see the SDK's headers lowered by the `apple-ios` toolchain (`toolchain/modules/revenant/apple/lowered.lua`), so a program that uses a Backports API links the library by `add_deps` against the plain runtime.
+`swift-runtime` takes the configs below. `library_evolution` builds the resilient runtime and is a different package; `recipe` is the recipe's config and is read-only. Its libraries install under absolute install names, in the Debian package that the programs built with it depend on. There is no `backports` config: the overlays see the SDK's headers lowered by the Backports (`frameworks/Backports/modules/revenant/apple/lowered.lua`), so a program that uses a Backports API links the library by `add_deps` against the plain runtime.
 
 ## Frameworks
 
@@ -146,7 +146,7 @@ A package's key is xmake's build hash: the platform, the architecture, the confi
 dependency with the policy `package.strict_compatibility` (the libraries of this repository set it) puts its own hash
 into the hash of each dependent, so a changed dependency installs its dependents again.
 
-Packages whose code is in this repository take a recipe digest from `port/digest.lua` as a read-only config, such as `recipe` for `swift-runtime` and `sources` for `backports`, so a changed recipe or source is a different package. A third-party package is pinned by its url and its commit or checksum, and has no recipe digest.
+A package is identified by its pin: its url and its commit or checksum. No recipe hashes files of this repository, so a changed source of ours does not change the package's identity; the package is built again when its pin, configs or toolchain names change.
 
 ## Sources and build folders
 

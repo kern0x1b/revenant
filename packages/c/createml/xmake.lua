@@ -5,8 +5,6 @@ package("createml")
     set_policy("package.strict_compatibility", true)
     add_configs("apple_sdk", {description = "The iPhoneOS SDK the generated project names: the one the consumer installed, so the package is not built against a second SDK.", type = "string"})
 
-    includes(path.join(os.scriptdir(), "port", "digest.lua"))
-    add_configs("recipe", {description = "The digest of this recipe and the Swift sources it builds, so a changed declaration is a different package.", default = createml_sources_digest, type = "string", readonly = true})
 
     on_load("iphoneos", function (package)
         package:add("deps", "revenant@swift-runtime", {alias = "swift-runtime"})

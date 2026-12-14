@@ -532,7 +532,7 @@ function install_react_native(folder, cache)
     local probe = path.join(folder, "build", "pkg-probe")
     os.mkdir(probe)
     local text = react_native_probe_text(checkout())
-    local installdir = reusable_answer(probe, text, recipes.folder(checkout(), "react-native"))
+    local installdir = reusable_answer(probe, text, recipes.folder("react-native"))
         or run_probe(probe, text, cache, "react-native 0.86.3")
     return link_react_native(folder, installdir)
 end
@@ -541,7 +541,7 @@ function install_recipe(folder, cache, name, version)
     local probe = path.join(folder, "build", "pkg-probe-" .. name)
     os.mkdir(probe)
     local text = recipe_probe_text(checkout(), name, version)
-    return reusable_answer(probe, text, recipes.folder(checkout(), name))
+    return reusable_answer(probe, text, recipes.folder(name))
         or run_probe(probe, text, cache, name .. " " .. version)
 end
 
@@ -614,7 +614,7 @@ end
 local CONFIG_EXTENSIONS = {lua = true, json = true, toml = true, txt = true, cmake = true, sh = true, plist = true, patch = true, yaml = true}
 
 function checkout_state(root)
-    local listed = lines(os.iorunv("git", {"-C", root, "ls-files", "-co", "--exclude-standard", "--", "toolchain", "packages", "frameworks"}))
+    local listed = lines(os.iorunv("git", {"-C", root, "ls-files", "-co", "--exclude-standard"}))
     local inputs = {}
     for _, file in ipairs(listed) do
         local extension = file:match("%.([%w]+)$")
@@ -683,7 +683,7 @@ function real_packages(names)
 end
 
 function recipe_version(name)
-    local recipe = recipes.recipe(checkout(), name)
+    local recipe = recipes.recipe(name)
     local version = os.isfile(recipe) and io.readfile(recipe):match('add_versions%("([^"]+)"')
     if not version then
         raise("%s has no recipe in packages/, so the isolated build cannot take its sources from a revenant install", name)
@@ -706,7 +706,7 @@ function patched_pods(folder, cache, manifest, taken)
     for _, entry in ipairs(manifest.pods or {}) do
         local package = entry:match("^(.-):") or entry
         local name = package:gsub("^@[^/]+/", "")
-        local recipe = recipes.recipe(checkout(), name)
+        local recipe = recipes.recipe(name)
         if os.isfile(recipe) and not taken[name] then
             local version = recipe_version(name)
             local used = application_version(folder, package)

@@ -153,7 +153,7 @@ Today "port" means four different things, and none of them is a concept the targ
 
 | What is called a port today | What it is | In the target |
 | --- | --- | --- |
-| `packages/*/port/digest.lua` (26 files) | a digest of our sources so a package of our code rebuilds when they change | gone with our code as packages (rule 2) |
+| `packages/*/port/digest.lua` (26 files) | a digest of our sources so a package of our code rebuilds when they change | removed on this branch: a package's identity is its pin, so a digest of our sources is gone |
 | `packages/e/emulator/port/sources.lua` (already gone) | the list of the emulator's source files | gone: the emulator is our code, a target with `add_files` |
 | `packages/s/swiftshader/port/spirv_tools_generated.lua`, `packages/x/xz/port/config.h` | files we wrote in place of what the upstream's own build makes (its file lists, generated sources, its configured `config.h`) | gone: each upstream builds with its own CMake or configure, as shipped (rule 3). `packages/l/llvm/port/inputs.lua` is gone too: llvm is no longer built here but downloaded as the release archive of its fork, and its archive's url and checksum are in `packages/l/llvm/xmake.lua` |
 | `packages/m/metal-toolchain/port/image.lua` | where the Metal compiler's disk image is | gone: a configuration option naming the user's file |
@@ -182,8 +182,9 @@ its history.
 | `toolchain/plugins/deb`, `device`, `firmware`, `swift-sdk`, `bazel-toolchain`, `compile-commands`, `where`, `check` | `rewind/` | |
 | `toolchain/plugins/emulate`, `toolchain/includes/emulate`, `toolchain/modules/emulator.lua` | `relic/` | its addon |
 | `toolchain/modules`: `macho`, `dyld`, `sdkstubs`, `platform`, `firmware`, `bundle`, `asset_catalog`, `compile_metal`, `debian`, `packaging`, `swift`, `rust`, `device` | `rewind/` | |
-| `toolchain/modules`: `digest`, `memo`, `cache`, `analysis_cache`, `heavy`, `retention`, `store_retention`, `cleaning`, `generations`, `workspace` (scratch part), `package_recipes`, `apple/wrapper`, `apple/backports_package`, `apple/lowered`, `apple/runtime_reads`, `apple/overlay_stubs`, `apple/flat_classes` | deleted | digests, memos, caches and the parts that made the compiler know the backports |
-| `toolchain/tools/cache_index`, `tree_clone`, `pin_repository.lua`, `recipe_digests.lua` | deleted | the first three are already absent on this branch; `recipe_digests.lua` is still there |
+| `toolchain/modules`: `digest`, `memo`, `cache`, `analysis_cache`, `heavy`, `retention`, `store_retention`, `cleaning`, `generations`, `workspace` (scratch part), `package_recipes`, `apple/wrapper`, `apple/backports_package`, `apple/overlay_stubs`, `apple/flat_classes` | deleted | digests, memos, caches and the parts that made the compiler know the backports |
+| `toolchain/modules/revenant/apple/lowered.lua`, `apple/runtime_reads.lua`, `toolchain/src/lowering`, `toolchain/src/swift-runtime/reads` | `frameworks/Backports/modules/revenant/apple/` (`lowered.lua`, `runtime_reads.lua`, `lowering/`, `lowering/reads/`) | the lowering is the Backports' own, used by the Swift runtime's overlays through the module names |
+| `toolchain/tools/cache_index`, `tree_clone`, `pin_repository.lua`, `recipe_digests.lua` | deleted | the first three were already absent on this branch; `recipe_digests.lua` is deleted on this branch |
 | `toolchain/tools/deb_check.lua`, `order_file`, `assets_extract`, `sdk_inventory.lua`, `library_versions.lua` | `rewind/` | `sdk_inventory` reads the firmware package |
 | `toolchain/src/apple-compat` | `revenant/` (`frameworks/Backports` libSystem) | one definition, reached through the gateway |
 | `toolchain/src/swift-runtime` (overlays) | `revenant/` | the Swift runtime is a system library |
@@ -533,8 +534,8 @@ cloning between checkouts (`heavy.lua`, `dyld_caches.lua`, `tools/dyld_caches.lu
 #### Generation by reading
 
 The lowered overlay goes with the gateway: the application compiles against Apple's headers. What remains of
-`toolchain/modules/revenant/apple/lowered.lua` (3,493 lines, which lowers the SDK's headers and lists members by scanning
-lines) is the lists the Backports need about themselves, now in `toolchain/src/lowering/`;
+`frameworks/Backports/modules/revenant/apple/lowered.lua` (which lowers the SDK's headers and lists members by scanning
+lines) and its lists, now in `frameworks/Backports/modules/revenant/apple/lowering/`;
 `BACKPORT_IMPL` is found by a line scan; the member and class lists are committed. In the target, the lowered
 overlay and every list are outputs of build rules whose inputs are declared, so `xmake build` makes them and xmake
 rebuilds them when an input changes. The headers are read through clang (`-extract-api` symbol graphs and
@@ -617,7 +618,7 @@ names.
    `add_tests`; `AGENTS.md` and the docs say the new commands.
 3. Names of applications leave the tree; React Native's environment inputs go.
 4. The cross-product knowledge is cut inside the tree, so each folder already depends only on another's interface:
-   the toolchain's rules stop attaching backports (done on this branch) and the lowered overlay goes; the emulator's tests stop reading the
+   the toolchain's rules stop attaching backports and the lowered overlay (done on this branch; the lowering is the Backports' own); the emulator's tests stop reading the
    Backports; the recompiler stops relinking against them; `apple-compat` joins the Backports' libSystem library.
    The isolation check goes in as an `add_tests` test, first reporting, then failing.
 5. The move: each product folder is made with `git mv` ([where everything goes](#where-everything-in-the-tree-goes)),

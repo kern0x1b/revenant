@@ -139,22 +139,8 @@ function imports_source(target)
     return firmware.cache_of(target:arch(), deployment(target))
 end
 
-function backport_targets(target)
-    local found = {}
-    for _, dependency in ipairs(target:orderdeps()) do
-        if dependency:name():endswith("Backports") and dependency:is_shared() then
-            table.insert(found, dependency)
-        end
-    end
-    return found
-end
-
-function backport_libraries(target)
-    local libraries = {}
-    for _, dependency in ipairs(backport_targets(target)) do
-        table.insert(libraries, dependency:targetfile())
-    end
-    return libraries
+function is_library(target)
+    return #table.wrap(target:values("revenant.library")) > 0
 end
 
 local RUNTIME = {"backports"}
@@ -165,9 +151,6 @@ function shared_packages(target, aliases)
     local all, identities, libraries = {}, {}, {}
     for _, alias in ipairs(aliases or SHARED) do
         local package = target:pkg(alias)
-        if package and alias == "backports" and #backport_targets(target) > 0 then
-            package = nil
-        end
         for _, entry in ipairs(package and table.wrap((package:envs() or {}).REVENANT_SHARED_PACKAGE)[1] and table.wrap((package:envs() or {}).REVENANT_SHARED_PACKAGE)[1]:split(";") or {}) do
             local name, needs = entry:match("^([^=]+)=?(.*)$")
             local folder = layout.lib(name)
@@ -289,13 +272,13 @@ end
 function provided_libraries(target)
     local shared = shared_runtime(target)
     local _, _, linked = shared_packages(target, {LINKED})
-    return table.join(backport_libraries(target), platform_libraries(target), shared and shared.libraries or {}, linked)
+    return table.join(platform_libraries(target), shared and shared.libraries or {}, linked)
 end
 
 function project_backports()
     local found = {}
     for _, target in ipairs(project.ordertargets()) do
-        if target:name():endswith("Backports") and target:is_shared() and target:is_plat("iphoneos") then
+        if is_library(target) and target:is_shared() and target:is_plat("iphoneos") then
             table.insert(found, target)
         end
     end
@@ -327,7 +310,7 @@ function selected_backports(targets)
     local found, pending = {}, table.copy(targets)
     while #pending > 0 do
         for _, dependency in ipairs(table.remove(pending, 1):orderdeps()) do
-            if dependency:name():endswith("Backports") and dependency:is_shared() and dependency:is_plat("iphoneos")
+            if is_library(dependency) and dependency:is_shared() and dependency:is_plat("iphoneos")
                     and not found[dependency:name()] then
                 found[dependency:name()] = dependency
                 table.insert(pending, dependency)
@@ -394,7 +377,7 @@ function webkit_engine_deb(signer)
         end
     end
     if not holder then
-        raise("the WebKit Backports library needs the webkit-engine package, and the project has no %s target to hold it: include frameworks/WebKit", WEBKIT_ENGINE)
+        raise("the WebKit Backports library needs the webkit-engine package, and the project has no %s target to hold it: include the WebKit product", WEBKIT_ENGINE)
     end
     task.run("build", {target = WEBKIT_ENGINE})
     local all, identities = shared_packages(holder)

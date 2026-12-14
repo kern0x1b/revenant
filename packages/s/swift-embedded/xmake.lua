@@ -5,8 +5,6 @@ package("swift-embedded")
     set_policy("package.strict_compatibility", true)
     add_configs("apple_sdk", {description = "The iPhoneOS SDK the generated project names: the one the consumer installed, so the package is not built against a second SDK.", type = "string"})
 
-    includes(path.join(os.scriptdir(), "port", "digest.lua"))
-    add_configs("sources", {description = "The digest of this recipe, the component that builds the module and the Swift module builder, so a changed build is a different package.", default = swift_embedded_sources_digest, type = "string", readonly = true})
 
     add_deps("revenant@swift 6.4.0", {alias = "swift", host = true, private = true, system = false})
 

@@ -1,10 +1,11 @@
-local byteorder = import("byteorder", {rootdir = path.join(os.scriptdir(), ".."), anonymous = true})
+local byteorder = import("revenant.byteorder", {anonymous = true})
 local json = import("core.base.json")
-local workspace = import("workspace", {rootdir = path.join(os.scriptdir(), "..")})
-local runtime_guards = import("runtime_guards", {rootdir = os.scriptdir(), anonymous = true})
-local flat_classes = import("flat_classes", {rootdir = os.scriptdir(), anonymous = true})
+local workspace = import("revenant.workspace")
+local runtime_guards = import("revenant.apple.runtime_guards", {anonymous = true})
+local flat_classes = import("revenant.apple.flat_classes", {anonymous = true})
 local semver = import("core.base.semver")
-local architectures = import("architectures", {rootdir = os.scriptdir(), anonymous = true})
+local architectures = import("revenant.apple.architectures", {anonymous = true})
+local module_file = import("revenant.module_file", {anonymous = true})
 
 local DEVICE_RELEASE = architectures.device_release("armv7")
 
@@ -643,8 +644,12 @@ local MODULE_DIR = os.scriptdir()
 
 local DEVICE_EXPORT_FILES = {"device-globals.txt", "device-unlisted.txt"}
 
+function lowering_folder()
+    return path.join(MODULE_DIR, "lowering")
+end
+
 local function lowering_file(file)
-    return path.absolute(path.join(MODULE_DIR, "..", "..", "..", "src", "lowering", file))
+    return path.join(lowering_folder(), file)
 end
 
 local function device_exports_text()
@@ -2381,7 +2386,7 @@ local DEVICE_HEADER = table.concat({
 }, "\n") .. "\n"
 
 function inventory_file()
-    local firmware = import("firmware", {rootdir = os.scriptdir(), anonymous = true})
+    local firmware = import("revenant.apple.firmware", {anonymous = true})
     return firmware.classes(firmware.rootfs(firmware.required("armv7", DEVICE_RELEASE)), "armv7")
 end
 
@@ -2542,7 +2547,7 @@ local function digest_of(base, files)
 end
 
 local function generator_files()
-    return {path.join(MODULE_DIR, "lowered.lua"), path.join(MODULE_DIR, "runtime_guards.lua"), path.join(MODULE_DIR, "flat_classes.lua")}
+    return {path.join(MODULE_DIR, "lowered.lua"), module_file.of("apple.runtime_guards"), module_file.of("apple.flat_classes")}
 end
 
 function member_header_files(sdk)
@@ -2560,13 +2565,13 @@ local function members_key(src, sdk)
     byteorder.sort(sdk_files)
     local src_files = os.files(path.join(src, "**"))
     byteorder.sort(src_files)
-    local shared = {path.join(MODULE_DIR, "..", "byteorder.lua"), path.join(MODULE_DIR, "..", "workspace.lua")}
+    local shared = {module_file.of("byteorder"), module_file.of("workspace")}
     local tools = {path.join(src, "..", "tools", "facts.lua"), path.join(src, "..", "tools", "ast.lua")}
     return hash.strhash128(table.concat({
         "generator=" .. digest_of(MODULE_DIR, generator_files()),
-        "shared=" .. digest_of(path.join(MODULE_DIR, ".."), shared),
+        "shared=" .. digest_of(module_file.root(), shared),
         "tools=" .. digest_of(path.join(src, ".."), tools),
-        "identity=" .. hash.sha256(path.join(MODULE_DIR, "sdk.lua")),
+        "identity=" .. hash.sha256(module_file.of("apple.sdk")),
         "device=" .. hash.sha256(device_members_file()),
         "src=" .. digest_of(src, src_files),
         "sdk=" .. digest_of(sdk, sdk_files),
@@ -2856,20 +2861,6 @@ local function third_party_lowering(entry, consulted, markers)
         end
     end
     return (lowering_of(text, {classes = {}, functions = {}, globals = {}, protocols = protocols, protocol_members = members, markers = markers}))
-end
-
-function third_party_modules(text)
-    local modules = {}
-    for entry in (text or ""):gmatch("[^;]+") do
-        if entry:match("%S") then
-            local name, directory = entry:match("^%s*([%w_]+)%s*=%s*(.-)%s*$")
-            if not name or directory == "" then
-                raise("apple_lowered_modules entry '%s' is not name=directory", entry)
-            end
-            modules[name] = directory
-        end
-    end
-    return modules
 end
 
 local function remove_unwritten(folder, written)
@@ -3173,7 +3164,7 @@ function closed_to(sdk, changed, reads)
     for file, text in pairs(changed) do
         local relative = path.relative(file, sdk)
         if file:endswith(".h") and not reads[relative] and text ~= io.readfile(file) then
-            changed[file] = string.format("#error \"the Swift runtime reads %s, which toolchain/src/swift-runtime/reads/lowered-reads.txt does not list: add it there and run toolchain/tools/recipe_digests.lua\"\n", relative)
+            changed[file] = string.format("#error \"the Swift runtime reads %s, which its lowered-reads.txt does not list: add it there\"\n", relative)
         end
     end
     return changed

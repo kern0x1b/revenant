@@ -108,7 +108,7 @@ the folder in the checkout after such a change.
 pointer to the current version. The input key lives in `.input-key` inside that version. A later generator whose key is
 the same stops before it reads any facts or scans `src/`: it prints `skeleton: inputs unchanged (<key>), generation skipped under <path>`
 and changes nothing. The key covers the content of every input the generator reads: all files under
-`frameworks/Backports/tools/` and the lowering lists in `toolchain/src/lowering/` (including the generated `device-globals.txt`), all files under `frameworks/Backports/src/`,
+`frameworks/Backports/tools/` and the lowering lists in `frameworks/Backports/modules/revenant/apple/lowering/` (including the generated `device-globals.txt`), all files under `frameworks/Backports/src/`,
 every file under `toolchain/modules/revenant/` that the tools import, `frameworks/Backports/xmake.lua`, the iOS 6.1.3 device class
 inventory, the facts cache folder named by `sdkfiles.cache_key(sdk)`, the list of framework names whose facts must be
 present, and `REVENANT_GEN_SDK` and `REVENANT_BACKPORTS_LIBRARIES`. A missing input yields no key, which runs the generation.
@@ -117,34 +117,21 @@ by a path relative to the skeleton folder, so that the path a compile names does
 
 ## Build each package once
 
-A package's key is its build hash: the platform, the architecture, its configs and the toolchain names. A package whose code
-is in this repository puts a digest of the files that make its output into a readonly config, so the key changes exactly
-when those files do. Third-party packages have no digest: each is pinned by its url and its commit or checksum, and its
-key follows from those. Regenerate the digests as the last step before a commit: a digest is a function of its inputs at
-the time it runs, and an input edited afterwards (a source, a tool, or a generated list such as
-`toolchain/src/lowering/lowered-members.txt`) leaves it stale. `toolchain/tools/recipe_digests.lua` rewrites every one of
-them from the list `RECIPES` of `toolchain/modules/revenant/digest.lua`, which names each recipe and its inputs. The packages that carry one:
+A package's key is its build hash: the platform, the architecture, its configs and the toolchain names. A package is
+identified by its pin: its url and its commit or checksum. No recipe hashes files of this repository, so a change to a
+source, a patch or a generated list does not change the key of a package of ours. The package is built again when its
+pin, its configs or the toolchain names change, so whoever changes such a file builds the package again on purpose. This
+is the rebuild cost of removing the digests: each package of ours is built once more after the change.
 
-| Package | Digest config | Made from |
-| --- | --- | --- |
-| `swift-runtime` | `recipe` | `port/digest.lua`: the recipe, its modules, its patches and the lowered text of the headers the runtime build reads |
-| most packages whose code is in this repository, for example `swiftui`, `network`, `tipkit` and `backports` | `sources` | `port/digest.lua`: the recipe and the sources it builds |
-| `ffmpeg-hevc`, `createml`, `musickit`, `swift-data` | `recipe` | `port/digest.lua`, with the inputs named for it in `RECIPES` |
-| `iphoneos-sdk` | `additions` | what the recipe adds to the SDK |
-
-`swift-runtime`'s digest does not take the whole member set (`lowered-members.txt`, `device-members.txt`). It holds what the
-build reads: `toolchain/src/swift-runtime/reads/lowered-reads.txt` lists every SDK header the runtime build reads, and the
-digest hashes the lowered text of exactly those headers, next to the recipe and its modules. A header outside the list is
-replaced in the runtime's overlay by an `#error` that names it. The Swift overlays (`Foundation`, `AVFoundation`) are lowered
-from the pinned swift sources; `toolchain/src/swift-runtime/reads/swift-overlay-reads.txt` lists every lookup the lowering
-makes, and a lookup outside the list fails the build. After a change that adds a read, run the runtime build once with
-`REVENANT_RUNTIME_READS_RECORD=<folder>` to record the lookups, copy `swift-overlay-reads.txt` from that folder into
-`toolchain/src/swift-runtime/reads/`, add the header the `#error` named to `lowered-reads.txt`, and run
-`toolchain/tools/recipe_digests.lua`. The recording switches the lookup check off, so an install made with
-`REVENANT_RUNTIME_READS_RECORD` set is not checked: build it again without the variable.
+The lookups that the Swift runtime overlays make are checked against `frameworks/Backports/modules/revenant/apple/lowering/reads/swift-overlay-reads.txt`,
+and the headers the runtime build reads are listed in `lowered-reads.txt` in the same folder. A lookup outside the list fails
+the build. After a change that adds a read, run the runtime build once with `REVENANT_RUNTIME_READS_RECORD=<folder>` to record
+the lookups, copy `swift-overlay-reads.txt` from that folder into `frameworks/Backports/modules/revenant/apple/lowering/reads/`,
+and add the header the `#error` named to `lowered-reads.txt`. The recording switches the lookup check off, so an install made
+with `REVENANT_RUNTIME_READS_RECORD` set is not checked: build it again without the variable.
 
 A change to documentation rebuilds nothing. `swift-runtime` takes `swift` as a host, private dependency
-(`packages/s/swift-runtime/xmake.lua`); its recipe digest includes `packages/s/swift/xmake.lua`.
+(`packages/s/swift-runtime/xmake.lua`).
 
 The build hash is described in [the packages reference](../reference/toolchain/packages.md#the-build-hash).
 

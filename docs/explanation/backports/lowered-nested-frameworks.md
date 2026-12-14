@@ -8,5 +8,5 @@ lowering writes, so the lookup runs in the copied tree. The copied tree must the
 framework nested in a mapped framework.
 
 The overlay copies every header of each framework nested under a framework whose `Headers` folder it maps
-(`nested_headers_of_changed` in `toolchain/modules/revenant/apple/lowered.lua`). The copies hold the SDK's own text, so the
+(`nested_headers_of_changed` in `frameworks/Backports/modules/revenant/apple/lowered.lua`). The copies hold the SDK's own text, so the
 lowering does not change them.

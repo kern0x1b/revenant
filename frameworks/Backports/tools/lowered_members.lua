@@ -1,6 +1,5 @@
 local lowered = import("revenant.apple.lowered", {anonymous = true})
 local workspace = import("revenant.workspace", {anonymous = true})
-local data = import("revenant.data", {anonymous = true})
 local byteorder = import("revenant.byteorder", {anonymous = true})
 local facts = import("facts", {rootdir = os.scriptdir(), anonymous = true})
 
@@ -26,7 +25,7 @@ end
 
 function main(mode)
     local src = path.absolute(path.join(os.scriptdir(), "..", "src"))
-    local lowering = data.src("lowering")
+    local lowering = lowered.lowering_folder()
     if mode ~= "consulted" then
         local sdk = workspace.sdk()
         local file = path.join(lowering, "lowered-members.txt")

@@ -6,16 +6,6 @@ package("air2es")
     set_policy("package.strict_compatibility", true)
     add_deps("revenant@llvm 21.1.6", {alias = "llvm", host = true})
 
-    local sources = path.join(os.scriptdir(), "..", "..", "..", "frameworks", "Backports", "src", "air2es")
-    local digests = {}
-    for _, pattern in ipairs({"*.cpp", "*.h", "*.inc", "xmake.lua"}) do
-        for _, file in ipairs(os.files(path.join(sources, pattern))) do
-            table.insert(digests, path.filename(file) .. "=" .. hash.sha256(file))
-        end
-    end
-    table.sort(digests)
-    add_configs("sources", {description = "The digest of the tool's sources, so a changed source is a different package.", default = hash.strhash128(table.concat(digests, ";")), type = "string", readonly = true})
-
     on_fetch(function (package, opt)
         if opt.system then
             return false

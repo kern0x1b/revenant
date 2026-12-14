@@ -5,8 +5,6 @@ package("network")
     set_policy("package.strict_compatibility", true)
     add_configs("apple_sdk", {description = "The iPhoneOS SDK the generated project names: the one the consumer installed, so the package is not built against a second SDK.", type = "string"})
 
-    includes(path.join(os.scriptdir(), "port", "digest.lua"))
-    add_configs("sources", {description = "The digest of this recipe and the module's sources, so a changed declaration is a different package.", default = network_sources_digest, type = "string", readonly = true})
 
     add_configs("evolution", {description = "arm64 only: compile the path monitor of the module (NWPathMonitor, NWPath, NWInterface, NWEndpoint and the two IP address types) directly with swiftc and library evolution, against the swift-runtime built with it, and link libswiftNetwork.dylib on SystemConfiguration, so the symbols of the Network that a program compiled by the SDK's Swift binds to resolve (its enums and protocol requirements are resilient). Connections, listeners and the protocol options are not built, and no backports package is built.", default = false, type = "boolean"})
 

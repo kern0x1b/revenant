@@ -10,8 +10,6 @@ package("ffmpeg-hevc")
     add_urls("https://github.com/FFmpeg/FFmpeg/archive/38b88335f99e76ed89ff3c93f877fdefce736c13.tar.gz")
     add_versions("8.1.2", "2ae7e42343cfffb811d15cfe98b6d005f082595fcdf034d30a4ff90cfed9f9c6")
 
-    includes(path.join(os.scriptdir(), "port", "digest.lua"))
-    add_configs("recipe", {description = "The digest of this recipe and of the module that names its package, so a changed build or package name is a different decoder.", default = ffmpeg_hevc_sources_digest, type = "string", readonly = true})
     add_configs("shared", {description = "The libraries are the shared pair a Backports library links dynamically, installed in a package of their own, so the library is replaceable as LGPL-2.1 requires.", default = true, type = "boolean", readonly = true})
 
     if is_plat("iphoneos") then
