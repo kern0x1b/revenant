@@ -1,4 +1,4 @@
-local TOOLS = path.absolute(path.join(os.scriptdir(), "..", "tools"))
+local LOWERING = import("revenant.data", {anonymous = true}).src("lowering")
 local SRC = path.absolute(path.join(os.scriptdir(), "..", "src"))
 local ROOT = path.absolute(path.join(os.scriptdir(), "..", "..", ".."))
 local LIBRARIES = os.getenv("REVENANT_BACKPORT_LIBRARIES") or path.join(ROOT, "build", "iphoneos", "armv7", "release")
@@ -40,10 +40,10 @@ local NAMES = {
 
 local function device_table()
     local set = {}
-    for line in io.lines(path.join(TOOLS, "device-globals.txt")) do
+    for line in io.lines(path.join(LOWERING, "device-globals.txt")) do
         if string.sub(line, 1, 1) ~= "#" and line ~= "" then
             local name, install = string.match(line, "^([^\t]+)\t([^\t]+)$")
-            assert(name, "a malformed row in tools/device-globals.txt: " .. line)
+            assert(name, "a malformed row in device-globals.txt: " .. line)
             set[name] = install
         end
     end
@@ -123,7 +123,7 @@ local macro_count, definitions, illegal, reads = scan()
 
 local referenced = {}
 for _, name in ipairs(NAMES) do
-    assert(device[name] ~= nil, name .. " is in the test's list but not in tools/device-globals.txt")
+    assert(device[name] ~= nil, name .. " is in the test's list but not in device-globals.txt")
 end
 for name, count in pairs(macro_count) do
     if count > 0 and device[name] then

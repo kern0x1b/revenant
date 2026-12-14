@@ -9,6 +9,7 @@ local memo = import("memo", {rootdir = os.scriptdir(), anonymous = true})
 local markers = import("markers", {rootdir = os.scriptdir(), anonymous = true})
 local libraries = import("library_list", {rootdir = os.scriptdir(), anonymous = true}).backports_libraries()
 local exclusive = import("revenant.exclusive", {anonymous = true})
+local data = import("revenant.data", {anonymous = true})
 local dyld = import("revenant.apple.dyld", {anonymous = true})
 local firmware = import("revenant.apple.firmware", {anonymous = true})
 local timing = import("revenant.apple.timing", {anonymous = true})
@@ -535,7 +536,7 @@ function is_implemented(implemented, framework, row)
 end
 
 function device_globals_file()
-    return path.join(os.scriptdir(), "device-globals.txt")
+    return path.join(data.src("lowering"), "device-globals.txt")
 end
 
 function device_cache_file()
@@ -600,7 +601,7 @@ function device_globals_of(state, owner, definitions)
 end
 
 function device_unlisted_file()
-    return path.join(os.scriptdir(), "device-unlisted.txt")
+    return path.join(data.src("lowering"), "device-unlisted.txt")
 end
 
 function device_globals_text(set, header)

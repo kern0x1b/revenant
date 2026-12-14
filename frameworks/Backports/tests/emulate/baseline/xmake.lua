@@ -14,5 +14,6 @@ target("emulatebaseline")
     add_files("main.m", "../../../src/UIKit/NSAttributedString+BaselineOffset7.m",
               "../../../src/CoreText/CTDrawBaselineOffset7.m")
     add_frameworks("Foundation", "UIKit", "CoreGraphics", "CoreText")
+    set_values("apple.lowered_objc", "false")
     set_values("revenant.version", "1.0")
     set_values("revenant.control", "control")
