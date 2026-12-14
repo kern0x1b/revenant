@@ -14,7 +14,6 @@ package("libxml2")
     add_links("xml2")
     add_includedirs("include", "include/libxml2")
     add_defines("LIBXML_STATIC")
-    add_configs("recipe", {description = "The digest of this recipe, so a changed build flag is a different libxml2.", default = hash.strhash128(hash.sha256(path.join(os.scriptdir(), "xmake.lua"))), type = "string", readonly = true})
 
     on_install("iphoneos", function (package)
         local cmake = import("revenant.apple.cmake", {anonymous = true})
