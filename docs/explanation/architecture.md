@@ -4,7 +4,7 @@ revenant has three layers. Every top-level folder belongs to one of them, and ev
 
 ## The three layers
 
-**Components** are our code. Each component is a folder with its own `xmake.lua`, which defines its targets and its tests: `emulator/`, `recompiler/`, `frameworks/<Framework>` (Backports, Combine, SwiftUI, WebKit), and the `src/` of `toolchain/`. `agent-skills/` is a component of another shape: it holds skills and their tests, and no target of its own. A component builds its own sources and uses another component only through the build graph: `add_deps` for a target of the same checkout, or `add_packages` for a package. It never reaches into another component's folder by a path.
+**Components** are our code. Each component is a folder with its own `xmake.lua`, which defines its targets and its tests: `recompiler/`, `frameworks/<Framework>` (Backports, Combine, SwiftUI, WebKit), and the `src/` of `toolchain/`. The emulator is a component of the same kind in its own repository, [revenant-ios/emulator](https://github.com/revenant-ios/emulator): revenant takes it as the package `emulator`, pinned to one of its commits. `agent-skills/` is a component of another shape: it holds skills and their tests, and no target of its own. A component builds its own sources and uses another component only through the build graph: `add_deps` for a target of the same checkout, or `add_packages` for a package. It never reaches into another component's folder by a path.
 
 **The package repository** holds external code and nothing else. A package is `packages/<letter>/<name>/`: the upstream by url and version or commit, our changes as `patches/` applied in order, and the build glue of an upstream that has no build files of its own (`port/`). The toolchain's inputs are packages too: llvm, swift, the iPhoneOS SDK, ld64 and the rest. `addons/<letter>/<name>/` is the one recipe that installs the addon itself.
 
@@ -19,7 +19,7 @@ revenant has three layers. Every top-level folder belongs to one of them, and ev
 | `xmake.lua`, `xmakew` | | the one build graph, and the pinned xmake that runs it |
 | `tools/` | | the repository's Lua tools: layout, keys, clean, publish |
 | `docs/` | | all documentation, by kind and then by component |
-| `emulator/`, `recompiler/`, `frameworks/`, `agent-skills/` | components | our code |
+| `recompiler/`, `frameworks/`, `agent-skills/` | components | our code |
 | `toolchain/` | addon | the addon `revenant`, and the `src/` of the tools and shims it builds |
 | `packages/` | package repository | external code, by letter and name |
 | `addons/` | package repository | the recipe that installs the addon |
@@ -27,7 +27,7 @@ revenant has three layers. Every top-level folder belongs to one of them, and ev
 ## How it fits together
 
 ```
-  components (our code)     emulator/  recompiler/  frameworks/*  toolchain/src/*
+  components (our code)     recompiler/  frameworks/*  toolchain/src/*
         |                   each folder: xmake.lua defines its targets
         |  add_deps (a target of this checkout)
         |  add_packages (a package, by name)
@@ -73,7 +73,7 @@ Our code is a target of its component, and the component's `xmake.lua` defines i
 
 External code stays a package: `combine` (OpenCombine with our patches in `patches/`), `micro-ecc` (the upstream library, unmodified), and the rest of `packages/`.
 
-A package of our own code is allowed only as a **thin wrapper**: a recipe with no url, whose `on_install` generates a project that includes one component and installs that component's targets, and that holds no sources and no build logic of its own. `emulator`, `emulator-guest` and `firmware-tools` are wrappers of this kind, and the addon's rules and plugins take them by name, as they take any package. The layout check (`tools/layout.lua`) enforces it: a recipe with no url must be a wrapper, or be listed in `FROM_THE_USER` (it installs from a file the user names and checks that file's checksum) or in `UNCONVERTED`.
+A package of our own code is allowed only as a **thin wrapper**: a recipe with no url, whose `on_install` generates a project that includes one component and installs that component's targets, and that holds no sources and no build logic of its own. `emulator-guest` and `firmware-tools` are wrappers of this kind, and the addon's rules and plugins take them by name, as they take any package. `emulator` is the other kind: a package whose url is the emulator's own repository, pinned to a commit, which builds that repository as a root project. The layout check (`tools/layout.lua`) enforces it: a recipe with no url must be a wrapper, or be listed in `FROM_THE_USER` (it installs from a file the user names and checks that file's checksum) or in `UNCONVERTED`.
 
 The rules behind this layout, and the check that enforces each, are in [placement rules](#placement-rules) below.
 

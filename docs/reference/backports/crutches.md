@@ -211,7 +211,7 @@ No test in the tree covers the iOS 6 device path of an entry unless its Checked 
   (`io_proc_timeline_after`) and adds them to `underruns` in the IO proc registration. The count is printed as `underruns=` on the existing
   `[coreaudio-device] io-proc` lines, next to `callbacks=`.
 - Gaps: the missed buffers are not replayed, so the guest hears them as a gap; the count is in the log, not returned to the guest.
-- Checked: `emulator/tests/unit/io_proc_timeline_test.cpp`: delayed callbacks record underruns, every grid point is either played or an underrun,
+- Checked: the emulator's `tests/unit/io_proc_timeline_test.cpp`: delayed callbacks record underruns, every grid point is either played or an underrun,
   and the negative control shows the old schedule drifting off the grid. No test reads the log field back.
 - Removal: delivering the due buffers to catch up, or a guest-visible count.
 

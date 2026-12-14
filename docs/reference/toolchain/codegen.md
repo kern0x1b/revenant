@@ -28,7 +28,7 @@ are never times.
 | CMake packages | `CMAKE_BUILD_TYPE=Release` (`-O3 -DNDEBUG`) with the toolchain's flags: opus, mozjpeg, TDLib, libcxx, swift-runtime | `toolchain/modules/revenant/apple/cmake.lua` |
 | dav1d | Meson, with the recipe's options and no buildtype; xmake's Meson default applies | `packages/d/dav1d/xmake.lua` |
 | LTO, device code | none in the toolchain or the app rules; thin LTO only in WebKit's engine (`-flto=thin`) | `frameworks/WebKit/src/modules/engine.lua` |
-| LTO, emulator | `--emulator_lto`, host only, release only | `emulator/xmake.lua`, [build and test](../../guides/emulator/build-and-test.md) |
+| LTO, emulator | `--emulator_lto` of the emulator's own project, host only, release only | the emulator's `xmake.lua`, [build and test](https://github.com/revenant-ios/emulator/blob/main/docs/guides/build-and-test.md) |
 | Dead stripping | `-Wl,-dead_strip` on release binaries and shared libraries; the rule then sets `strip` to `none` | `toolchain/rules/apple-ios/xmake.lua`, `frameworks/WebKit/xmake.lua` |
 | Hot-cold splitting | off in libcxx and WebKit | `packages/l/libcxx/xmake.lua` |
 | `-fomit-frame-pointer` | not set; clang's default for the target applies | none |
