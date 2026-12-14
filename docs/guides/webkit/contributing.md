@@ -104,7 +104,7 @@ All paths in this table are relative to `frameworks/WebKit/`.
 - Deploy: `xmake device install -P .`, then `xmake device install -P frameworks/WebKit/src/platform/safari`.
   Each builds its package, runs `dpkg -i` on the phone that `device.env` names, and refuses a `.deb`
   whose app would replace another bundle identifier. The root goes first.
-  Claim the device first with `xmake device -P . claim`. The `postinst` kills MobileSafari and
+  The `postinst` kills MobileSafari and
   Preferences. The engine loads when an injected app launches, so a new one needs the browser restarted.
   A respring would re-lock the phone.
 - Tests: `frameworks/WebKit/tests/device/run-batteries.lua` and `frameworks/WebKit/tests/device/*.lua`, run with

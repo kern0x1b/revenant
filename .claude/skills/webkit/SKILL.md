@@ -20,7 +20,7 @@ engine package `webkit-engine`. Map: `docs/guides/webkit/contributing.md`. Full 
 ## Deploy
 
 1. Copy `frameworks/WebKit/tests/data/device.env.example` to `device.env` at the top and set the device's address (gitignored).
-2. `xmake device claim`, see `device-session`.
+2. Take a device window, see `device-session`.
 3. `xmake device install -P .`, then `xmake device install -P frameworks/WebKit/src/platform/safari`.
 
 The loader and the compat dylib are different files: copying one over the other drops Safari to the system engine.
