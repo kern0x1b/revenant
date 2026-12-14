@@ -1,1 +1,0 @@
-swift_crypto_sources_digest = "a7cbace1f1a88852e0a4a1b93778c5ac"

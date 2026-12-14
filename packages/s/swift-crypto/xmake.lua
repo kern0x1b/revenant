@@ -10,9 +10,6 @@ package("swift-crypto")
                   "b6151d4a6377279992d3087bdfc67bc97185cf0cd52eddced9a509793490453c")
 
     add_configs("shared", {description = "Publish the result as a shared package of its own, org.revenant.swift-crypto-<hash>, which depends on the packages it binds and installs its library under an absolute install name.", default = false, type = "boolean"})
-    includes(path.join(os.scriptdir(), "port", "digest.lua"))
-    add_configs("sources", {description = "The digest of this recipe, its patches and the apple-compat calls it builds, so a changed step is a different package.",
-                            default = swift_crypto_sources_digest, type = "string", readonly = true})
 
     add_configs("evolution", {description = "arm64 only: compile the Crypto sources as the module CryptoKit with library evolution and install libswiftCryptoKit.dylib instead of libswiftCrypto.dylib, so the symbols of the CryptoKit that a program compiled by the SDK's Swift binds to resolve (its mangled names carry the module name, and its protocol requirements and enums are resilient). CryptoExtras are not built.", default = false, type = "boolean"})
 
