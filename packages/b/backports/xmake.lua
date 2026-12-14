@@ -8,8 +8,6 @@ package("backports")
     add_configs("apple_sdk", {description = "The iPhoneOS SDK the generated project names: the one the consumer installed, so the package is not built against a second SDK.", type = "string"})
     add_configs("libraries", {description = "The Backports libraries the package holds, by target name, comma separated: an application links each one it uses by name, and the libraries they link from the same package come with them.", default = "FoundationBackports", type = "string"})
 
-    includes(path.join(os.scriptdir(), "port", "digest.lua"))
-    add_configs("sources", {description = "The digest of this recipe and the Backports sources it builds, so a changed library is a different package.", default = backports_sources_digest, type = "string", readonly = true})
 
     on_load("iphoneos", function (package)
         for _, name in ipairs(package:config("libraries"):split("%s*,%s*")) do

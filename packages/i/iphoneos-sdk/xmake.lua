@@ -21,8 +21,6 @@ package("iphoneos-sdk")
 
     add_configs("layout", {description = "The SDK sits in the package at Developer.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS<version>.sdk, where clang's driver finds the toolchain's libarclite and CMake's iOS platform files the SDK name.", default = "developer-folder", type = "string", readonly = true})
 
-    includes(path.join(os.scriptdir(), "port", "digest.lua"))
-    add_configs("additions", {description = "The digest of this recipe and the files it adds to the SDK, so a changed addition is a different package.", default = iphoneos_sdk_additions_digest, type = "string", readonly = true})
 
     on_install("@macosx", function (package)
         import("core.base.json")

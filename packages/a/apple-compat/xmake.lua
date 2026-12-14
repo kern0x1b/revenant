@@ -5,8 +5,6 @@ package("apple-compat")
     set_policy("package.strict_compatibility", true)
     add_configs("apple_sdk", {description = "The iPhoneOS SDK the generated project names: the one the consumer installed, so the package is not built against a second SDK.", type = "string"})
 
-    includes(path.join(os.scriptdir(), "port", "digest.lua"))
-    add_configs("sources", {description = "The digest of this recipe and the shims it compiles, so a changed shim or recipe is a different package.", default = apple_compat_sources_digest, type = "string", readonly = true})
 
     on_load("iphoneos", function (package)
         local architectures = import("revenant.apple.architectures", {anonymous = true})
