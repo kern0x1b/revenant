@@ -245,9 +245,11 @@ local function stub_failures(folder, opt)
     local version = fixtures.linker_version(opt.ld64)
     io.writefile(path.join(folder, "messages.m"), MESSAGES)
     local linked = {"-target", "arm64-apple-ios7.0", "-isysroot", opt.sdk, "-w", "-O2", "-fuse-ld=" .. opt.ld64, "-framework", "Foundation", "messages.m"}
-    local unversioned = fixtures.refusal(function () fixtures.run(folder, opt.clang, table.join(linked, {"-o", "unversioned"})) end) or ""
-    if not unversioned:find("objc_msgSendClass$", 1, true) then
-        table.insert(found, "clang without -mlinker-version no longer emits class message stubs ld64 cannot synthesize; the toolchain may stop naming the linker version")
+    local unversioned = fixtures.refusal(function () fixtures.run(folder, opt.clang, table.join(linked, {"-o", "unversioned"})) end)
+    if unversioned then
+        table.insert(found, "clang without -mlinker-version must link messages that ld64 synthesizes: " .. unversioned)
+    elseif not fixtures.run(folder, "xcrun", {"nm", "-u", "unversioned"}):find("_objc_msgSend\n", 1, true) then
+        table.insert(found, "clang without -mlinker-version must reach _objc_msgSend itself, as the release's clang does")
     end
     local errors = fixtures.refusal(function () fixtures.run(folder, opt.clang, table.join(linked, {"-mlinker-version=" .. tostring(version), "-o", "versioned"})) end)
     if errors then
