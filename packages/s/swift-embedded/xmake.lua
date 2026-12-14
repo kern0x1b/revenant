@@ -6,7 +6,7 @@ package("swift-embedded")
     add_configs("apple_sdk", {description = "The iPhoneOS SDK the generated project names: the one the consumer installed, so the package is not built against a second SDK.", type = "string"})
 
 
-    add_deps("revenant@swift 6.4.0", {alias = "swift", host = true, private = true, system = false})
+    add_deps("toolchain@swift 6.4.0", {alias = "swift", host = true, private = true, system = false})
 
     on_load("iphoneos", function (package)
         package:add("links", "swiftUnicodeDataTables")
@@ -15,6 +15,6 @@ package("swift-embedded")
     on_install("iphoneos", function (package)
         local root = path.translate(path.join(package:scriptdir(), "..", "..", ".."))
         import("revenant.apple.wrapper", {anonymous = true}).install(package, {root = root,
-            includes = {path.join(root, "toolchain", "src", "swift-embedded")}, targets = {"swiftUnicodeDataTables"}})
+            includes = {path.join(root, "frameworks", "SwiftEmbedded", "src", "swift-embedded")}, targets = {"swiftUnicodeDataTables"}})
         package:setenv("SWIFT_EXEC", path.join(package:dep("swift"):installdir("bin"), "swiftc"))
     end)

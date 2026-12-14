@@ -14,7 +14,7 @@ package("network")
         assert(not package:config("evolution") or package:is_arch("arm64"), "network with evolution is an arm64 guest build")
         package:add("deps", "revenant@swift-runtime", {alias = "swift-runtime", configs = {library_evolution = package:config("evolution") or nil}})
         if package:config("evolution") then
-            package:add("deps", "revenant@ld64", {alias = "ld64"})
+            package:add("deps", "toolchain@ld64", {alias = "ld64"})
             package:add("linkdirs", "lib")
         end
         package:add("links", "swiftNetwork")
