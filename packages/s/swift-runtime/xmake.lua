@@ -21,6 +21,39 @@ package("swift-runtime")
 
     local renamed = {"clock_gettime", "clock_getres", "dispatch_get_global_queue", "memset_s", "os_system_version_get_current_version"}
 
+    local NSDATA_HARNESS = [[
+import Foundation
+
+final class Run {
+    let bytes: UnsafeRawPointer
+    let length: Int
+
+    init(bytes: UnsafeRawPointer, length: Int) {
+        self.bytes = bytes
+        self.length = length
+    }
+
+    subscript(position: Int) -> UInt8 {
+%s
+    }
+}
+
+let sentinel: UInt8 = 0xAB
+let payload: [UInt8] = [1, 2, 3, 4]
+let margin = 16
+let storage = UnsafeMutablePointer<UInt8>.allocate(capacity: margin + payload.count + margin)
+storage.initialize(repeating: sentinel, count: margin + payload.count + margin)
+for (index, byte) in payload.enumerated() {
+    storage[margin + index] = byte
+}
+let run = Run(bytes: UnsafeRawPointer(storage + margin), length: payload.count)
+for position in [-margin, -1, 0, 1, 2, 3, 4, payload.count + margin - 1] {
+    print("\(position) \(run[position])")
+}
+]]
+    local NSDATA_EXPECTED = {["-16"] = "0", ["-1"] = "0", ["0"] = "1", ["1"] = "2", ["2"] = "3", ["3"] = "4", ["4"] = "0", ["19"] = "0"}
+    local NSDATA_SENTINEL = "171"
+
     on_source(function (package)
         import("revenant.package_recipes", {anonymous = true}).own_cache(package)
     end)
@@ -103,6 +136,53 @@ package("swift-runtime")
         end
         if #missing > 0 then
             raise("%s", table.concat(missing, "\n"))
+        end
+        local nsdata = path.join(overlays, "stdlib", "public", "Darwin", "Foundation", "NSData+DataProtocol.swift")
+        local text = io.readfile(nsdata)
+        local _, header = text:find("public subscript(position: Int) -> UInt8 {\n", 1, true)
+        local fallback = header and text:match("^        guard #available%(macOS 10%.9, iOS 7%.0, %*%) else {\n(.-)\n        }\n", header + 1)
+        if not fallback then
+            raise("the NSData subscript of the Foundation overlay has no fallback for a release before iOS 7, so there is nothing to read")
+        end
+        local lines, unchecked = {}, {}
+        for line in fallback:gmatch("[^\n]+") do
+            table.insert(lines, line)
+            if not line:find("guard position", 1, true) then
+                table.insert(unchecked, line)
+            end
+        end
+        local scratch = path.absolute("nsdata-check")
+        os.mkdir(scratch)
+        local function nsdata_reads(name, body)
+            local source = path.join(scratch, name .. ".swift")
+            io.writefile(source, string.format(NSDATA_HARNESS, table.concat(body, "\n")))
+            local binary = path.join(scratch, name)
+            os.vrunv("xcrun", {"swiftc", "-O", source, "-o", binary})
+            local read = {}
+            for position, value in os.iorunv(binary):gmatch("(%-?%d+) (%d+)") do
+                read[position] = value
+            end
+            return read
+        end
+        local failures = {}
+        local read = nsdata_reads("shipped", lines)
+        for _, position in ipairs(table.orderkeys(NSDATA_EXPECTED)) do
+            if read[position] ~= NSDATA_EXPECTED[position] then
+                table.insert(failures, string.format("the fallback of NSData's subscript answers %s for position %s, not %s; outside the data it must answer 0 and not the byte next to it",
+                                                     tostring(read[position]), position, NSDATA_EXPECTED[position]))
+            end
+        end
+        if #unchecked == #lines then
+            table.insert(failures, "the fallback has no bounds check, so the control that removes it would remove nothing")
+        else
+            local control = nsdata_reads("control", unchecked)
+            if control["4"] ~= NSDATA_SENTINEL or control["-1"] ~= NSDATA_SENTINEL then
+                table.insert(failures, "the fallback without its bounds check does not read the byte next to the data, so a missing check would go unnoticed")
+            end
+        end
+        os.tryrm(scratch)
+        if #failures > 0 then
+            raise("%s", table.concat(failures, "\n"))
         end
         local parallel = import("revenant.parallel", {anonymous = true})
 
