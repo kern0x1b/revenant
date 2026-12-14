@@ -54,7 +54,7 @@ package("swift-system")
         table.sort(sources)
         local module = path.join(package:installdir("lib"), "swift", "iphoneos", "SystemPackage.swiftmodule")
         os.mkdir(module)
-        local argv = swift.runtime_flags({architecture = package:arch(), deployment = minimum, sdk = sdk, resources = resources,
+        local argv = swift.runtime_flags({architecture = package:arch(), deployment = minimum, availability = toolchain:config("availability"), sdk = sdk, resources = resources,
                                           module = "SystemPackage"})
         table.join2(argv, {"-swift-version", "6", "-enable-experimental-feature", "Lifetimes", "-D", "SYSTEM_PACKAGE_DARWIN",
                            "-D", "SYSTEM_PACKAGE", "-I", path.join(csystem, "include"), "-I", path.join(compat, "include"),
