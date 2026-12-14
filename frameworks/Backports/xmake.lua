@@ -371,7 +371,7 @@ else
                                   networktlslistener = "network_tls_listener_test.lua", securetransport = "security_ssl_test.lua",
                                   storekit = "storekit_test.lua", attachment = "attachment_bounds_test.lua", lowering = "lowering_test.lua",
                                   lowered_import = "lowered_import_test.lua", sincospi_header = "sincospi_header_test.lua",
-                                  os_unfair_lock_header = "os_unfair_lock_header_test.lua",
+                                  os_unfair_lock_header = "os_unfair_lock_header_test.lua", photos_picker_citations = "photos_picker_citations_test.lua",
                                   ast_names = "ast_names_test.lua", compression = "compression_roundtrip_test.lua",
                                   markdownparser = "markdown_parser_oracle_test.lua", constants = "constants_test.lua", iosurface = "iosurface_test.lua",
                                   baseline_offset = "baseline_offset_oracle_test.lua", sec_access_control = "security_access_control_test.lua",
