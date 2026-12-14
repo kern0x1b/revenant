@@ -1,3 +1,4 @@
+add_moduledirs(path.join(os.scriptdir(), "modules"))
 local component = get_config("component") or ""
 local selected_for_swiftui = component == "SwiftUI" and (os.getenv("REVENANT_BACKPORTS_LIBRARIES") or "") ~= ""
 if component ~= "" and component ~= "Backports" and component ~= "Swift" and not selected_for_swiftui then
@@ -106,6 +107,7 @@ if is_plat("iphoneos") then
     for _, library in ipairs(LIBRARIES) do
         target(library.name)
             set_kind("shared")
+            set_values("revenant.library", "shared")
             add_rules("revenant::apple-ios")
             set_values("apple.lowered_objc", "false")
             if library.gap then
