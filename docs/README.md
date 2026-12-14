@@ -22,6 +22,15 @@ The documents of revenant, by kind ([Diátaxis](https://diataxis.fr)): tutorials
 | [The machine: the shared folder, the cache and the build folder](guides/machine.md) | where the build keeps its files, what is shared between checkouts, and how to free disk |
 | [Proving code unused](guides/unused-code.md) | the ways code is reached besides its name, and how to check a removal for them |
 
+## Components
+
+| Document | About |
+| --- | --- |
+| [SwiftRuntime](reference/swift-runtime/README.md) | the Swift runtime's overlays for iOS 6 (the `swift-runtime` package) and their suites |
+| [EmulatorGuest](reference/emulator-guest/README.md) | the guest programs `revenant-runner`, `revenant-sblaunch` and `revenant-shot` (the `emulator-guest` package) |
+| [AppleCompat](reference/apple-compat/README.md) | the `apple-compat` shims: what a current library calls and iOS 6 lacks, and their suites |
+| [SwiftEmbedded](reference/swift-embedded/README.md) | Embedded Swift's `Swift` module and Unicode tables (the `swift-embedded` package) |
+
 ## Toolchain
 
 The toolchain is its own repository, [revenant-ios/toolchain](https://github.com/revenant-ios/toolchain), and its documents are in its `docs/` folder. The links below open them there; a path written `toolchain:<path>` is in that repository.
