@@ -1,6 +1,6 @@
 package("libcxx")
     set_homepage("https://libcxx.llvm.org")
-    set_description("The C++ runtime an old iOS does not ship, as the shared libraries an application carries in its bundle")
+    set_description("The C++ runtime an old iOS does not ship, as the system libraries of a Debian package that the programs built with it depend on")
     set_license("Apache-2.0 WITH LLVM-exception")
     if is_mode("debug") then
         add_configs("debug", {description = "Build in the Debug configuration, which the debug mode of the project asks for.", default = true, readonly = true})
@@ -14,10 +14,7 @@ package("libcxx")
     includes(path.join(os.scriptdir(), "port", "digest.lua"))
     add_configs("recipe", {description = "The digest of this recipe, the patches it applies and the apple-compat shims it links, so a changed flag, patch or shim is a different runtime.", default = libcxx_sources_digest, type = "string", readonly = true})
 
-    add_configs("shared", {description = "The runtime is always the shared pair an application bundles.", default = true, type = "boolean", readonly = true})
     add_configs("operators", {description = "operator new and delete are ordinary definitions in libc++abi, so no image binds them weakly and dyld never coalesces them with another C++ runtime in the process.", default = "not-weak", type = "string", readonly = true})
-
-    add_configs("packaged", {description = "Install the libraries under absolute install names and leave what a Debian package holding them is written from, which what is linked against them depends on instead of carrying them: the program that depends on it writes and signs that package, so this package needs no host tool.", default = false, type = "boolean"})
 
     add_includedirs("include/c++/v1")
     add_links("c++", "c++abi")
@@ -195,25 +192,23 @@ package("libcxx")
             raise("a client that only calls operator new and delete is still marked MH_BINDS_TO_WEAK")
         end
         os.cp("libcxx/LICENSE.TXT", package:installdir("licenses") .. "/")
-        if package:config("packaged") then
-            local shared = import("revenant.apple.shared_runtime", {anonymous = true})
-            local name = shared.package_name("libcxx", shared.identity(package))
-            local held = {{source = path.join(library, "libc++.1.0.dylib"), leaf = "libc++.1.dylib"},
-                          {source = path.join(library, "libc++abi.1.0.dylib"), leaf = "libc++abi.1.dylib"}}
-            local identities = {}
-            for _, entry in ipairs(held) do
-                identities[entry.source] = shared.folder_of(name) .. "/" .. entry.leaf
-            end
-            import("revenant.apple.bundle", {anonymous = true}).retarget(table.keys(identities), identities,
-                                                                                    {home = shared.folder_of(name) .. "/"})
-            shared.stage({packages = {{name = name, version = shared.package_version(shared.identity(package)),
-                                       title = "C++ runtime " .. shared.identity(package):sub(1, 8),
-                                       description = "libc++ and libc++abi of one build of Revenant's revenant@libcxx,",
-                                       libraries = {}, extra = held}},
-                          root = path.join(package:installdir("share"), "root"),
-                          metadata = path.join(package:installdir("share"), "shared-packages"), strip = {"-x"}})
-            package:setenv("REVENANT_SHARED_PACKAGE", name)
+        local shared = import("revenant.apple.shared_runtime", {anonymous = true})
+        local name = shared.package_name("libcxx", shared.identity(package))
+        local held = {{source = path.join(library, "libc++.1.0.dylib"), leaf = "libc++.1.dylib"},
+                      {source = path.join(library, "libc++abi.1.0.dylib"), leaf = "libc++abi.1.dylib"}}
+        local identities = {}
+        for _, entry in ipairs(held) do
+            identities[entry.source] = shared.folder_of(name) .. "/" .. entry.leaf
         end
+        import("revenant.apple.bundle", {anonymous = true}).retarget(table.keys(identities), identities,
+                                                                                {home = shared.folder_of(name) .. "/"})
+        shared.stage({packages = {{name = name, version = shared.package_version(shared.identity(package)),
+                                   title = "C++ runtime " .. shared.identity(package):sub(1, 8),
+                                   description = "libc++ and libc++abi of one build of Revenant's revenant@libcxx,",
+                                   libraries = {}, extra = held}},
+                      root = path.join(package:installdir("share"), "root"),
+                      metadata = path.join(package:installdir("share"), "shared-packages"), strip = {"-x"}})
+        package:setenv("REVENANT_SHARED_PACKAGE", name)
     end)
 
     on_install("macosx", function (package)
@@ -223,11 +218,9 @@ package("libcxx")
     on_test(function (package)
         assert(os.isfile(path.join(package:installdir("lib"), "libc++.1.0.dylib")))
         assert(os.isfile(path.join(package:installdir("include", "c++", "v1"), "vector")))
-        if package:config("packaged") then
-            local shared = import("revenant.apple.shared_runtime", {anonymous = true})
-            local name = shared.package_name("libcxx", shared.identity(package))
-            assert(os.isfile(path.join(package:installdir("share"), "shared-packages", name .. ".json")), "the packaged libc++ left no description of its package")
-            local identity = os.iorunv("xcrun", {"otool", "-D", path.join(package:installdir("lib"), "libc++.1.0.dylib")})
-            assert(identity:find(shared.folder_of(name) .. "/libc++.1.dylib", 1, true), "libc++ is not identified by the package's folder: " .. identity)
-        end
+        local shared = import("revenant.apple.shared_runtime", {anonymous = true})
+        local name = shared.package_name("libcxx", shared.identity(package))
+        assert(os.isfile(path.join(package:installdir("share"), "shared-packages", name .. ".json")), "libc++ left no description of its package")
+        local identity = os.iorunv("xcrun", {"otool", "-D", path.join(package:installdir("lib"), "libc++.1.0.dylib")})
+        assert(identity:find(shared.folder_of(name) .. "/libc++.1.dylib", 1, true), "libc++ is not identified by the package's folder: " .. identity)
     end)
