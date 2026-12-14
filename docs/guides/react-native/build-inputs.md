@@ -40,7 +40,7 @@ runs in. In a linked worktree `REVENANT_CACHE` must be set; the tool does not fa
 before it is written, so a run replaces the previous output of that input only.
 
 The Swift headers are made by the tool through `swift_header`, which compiles the Swift targets with the host's flags in a probe
-project under the private cache. The probe includes the checkout's `toolchain` folder (`frameworks/ReactNative/tools/preamble.lua`), which gives it the
+project under the private cache. The probe includes the checkout's root `pin.lua` (`frameworks/ReactNative/tools/preamble.lua`), which gives it the
 revenant repository and the apple-ios toolchain.
 
 The `app-assets` input is made from the application's Expo configuration (`npx expo config --type public --json`) and the images

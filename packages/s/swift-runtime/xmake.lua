@@ -58,8 +58,6 @@ for position in [-margin, -1, 0, 1, 2, 3, 4, payload.count + margin - 1] {
         import("revenant.package_recipes", {anonymous = true}).own_cache(package)
     end)
 
-    includes(path.join(os.scriptdir(), "port", "digest.lua"))
-    add_configs("recipe", {description = "The digest of this recipe and the changes it makes to the runtime's sources, so a changed flag or patch is a different runtime.", default = swift_runtime_sources_digest, type = "string", readonly = true})
 
     add_configs("library_evolution", {description = "Build the standard library, the runtime and concurrency with library evolution, for programs compiled by an SDK's Swift that bind to its resilient symbols. Writes no .swiftinterface, and an arm64 install stops after Darwin (the SDK has the other overlays); another build of its own, named by its own mark.", default = false, type = "boolean"})
 

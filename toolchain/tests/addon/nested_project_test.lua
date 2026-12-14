@@ -1,6 +1,5 @@
 import("fixtures")
 
-local SCANNED = {"packages", "toolchain", "frameworks"}
 local VERBS = {"f", "build", "install", "require"}
 
 local COMPAT_NEEDS = {"iphoneos-sdk", "ld64", "llvm", "strip"}
@@ -41,10 +40,13 @@ end
 function failures(opt)
     local found = {}
     local repository = path.join(os.scriptdir(), "../../..")
-    for _, folder in ipairs(SCANNED) do
-        for _, file in ipairs(os.files(path.join(repository, folder, "**.lua"))) do
-            for _, number in ipairs(unscoped(file)) do
-                table.insert(found, string.format("%s:%d runs xmake f, build, install or require without -P: the project then is the outermost xmake.lua above its folder, which is the checkout's root project, and that project requires packages a nested configure must not wait for inside a package install", path.relative(file, repository), number))
+    for _, folder in ipairs(os.dirs(path.join(repository, "*"))) do
+        local name = path.filename(folder)
+        if not name:startswith(".") and name ~= "build" then
+            for _, file in ipairs(os.files(path.join(folder, "**.lua"))) do
+                for _, number in ipairs(unscoped(file)) do
+                    table.insert(found, string.format("%s:%d runs xmake f, build, install or require without -P: the project then is the outermost xmake.lua above its folder, which is the checkout's root project, and that project requires packages a nested configure must not wait for inside a package install", path.relative(file, repository), number))
+                end
             end
         end
     end

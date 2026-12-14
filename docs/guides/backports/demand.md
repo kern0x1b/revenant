@@ -45,7 +45,7 @@ of these holds. An item absent from the SDK is not counted: it is the app's own 
 counts those apart. `items.tsv` names the source of each status in its `via` column.
 
 The Backports set is read from the tree, not only from the build. The lowered member list,
-`toolchain/src/lowering/lowered-members.txt`, names every class, C function, global variable, protocol and member that
+`frameworks/Backports/modules/revenant/apple/lowering/lowered-members.txt`, names every class, C function, global variable, protocol and member that
 the sources lower, and it is read whether or not the tree is built. Every folder of `frameworks/Backports/src` is a
 framework the Backports provide, and the `public` Swift types declared in those folders are backported types. The objects
 of `--objects` add what the first two do not name. A component whose sources are in the tree is read the same way

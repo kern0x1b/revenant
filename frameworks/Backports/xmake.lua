@@ -1,3 +1,4 @@
+add_moduledirs(path.join(os.scriptdir(), "modules"))
 local component = get_config("component") or ""
 local selected_for_swiftui = component == "SwiftUI" and (os.getenv("REVENANT_BACKPORTS_LIBRARIES") or "") ~= ""
 if component ~= "" and component ~= "Backports" and component ~= "Swift" and not selected_for_swiftui then
@@ -60,7 +61,6 @@ if is_plat("iphoneos") then
     target("RevenantCoding")
         set_kind("static")
         add_rules("revenant::apple-ios")
-        set_values("apple.lowered_objc", "false")
         set_optimize("smallest")
         add_cflags("-Os", "-fvisibility=hidden")
         add_mflags("-fobjc-arc")
@@ -72,7 +72,6 @@ if is_plat("iphoneos") then
         target("RevenantCKWebAuth")
             set_kind("static")
             add_rules("revenant::apple-ios")
-            set_values("apple.lowered_objc", "false")
             set_optimize("smallest")
             add_cflags("-Os", "-fvisibility=hidden", "-fno-strict-aliasing")
             add_files(path.join(WEBAUTH, "RevenantCKWebAuth.c"))
@@ -84,7 +83,6 @@ if is_plat("iphoneos") then
     target("revenant-callkit-screen")
         set_default(false)
         add_rules("revenant::tweak")
-        set_values("apple.lowered_objc", "false")
         add_files(path.join(TWEAK, "RevenantCallScreenTweak.m"))
         add_frameworks("UIKit", "Foundation", "QuartzCore", "CoreGraphics")
         set_values("tweak.filter", path.join(TWEAK, "springboard.plist"))
@@ -96,7 +94,6 @@ if is_plat("iphoneos") then
     target("revenant-alticon")
         set_default(false)
         add_rules("revenant::tweak")
-        set_values("apple.lowered_objc", "false")
         add_files(path.join(ALTICON, "RevenantAlternateIconTweak.m"))
         add_frameworks("UIKit", "Foundation", "QuartzCore", "CoreGraphics")
         set_values("tweak.filter", path.join(ALTICON, "springboard.plist"))
@@ -106,8 +103,8 @@ if is_plat("iphoneos") then
     for _, library in ipairs(LIBRARIES) do
         target(library.name)
             set_kind("shared")
+            set_values("revenant.library", "shared")
             add_rules("revenant::apple-ios")
-            set_values("apple.lowered_objc", "false")
             if library.gap then
                 open_gap(table.unpack(library.gap))
             end
@@ -341,7 +338,6 @@ if is_plat("iphoneos") and not SELECTED then
         set_kind("binary")
         set_default(false)
         add_rules("revenant::daemon")
-        set_values("apple.lowered_objc", "false")
         add_files("tests/device_probe/markdown_dump_main.m", "src/Foundation/NSAttributedStringMarkdown15.m", "src/Foundation/RevenantMarkdownParser.m", "src/Foundation/RevenantMarkdownEntities.m",
                   "src/Foundation/NSAttributedStringMarkdownSourcePosition.m", "src/Foundation/NSPresentationIntent15.m", "src/Foundation/NSURL+Encoding17.m",
                   "src/Foundation/NSURLComponents+Encoding17.m", "src/Foundation/NSURLComponents.m", "src/Foundation/RevenantURLGrammar.m", "src/Foundation/RevenantURLParser.m",
@@ -355,7 +351,6 @@ if is_plat("iphoneos") and not SELECTED then
         set_kind("binary")
         set_default(false)
         add_rules("revenant::daemon")
-        set_values("apple.lowered_objc", "false")
         add_files("tests/AVFoundation/track_frame_duration_test.m", "src/AVFoundation/AVAssetTrackFrameDuration7.m")
         add_includedirs("tests/Foundation")
         add_mflags("-fobjc-arc", "-Wno-unguarded-availability-new", "-Wno-unguarded-availability")
@@ -375,6 +370,8 @@ else
                                   network = "network_test.lua", networkpath = "network_path_test.lua", networktls = "network_tls_test.lua",
                                   networktlslistener = "network_tls_listener_test.lua", securetransport = "security_ssl_test.lua",
                                   storekit = "storekit_test.lua", attachment = "attachment_bounds_test.lua", lowering = "lowering_test.lua",
+                                  lowered_import = "lowered_import_test.lua", sincospi_header = "sincospi_header_test.lua",
+                                  os_unfair_lock_header = "os_unfair_lock_header_test.lua", photos_picker_citations = "photos_picker_citations_test.lua",
                                   ast_names = "ast_names_test.lua", compression = "compression_roundtrip_test.lua",
                                   markdownparser = "markdown_parser_oracle_test.lua", constants = "constants_test.lua", iosurface = "iosurface_test.lua",
                                   baseline_offset = "baseline_offset_oracle_test.lua", sec_access_control = "security_access_control_test.lua",
@@ -411,7 +408,6 @@ if is_plat("iphoneos") and get_config("tests") == "device" and not SELECTED then
         set_kind("binary")
         set_default(false)
         add_rules("revenant::apple-ios")
-        set_values("apple.lowered_objc", "false")
         on_load(function (target)
             target:add("defines", 'REVENANT_BACKPORTS_LIB="' .. import("revenant.apple.device_layout", {anonymous = true}).lib("org.revenant.backports") .. '"')
         end)
@@ -433,7 +429,6 @@ if is_plat("iphoneos") and get_config("tests") == "device" and not SELECTED then
         set_kind("shared")
         set_default(false)
         add_rules("revenant::apple-ios")
-        set_values("apple.lowered_objc", "false")
         add_files(path.join(RUNTIME, "probe", "weak_probe.c"))
         add_frameworks("Foundation")
     target_end()
@@ -442,7 +437,6 @@ if is_plat("iphoneos") and get_config("tests") == "device" and not SELECTED then
         set_kind("shared")
         set_default(false)
         add_rules("revenant::apple-ios")
-        set_values("apple.lowered_objc", "false")
         add_files(path.join(RUNTIME, "probe", "interpose_probe.c"))
         on_load(function (target)
             target:add("shflags", "-Wl,-install_name," .. import("revenant.apple.device_layout", {anonymous = true}).lib("org.revenant.backports") .. "/libRevenantInterposeProbe.dylib", {force = true})
@@ -453,7 +447,6 @@ if is_plat("iphoneos") and get_config("tests") == "device" and not SELECTED then
         set_kind("shared")
         set_default(false)
         add_rules("revenant::apple-ios")
-        set_values("apple.lowered_objc", "false")
         add_files(path.join(RUNTIME, "probe", "missing_probe.c"))
         add_frameworks("Foundation")
         add_shflags("-Wl,-U,_OBJC_CLASS_$_RevenantNoSuchClass", {force = true})
@@ -463,7 +456,6 @@ if is_plat("iphoneos") and get_config("tests") == "device" and not SELECTED then
         set_kind("shared")
         set_default(false)
         add_rules("revenant::apple-ios")
-        set_values("apple.lowered_objc", "false")
         add_files(path.join(RUNTIME, "probe", "system_stand_in.m"))
         add_frameworks("Foundation")
         on_load(function (target)
@@ -475,7 +467,6 @@ if is_plat("iphoneos") and get_config("tests") == "device" and not SELECTED then
         set_kind("shared")
         set_default(false)
         add_rules("revenant::apple-ios")
-        set_values("apple.lowered_objc", "false")
         add_files(path.join(RUNTIME, "probe", "stale_avfoundation.m"))
         add_frameworks("Foundation")
         on_load(function (target)
@@ -487,7 +478,6 @@ if is_plat("iphoneos") and get_config("tests") == "device" and not SELECTED then
         set_kind("shared")
         set_default(false)
         add_rules("revenant::apple-ios")
-        set_values("apple.lowered_objc", "false")
         add_files(path.join(RUNTIME, "probe", "stale_user.m"))
         add_deps("RevenantStaleAVFoundationProbe")
         add_frameworks("Foundation")
@@ -559,7 +549,6 @@ if is_plat("iphoneos") and not SELECTED then
         set_kind("binary")
         set_default(false)
         add_rules("revenant::apple-ios", "backports.aliased")
-        set_values("apple.lowered_objc", "false")
         add_deps("RevenantCKWebAuth")
         before_build(function (target)
             local fixtures = path.join(target:autogendir(), "keydata")

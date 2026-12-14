@@ -245,7 +245,7 @@ a member stands on something weaker than a host oracle, or on an assumption that
 - `NWPath usesInterfaceType:` (`src/Network/NWPathMonitor.swift`): the interface comes from the flags and the interface names.
   `NWConnection`'s path is the default route, not the connection's own route, so a loopback connection reports wifi where
   Apple reports loopback. The Swift code is not built for armv7 here; the swift job builds it.
-- `protocol_status` in `toolchain/modules/revenant/apple/lowered.lua` counts a property member of a protocol as implemented only when
+- `protocol_status` in `frameworks/Backports/modules/revenant/apple/lowered.lua` counts a property member of a protocol as implemented only when
   a class that adopts the protocol implements it. Method members keep their name-based rule.
 - CKContainer in Swift is not reproduced by the typecheck of `CloudData.swift`'s `fetchRawData`, which passes at
   `armv7-apple-ios6.1.3` with the lowered overlay. The `CKRecord` blocker is in `reference/backports/CloudKit/CKRecord.md`.
@@ -350,7 +350,7 @@ Display's errors on these selectors are on AsyncDisplayKit's protocols, `ASGestu
 `ASScrollViewDelegate` in `ASDisplayNode.h`, which Display's `GestureRecognizerDelegate.swift` wraps. Those declarations
 are Telegram's, so the SDK lowering does not reach them.
 
-`THIRD_PARTY_MODULES` in `toolchain/modules/revenant/apple/lowered.lua` names each header and the protocols it declares, and the
+`THIRD_PARTY_MODULES` in `frameworks/Backports/modules/revenant/apple/lowered.lua` names each header and the protocols it declares, and the
 overlay serves a lowered copy of the header to the compiler the way it serves an SDK header. The app's source is not
 changed. A protocol member is lowered only when a backport consults it through `@selector` in `frameworks/Backports/src`.
 Three are consulted:
@@ -358,9 +358,6 @@ Three are consulted:
 - `shouldRequireFailureOfGestureRecognizer:` and `shouldBeRequiredToFailByGestureRecognizer:` on `ASGestureRecognizerDelegate`,
   consulted by `src/UIKit/UIGestureRecognizer+Failure7.m`.
 - `scrollViewDidChangeAdjustedContentInset:` on `ASScrollViewDelegate`, consulted by `src/UIKit/UIViewController+SafeAreaChanges11.m`.
-
-The project places the module with `apple_lowered_modules` (Telegram: `AsyncDisplayKit=<submodule>/Source/PublicHeaders/AsyncDisplayKit`).
-
 Genuine limit: `accessibilityAttributedScrollStatusForScrollView:` on `ASScrollViewDelegate` is not lowered. Nothing consults
 it, and iOS 6 has no public hook for the scroll status, only the private `_accessibilityScrollStatus`. Lowering it without a
 backport would fake the member. Display's `accessibilityAttributedScrollStatus(for:)` wrapper therefore fails to

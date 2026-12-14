@@ -1,1 +1,0 @@
-authenticationservices_sources_digest = "345dcc551acdf834e453c502d70e2cff"

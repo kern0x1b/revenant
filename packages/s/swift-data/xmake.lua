@@ -5,8 +5,6 @@ package("swift-data")
     set_policy("package.strict_compatibility", true)
     add_configs("apple_sdk", {description = "The iPhoneOS SDK the generated project names: the one the consumer installed, so the package is not built against a second SDK.", type = "string"})
 
-    includes(path.join(os.scriptdir(), "port", "digest.lua"))
-    add_configs("recipe", {description = "The digest of this recipe and the SwiftData sources it builds, so a changed declaration is a different package.", default = swift_data_sources_digest, type = "string", readonly = true})
 
     on_load("iphoneos", function (package)
         local deployment = import("revenant.apple.architectures", {anonymous = true}).package_deployment(package)

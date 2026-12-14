@@ -29,6 +29,4 @@ searched.
 2. Search the tree after the removal with each form above.
 3. Run the tests of the area: `xmake test -P . 'repository/*'`, and the suite of the area. A package that no local
    test builds is not proved by these, so build it as well.
-4. If the file is an input to a package's digest, run `xmake l -P . toolchain/tools/recipe_digests.lua` and read
-   which `port/digest.lua` files move, to see what the change rebuilds. The digest configs are in [the machine guide](machine.md#build-each-package-once).
-5. Put the search in the commit message in one sentence: which forms were searched, and where.
+4. Put the search in the commit message in one sentence: which forms were searched, and where.

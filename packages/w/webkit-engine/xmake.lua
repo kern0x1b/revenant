@@ -20,16 +20,6 @@ package("webkit-engine")
 
     local member = path.join(os.scriptdir(), "..", "..", "..", "frameworks", "WebKit")
     local modules = path.join(member, "src", "modules")
-    local digests = {}
-    local webkit = path.join(os.scriptdir(), "..", "webkit")
-    local inputs = table.join({path.join(os.scriptdir(), "xmake.lua"), path.join(webkit, "xmake.lua"), path.join(member, "tests", "data", "carry-symbols.txt")},
-                              os.files(path.join(webkit, "patches", "*.patch")),
-                              os.files(path.join(member, "src", "modules", "*.lua")), os.files(path.join(member, "src", "compat", "**")))
-    table.sort(inputs)
-    for _, file in ipairs(inputs) do
-        table.insert(digests, path.relative(file, member) .. "=" .. hash.sha256(file))
-    end
-    add_configs("sources", {description = "The digest of this recipe, the WebKit series it builds, the engine module, the compat library and the symbol baseline, so a changed patch, flag or stub is a different engine.", default = hash.strhash128(table.concat(digests, ";")), type = "string", readonly = true})
     add_configs("variant", {description = "system replaces the phone's frameworks beneath Mobile Safari; prefixed renames every class for an application that carries its own engine.", default = "system", type = "string", values = {"system", "prefixed"}})
     add_configs("carried", {description = "all builds JavaScriptCore, WebCore and WebKitLegacy; jsc builds JavaScriptCore alone, the framework a React Native host links, and the prefixed bundle carries only that.", default = "all", type = "string", values = {"all", "jsc"}})
 

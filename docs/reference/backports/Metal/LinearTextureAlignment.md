@@ -2,7 +2,7 @@
 
 `-[MTLDevice minimumLinearTextureAlignmentForPixelFormat:]` is the iOS 11 query for the alignment that `offset` and
 `bytesPerRow` must have when a texture is made over a buffer. Swift sees it as `minimumLinearTextureAlignment(for:)`.
-The device implements it in `frameworks/Backports/src/Metal/MTLDevice11.m`, and `toolchain/src/lowering/lowered-members.txt`
+The device implements it in `frameworks/Backports/src/Metal/MTLDevice11.m`, and `frameworks/Backports/modules/revenant/apple/lowering/lowered-members.txt`
 lists it as a protocol member of `MTLDevice`, so the lowered SDK carries no availability for it.
 
 ## What it returns

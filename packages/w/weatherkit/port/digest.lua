@@ -1,1 +1,0 @@
-weatherkit_sources_digest = "cab10e17f9590f244033ac863bb7ca9e"

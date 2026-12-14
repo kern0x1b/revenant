@@ -1,5 +1,5 @@
 local USAGE = [[usage: xmake l -P . frameworks/ReactNative/tools/patch_wire.lua RECIPE VERSION PATCH_FILE PATCH_NAME
-  Copies PATCH_FILE to packages/<first letter>/RECIPE/patches/PATCH_NAME and registers it in the recipe's xmake.lua with its
+  Copies PATCH_FILE into the patches folder of the RECIPE recipe as PATCH_NAME and registers it in the recipe's xmake.lua with its
   sha256 on the line after add_versions("VERSION", ...); a registration of the same patch is replaced, so it can be run again
   after the patch changed. Make the patch with `diff -ru a/ios b/ios` between an unpacked copy of the package and an edited one.]]
 
@@ -8,7 +8,7 @@ function main(recipe, version, source, name)
         print(USAGE)
         os.exit(1)
     end
-    local folder = import("recipes", {rootdir = os.scriptdir(), anonymous = true}).folder(os.projectdir(), recipe)
+    local folder = import("recipes", {rootdir = os.scriptdir(), anonymous = true}).folder(recipe)
     local target = path.join(folder, "patches", name)
     os.mkdir(path.directory(target))
     os.cp(source, target)

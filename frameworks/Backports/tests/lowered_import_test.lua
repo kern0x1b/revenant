@@ -8,18 +8,18 @@ local PROBE = table.concat({
     "",
 }, "\n")
 
-function failures(arguments)
+local function failures(sdk)
     local found = {}
     local output = workspace.fresh("lowered-import")
     os.rm(output)
     os.mkdir(output)
-    local vfs = lowered.overlay(arguments.sdk, path.join(output, "overlay"))
+    local vfs = lowered.overlay(sdk, path.join(output, "overlay"))
     local source = path.join(output, "probe.m")
     io.writefile(source, PROBE)
     local object = path.join(output, "probe.o")
     local log = path.join(output, "compile.log")
-    local built = os.execv(arguments.clang, {"-target", "armv7-apple-ios6.0", "-miphoneos-version-min=6.0", "-Wno-incompatible-sysroot",
-                                             "-isysroot", arguments.sdk, "-ivfsoverlay", vfs, "-fobjc-arc", "-c", source, "-o", object},
+    local built = os.execv("xcrun", {"clang", "-target", "armv7-apple-ios6.0", "-miphoneos-version-min=6.0", "-Wno-incompatible-sysroot",
+                                     "-isysroot", sdk, "-ivfsoverlay", vfs, "-fobjc-arc", "-c", source, "-o", object},
                            {try = true, stdout = log, stderr = log})
     if built ~= 0 then
         table.insert(found, "the probe does not compile for armv7 iOS 6 with the lowered Foundation headers: " .. (io.readfile(log) or ""))
@@ -80,4 +80,9 @@ function failures(arguments)
     end
     io.write("lowered_import: " .. #weak .. " device-absent externs, 0 strong, " .. present .. " stays strong\n")
     return found
+end
+
+function main()
+    local found = failures(workspace.sdk())
+    assert(#found == 0, table.concat(found, "\n"))
 end
