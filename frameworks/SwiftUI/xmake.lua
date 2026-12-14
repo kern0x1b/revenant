@@ -37,7 +37,7 @@ if is_plat("iphoneos") then
     end
 
     local function demo_application(identifier, name, ...)
-        add_rules("@addon/revenant/app", "@addon/revenant/swift")
+        add_rules("revenant::app", "revenant::swift")
         add_deps("SwiftUI")
         add_packages("combine")
         add_files("examples/showcase/*.swift")
@@ -53,7 +53,7 @@ if is_plat("iphoneos") then
     end
 
     local function probe_daemon(control, ...)
-        add_rules("@addon/revenant/daemon", "@addon/revenant/swift")
+        add_rules("revenant::daemon", "revenant::swift")
         add_deps("SwiftUI")
         add_packages("combine")
         add_files(...)
@@ -68,7 +68,7 @@ if is_plat("iphoneos") then
 
     target("SwiftUI")
         set_kind("static")
-        add_rules("@addon/revenant/swift")
+        add_rules("revenant::swift")
         add_packages("combine", {public = true})
         set_optimize("fastest")
         add_files("src/*.swift")
@@ -121,7 +121,7 @@ if is_plat("iphoneos") then
         add_tests("maps-positive", {source = "tests/typechecks/maps/positive.swift"})
         add_tests("maps-negative", {source = "tests/typechecks/maps/negative.swift", rejected = "conform to 'View'"})
         on_test(function (target, opt)
-            local swift = import("@addon.revenant.apple.swift")
+            local swift = import("revenant.apple.swift")
             local module = target:dep("SwiftUI")
             local toolchain = module:toolchain("apple-ios")
             toolchain:load()

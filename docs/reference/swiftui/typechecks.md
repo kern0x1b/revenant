@@ -1,7 +1,7 @@
 # Builder typechecks
 
 `frameworks/SwiftUI/tests/typechecks/` holds snippets the result builders must accept or refuse, each one a test of the
-`SwiftUITypeChecks` target: `./xmakew test -P . SwiftUITypeChecks/*` from the top of revenant, after the `SwiftUI`
+`SwiftUITypeChecks` target: `xmake test -P . SwiftUITypeChecks/*` from the top of revenant, after the `SwiftUI`
 target is built. A positive snippet passes when it compiles with nothing said; a negative one passes when the
 compiler refuses it and its first error names the reason the snippet exists. Each test's compiler output is in
 the target's autogen folder, `<name>.log`.

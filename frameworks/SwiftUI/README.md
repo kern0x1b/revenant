@@ -9,11 +9,11 @@ It is a Swift module named `SwiftUI`, built on the UIKit of iOS 6, with [Combine
 From the top of revenant:
 
 ```bash
-./xmakew f -P . -p iphoneos -a armv7 -y
-./xmakew build -P . SwiftUI SwiftUIDemo SwiftUISnapshots SwiftUITests
-./xmakew test -P . SwiftUITypeChecks/*
-./xmakew l -P . frameworks/SwiftUI/tools/emulate.lua tests
-./xmakew l -P . frameworks/SwiftUI/tools/emulate.lua snapshots
+xmake f -P . -p iphoneos -a armv7 -y
+xmake build -P . SwiftUI SwiftUIDemo SwiftUISnapshots SwiftUITests
+xmake test -P . SwiftUITypeChecks/*
+xmake l -P . frameworks/SwiftUI/tools/emulate.lua tests
+xmake l -P . frameworks/SwiftUI/tools/emulate.lua snapshots
 ```
 
 The requirements, the tools and the checks that gate a change are in [build, run and test](../../docs/guides/swiftui/build-and-test.md). The layout is in the [contributor guide](../../docs/guides/swiftui/contributing.md), and every document is in [the index](../../docs/README.md).

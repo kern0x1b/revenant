@@ -3,13 +3,13 @@ import("core.project.project")
 
 local tree = import("lib.tree", {rootdir = os.scriptdir(), anonymous = true})
 
-local USAGE = [==[usage: ./xmakew l frameworks/SwiftUI/tools/api_surface.lua [prepare | apple [MODULE...]]
+local USAGE = [==[usage: xmake l frameworks/SwiftUI/tools/api_surface.lua [prepare | apple [MODULE...]]
   prepare   copy the SwiftUI framework of the iOS 16.4 SDK with its interface patched, for swift-api-digester
   apple     write Apple's 26.2 surface, one row per declaration, to apple-26-surface.tsv in the run folder, which
             api_invented.lua reads; it builds the surftool of tests/surface first
   (none)    prepare if needed, then dump Apple's and this module's API, list the gaps (api_diff.lua) and the
             public names Apple's 26.2 does not declare (api_invented.lua); STRICT=1 makes an invented name a failure.
-Run it from the top of revenant, configured for iphoneos, after ./xmakew build -P . SwiftUI.]==]
+Run it from the top of revenant, configured for iphoneos, after xmake build -P . SwiftUI.]==]
 
 local SDK_VERSION = "16.4"
 local APPLE_ENTRY = {"Swift", "SwiftUI", "SwiftUICore", "Foundation", "CoreFoundation", "Combine", "Observation", "CoreGraphics", "UIKit"}
@@ -69,7 +69,7 @@ local function module_flags()
     config.load()
     local swiftui = project.target("SwiftUI")
     if not swiftui or not swiftui:pkg("swift-runtime") then
-        raise("the project has no SwiftUI target with its packages: run this from the top of revenant, configured with ./xmakew f -P . -p iphoneos -a armv7\n%s", USAGE)
+        raise("the project has no SwiftUI target with its packages: run this from the top of revenant, configured with xmake f -P . -p iphoneos -a armv7\n%s", USAGE)
     end
     local runtime = swiftui:pkg("swift-runtime")
     local swiftc = assert(table.wrap((runtime:envs() or {}).SWIFT_EXEC)[1], "swift-runtime names no compiler; reinstall it")
@@ -84,7 +84,7 @@ local function module_flags()
         end
     end
     if not os.isdir(path.join(swiftui:autogendir(), "swift", "SwiftUI.swiftmodule")) then
-        raise("%s holds no SwiftUI.swiftmodule: build it first, ./xmakew build -P . SwiftUI", path.join(swiftui:autogendir(), "swift"))
+        raise("%s holds no SwiftUI.swiftmodule: build it first, xmake build -P . SwiftUI", path.join(swiftui:autogendir(), "swift"))
     end
     return path.join(path.directory(swiftc), "swift-api-digester"), flags
 end

@@ -1,8 +1,8 @@
-local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
+local layout = import("revenant.apple.device_layout", {anonymous = true})
 local tree = import("lib.tree", {rootdir = os.scriptdir(), anonymous = true})
 local driver = import("driver", {rootdir = path.join(os.scriptdir(), "..", "tests", "package"), anonymous = true})
 
-local USAGE = [[usage: ./xmakew l frameworks/SwiftUI/tools/emulate.lua tests|snapshots|perf|package [options]
+local USAGE = [[usage: xmake l frameworks/SwiftUI/tools/emulate.lua tests|snapshots|perf|package [options]
   tests                     the engine tests (SwiftUITests) as the guest's first process
   snapshots [--accept] [--only=NAME]
                             the snapshot bundle through SpringBoard, its trees against tests/data/snapshots/

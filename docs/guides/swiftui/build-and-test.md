@@ -7,23 +7,23 @@
   `swift-runtime`, `libcxx`, the iOS SDK and the tools are packages the project requires. The `frameworks/Backports`
   targets are the project's own. An app outside revenant takes the packages that `xmake package` writes for our targets; see
   [the architecture](../../explanation/architecture.md).
-- To run the tests and rendered scenarios: revenant's emulator, which `./xmakew emulate -P .` drives once the project is
+- To run the tests and rendered scenarios: revenant's emulator, which `xmake emulate -P .` drives once the project is
   configured with `--emulate=y`. `frameworks/SwiftUI/tools/emulate.lua` does that configure itself; use the emulator the way the
   repository's skill `emulator-session` says.
-- To measure on hardware: an iPhone 4S or an iPad 2 on iOS 6.1.3, claimed with `./xmakew device -P .` (skill
+- To measure on hardware: an iPhone 4S or an iPad 2 on iOS 6.1.3, claimed with `xmake device -P .` (skill
   `device-session`).
 
 Run output (logs, pictures, API dumps, the copy of Apple's framework) goes under `.cache/scratch/<task>/swiftui/`,
-never into the tree; `toolchain/modules/workspace.lua` names the task and the iOS 26.2 SDK the tools read.
+never into the tree; `toolchain/modules/revenant/workspace.lua` names the task and the iOS 26.2 SDK the tools read.
 
 ## Build
 
 From the top of revenant:
 
 ```bash
-./xmakew f -P . -p iphoneos -a armv7 -y
-./xmakew build -P . SwiftUI SwiftUIDemo SwiftUISnapshots SwiftUITests
-./xmakew test -P . SwiftUITypeChecks/*                 # the Table and TabContent builders accept and refuse what Apple's do
+xmake f -P . -p iphoneos -a armv7 -y
+xmake build -P . SwiftUI SwiftUIDemo SwiftUISnapshots SwiftUITests
+xmake test -P . SwiftUITypeChecks/*                 # the Table and TabContent builders accept and refuse what Apple's do
 ```
 
 The build does not check the ledger (`docs/reference/swiftui/ledger.md`); the counts in it are kept by hand. The count of
@@ -33,7 +33,7 @@ carries.
 
 ## Usage
 
-From the top of revenant, each a `./xmakew l -P . frameworks/SwiftUI/tools/<script>`:
+From the top of revenant, each a `xmake l -P . frameworks/SwiftUI/tools/<script>`:
 
 ```bash
 emulate.lua tests                        # the engine tests, in the emulator
@@ -53,7 +53,7 @@ The package path installs the platform package `org.revenant.backports` and the 
 and did not crash:
 
 ```bash
-./xmakew l -P . frameworks/SwiftUI/tools/emulate.lua package
+xmake l -P . frameworks/SwiftUI/tools/emulate.lua package
 ```
 
 It reconfigures the project with the emulator and the demo component, and restores its options afterwards. It is a tool

@@ -1,10 +1,10 @@
-local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
+local layout = import("revenant.apple.device_layout", {anonymous = true})
 local text = import("lib.text", {rootdir = os.scriptdir(), anonymous = true})
 local tree = import("lib.tree", {rootdir = os.scriptdir(), anonymous = true})
 local outcome = import("lib.outcome", {rootdir = os.scriptdir(), anonymous = true})
 local picture = import("lib.picture", {rootdir = os.scriptdir(), anonymous = true})
 
-local USAGE = [[usage: ./xmakew l frameworks/SwiftUI/tools/device.lua ACTION ..., from a folder whose device.env names the claimed phone
+local USAGE = [[usage: xmake l frameworks/SwiftUI/tools/device.lua ACTION ..., from a folder whose device.env names the claimed phone
   copy LOCAL REMOTE                 a file to the phone
   fetch REMOTE LOCAL                a file from the phone
   shots [--live [--accept] [--calibrate=N] | --gesture] SCENARIO...
@@ -30,7 +30,7 @@ local ROW_CENTRE_POINTS = 42
 local EXTERNAL_TOUCHES = {["swipe-real"] = {"drag 0.974 ROW 0.70 ROW", "tap 0.941 ROW"}}
 
 local function phone()
-    local device = import("@addon.revenant.device", {anonymous = true})
+    local device = import("revenant.device", {anonymous = true})
     local settings = device.bind(os.curdir())
     local key = settings.udid ~= "" and settings.udid
     if not key and settings.host ~= "127.0.0.1" then
@@ -104,7 +104,7 @@ local function guest_stamp()
         table.insert(digests, path.filename(file) .. "=" .. hash.sha256(file))
     end
     table.insert(digests, "daemon=" .. hash.sha256(path.join(os.projectdir(), "toolchain", "rules", "daemon", "xmake.lua")))
-    table.insert(digests, "sdk=" .. import("@addon.revenant.workspace", {anonymous = true}).sdk())
+    table.insert(digests, "sdk=" .. import("revenant.workspace", {anonymous = true}).sdk())
     table.sort(digests)
     return hash.strhash128(table.concat(digests, ";"))
 end
@@ -145,7 +145,7 @@ end
 local function install(device, settings)
     local app = tree.demo()
     if not os.isdir(app) then
-        raise("%s does not exist: build it first, ./xmakew build -P . SwiftUIDemo", app)
+        raise("%s does not exist: build it first, xmake build -P . SwiftUIDemo", app)
     end
     tools(device, settings)
     local scratch = tree.fresh("device-install")
@@ -339,7 +339,7 @@ local function run_shots(arguments)
             start(device, settings, "touch /var/revenant/snapshots.on /var/revenant/snapshots.png; printf %s " .. scenario
                   .. " > /var/revenant/snapshots.only; chmod 666 /var/revenant/snapshots.*")
             if not wait_for(device, settings, "snapshots done", 40, 3000) then
-                print("%s: the app did not finish; ./xmakew l frameworks/SwiftUI/tools/device.lua crash reads its crash report", scenario)
+                print("%s: the app did not finish; xmake l frameworks/SwiftUI/tools/device.lua crash reads its crash report", scenario)
             else
                 for _, extension in ipairs({"png", "txt"}) do
                     local file = path.join(out, scenario .. "." .. extension)
@@ -437,7 +437,7 @@ end
 
 local function symbolicate(file, binary)
     if not os.isfile(file) then
-        raise("%s: no such report; ./xmakew l frameworks/SwiftUI/tools/device.lua crash fetches the latest from the claimed device", file)
+        raise("%s: no such report; xmake l frameworks/SwiftUI/tools/device.lua crash fetches the latest from the claimed device", file)
     end
     if not os.isfile(binary) then
         raise("%s: no such binary; build SwiftUIDemo first", binary)
