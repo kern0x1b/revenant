@@ -50,14 +50,11 @@ ls build/*.deb                                 # the file names the writer print
 
 To install on the phone that `device.env` names, copy each package and run `dpkg` on the phone. `xmake device install -P .` does the
 same for every package the root project writes, which includes the test probes and the tweaks, so it is not the way to install only the
-Backports package. Set the claim holder for the shell first, then claim the device:
+Backports package:
 
 ```sh
-export REVENANT_DEVICE_HOLDER=<name>
-xmake device -P . --minutes=30 claim
 xmake l -P . frameworks/SwiftUI/tools/device.lua copy build/<package>.deb /tmp/<package>.deb
 xmake device -P . run "dpkg --install /tmp/<package>.deb && rm --force /tmp/<package>.deb"
-xmake device -P . release
 ```
 
 The version the phone now has is the one `dpkg -l | grep revenant` lists, run on the phone through `device run` with the same claim.
