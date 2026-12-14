@@ -73,6 +73,37 @@ package("swift-runtime")
         local platform_root, overlays, uikit = os.curdir(), path.absolute("overlays"), path.absolute("uikit")
         recipes.place_resource(package, "overlays", overlays)
         recipes.place_resource(package, "uikit", uikit)
+        local called, missing = {}, {}
+        for name in io.readfile(path.join(overlays, "stdlib", "public", "SwiftShims", "DispatchOverlayShims.h")):gmatch("revenant_([%w_]+)") do
+            called[name] = true
+        end
+        if #table.orderkeys(called) == 0 then
+            raise("the Dispatch overlay's shim header names no revenant_ shim of apple-compat")
+        end
+        local provided = compat.provided("iOS")
+        for _, name in ipairs(table.orderkeys(called)) do
+            local symbol
+            for _, candidate in ipairs({name, "dispatch_" .. name, "dispatch_" .. name .. "$V2", name .. "$V2"}) do
+                if provided[candidate] ~= nil then
+                    symbol = candidate
+                    break
+                end
+            end
+            if not symbol then
+                table.insert(missing, "the Dispatch overlay calls revenant_" .. name .. ", which apple-compat does not provide")
+            else
+                for _, deployment in ipairs({"6.0", "8.0", "10.0"}) do
+                    local linked = compat.needed(deployment)
+                    if not table.contains(linked, symbol) then
+                        table.insert(missing, "the Dispatch overlay calls revenant_" .. name .. ", so apple-compat must link " ..
+                                     symbol .. " into an image built at iOS " .. deployment)
+                    end
+                end
+            end
+        end
+        if #missing > 0 then
+            raise("%s", table.concat(missing, "\n"))
+        end
         local parallel = import("revenant.parallel", {anonymous = true})
 
         local marked = os.getenv("SWIFTRT_PROFILE") and {} or nil
