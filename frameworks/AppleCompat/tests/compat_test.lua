@@ -655,16 +655,18 @@ local function caller_failures(folder, headers)
     return {}
 end
 
-local function sources_failures(opt)
-    local folder = import("apple.compat", {rootdir = opt.modules, anonymous = true}).sources()
+local COMPAT = path.join(os.projectdir(), "frameworks", "AppleCompat", "src", "apple-compat")
+
+local function sources_failures()
+    local folder = COMPAT
     if not os.isfile(path.join(folder, "xmake.lua")) or not os.isdir(path.join(folder, "src")) or not os.isdir(path.join(folder, "include", "revenant")) then
-        return {"apple.compat.sources() names " .. folder .. ", which is not the apple-compat sources"}
+        return {"the apple-compat sources are not at " .. folder}
     end
     return {}
 end
 
 function failures(opt)
-    local compat = opt.compat or import("apple.compat", {rootdir = opt.modules, anonymous = true}).sources()
+    local compat = opt.compat or COMPAT
     local shims = path.absolute(path.join(compat, "src"))
     local headers = path.absolute(path.join(compat, "include", "revenant"))
     local folder = fixtures.scratch()
