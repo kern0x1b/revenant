@@ -161,7 +161,6 @@ target("RNHost")
         target:set("values", "revenant.control", path.join(os.projectdir(), key("controlFile") or path.join("packaging", "control-rnhost")))
     end)
     add_values("app.resources", path.relative(get_config("rn-bundle"), os.scriptdir()))
-    set_values("app.frameworks", "libcxx")
     if os.getenv("RN_WEBKIT") then
         add_values("app.frameworks", "webkit-engine-prefixed")
     end
