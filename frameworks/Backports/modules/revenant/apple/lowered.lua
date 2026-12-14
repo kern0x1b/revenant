@@ -2863,20 +2863,6 @@ local function third_party_lowering(entry, consulted, markers)
     return (lowering_of(text, {classes = {}, functions = {}, globals = {}, protocols = protocols, protocol_members = members, markers = markers}))
 end
 
-function third_party_modules(text)
-    local modules = {}
-    for entry in (text or ""):gmatch("[^;]+") do
-        if entry:match("%S") then
-            local name, directory = entry:match("^%s*([%w_]+)%s*=%s*(.-)%s*$")
-            if not name or directory == "" then
-                raise("apple_lowered_modules entry '%s' is not name=directory", entry)
-            end
-            modules[name] = directory
-        end
-    end
-    return modules
-end
-
 local function remove_unwritten(folder, written)
     for _, file in ipairs(os.files(path.join(folder, "**"))) do
         if not written[path.absolute(file)] then
