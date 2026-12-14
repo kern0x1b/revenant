@@ -3,7 +3,6 @@ package("webkit-engine")
     set_description("JavaScriptCore, WebCore and WebKitLegacy for armv7 and iOS 6, built from the webkit package's patched tree with CMake against the port's libraries: system stages the frameworks in the rev-fw folder of the device layout in place of the phone's own, prefixed lays them out for an application's Frameworks folder with every class renamed")
     set_license("LGPL-2.1-or-later AND BSD-2-Clause")
     set_policy("package.strict_compatibility", true)
-    set_policy("package.links_dependencies", true)
 
     local JSC_API = {"JSGlobalContextCreateInGroup", "JSGlobalContextRetain", "JSGlobalContextRelease", "JSContextGetGlobalObject",
                      "JSGlobalContextSetInspectable", "JSEvaluateScript", "JSClassCreate", "JSObjectMake", "JSValueIsObjectOfClass",
@@ -39,7 +38,8 @@ package("webkit-engine")
     add_deps("revenant@openssl", {alias = "openssl"})
     add_deps("revenant@libcxx", {alias = "libcxx"})
     add_deps("revenant@ldid 2.1.5-procursus7+23.gaf86971", {alias = "ldid", host = true})
-    add_deps("revenant@llvm 23.1.3", {alias = "llvm", host = true, configs = {libraries = true}})
+    add_deps("revenant@iphoneos-firmware 6.0+iPod4.1", {alias = "iphoneos-firmware", host = true, private = true})
+    add_deps("revenant@llvm 21.1.6", {alias = "llvm", host = true})
 
     on_install("iphoneos", function (package)
         import("engine", {rootdir = modules, anonymous = true}).install(package)
@@ -73,7 +73,7 @@ package("webkit-engine")
             local identity = "@executable_path/Frameworks/JavaScriptCore.framework/JavaScriptCore"
             assert(os.iorunv("otool", {"-D", jsc}):find(identity, 1, true), "the prefixed JavaScriptCore is not installed as " .. identity)
         else
-            local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
+            local layout = import("revenant.apple.device_layout", {anonymous = true})
             for _, framework in ipairs({"JavaScriptCore", "WebCore", "WebKit"}) do
                 assert(os.isfile(path.join(layout.within(package:installdir("stage"), layout.lib("rev-fw")), framework .. ".framework", framework)), framework .. " is not staged")
             end

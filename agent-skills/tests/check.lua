@@ -243,7 +243,7 @@ end
 
 function main(project, scenario, plugin, evidence)
     if not project or not scenario or not plugin then
-        raise("usage: ./xmakew l agent-skills/tests/check.lua PROJECT_DIR SCENARIO_DIR PLUGIN_DIR [EVIDENCE_DIR]")
+        raise("usage: xmake l agent-skills/tests/check.lua PROJECT_DIR SCENARIO_DIR PLUGIN_DIR [EVIDENCE_DIR]")
     end
     os.exit(verdict(project, scenario, plugin, evidence) and 0 or 1)
 end

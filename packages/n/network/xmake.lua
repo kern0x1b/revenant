@@ -1,5 +1,5 @@
 package("network")
-    set_homepage("https://github.com/kern0x1b/revenant/tree/main/frameworks/Backports")
+    set_homepage("https://github.com/revenant-ios/revenant/tree/main/frameworks/Backports")
     set_description("The Network framework's Swift module as one dylib a port writes `import Network` for, built against the revenant@swift-runtime a port carries: the endpoints, the path monitor, and connections over TCP and UDP sockets; TLS is not yet backported")
     set_license("MIT")
     set_policy("package.strict_compatibility", true)
@@ -25,7 +25,7 @@ package("network")
     on_install("iphoneos", function (package)
         local root = path.translate(path.join(package:scriptdir(), "..", "..", ".."))
         if package:config("evolution") then
-            local swift = import("@addon.revenant.apple.swift", {anonymous = true})
+            local swift = import("revenant.apple.swift", {anonymous = true})
             local toolchain = assert(package:toolchains(), "network is built with the apple-ios toolchain")[1]
             toolchain:load()
             local runtime = assert(package:dep("swift-runtime"), "network is compiled against revenant@swift-runtime")
@@ -68,7 +68,7 @@ package("network")
             print("%s: libswiftNetwork.dylib is in %s", package:name(), package:installdir("lib"))
             return
         end
-        import("@addon.revenant.apple.wrapper", {anonymous = true}).install(package, {root = root,
+        import("revenant.apple.wrapper", {anonymous = true}).install(package, {root = root,
             includes = {path.join(root, "frameworks", "Backports", "src", "Swift")}, targets = {"swiftNetwork"}, modules = true})
         local modules = path.join(package:installdir("lib"), "swift", "iphoneos")
         local clang = path.join(root, "frameworks", "Backports", "src", "Network", "RevenantNetworkC")

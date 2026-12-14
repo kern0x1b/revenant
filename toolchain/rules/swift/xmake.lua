@@ -9,7 +9,7 @@ local function availability_floor_flags(version)
 end
 
 rule("swift")
-    add_deps("@self/apple-ios")
+    add_deps("apple-ios")
     set_extensions(".swift")
 
     on_load(function (target)
@@ -27,7 +27,7 @@ rule("swift")
             return
         end
         if not project.required_package("libcxx") then
-            raise("target(%s) compiles Swift against the runtime it carries, which links the C++ runtime: add_requires(\"revenant@libcxx\", {alias = \"libcxx\"})", target:name())
+            raise("target(%s) compiles Swift against the runtime, which links the C++ runtime: add_requires(\"revenant@libcxx\", {alias = \"libcxx\"})", target:name())
         end
         target:add("packages", "swift-runtime", "libcxx")
     end)
@@ -42,7 +42,7 @@ rule("swift")
                 target:set("policy", "build.fence", true)
             end
         end
-        import("@self.apple.platform").verify_one_runtime(target)
+        import("revenant.apple.platform").verify_one_runtime(target)
         local runtime = target:pkg("swift-runtime")
         -- libc++ and libapple-compat.a provide symbols the Backports export too, and the linker takes the first provider.
         -- xmake applies no linkorders to this link and names the libraries in the packages' order, so the runtime
@@ -53,13 +53,7 @@ rule("swift")
             end)
             target:set("packages", table.unpack(table.join(others, {"swift-runtime", "libcxx"})))
         end
-        if runtime and not runtime:requireconf("configs", "shared") then
-            for _, carried in ipairs({"swift-runtime", "libcxx"}) do
-                target:add("values", "revenant.libraries", carried)
-                target:add("values", "app.frameworks", carried)
-            end
-        end
-        local sourcebatch = target:sourcebatches()["@addon/revenant/swift"] or target:sourcebatches()["swift"]
+        local sourcebatch = target:sourcebatches()["revenant::swift"] or target:sourcebatches()["swift"]
         if sourcebatch and #sourcebatch.sourcefiles > 0 then
             local objectfile = path.join(target:objectdir(), "swift", target:name() .. ".o")
             target:data_set("swift.objectfile", objectfile)
@@ -83,7 +77,7 @@ rule("swift")
         jobgraph:add(target:fullname() .. "/swift/module", function (index, total, jobopt)
             import("core.project.depend")
             import("utils.progress")
-            local swift = import("@self.apple.swift")
+            local swift = import("revenant.apple.swift")
             local objectfile = target:data("swift.objectfile")
             local toolchain = target:toolchain("apple-ios")
             toolchain:load()
@@ -105,7 +99,7 @@ rule("swift")
 
             local floor = table.wrap(target:values("swift.application_floor"))[1]
             if target:pkg("swift-runtime") then
-                local modules, plugins = import("@self.apple.swift_search").search_flags(target)
+                local modules, plugins = import("revenant.apple.swift_search").search_flags(target)
                 local imported = {}
                 for _, dependency in ipairs(target:orderdeps()) do
                     local moduledir = dependency:data("swift.moduledir")

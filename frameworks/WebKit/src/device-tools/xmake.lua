@@ -1,7 +1,7 @@
 local DIR = path.absolute(os.scriptdir())
 
 package("webkit-device-tools")
-    set_homepage("https://github.com/kern0x1b/revenant/tree/main/frameworks/WebKit")
+    set_homepage("https://github.com/revenant-ios/revenant/tree/main/frameworks/WebKit")
     set_description("The probes the WebKit port measures the phone with, docs/reference/webkit/tools.md: revmem, revpid, revtouch and raise-memory-limit, built for the phone and signed with the entitlements each needs")
     set_license("MIT")
     set_policy("package.strict_compatibility", true)
@@ -42,7 +42,7 @@ package("webkit-device-tools")
         end
         os.mkdir(package:installdir("licenses"))
         os.vcp(path.join(DIR, "..", "..", "LICENSE"), package:installdir("licenses"))
-        local signing = import("@addon.revenant.apple.signing", {anonymous = true})
+        local signing = import("revenant.apple.signing", {anonymous = true})
         local ldid = path.join(package:dep("ldid"):installdir(), "bin", "ldid")
         for _, tool in ipairs(TOOLS) do
             local entitlements = path.join(DIR, "entitlements", tool .. ".xml")

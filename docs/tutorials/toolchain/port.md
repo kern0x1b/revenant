@@ -17,17 +17,17 @@ A minimal `xmake.lua` for a tweak:
     set_version("1.0.0")
     set_policy("package.requires_lock", true)
 
-    add_repositories("revenant https://github.com/kern0x1b/revenant.git main")
+    add_repositories("revenant https://github.com/revenant-ios/revenant.git main")
     add_addons("revenant latest")
     set_config("apple_minimum", "6.0")
     includes("@addon/revenant/apple-ios")
-    on_config(function () import("@addon.revenant.binding", {anonymous = true}).check() end)
+    on_config(function () import("revenant.binding", {anonymous = true}).check() end)
 
     set_defaultplat("iphoneos")
     set_defaultarchs("iphoneos|armv7")
 
     target("example")
-        add_rules("@addon/revenant/tweak")
+        add_rules("revenant::tweak")
         add_files("example.m")
         add_frameworks("Foundation")
         set_values("tweak.filter", "packaging/example.plist")
@@ -51,14 +51,12 @@ Pick the target kind to match what the program is: a MobileSubstrate dylib (`twe
 
 The phone is named in `device.env`, with `DEVICE_HOST`, `DEVICE_PORT`, `DEVICE_UDID` and `DEVICE_PASSWORD`. A port with several phones keeps `device.NAME.env` beside it and picks one with `-d NAME`, or with `REVENANT_DEVICE=NAME` for a whole shell. Keep `device.env` out of git: it is gitignored, and so are the other `device.*.env` names.
 
-`xmake device claim` holds the device for one session, so another session's commands on it are refused until the release or the expiry (default 30 minutes). `--holder` names the session, or `REVENANT_DEVICE_HOLDER` does it for a shell. `xmake device release` also erases `/var/root/revenant-scratch/<holder>/`, the one folder a holder keeps its files in on the device.
-
 ### Universal applications
 
 An application that runs on more than one architecture names them:
 
     target("Example")
-        add_rules("@addon/revenant/app")
+        add_rules("revenant::app")
         add_values("apple.architectures", "armv7", "arm64")
         set_values("app.plist-file", "packaging/Info.plist")
 
@@ -73,12 +71,12 @@ A port takes a package by its name and an alias, adds it to the target, and name
     add_deps("UIKitBackports")
 
     target("example")
-        add_rules("@addon/revenant/app")
+        add_rules("revenant::app")
         add_deps("FoundationBackports")
 
 The notification classes are in `UserNotificationsBackports`, not `UIKitBackports`, so an app that uses them adds `add_deps("UserNotificationsBackports")` beside `UIKitBackports`.
 
-The Backport libraries are the component's own targets, and the package a program depends on for them is written by `./xmakew deb -P .`; see [the packages reference](../../reference/toolchain/packages.md#backports). `revenant.libraries` is needed for the check to see the backport dylib as the build's own. Without it, a link fails with "these imports are not exported by the device's iOS", even though the package is there.
+The Backport libraries are the component's own targets, and the package a program depends on for them is written by `xmake deb -P .`; see [the packages reference](../../reference/toolchain/packages.md#backports). `revenant.libraries` is needed for the check to see the backport dylib as the build's own. Without it, a link fails with "these imports are not exported by the device's iOS", even though the package is there.
 
 ### Swift
 
@@ -88,8 +86,8 @@ A Swift target compiles with the `swift` rule, and the packages it needs are nam
     add_requires("revenant@libcxx", {alias = "libcxx"})
 
     target("example")
-        add_rules("@addon/revenant/app")
-        add_rules("@addon/revenant/swift")
+        add_rules("revenant::app")
+        add_rules("revenant::swift")
         add_packages("swift-runtime", "libcxx")
 
 A port that needs only the language core, with no runtime, requires `revenant@swift-embedded` instead and names it the same way. The `swift` rule refuses a project that requires both or neither. `swift.module` sets the module name, and `swift.flags` the flags.

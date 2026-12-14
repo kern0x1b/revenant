@@ -14,9 +14,6 @@ package("tessdata")
     add_urls(raw("tessdata_fast", FAST_COMMIT, "LICENSE"))
     add_versions("2024.03.09", "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30")
 
-    local digest = {hash.sha256(path.join(os.scriptdir(), "xmake.lua"))}
-    add_configs("recipe", {description = "The digest of this recipe, so a changed model list or install step is a different package.", default = hash.strhash128(table.concat(digest, ";")), type = "string", readonly = true})
-
     local FAST = {
         {"deu", "19d219bbb6672c869d20a9636c6816a81eb9a71796cb93ebe0cb1530e2cdb22d"},
         {"eng", "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"},

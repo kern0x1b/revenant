@@ -1,6 +1,6 @@
 local root = path.absolute(path.join(os.scriptdir(), ".."))
 local src = path.join(root, "src", "libSystem")
-local workspace = import("@addon.revenant.workspace", {anonymous = true})
+local workspace = import("revenant.workspace", {anonymous = true})
 
 local DRIVER = [[
 #include <stdio.h>

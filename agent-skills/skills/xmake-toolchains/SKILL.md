@@ -9,7 +9,7 @@ Derived from the `xmake-toolchains` and `xmake-cross-compilation` skills of xmak
 
 An app for old iOS is cross-compiled on the Mac by Revenant's `apple-ios` toolchain. You do not
 choose or define a toolchain: each toolchain rule sets `apple-ios` on its target when the target
-loads, and the `@addon/revenant/apple-ios` include hands it, as a config, to every package the
+loads, and the `revenant::apple-ios` include hands it, as a config, to every package the
 project requires. What you choose is the platform (`iphoneos`), the architecture and
 `apple_minimum`. Read `PROJECT.md` first: its `## Target` names the lowest release, the devices
 and the architectures. Which architecture runs which releases is the skill `project`'s (step 2).

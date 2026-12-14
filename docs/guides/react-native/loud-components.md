@@ -9,7 +9,7 @@ not linked becomes `nil`, and the dictionary literal raises at start, so the app
 component and every view of it would render as nothing.
 
 ```
-./xmakew l -P . frameworks/ReactNative/tools/loud_provider.lua --source RCTThirdPartyComponentsProvider.mm --output FILE [--optional A,B]
+xmake l -P . frameworks/ReactNative/tools/loud_provider.lua --source RCTThirdPartyComponentsProvider.mm --output FILE [--optional A,B]
 ```
 
 writes the copy the host builds instead. A component whose class is missing is left out of the dictionary, written to the log as

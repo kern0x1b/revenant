@@ -1,6 +1,6 @@
-local lowered = import("lowered", {rootdir = path.join(os.scriptdir(), "..", "..", "modules", "apple"), anonymous = true})
-local flat = import("flat_classes", {rootdir = path.join(os.scriptdir(), "..", "..", "modules", "apple"), anonymous = true})
-local workspace = import("workspace", {rootdir = path.join(os.scriptdir(), "..", "..", "modules"), anonymous = true})
+local lowered = import("revenant.apple.lowered", {anonymous = true})
+local flat = import("revenant.apple.flat_classes", {anonymous = true})
+local workspace = import("revenant.workspace", {anonymous = true})
 
 local SYMBOL = "_OBJC_CLASS_$_NSURLComponents"
 
@@ -180,7 +180,7 @@ function failures(arguments)
     if bound:find("(from Foundation)", 1, true) or not bound:find("(dynamically looked up)", 1, true) then
         table.insert(found, "the app's NSURLComponents reference binds to Foundation instead of the flat namespace: " .. bound)
     end
-    local dyld = import("dyld", {rootdir = path.join(os.scriptdir(), "..", "..", "modules", "apple"), anonymous = true})
+    local dyld = import("revenant.apple.dyld", {anonymous = true})
     local outside_source = path.join(output, "outside.c")
     io.writefile(outside_source, "extern char OBJC_CLASS_$_RevenantNotFlat;\nvoid *keep __attribute__((used)) = &OBJC_CLASS_$_RevenantNotFlat;\nint main(void) { return 0; }\n")
     local outside_object = path.join(output, "outside.o")
@@ -223,7 +223,7 @@ function failures(arguments)
     if uikit_bound:find("(from UIKit)", 1, true) or not uikit_bound:find("(dynamically looked up)", 1, true) then
         table.insert(found, "the UIPointerShape reference binds to UIKit instead of the flat namespace: " .. uikit_bound)
     end
-    local cachefile = path.join(workspace.home(), "dyld", "6.0", "dyld_shared_cache_armv7")
+    local cachefile = import("revenant.apple.firmware", {anonymous = true}).cache_of("armv7", "6.0")
     local reported = {}
     for _, entry in ipairs((dyld.missing_imports(cachefile, {app, outside, uikit_app}, output))) do
         table.insert(reported, entry[1] .. " " .. entry[2])

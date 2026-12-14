@@ -4,12 +4,8 @@ package("swift-system")
     set_license("Apache-2.0")
     set_policy("package.strict_compatibility", true)
 
-    add_urls("https://github.com/apple/swift-system/archive/refs/tags/$(version).tar.gz")
-    add_versions("1.8.1", "5610bea8f1f390895137247e7e6aa6bf89a6cd108d75d3368aba5da3f06f0d7a")
-
-    includes(path.join(os.scriptdir(), "port", "digest.lua"))
-    add_configs("sources", {description = "The digest of this recipe, its patches and the apple-compat calls it builds, so a changed step is a different package.",
-                            default = swift_system_sources_digest, type = "string", readonly = true})
+    add_urls("https://github.com/revenant-ios/swift-system/archive/8158f55678ef267202d85828aa18c47dae667b78.tar.gz")
+    add_versions("1.8.1", "c5516399c9c679a4209d129e0acf5d2f28e135f6474c98e13d8b172593820c7d")
 
     on_load("iphoneos", function (package)
         package:add("deps", "revenant@swift-runtime", {alias = "swift-runtime"})
@@ -20,11 +16,11 @@ package("swift-system")
     end)
 
     on_install("iphoneos", function (package)
-        local swift = import("@addon.revenant.apple.swift", {anonymous = true})
+        local swift = import("revenant.apple.swift", {anonymous = true})
         local toolchain = assert(package:toolchains(), "swift-system is built with the apple-ios toolchain")[1]
         toolchain:load()
         local runtime = assert(package:dep("swift-runtime"), "swift-system is compiled against revenant@swift-runtime")
-        local compat = import("@addon.revenant.data", {anonymous = true}).src("apple-compat")
+        local compat = import("revenant.data", {anonymous = true}).src("apple-compat")
         local swiftc = assert(table.wrap((runtime:envs() or {}).SWIFT_EXEC)[1], "swift-runtime names no compiler; reinstall it")
         local minimum = toolchain:config("deployment")
         local triple = package:arch() .. "-apple-ios" .. minimum
@@ -35,9 +31,6 @@ package("swift-system")
         os.mkdir(objects)
 
         os.cp(path.join(os.curdir(), "*"), tree)
-        for _, patch in ipairs(os.files(path.join(os.scriptdir(), "patches", "*.patch"))) do
-            os.vrunv("patch", {"-d", tree, "-p1", "-s", "-i", patch})
-        end
         local csystem = path.join(tree, "Sources", "CSystem")
         local cflags = {"-target", triple, "-isysroot", sdk, "-miphoneos-version-min=" .. minimum,
                         "-I", path.join(csystem, "include"), "-I", path.join(compat, "include")}
@@ -85,7 +78,7 @@ package("swift-system")
     end)
 
     on_test(function (package)
-        local dyld = import("@addon.revenant.apple.dyld", {anonymous = true})
+        local dyld = import("revenant.apple.dyld", {anonymous = true})
         local toolchain = assert(package:toolchains(), "swift-system is built with the apple-ios toolchain")[1]
         toolchain:load()
         local runtime = assert(package:dep("swift-runtime"), "swift-system is compiled against revenant@swift-runtime")
@@ -99,7 +92,7 @@ package("swift-system")
         end
         local found = {["libswiftSystem.dylib"] = table.orderkeys(names)}
         local minimum = toolchain:config("deployment")
-        local differs = import("@addon.revenant.apple.runtime_guards", {anonymous = true}).compare(found, {
+        local differs = import("revenant.apple.runtime_guards", {anonymous = true}).compare(found, {
             imports = read.imports, exported = read.exported, minimum = minimum, exact = true})
         assert(#differs == 0, "libswiftSystem.dylib's weak imports and its guard rows differ at " .. minimum .. ":\n  " .. table.concat(differs, "\n  "))
     end)

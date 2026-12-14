@@ -1,5 +1,4 @@
--- The validation of a Bazel build's imports, against the libraries of the phone's iOS, which this machine holds once
--- `xmake firmware` has fetched them.
+-- The validation of a Bazel build's imports, against the libraries of the phone's iOS from its firmware package.
 import("bazel_fixture")
 
 local RELEASE = "6.1.3"
@@ -11,12 +10,7 @@ function failures(opt)
     if bazel_fixture.missing() then
         return {bazel_fixture.missing()}
     end
-    local dyld = import("apple.dyld", {rootdir = opt.modules, anonymous = true})
-    local cache = path.join(dyld.root(), RELEASE, "dyld_shared_cache_armv7")
-    if not os.isfile(cache) then
-        return {string.format("there are no libraries of iOS %s at %s, which the imports are checked against; run `xmake firmware --arch=armv7 fetch %s`",
-                              RELEASE, cache, RELEASE)}
-    end
+    local cache = import("apple.firmware", {rootdir = opt.modules, anonymous = true}).cache_of("armv7", RELEASE)
     local made = bazel_fixture.prepare(opt)
 
     local function check()

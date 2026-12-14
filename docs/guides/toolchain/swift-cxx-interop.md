@@ -12,8 +12,8 @@ The `thread_local` probe is `toolchain_device/swift_cxx_thread_local_test`. arm6
   `import CxxStdlib` fails without them. The flags are the ones the Swift stdlib build gives them (`BuiltinModule`,
   `Lifetimes`, `AllowUnsafeAttribute`, `-strict-memory-safety`, `-empty-abi-descriptor`).
 - The `std::string` initializers of the `CxxStdlib` overlay spell the three-parameter `basic_string` constructor on every
-  platform, because libc++ 23 declares only that form. The patch is
-  `packages/s/swift-runtime/patches/the-cxx-string-overlay-passes-the-allocator-on-every-platform.patch`.
+  platform, because libc++ 23 declares only that form. The change is
+  commit bbba4cc7910c of `revenant-ios/swift` (`patched/swift-6.4.0-RELEASE`).
 - Overlay and consumer must see one libc++ header set. The runtime compiles the overlays against the bundled
   `include/c++/v1` with `-Xcc -nostdinc++ -Xcc -isystem`, and the Swift rule passes the same flags for every target that
   carries the runtime. With the SDK's headers on one side only, a `CxxStdlib` build fails with
@@ -21,7 +21,7 @@ The `thread_local` probe is `toolchain_device/swift_cxx_thread_local_test`. arm6
   crashes the frontend (`ModularizationError` in `SILDeserializer`).
 - Emulated TLS: iOS 6 armv7 has no TLS, so the toolchain sets `emulated_tls` for it, as it does for the C and CMake builds.
   The value comes from `apple.architectures`' `emulated_tls`. The Swift rule passes `-Xcc -femulated-tls` through
-  `swift.runtime_flags`, which works only with the compiler patch in `packages/s/swift/patches` (see below).
+  `swift.runtime_flags`, which works only with the emulated TLS commit of the [llvm-project fork](https://github.com/revenant-ios/llvm-project) the `swift` package builds (see below).
 - C++ interop: `swift.runtime_flags` adds `-cxx-interoperability-mode=default` when `cxx_headers` is set. The Swift rule
   always sets `cxx_headers` for a target that carries the runtime. A plain Swift file and one with `import Foundation`
   compile the same with and without the flag. The overlay build sets the flag itself (`packages/s/swift-runtime/xmake.lua`).
@@ -66,8 +66,8 @@ Each row is a host compile (`-c`, no link) for armv7 iOS 6.0, with the flags `ap
 `cxx_headers` is set, `has_main` true and the module `probe`. Each compile gets a fresh `-module-cache-path`, because a
 shared clang module cache lets one compiler reuse modules the other has built.
 
-Compilers: the `swift` package without the patch, and with `packages/s/swift/patches/clang-emulated-tls-without-dyld.patch`
-applied.
+Compilers: the `swift` package without and with the emulated TLS commit of the
+[llvm-project fork](https://github.com/revenant-ios/llvm-project).
 
 | Compiler | `-femulated-tls` | Class template `Tls<int>::value` (`toolchain/tests/swift_cxx/thread_local`) | Plain struct `S::v` |
 | --- | --- | --- | --- |
@@ -96,9 +96,10 @@ same Swift type. The `+=` parameter is the iterator's `difference_type`, which i
 | armv7 iOS 6.0 (unpatched) | `Int32` | takes `Int` | not satisfied |
 | arm64 iOS 27.0 | `Int` | takes `Int` | satisfied |
 
-`patches/cxx-minus-keeps-the-difference-type.patch` makes `importFunctionReturnType` import an `operator-` result as the
+The commit "Import C++ operator- with the type's difference_type result" of the
+[swift fork](https://github.com/revenant-ios/swift) makes `importFunctionReturnType` import an `operator-` result as the
 `difference_type` typedef of its first parameter's record when the canonical types match. Targets whose `difference_type`
-already imports as `Int` do not change. The patch applies to the pinned tag `swift-6.4.0-RELEASE`. Its verification is the
+already imports as `Int` do not change. It sits on the tag `swift-6.4.0-RELEASE`. Its verification is the
 compiler build and the `std` probe in `toolchain/tests/swift_cxx/std` (the `std::vector<std::string>` lines).
 
 ## Open items
@@ -118,4 +119,4 @@ it must load, and the dyld imports for iOS 6.0. The `thread_local` fixture is a 
 `swift_cxx_thread_local_test` also checks that the binary imports `___emutls_get_address` and not `__tlv_bootstrap`, that
 the bundled libc++abi exports `___emutls_get_address`, and that the dyld check binds the import through that libc++abi,
 which it passes to the check as a provided binary. No binary runs. Both need the packages installed for iphoneos first:
-`./xmakew f -P . -p iphoneos -a armv7`, then `./xmakew require -P . -y revenant@swift-runtime` and `revenant@libcxx`.
+`xmake f -P . -p iphoneos -a armv7`, then `xmake require -P . -y revenant@swift-runtime` and `revenant@libcxx`.

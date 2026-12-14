@@ -255,7 +255,7 @@ Enumerations and structures of the overlays that the SDK declares differently:
 
 An `@available(iOS N, *)` on a Backports shim repeats the SDK's own attribute, so a program is accepted or refused for the same reason as
 against the SDK. The numbers stay as numbers. The `-define-availability` names exist only in the runtime's build
-(`availability(source)` in `toolchain/modules/apple/swift.lua`), and the Backports Swift modules are compiled without them. The `iOS 26.0`
+(`availability(source)` in `toolchain/modules/revenant/apple/swift.lua`), and the Backports Swift modules are compiled without them. The `iOS 26.0`
 declarations of `frameworks/Backports/src/Translation/TranslationSession.swift` match `Translation.swiftinterface` of the iOS 26.2 SDK.
 
 `frameworks/ReactNative/src/expo/GlassView.swift` is upstream's `GlassView.swift` of expo-glass-effect 57.0.4, with the two changes of the recipe

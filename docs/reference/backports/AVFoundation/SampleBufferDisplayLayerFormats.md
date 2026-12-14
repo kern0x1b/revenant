@@ -41,5 +41,5 @@ attachment and always gives the 709 result, so it is not a reference for 601.
 (Y 0x90, Cb 0x70, Cr 0x90; the neutral rows use Cb = Cr = 0x80): 601 video range 175/142/117, 709 video range
 178/144/115, 601 full range 166/138/116, neutral gray 149 (video) and 144 (full). The rows with no matrix at 480 and 720
 lines expect the 709 values. A `SMPTE_240M` sample expects no contents and a `status` of `Rendering`, not `Failed`. The
-case runs at iOS 6.1.3 with `REVENANT_RUNTIME_CASES=avfoundation_display_layer_formats ./xmakew test -P . backports_runtime/avfoundation_display_layer_formats`
+case runs at iOS 6.1.3 with `REVENANT_RUNTIME_CASES=avfoundation_display_layer_formats xmake test -P . backports_runtime/avfoundation_display_layer_formats`
 in a `--tests=device` configuration; its negative control inverts every check and must fail all of them.

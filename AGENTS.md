@@ -5,11 +5,12 @@ revenant builds modern apps for old iOS devices (iPhone 3GS to 4S, iPad 1 and 2,
 
 ## Build and check
 
-- Use `./xmakew`, never the system `xmake`: `./xmakew f -p iphoneos -a armv7`, then `./xmakew build <target>`.
-- Host tests: `./xmakew test -P .`. Before them `./xmakew show -P .` must print `plat: macosx`, else
-  `./xmakew f -P . -c`. `nothing to test` with exit 0 is not a pass.
-- Device, emulator or firmware tests: `./xmakew f -P . --tests=device`.
-- Before every push, `./xmakew l -P . tools/prepush.lua` passes.
+- Use the released xmake (`set_xmakever` in `xmake.lua`): `xmake f -P . -p iphoneos -a armv7`, then `xmake build -P . <target>`.
+  Packages install where xmake puts them (`~/.xmake`, or `XMAKE_GLOBALDIR`).
+- Host tests: `xmake test -P .`. Before them `xmake show -P .` must print `plat: macosx`, else
+  `xmake f -P . -c`. `nothing to test` with exit 0 is not a pass.
+- Device, emulator or firmware tests: `xmake f -P . --tests=device`.
+- Before every push, the host tests pass.
 
 ## Layout
 
@@ -17,8 +18,14 @@ revenant builds modern apps for old iOS devices (iPhone 3GS to 4S, iPad 1 and 2,
   `docs/<tutorials|guides|reference|explanation>/<component>/`, indexed in `docs/README.md`.
 - Agent files live only at the top: skills in `.claude/skills/`.
 - Components use each other through the build graph, never by a path into the other's folder.
-- Third-party code is a package, `packages/<letter>/<name>/`: upstream pinned by url and commit or checksum, our
-  changes as `git format-patch` files in `patches/`, never a committed copy.
+- Third-party code is a package, `packages/<letter>/<name>/`, pinned by url and commit or checksum, never a committed
+  copy. Our changes to it are commits on a `patched/<upstream tag>` branch of its fork in the revenant-ios
+  organization, and the recipe pins that commit; a package's identity is its pin, so no recipe hashes files of this
+  repository.
+- Our own tools that are not part of the toolchain (emulator, recompiler, firmware-tools) live in their own
+  repositories in revenant-ios; revenant takes each as a package pinned to a commit.
+- What takes long to build is built once, published as a release of its fork or repository, and downloaded by its
+  recipe (llvm).
 - One commit per component a change touches.
 - Scratch goes to `.cache/scratch/<task>/`, worktrees to `.claude/worktrees/<task>/`. Tests never use `/tmp`.
 

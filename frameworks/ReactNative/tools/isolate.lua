@@ -1,11 +1,10 @@
-local USAGE = [[usage: ./xmakew l -P . frameworks/ReactNative/tools/isolate.lua copy <project> <folder> --cache <private cache> [--bundle-id org.revenant.rnhost.<name>] [--embed-swift 1]
-       ./xmakew l -P . frameworks/ReactNative/tools/isolate.lua clone <warm copy> <folder> --cache <own clone of the private cache> [--src-cache <its cache>] [--src-checkout <its checkout>] [--bundle-id org.revenant.rnhost.<name>]
-       ./xmakew l -P . frameworks/ReactNative/tools/isolate.lua build <folder> --cache <private cache> [--target RNHost] [--real a,b] [--pods pkg:module,...] [--jobs N] [--log file] [--configure-only 1] [--deb DIR]
+local USAGE = [[usage: xmake l -P . frameworks/ReactNative/tools/isolate.lua copy <project> <folder> --cache <private cache> [--bundle-id org.revenant.rnhost.<name>]
+       xmake l -P . frameworks/ReactNative/tools/isolate.lua clone <warm copy> <folder> --cache <own clone of the private cache> [--src-cache <its cache>] [--src-checkout <its checkout>] [--bundle-id org.revenant.rnhost.<name>]
+       xmake l -P . frameworks/ReactNative/tools/isolate.lua build <folder> --cache <private cache> [--target RNHost] [--real a,b] [--pods pkg:module,...] [--jobs N] [--log file] [--configure-only 1] [--deb DIR]
   copy   makes a private copy of the host project in <folder>: the hand-made inputs of its build/ with every absolute path rewritten to
          the folder, build/ref linked read only, and the react-native package with all its patches installed into the private cache
          and linked as build/rn-src. The path of <folder> must not contain "test" or "Example". The copy's app gets its own bundle id,
          --bundle-id or org.revenant.rnhost.<folder name>, written as bundleId into the copy's build/app-manifest/host.json, so that installs of different workers do not overwrite each other.
-         With --embed-swift 1 the host carries the Swift runtime and the Swift packages in its own Frameworks folder instead of loading the shared packages of the phone.
   clone  makes an APFS clone of a warm copy (one that built) in <folder>, for another worktree whose private cache is an APFS clone of the copy's cache: the
          files that name the old copy, checkout and cache (recorded in build/isolate-roots.txt by copy and build) are rewritten and the links under build/ (rn-headers,
          rn-src, the package probes) are retargeted. The clone's probes answer from their recorded install folders without installing again, nothing in it reaches
@@ -17,7 +16,7 @@ local USAGE = [[usage: ./xmakew l -P . frameworks/ReactNative/tools/isolate.lua 
 local INPUTS = {"app-assets", "app-components", "app-manifest", "codegen", "expo-core", "expo-jsi", "expo-pods", "expo-src", "keyboard", "lib-headers", "nitro", "rn-codegen", "rn-headers", "screens", "unistyles"}
 
 local json = import("core.base.json")
-local workspace = import("@addon.revenant.workspace", {anonymous = true})
+local workspace = import("revenant.workspace", {anonymous = true})
 
 local PATCH_MARKERS = {
     {"React/Fabric/Mounting/ComponentViews/TextInput/RCTTextInputUtils.mm", 'attributedString.string ?: @""'},
@@ -26,12 +25,10 @@ local PATCH_MARKERS = {
 }
 
 local WHOLE = {
-    {line = 'add_requires("revenant@swift-runtime", {alias = "swift-runtime", configs = {shared = true}})', alias = "swift-runtime", plain = 'add_requires("revenant@swift-runtime", {alias = "swift-runtime"})'},
-    {line = 'add_requires("revenant@libcxx", {alias = "libcxx", configs = {packaged = true}})', alias = "libcxx", plain = 'add_requires("revenant@libcxx", {alias = "libcxx"})'},
-    {line = 'add_requireconfs("**.libcxx", {configs = {packaged = true}})'},
+    {line = 'add_requires("revenant@swift-runtime", {alias = "swift-runtime"})', alias = "swift-runtime"},
+    {line = 'add_requires("revenant@libcxx", {alias = "libcxx"})', alias = "libcxx"},
     {line = 'add_requires("webkit-engine", {alias = "webkit-engine-prefixed", configs = {variant = "prefixed"}})', emit = 'if not os.getenv("RN_WEBKIT") and not os.getenv("RN_HERMES") then add_requires("webkit-engine", {alias = "webkit-engine-prefixed", configs = {variant = "prefixed"}}) end'},
-    {line = 'option("component", {type = "string", default = "", showmenu = true, description = "Configure only this component and what it needs, for example Backports or emulator; empty configures every component."})'},
-    {line = 'add_requireconfs("combine", {override = true, configs = {shared = get_config("component") == "" or nil}})'}
+    {line = 'option("component", {type = "string", default = "", showmenu = true, description = "Configure only this component and what it needs, for example Backports or Combine; empty configures every component."})'}
 }
 
 local POD_REQUIRES = {
@@ -63,13 +60,15 @@ function pod_requirements(text)
     return text
 end
 
-local SHARED_PACKAGES = {"swiftui", "cryptokit", "uniformtypeidentifiers", "swift-crypto"}
+local SHARED_PACKAGES = {"cryptokit", "uniformtypeidentifiers", "swift-crypto"}
+local SDK_PACKAGES = {"swiftui"}
 
 function shared_packages(text)
     local added = {}
-    for _, name in ipairs(SHARED_PACKAGES) do
+    for _, name in ipairs(table.join(SHARED_PACKAGES, SDK_PACKAGES)) do
+        local configs = table.contains(SHARED_PACKAGES, name) and "shared = true, " or ""
         for _, pattern in ipairs({name, "**." .. name}) do
-            local line = 'add_requireconfs("' .. pattern .. '", {configs = {shared = true, apple_sdk = get_config("apple_sdk")}})'
+            local line = 'add_requireconfs("' .. pattern .. '", {configs = {' .. configs .. 'apple_sdk = get_config("apple_sdk")}})'
             if not text:find(line, 1, true) then
                 table.insert(added, line)
             end
@@ -81,39 +80,7 @@ function shared_packages(text)
     return text
 end
 
-local HOST_LIBCXX = table.concat({
-    'target("RNHost")',
-    '    after_load(function (target)',
-    '        local kept = {}',
-    '        for _, name in ipairs(table.wrap(target:values("app.frameworks"))) do',
-    '            if name ~= "libcxx" then',
-    '                table.insert(kept, name)',
-    '            end',
-    '        end',
-    '        target:set("values", "app.frameworks", kept)',
-    '    end)',
-    'target_end()'}, "\n")
-
-function host_libcxx(text)
-    if text:find(HOST_LIBCXX, 1, true) then
-        return text
-    end
-    return text .. "\n" .. HOST_LIBCXX .. "\n"
-end
-
-local WHOLE_PROBE = {WHOLE[1].line, WHOLE[2].line, WHOLE[3].line}
-
-local HOST_EMBED = table.concat({
-    'target("RNHost")',
-    '    set_values("revenant.embed", "swift-runtime", "swift-crypto", "cryptokit", "uniformtypeidentifiers")',
-    'target_end()'}, "\n")
-
-function host_embed(text)
-    if text:find(HOST_EMBED, 1, true) then
-        return text
-    end
-    return text .. "\n" .. HOST_EMBED .. "\n"
-end
+local WHOLE_PROBE = {WHOLE[1].line, WHOLE[2].line}
 
 function declares(text, alias)
     return text:find('alias = "' .. alias .. '"', 1, true) ~= nil
@@ -130,14 +97,9 @@ function whole_missing(text)
 end
 
 function whole_requirements(text)
-    for _, requirement in ipairs(WHOLE) do
-        if requirement.plain then
-            text = replace(text, requirement.plain, requirement.line)
-        end
-    end
     local added = {}
     for _, requirement in ipairs(whole_missing(text)) do
-        if requirement.plain and declares(text, requirement.alias) then
+        if requirement.alias and declares(text, requirement.alias) then
             raise("the application declares %s with configs other than the whole configuration, so the copy cannot carry it", requirement.alias)
         end
         table.insert(added, requirement.emit or requirement.line)
@@ -308,10 +270,10 @@ function reference_gap(project)
         return nil
     end
     local target = try { function () return os.iorunv("readlink", {link}):trim() end } or "nothing"
-    return string.format("%s links to %s, which is not there. The reference application lives in the cache, not in scratch: restore it with `cp -cR <paseo checkout> <cache>/reference/paseo-<version>`, `npm ci --ignore-scripts` in it, `./xmakew l -P . frameworks/ReactNative/tools/overlay.lua apply <that folder> frameworks/ReactNative/examples/paseo <cache>/reference/paseo-<version>-app`, and `ln -sfn <cache>/reference/paseo-<version>-app %s`", link, target, link)
+    return string.format("%s links to %s, which is not there. The reference application lives in the cache, not in scratch: restore it with `cp -cR <paseo checkout> <cache>/reference/paseo-<version>`, `npm ci --ignore-scripts` in it, `xmake l -P . frameworks/ReactNative/tools/overlay.lua apply <that folder> frameworks/ReactNative/examples/paseo <cache>/reference/paseo-<version>-app`, and `ln -sfn <cache>/reference/paseo-<version>-app %s`", link, target, link)
 end
 
-function copy_project(project, folder, bundle_id, embed)
+function copy_project(project, folder, bundle_id)
     project = path.absolute(project)
     folder = path.absolute(folder)
     if not folder_is_valid(folder) then
@@ -368,12 +330,9 @@ function copy_project(project, folder, bundle_id, embed)
     end
     local xmake = path.join(folder, "xmake.lua")
     local text = io.readfile(xmake)
-    local carried = pod_requirements(host_libcxx(shared_packages(whole_requirements(text))))
-    if embed then
-        carried = host_embed(carried)
-    end
-    if carried ~= text then
-        io.writefile(xmake, carried)
+    local updated = pod_requirements(shared_packages(whole_requirements(text)))
+    if updated ~= text then
+        io.writefile(xmake, updated)
     end
     local id = write_bundle_id(folder, bundle_id)
     return {rewritten = rewritten, relinked = relinked, bundle_id = id}
@@ -519,9 +478,9 @@ function probe_header(root)
         'set_xmakever("3.1.2")',
         'add_rules("mode.release")',
         string.format('add_repositories("revenant %s")', root),
-        string.format('add_addons("revenant", {sourcedir = "%s"})', path.join(root, "toolchain")),
+        string.format('includes(%q)', path.join(root, "toolchain")),
         'set_config("apple_minimum", "6.0")',
-        'includes("@addon/revenant/apple-ios")'}
+        string.format('includes(%q)', path.join(root, "toolchain", "includes", "apple-ios"))}
 end
 
 function react_native_probe_text(root)
@@ -566,7 +525,7 @@ function run_probe(probe, text, cache, what)
     local installed = path.join(probe, "installdir.txt")
     os.tryrm(installed)
     io.writefile(path.join(probe, "xmake.lua"), text)
-    os.vrunv(path.join(checkout(), "xmakew"), {"f", "-P", probe, "-p", "iphoneos", "-a", "armv7", "-y"}, {envs = {REVENANT_CACHE = cache}})
+    os.vrunv(os.programfile(), {"f", "-P", probe, "-p", "iphoneos", "-a", "armv7", "-y"}, {envs = {REVENANT_CACHE = cache}})
     if not os.isfile(installed) then
         raise("%s is not installed from its recipe", what)
     end
@@ -807,24 +766,24 @@ function build(folder, cache, options)
     local log = options.log or path.join(folder, "build", "isolated.log")
     install_react_native(folder, path.absolute(cache))
     os.cd(folder)
-    local xmakew = path.join(checkout(), "xmakew")
+    local xmake = os.programfile()
     local key = config_key(folder, env, checkout_state(checkout()))
     local configured = 0
     if configured_before(folder, key) then
         io.writefile(log, "configuration unchanged (key " .. key:sub(1, 12) .. "), not configured again\n")
     else
         os.rm(path.join(folder, "build", "config-key"))
-        configured = command_status({"-c", "\"$1\" f -c -y -p iphoneos -a armv7 -P \"$2\" > \"$3\" 2>&1", "sh", xmakew, folder, log}, {envs = env})
+        configured = command_status({"-c", "\"$1\" f -c -y -p iphoneos -a armv7 -P \"$2\" > \"$3\" 2>&1", "sh", xmake, folder, log}, {envs = env})
         if configured == 0 then
             io.writefile(path.join(folder, "build", "config-key"), key .. "\n")
         end
     end
     local built = configured
     if configured == 0 and not options.configure_only then
-        built = command_status({"-c", "\"$1\" build -P \"$2\" -j \"$5\" -y -v \"$3\" >> \"$4\" 2>&1", "sh", xmakew, folder, options.target or "RNHost", log, options.jobs or "4"}, {envs = env})
+        built = command_status({"-c", "\"$1\" build -P \"$2\" -j \"$5\" -y -v \"$3\" >> \"$4\" 2>&1", "sh", xmake, folder, options.target or "RNHost", log, options.jobs or "4"}, {envs = env})
     end
     if built == 0 and options.deb then
-        built = command_status({"-c", "\"$1\" deb -P \"$2\" -y -o \"$3\" \"$5\" >> \"$4\" 2>&1", "sh", xmakew, folder, path.absolute(options.deb), log, options.target or "RNHost"}, {envs = env})
+        built = command_status({"-c", "\"$1\" deb -P \"$2\" -y -o \"$3\" \"$5\" >> \"$4\" 2>&1", "sh", xmake, folder, path.absolute(options.deb), log, options.target or "RNHost"}, {envs = env})
     end
     return built or 1, log
 end
@@ -845,7 +804,7 @@ function main(...)
         index = index + 1
     end
     if command == "copy" and #positional == 2 and options.cache then
-        local result = copy_project(positional[1], positional[2], options["bundle-id"], options["embed-swift"] == "1")
+        local result = copy_project(positional[1], positional[2], options["bundle-id"])
         local sources = install_react_native(path.absolute(positional[2]), path.absolute(options.cache))
         write_roots(positional[2], options.cache)
         print(string.format("isolated %s: %d files rewritten, %d links retargeted, rn-src %s, bundle id %s", positional[2], result.rewritten, result.relinked, sources, result.bundle_id))

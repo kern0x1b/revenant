@@ -1,5 +1,5 @@
 import("fixtures")
-local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
+local layout = import("revenant.apple.device_layout", {anonymous = true})
 
 local NAME = "org.revenant.webkit-engine"
 local FOLDER = layout.lib_root() .. "/webkit-engine"
@@ -26,7 +26,7 @@ function failures(opt)
     local engine = import("apple.webkit_engine_package", {rootdir = opt.modules, anonymous = true})
     import("apple.platform", {rootdir = opt.modules, anonymous = true})
     import("packaging", {rootdir = opt.modules, anonymous = true})
-    import("stage", {rootdir = path.join(path.directory(path.directory(opt.modules)), "frameworks", "WebKit", "src", "modules"), anonymous = true})
+    import("stage", {rootdir = path.join(path.directory(path.directory(path.directory(opt.modules))), "frameworks", "WebKit", "src", "modules"), anonymous = true})
     local found = {}
     local folder = fixtures.scratch()
     io.writefile(path.join(folder, "libSystem.tbd"), fixtures.system_stub())
@@ -90,7 +90,9 @@ function failures(opt)
     io.writefile(path.join(extracted, "control.tar.gz"), parts["control.tar.gz"], {encoding = "binary"})
     io.writefile(path.join(extracted, "data.tar.gz"), parts["data.tar.gz"], {encoding = "binary"})
     os.runv("tar", {"-xzf", path.join(extracted, "control.tar.gz"), "-C", extracted})
-    os.runv("tar", {"-xzf", path.join(extracted, "data.tar.gz"), "-C", extracted})
+    local data = path.join(folder, "data")
+    os.mkdir(data)
+    os.runv("tar", {"-xzf", path.join(extracted, "data.tar.gz"), "-C", data})
     local control = io.readfile(path.join(extracted, "control"))
     for _, expected in ipairs({"Package: " .. NAME, "Architecture: iphoneos-arm", "\nVersion: " .. written.version .. "\n",
                                "\nDepends: " .. LIBCXX .. " (= 1.0+11111111)\n", "\nInstalled-Size: "}) do
@@ -100,8 +102,8 @@ function failures(opt)
     end
 
     local files = {}
-    for _, file in ipairs(os.files(path.join(extracted, "usr", "**"))) do
-        table.insert(files, path.relative(file, extracted))
+    for _, file in ipairs(os.files(path.join(data, "**"))) do
+        table.insert(files, path.relative(file, data))
     end
     table.sort(files)
     local expected = {}
@@ -114,7 +116,7 @@ function failures(opt)
     end
 
     for _, framework in ipairs(FRAMEWORKS) do
-        local binary = path.join(layout.within(extracted, layout.lib("webkit-engine")), framework .. ".framework", framework)
+        local binary = path.join(layout.within(data, layout.lib("webkit-engine")), framework .. ".framework", framework)
         local names = fixtures.run(folder, "xcrun", {"otool", "-D", binary})
         if not names:find(FOLDER .. "/" .. framework .. ".framework/" .. framework, 1, true) or names:find("@", 1, true) then
             table.insert(found, "a framework is named by its folder under the package: " .. framework .. " " .. names)
@@ -123,7 +125,7 @@ function failures(opt)
             table.insert(found, "the frameworks of a written package are signed: " .. framework)
         end
     end
-    local webkit = path.join(layout.within(extracted, layout.lib("webkit-engine")), "WebKitLegacy.framework", "WebKitLegacy")
+    local webkit = path.join(layout.within(data, layout.lib("webkit-engine")), "WebKitLegacy.framework", "WebKitLegacy")
     local webkit_names = fixtures.run(folder, "xcrun", {"otool", "-L", webkit})
     for _, wanted in ipairs({FOLDER .. "/WebCore.framework/WebCore", FOLDER .. "/JavaScriptCore.framework/JavaScriptCore", held}) do
         if not webkit_names:find(wanted, 1, true) then

@@ -1,7 +1,7 @@
 local NAME = "org.revenant.backports"
 
 package("backports")
-    set_homepage("https://github.com/kern0x1b/revenant/tree/main/frameworks/Backports")
+    set_homepage("https://github.com/revenant-ios/revenant/tree/main/frameworks/Backports")
     set_description("The Backports libraries of revenant as the shared libraries of org.revenant.backports, which an application built outside the checkout links and depends on: each library an application uses by name, and the libraries it links from the same package, under the absolute names the device's package holds them under")
     set_license("MIT")
     set_policy("package.strict_compatibility", true)
@@ -15,17 +15,17 @@ package("backports")
         for _, name in ipairs(package:config("libraries"):split("%s*,%s*")) do
             package:add("links", name)
         end
-        package:add("linkdirs", import("@addon.revenant.apple.device_layout", {anonymous = true}).within(path.join("share", "root"), import("@addon.revenant.apple.device_layout", {anonymous = true}).lib(NAME)))
+        package:add("linkdirs", import("revenant.apple.device_layout", {anonymous = true}).within(path.join("share", "root"), import("revenant.apple.device_layout", {anonymous = true}).lib(NAME)))
     end)
 
     on_install("iphoneos", function (package)
         local root = path.translate(path.join(package:scriptdir(), "..", "..", ".."))
-        local wrapper = import("@addon.revenant.apple.wrapper", {anonymous = true})
-        local macho = import("@addon.revenant.apple.macho", {anonymous = true})
-        local backports = import("@addon.revenant.apple.backports_package", {anonymous = true})
-        local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
-        local runtime = import("@addon.revenant.apple.shared_runtime", {anonymous = true})
-        local timing = import("@addon.revenant.apple.timing", {anonymous = true})
+        local wrapper = import("revenant.apple.wrapper", {anonymous = true})
+        local macho = import("revenant.apple.macho", {anonymous = true})
+        local backports = import("revenant.apple.backports_package", {anonymous = true})
+        local layout = import("revenant.apple.device_layout", {anonymous = true})
+        local runtime = import("revenant.apple.shared_runtime", {anonymous = true})
+        local timing = import("revenant.apple.timing", {anonymous = true})
         local lib = package:installdir("lib")
         local requested = package:config("libraries"):split("%s*,%s*")
         local wanted = {}

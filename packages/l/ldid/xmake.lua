@@ -4,16 +4,15 @@ package("ldid")
     set_description("Signs Mach-O binaries with a code signature and entitlements, the way a jailbroken device accepts them")
     set_license("AGPL-3.0-or-later")
 
-    add_urls("https://github.com/ProcursusTeam/ldid/archive/$(version).tar.gz", {version = function (version)
-        return ({["2.1.5-procursus7+23.gaf86971"] = "af86971ae72ec3ed3d0a699107c4e882324c941b"})[tostring(version)]
+    add_urls("https://github.com/revenant-ios/ldid/archive/$(version).tar.gz", {version = function (version)
+        return ({["2.1.5-procursus7+23.gaf86971"] = "0bdaae0d1edc8bd7fb8684622aa8e55e010bdf9d"})[tostring(version)]
     end})
-    add_versions("2.1.5-procursus7+23.gaf86971", "26be4e97a9c0bf608e1b7b301bf1e51cdb77e6069bf20981f615923cc080b1b1")
-    add_patches("2.1.5-procursus7+23.gaf86971", "patches/openssl-4-const-and-opaque-strings.patch")
+    add_versions("2.1.5-procursus7+23.gaf86971", "5f5416abc4f9fc701b2dc45f04b194aa28cbc0995b283cdc3f9780588bc8f181")
     add_deps("revenant@libplist 2.7.0", {host = true})
     add_deps("revenant@openssl-host 4.0.2", {host = true})
 
     on_install("@macosx", function (package)
-        local recipes = import("@addon.revenant.package_recipes", {anonymous = true})
+        local recipes = import("revenant.package_recipes", {anonymous = true})
         local cflags, ldflags = {}, {}
         for _, name in ipairs({"libplist", "openssl-host"}) do
             local flags = recipes.dependency_flags(package:dep(name))

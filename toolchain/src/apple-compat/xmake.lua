@@ -7,11 +7,11 @@ local SRC = os.scriptdir()
 target("apple-compat")
     set_kind("static")
     set_default(false)
-    add_rules("@addon/revenant/apple-ios")
+    add_rules("revenant::apple-ios")
     add_cflags("-Os", "-fno-builtin", "-fvisibility=hidden")
     on_load(function (target)
-        local compat = import("@addon.revenant.apple.compat", {anonymous = true})
-        local platform = import("@addon.revenant.apple.platform", {anonymous = true})
+        local compat = import("revenant.apple.compat", {anonymous = true})
+        local platform = import("revenant.apple.platform", {anonymous = true})
         local symbols, sharing = compat.needed(platform.deployment(target))
         for _, symbol in ipairs(symbols) do
             target:add("files", path.join(SRC, "src", symbol .. ".c"))
@@ -49,7 +49,7 @@ target("apple-compat")
     add_tests("os_unfair_lock")
     add_tests("dirstat_np")
     on_test(function (target, opt)
-        local ok = os.execv(os.programfile(), {"l", "-P", path.join(SRC, "..", "..", ".."), path.join(SRC, "tests", opt.name, opt.name .. "_test.lua")}, {try = true, curdir = path.join(SRC, "..", "..", "..")})
+        local ok = os.execv(os.programfile(), {"l", "-P", path.join(SRC, "..", "..", ".."), path.join(SRC, "tests", opt.name, opt.name .. "_test.lua")}, {try = true, curdir = path.join(SRC, "..", "..", ".."), envs = {REVENANT_GEN_SDK = target:toolchain("apple-ios"):config("sdkdir")}})
         if ok ~= 0 then
             opt.errors = opt.name .. " failed"
         end

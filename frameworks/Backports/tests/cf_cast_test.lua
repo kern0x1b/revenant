@@ -1,6 +1,6 @@
 import("core.base.json")
 
-local dyld = import("@addon.revenant.apple.dyld", {anonymous = true})
+local firmware = import("revenant.apple.firmware", {anonymous = true})
 
 local root = path.absolute(path.join(os.scriptdir(), "..", "..", ".."))
 
@@ -17,7 +17,7 @@ local CLASSES = {
 
 local function skeleton_aliases()
     local found, files = {}, os.files(path.join(root, "build", "generated", "backports", "skeleton", "*.m"))
-    assert(#files > 0, "cf_cast_test: no generated skeleton under build/generated/backports/skeleton: run the generator (./xmakew l -P . frameworks/Backports/tools/generate.lua) first; a check with nothing to read would pass for nothing")
+    assert(#files > 0, "cf_cast_test: no generated skeleton under build/generated/backports/skeleton: run the generator (xmake l -P . frameworks/Backports/tools/generate.lua) first; a check with nothing to read would pass for nothing")
     for _, file in ipairs(files) do
         for name in (io.readfile(file) or ""):gmatch("REVENANT_ALIAS_OF%(([%w_]+),") do
             found[name] = true
@@ -27,8 +27,7 @@ local function skeleton_aliases()
 end
 
 local function device_inventory()
-    local file = path.join(dyld.root(), RELEASE, "classes_armv7.json")
-    assert(os.isfile(file), "cf_cast_test: the iOS " .. RELEASE .. " class inventory " .. file .. " is missing")
+    local file = firmware.classes(firmware.rootfs(firmware.required("armv7", RELEASE)), "armv7")
     return json.decode(io.readfile(file)).classes
 end
 

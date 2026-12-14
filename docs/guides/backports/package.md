@@ -8,7 +8,7 @@ Run every command from the top of the checkout. A linked worktree needs no setup
 
 ## What the package holds
 
-In the checkout, `./xmakew deb -P .` writes `org.revenant.backports` with:
+In the checkout, `xmake deb -P .` writes `org.revenant.backports` with:
 
 - every Backports library built for the configured architecture, each at `/private/var/revenant/lib/org.revenant.backports/<library>`, and
   the FFmpeg decoder that a library links, in the same folder;
@@ -42,22 +42,19 @@ runs them. Nothing checks that an application packaged with the package installs
 ## Sequence
 
 ```sh
-./xmakew f -P . -c -p iphoneos -a armv7 -y     # the whole project; -c clears a component an earlier configure left stored
-./xmakew show -P .                             # plat: iphoneos and arch: armv7
-./xmakew deb -P .                              # writes the packages under build/: org.revenant.backports and the Swift runtime
+xmake f -P . -c -p iphoneos -a armv7 -y     # the whole project; -c clears a component an earlier configure left stored
+xmake show -P .                             # plat: iphoneos and arch: armv7
+xmake deb -P .                              # writes the packages under build/: org.revenant.backports and the Swift runtime
 ls build/*.deb                                 # the file names the writer printed, one per package
 ```
 
-To install on the phone that `device.env` names, copy each package and run `dpkg` on the phone. `./xmakew device install -P .` does the
+To install on the phone that `device.env` names, copy each package and run `dpkg` on the phone. `xmake device install -P .` does the
 same for every package the root project writes, which includes the test probes and the tweaks, so it is not the way to install only the
-Backports package. Set the claim holder for the shell first, then claim the device:
+Backports package:
 
 ```sh
-export REVENANT_DEVICE_HOLDER=<name>
-./xmakew device -P . --minutes=30 claim
-./xmakew l -P . frameworks/SwiftUI/tools/device.lua copy build/<package>.deb /tmp/<package>.deb
-./xmakew device -P . run "dpkg --install /tmp/<package>.deb && rm --force /tmp/<package>.deb"
-./xmakew device -P . release
+xmake l -P . frameworks/SwiftUI/tools/device.lua copy build/<package>.deb /tmp/<package>.deb
+xmake device -P . run "dpkg --install /tmp/<package>.deb && rm --force /tmp/<package>.deb"
 ```
 
 The version the phone now has is the one `dpkg -l | grep revenant` lists, run on the phone through `device run` with the same claim.

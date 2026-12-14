@@ -4,9 +4,8 @@ package("openssl")
     set_license("Apache-2.0")
     set_policy("package.strict_compatibility", true)
 
-    add_urls("https://github.com/openssl/openssl/archive/f089acdf4bc7ba94a79f4bf6eb7362c3e7d14aa9.tar.gz")
-    add_versions("4.0.2", "fbcf7a1f7b771ec8d4dbb74d9a9e5f727b71195e61fd52b2b879b75d2043687d")
-    add_patches("4.0.2", "patches/arm-xlate-ios32-hidden-extern-data.patch")
+    add_urls("https://github.com/revenant-ios/openssl/archive/febbd175092e71cf5b0c95e43f4a0d1a460ebd7c.tar.gz")
+    add_versions("4.0.2", "b3b39694fdf470fae2e52ebe182daf1fbd38dcdcaade35fa2f56eb11d24a1168")
     add_links("ssl", "crypto")
 
     local targets = {
@@ -33,7 +32,7 @@ package("openssl")
             end
         end
         os.vrunv("./Configure", options, {envs = envs})
-        import("@addon.revenant.parallel", {anonymous = true}).hold(nil, function (width)
+        import("revenant.parallel", {anonymous = true}).hold(nil, function (width)
             os.vrunv("make", {"-j" .. width, "build_libs"}, {envs = envs})
         end)
         os.cp("libcrypto.a", package:installdir("lib"))

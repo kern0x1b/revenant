@@ -1,4 +1,4 @@
-local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
+local layout = import("revenant.apple.device_layout", {anonymous = true})
 local runs = import("runs", {rootdir = path.join(os.scriptdir(), "..", "..", "..", "..", "..", "toolchain", "tests", "common"), anonymous = true})
 local backports = path.absolute(path.join(os.scriptdir(), "..", "..", ".."))
 local root = path.absolute(path.join(os.scriptdir(), "..", "..", "..", "..", ".."))
@@ -24,7 +24,7 @@ function main(device, release)
     for _, name in ipairs({"xmake.lua", "control", "main.swift"}) do
         os.cp(path.join(here, name), path.join(out, name))
     end
-    for _, name in ipairs({"toolchain", "packages", "frameworks", "emulator", "recompiler", "addons", "tools"}) do
+    for _, name in ipairs({"toolchain", "packages", "frameworks", "addons"}) do
         os.ln(path.join(root, name), path.join(out, name))
     end
     local identity = import("Network.tls.identity", {rootdir = path.join(backports, "tests"), anonymous = true}).write(out)

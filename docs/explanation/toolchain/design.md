@@ -15,7 +15,7 @@ How the toolchain reaches the SwiftPM and Bazel builds of an application is in [
 
 ## Why the compiler is clang from `llvm`
 
-Xcode is not needed. The Command Line Tools supply only a few tools the toolchain still calls, `strip` among them; the compiler is clang 23, built by the `llvm` package with its own runtime. Using one compiler for every release means one set of behaviour to test, and the flags for an old release (`-mlinker-version`, emulated TLS, the minimum OS version) are the toolchain's to set rather than Xcode's to choose.
+Xcode is not needed. The Command Line Tools supply only a few tools the toolchain still calls, `strip` among them; the compiler is clang 21.1.6, the release archive of the `llvm` package (the LLVM of Swift 6.4.0 with our patches), with its own runtime. Using one compiler for every release means one set of behaviour to test, and the flags for an old release (`-mlinker-version`, emulated TLS, the minimum OS version) are the toolchain's to set rather than Xcode's to choose.
 
 ## Why the SDK is patched
 
@@ -52,7 +52,7 @@ The emulator is much slower than the device, and the guest measures its own watc
 
 `--scale` is how many host seconds one guest second takes; it defaults to 10. The scale is a property of the run, not a hidden correction: it is in the emulator's log, in the verdict, and in the line a run prints. A verdict carries `guest_seconds` (the guest's own clock) beside `host_seconds` (the wall-clock length of the boot), so a test that measures time can convert the two. A target that measures time itself sets `emulate.timing` to `strict`, and the run then refuses any scale but 1 rather than hand it a converted number.
 
-The default is 10 (`TIME_SCALE` in `toolchain/modules/emulator.lua`). At a scale of 1 the guest's daemons are killed by their own watchdogs. Everything the guest reads from its clock is scaled together: `mach_absolute_time`, `gettimeofday`, dispatch timers and kevent deadlines all come from the one virtual clock the emulator paces.
+The default is 10 (`TIME_SCALE` in `toolchain/modules/revenant/emulator.lua`). At a scale of 1 the guest's daemons are killed by their own watchdogs. Everything the guest reads from its clock is scaled together: `mach_absolute_time`, `gettimeofday`, dispatch timers and kevent deadlines all come from the one virtual clock the emulator paces.
 
 ### What a blocked boot says
 
@@ -62,12 +62,6 @@ A guest that kills a process writes a CrashReporter report, and the toolchain co
 
 No debugger on an arm64 host talks to an armv7 guest. `xmake emulate debug` therefore speaks the debugger's protocol itself, starts the program as the guest's first process so that nothing else is in the report, and prints where it stopped. The frames follow the frame pointer chain, named by dyld's own list of images, so the library names are the guest's and not the host's.
 
-## Why sessions wait for the device
-
-Several sessions can run against one device. `xmake device claim` holds it for one holder for a time; every other holder's command on it is refused until the release or the expiry, so one session's install is not overwritten by another's. The holder is named by `--holder` or `REVENANT_DEVICE_HOLDER`, so a shell can carry it. The claim is a folder under `~/.revenant/devices`, outside every cache: workers run with a cache of their own, and a claim kept in the cache would be invisible to the others, so two sessions would hold the same device at once.
-
-The holder's name also names its one folder on the device, `/var/root/revenant-scratch/<holder>/`, for every file a check puts there. The release erases it, so a session that ends leaves nothing on the phone's small internal partition, and a stray file has a holder to ask. A claim that expires without a release leaves the folder until the holder's next release.
-
 ## Speed and memory
 
 The platform runs applications on the iPhone 4S and the iPad 2: an Apple A5 (two Cortex-A9 cores at 800 MHz or 1 GHz, with NEON), 512 MB of memory, and iOS 6.1.3. Apple tuned each release's code for the hardware that release supports, and nothing of iOS 7 or later was tuned for the A5. Every layer the toolchain adds (a backport, a shim, a lowered overlay, a runtime) runs on the A5 in place of code that ran natively on a newer device. So speed and memory are part of correctness for everything the repository writes or generates. An application that starts but stutters, drains the battery or is killed for memory has not been brought to the device.
@@ -75,7 +69,7 @@ The platform runs applications on the iPhone 4S and the iPad 2: an Apple A5 (two
 - Code is efficient by design: the right algorithm and data layout first, then no needless allocation, copying, locking, dynamic dispatch or system call on a hot path. Where Apple's implementation is known (its open source, or a measured release), ours is at least as fast on the A5, and faster where Apple's was tuned for other hardware.
 - A claim about speed is a measurement, and the device is the reference. The emulator gives guest instruction and call counts, which compare two versions of the same code and are never reported as times. Host timings compare only versions of the same code on the same host.
 - Build settings for the device are chosen by measurement on the A5 (CPU tuning, optimisation level, LTO, dead-stripping, Swift's optimisation mode), not inherited from a default made for other hardware.
-- The compiler is part of the work. An optimisation the A5 needs and LLVM or Swift lacks is a patch on the `llvm` or `swift` package, tested and upstreamable like any other patch.
+- The compiler is part of the work. An optimisation the A5 needs and LLVM or Swift lacks is a commit on the patched branch of the llvm fork or a patch on the `swift` package, tested and upstreamable like any other patch.
 - Memory counts as speed. A working set that pushes an application out of 512 MB is a defect. Backports answer memory warnings by releasing what can be made again, as iOS does.
 - The bar is an application that runs well, not one that starts: smooth scrolling and animation, no stalls on the main thread, no crashes, memory within the device's, and the look its authors designed. The levers on an application are the Backports libraries and runtimes it links and the toolchain that builds it; its source is never changed (see [the test of an application](../platform.md#the-test-of-an-application)).
 

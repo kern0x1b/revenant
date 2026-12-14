@@ -1,6 +1,6 @@
 import("core.base.json")
 import("fixtures")
-local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
+local layout = import("revenant.apple.device_layout", {anonymous = true})
 
 local function cache(file, architecture, exported, installed)
     installed = installed or "/usr/lib/libSystem.B.dylib"
@@ -275,7 +275,7 @@ function failures(opt)
     if not autofill:find("WalletSendAmountField.swift:243%-244", 1) or not autofill:find("#available(iOS 17.0", 1, true) then
         table.insert(found, "apple.runtime_guards must record UIMenuAutoFill for the TelegramUIFramework image and cite the guarded use in its wallet send amount field")
     end
-    local root = path.absolute(path.join(opt.modules, "..", ".."))
+    local root = path.absolute(path.join(opt.modules, "..", "..", ".."))
     local source_roots = {packages = true, toolchain = true, frameworks = true, docs = true, tools = true,
                           addons = true, emulator = true, ["agent-skills"] = true}
     local local_citations, external_citations = 0, 0
@@ -413,7 +413,7 @@ function failures(opt)
             table.insert(found, "a library re-exporting a symbol the release's library exports must pass: " .. refused)
         end
     end
-    local libraries = path.join(folder, "home", "dyld", "2.2.1", "libraries_armv7")
+    local libraries = path.join(folder, "libraries_armv7")
     local device = path.join(libraries, "usr", "lib")
     os.mkdir(path.join(device, "system"))
     io.writefile(path.join(folder, "nested.c"), "int nested(void) { return 0; }\n")
@@ -427,30 +427,6 @@ function failures(opt)
                   {"-dynamiclib", "-install_name", "/usr/lib/libSystem.B.dylib", "-Wl,-reexport_library," .. path.join(device, "system", "libnested.dylib")})
     local nested = dylib(folder, opt.ld64, "nested-armv7", "armv7-apple-ios6.0", "_nested")
     local bound = dylib(folder, opt.ld64, "bound-armv7", "armv7-apple-ios6.0", "_elsewhere", {"-lother"})
-    local firmware = import("apple.firmware", {rootdir = opt.modules, anonymous = true})
-    local function release(version, build)
-        return {version = version, build = build, url = "https://example.invalid/" .. build .. ".ipsw", size = 1}
-    end
-    json.savefile(path.join(folder, "home", "firmware", "catalog.json"), {sources = firmware.sources(), devices = {
-        {identifier = "iPhone3,1", platform = "s5l8930x", firmwares = {release("2.2.1", "5H11"), release("4.3.5", "8L1"), release("4.1", "8B117")}},
-        {identifier = "iPhone5,1", platform = "s5l8950x", firmwares = {release("6.0", "10A405")}}
-    }})
-    local home = os.getenv("REVENANT_CACHE")
-    os.setenv("REVENANT_CACHE", path.join(folder, "home"))
-    local held = dyld.held_source(path.join(dyld.root(), firmware.release_for("armv7", "2.0")), "armv7")
-    local absent_release = firmware.release_for("armv7", "4.0")
-    local absent = path.join(dyld.root(), absent_release, "dyld_shared_cache_armv7")
-    local later = firmware.release_for("armv7s", "5.0")
-    os.setenv("REVENANT_CACHE", home or "")
-    if held ~= libraries then
-        table.insert(found, "a 2.0 port must be checked against the libraries of 2.2.1, the earliest release not older than it, not " .. tostring(held))
-    end
-    if absent_release ~= "4.1" or not absent:endswith(path.join("4.1", "dyld_shared_cache_armv7")) then
-        table.insert(found, "a 4.0 port must be checked against 4.1, the earliest armv7 release not older than 4.0, and told where its cache goes, not " .. absent)
-    end
-    if later ~= "6.0" then
-        table.insert(found, "an armv7s port for 5.0 must be checked against 6.0, the first release on armv7s, not " .. tostring(later))
-    end
     if #dyld.missing_imports(libraries, {clean}) > 0 then
         table.insert(found, "an import a device library exports must pass against the libraries folder")
     end
@@ -471,22 +447,6 @@ function failures(opt)
     end
     if not text:find("_elsewhere (bound to /usr/lib/libother.dylib, which only another library exports", 1, true) then
         table.insert(found, "an import bound to a library that does not export it must be refused even when another library does: " .. text)
-    end
-    local ladder = {}
-    for _, rung in ipairs({{"4.0", {"_returned", "_removed"}}, {"4.3", {"_arrived"}}, {"5.0", {"_returned", "_arrived"}}}) do
-        table.insert(ladder, {release = rung[1], architecture = "armv7",
-                              source = cache(path.join(folder, "rungs", rung[1], "dyld_shared_cache_armv7"), "armv7", rung[2])})
-    end
-    io.writefile(path.join(folder, "sdk", "usr", "lib", "libSystem.tbd"), fixtures.system_stub("_returned, _arrived, _removed, _never"))
-    os.setenv("REVENANT_CACHE", path.join(folder, "home"))
-    local first = dyld.first_releases(ladder, path.join(folder, "sdk"), {"_returned", "_arrived", "_removed", "_never"})
-    os.setenv("REVENANT_CACHE", home or "")
-    if first._returned ~= "5.0" then
-        table.insert(found, "a symbol 4.0 exports and 4.3 does not is the release's own from 5.0, where it is exported again, not " .. tostring(first._returned))
-    end
-    if first._arrived ~= "4.3" or first._removed ~= "4.0" or first._never ~= nil then
-        table.insert(found, string.format("a symbol exported from 4.3 on is 4.3's, one only 4.0 exports is 4.0's, and one no rung exports has none, not %s, %s and %s",
-                                          tostring(first._arrived), tostring(first._removed), tostring(first._never)))
     end
     local errors = fixtures.refusal(function () dyld.check(path.join(folder, "absent"), {clean}) end)
     if not errors or not errors:find("no shared cache", 1, true) then

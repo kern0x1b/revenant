@@ -1,4 +1,4 @@
-local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
+local layout = import("revenant.apple.device_layout", {anonymous = true})
 
 local frameworks = {
     {built = "JavaScriptCore", as = "JavaScriptCore", compatibility = "1.0.0",
@@ -17,7 +17,7 @@ local runtime = {{built = "libc++.1.0.dylib", renamed = "librev-c++.1.dylib"},
 local plist_keys = {"MinimumOSVersion", "UIDeviceFamily", "CFBundleSupportedPlatforms"}
 
 local function toolchain_module(name)
-    return import("@addon.revenant." .. name, {anonymous = true})
+    return import("revenant." .. name, {anonymous = true})
 end
 
 local function otool(arguments, binary)

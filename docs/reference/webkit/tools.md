@@ -6,7 +6,7 @@ The probes are in `frameworks/WebKit/src/device-tools/`. Each one runs on the ph
 WebKit unless it says so, and prints its result.
 
 The phone is reached through Revenant's device module, which reads `device.env` at the top of the
-checkout: `./xmakew device -P . run COMMAND` from a shell, and `run`, `copy` and `fetch` from Lua.
+checkout: `xmake device -P . run COMMAND` from a shell, and `run`, `copy` and `fetch` from Lua.
 `frameworks/WebKit/tests/device/harness.lua` runs the test pages. Before every command the module
 restarts the `iproxy` tunnel, because a dead tunnel answers "connection refused".
 
@@ -21,16 +21,16 @@ restarts the `iproxy` tunnel, because a dead tunnel answers "connection refused"
 
 The `webkit-device-tools` package, `frameworks/WebKit/src/device-tools/xmake.lua`, compiles the four
 C probes for armv7. Each one is signed with the entitlements in `frameworks/WebKit/src/device-tools/entitlements/`
-that it needs. The package is built with the port. `./xmakew where -P . webkit-device-tools` prints
+that it needs. The package is built with the port. `xmake where -P . webkit-device-tools` prints
 its folder:
 
 ```sh
-scp -P <port> "$(./xmakew where -P . webkit-device-tools)/bin/revmem" root@<phone>:/usr/bin/revmem
+scp -P <port> "$(xmake where -P . webkit-device-tools)/bin/revmem" root@<phone>:/usr/bin/revmem
 ```
 
 ## Scripts on the host
 
-The scripts are Lua, run as `./xmakew l -P . frameworks/WebKit/tools/<name>.lua`. Each one prints its
+The scripts are Lua, run as `xmake l -P . frameworks/WebKit/tools/<name>.lua`. Each one prints its
 usage with `--help`.
 
 | Script | What it does |

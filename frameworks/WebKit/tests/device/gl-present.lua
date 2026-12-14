@@ -1,7 +1,7 @@
-local USAGE = [[usage: ./xmakew l frameworks/WebKit/tests/device/gl-present.lua [HOST]
+local USAGE = [[usage: xmake l frameworks/WebKit/tests/device/gl-present.lua [HOST]
   checks that a WebGL canvas the GPU drew reaches the screen: it loads a canvas cleared to red,
   prints how much of the page area is red, and fails when the answer is absent. The screenshot
-  goes to `<cache>/scratch/<task>/webkit-shots/gl-present.png`, where `<cache>` is the cache of the main checkout.]]
+  goes to `build/scratch/webkit-shots/gl-present.png`.]]
 
 function main(host)
     if host == "--help" then

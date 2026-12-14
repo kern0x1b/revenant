@@ -21,7 +21,7 @@ package("openssl-host")
         -- The committer date of the pinned commit.
         local envs = {SOURCE_DATE_EPOCH = "1787657915"}
         os.vrunv("./Configure", options, {envs = envs})
-        import("@addon.revenant.parallel", {anonymous = true}).hold(nil, function (width)
+        import("revenant.parallel", {anonymous = true}).hold(nil, function (width)
             os.vrunv("make", {"-j" .. width, "build_libs"}, {envs = envs})
         end)
         os.cp("libcrypto.a", package:installdir("lib"))

@@ -27,7 +27,7 @@ local names = {}
 for _, suite in ipairs(SUITES) do
     table.insert(names, suite.name)
     target(suite.name)
-        add_rules("@addon/revenant/apple-ios")
+        add_rules("revenant::apple-ios")
         set_kind("binary")
         set_default(false)
         add_files(path.join(here, suite.source))
@@ -66,7 +66,7 @@ target("packages")
     end
     on_test(function (target, opt)
         local name = path.filename(opt.name)
-        local probe = import("@addon.revenant.apple.probe", {anonymous = true})
+        local probe = import("revenant.apple.probe", {anonymous = true})
         local built = import("core.project.project").target(name):targetfile()
         if not os.isfile(built) then
             opt.errors = name .. " did not build against armv7 iOS 6"
@@ -77,14 +77,14 @@ target("packages")
     end)
 target_end()
 
--- Each Swift backport package of the table in toolchain/modules/apple/backports.lua installs on its own for
+-- Each Swift backport package of the table in toolchain/modules/revenant/apple/backports.lua installs on its own for
 -- iphoneos armv7, so a recipe that names a target the Backports project no longer has fails here.
 target("backports_install")
     set_kind("phony")
     set_default(false)
     add_tests("install")
     on_test(function (target, opt)
-        local modules = path.join(here, "..", "..", "modules")
+        local modules = path.join(here, "..", "..", "modules", "revenant")
         local packages = import("apple.backports", {rootdir = modules, anonymous = true}).framework_packages()
         local root = path.absolute(path.join(here, "..", "..", ".."))
         local addon = path.join(here, "..", "addon")

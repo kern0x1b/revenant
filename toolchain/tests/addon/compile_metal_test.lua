@@ -78,7 +78,7 @@ function failures(opt)
           {silent, silent, mixed}, {}, {source}, {"shade", "gone"})
     check("air2es failing after an expected refusal", "crashed", {silent, silent, crashing}, {}, {source}, {"shade"})
 
-    local root = path.join(opt.modules, "..", "..")
+    local root = path.join(opt.modules, "..", "..", "..")
     local image = import("image", {rootdir = path.join(root, "packages", "m", "metal-toolchain", "port"), anonymous = true})
     local other = path.join(folder, "other.dmg")
     io.writefile(other, "not the image")

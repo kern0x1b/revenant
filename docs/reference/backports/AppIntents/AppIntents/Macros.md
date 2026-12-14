@@ -19,7 +19,7 @@ The reference for the macros is the interface of the SDK. Each macro's attachmen
 | `AssistantIntent<T>(schema:)` | `@attached(memberAttribute)` and `@attached(extension, conformances: AssistantSchemaIntent, ShowInAppSearchResultsIntent, names: named(__assistantSchemaIntent))` |
 | `AppIntent<T>(schema:)` | `@attached(memberAttribute)` and `@attached(extension, conformances: AppIntent, names: named(perform))` |
 
-The dependency loader is in place: `toolchain/modules/apple/swift_search.lua` passes each dependency's `REVENANT_SWIFT_PLUGINS`
+The dependency loader is in place: `toolchain/modules/revenant/apple/swift_search.lua` passes each dependency's `REVENANT_SWIFT_PLUGINS`
 folders as `-plugin-path`, so a package that ships a plugin can be used by a port.
 
 Four schema macros declare a `memberAttribute` role that the plugin does not implement. The interface names the role and not

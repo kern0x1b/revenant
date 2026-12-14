@@ -1,10 +1,10 @@
-local macho = import("@addon.revenant.apple.macho", {anonymous = true})
-local workspace = import("@addon.revenant.workspace", {anonymous = true})
+local macho = import("revenant.apple.macho", {anonymous = true})
+local workspace = import("revenant.workspace", {anonymous = true})
 
 local ATTACH = "_revenant_backports_attach"
 local LOAD = "_revenant_backports_load"
 local STUB = "^_revenant_stub_"
-local USAGE = "usage: ./xmakew l -P . frameworks/Backports/tests/init_order_test.lua check FOLDER"
+local USAGE = "usage: xmake l -P . frameworks/Backports/tests/init_order_test.lua check FOLDER"
 
 function describe(data, found)
     local description = {categories = false, stubs = false, unreadable = not found.symtab}

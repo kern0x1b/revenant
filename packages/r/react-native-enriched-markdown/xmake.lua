@@ -36,15 +36,10 @@ package("react-native-enriched-markdown")
         "0005-Draw-the-table-grid-in-tiles.patch",
         "0006-Keep-the-live-text-container-width-while-measuring.patch",
     }
-    local digests = {"xmake.lua=" .. hash.sha256(path.join(os.scriptdir(), "xmake.lua"))}
     for _, name in ipairs(patches) do
         local file = path.join(os.scriptdir(), "patches", name)
-        local digest = hash.sha256(file)
-        add_patches("1.2.0-nightly-20261014-766fc0e67", file, digest)
-        table.insert(digests, name .. "=" .. digest)
+        add_patches("1.2.0-nightly-20261014-766fc0e67", file, hash.sha256(file))
     end
-    add_configs("recipe", {description = "The digest of this recipe and the patches it applies, so a changed patch is a different build.",
-                           default = hash.strhash128(table.concat(digests, ";")), type = "string", readonly = true})
 
     on_install(function (package)
         local function copy_tree(from, to)

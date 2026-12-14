@@ -1,4 +1,4 @@
-local workspace = import("@addon.revenant.workspace", {anonymous = true})
+local workspace = import("revenant.workspace", {anonymous = true})
 local TESTS = path.absolute(os.scriptdir())
 local PROBE = path.join(TESTS, "symbol_effects", "main.swift")
 local RUNTIME = path.absolute(path.join(TESTS, "..", "..", "..", "toolchain", "src", "swift-runtime", "overlay", "Symbols"))

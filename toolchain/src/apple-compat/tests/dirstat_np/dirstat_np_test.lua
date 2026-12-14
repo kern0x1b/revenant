@@ -1,4 +1,4 @@
-local workspace = import("@addon.revenant.workspace", {anonymous = true})
+local workspace = import("revenant.workspace", {anonymous = true})
 
 function main()
     local dir = path.absolute(os.scriptdir())

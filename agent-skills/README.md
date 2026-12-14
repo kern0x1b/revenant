@@ -7,7 +7,7 @@ A set of skills for coding agents that build **modern apps for old iOS** (5, 6, 
 In Claude Code, from any directory:
 
 ```sh
-claude plugin marketplace add kern0x1b/revenant
+claude plugin marketplace add revenant-ios/revenant
 claude plugin install agent-skills@revenant
 ```
 

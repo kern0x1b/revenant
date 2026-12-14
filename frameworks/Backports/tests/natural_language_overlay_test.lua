@@ -1,4 +1,4 @@
-local workspace = import("@addon.revenant.workspace", {anonymous = true})
+local workspace = import("revenant.workspace", {anonymous = true})
 local backports = path.absolute(path.join(os.scriptdir(), ".."))
 local source = path.join(backports, "src", "NaturalLanguage", "NaturalLanguage.swift")
 local fixture = path.join(backports, "tests", "NaturalLanguage", "host", "main.swift")

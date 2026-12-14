@@ -11,14 +11,10 @@ package("react-native-maps")
     local patches = {
         {"0001-Build-the-Apple-maps-path-with-the-Google-provider-off.patch", "90adc5864fbe7b90f868a9426db9d6dad8e9cc590854ed8da90d476e8142b894"}}
 
-    local digests = {"xmake.lua=" .. hash.sha256(path.join(os.scriptdir(), "xmake.lua"))}
     for _, patch in ipairs(patches) do
         local file = path.join(os.scriptdir(), "patches", patch[1])
         add_patches("1.27.2", file, patch[2])
-        table.insert(digests, patch[1] .. "=" .. hash.sha256(file))
     end
-
-    add_configs("recipe", {description = "The digest of this recipe and the patches it applies, so a changed recipe is a different package.", default = hash.strhash128(table.concat(digests, ";")), type = "string", readonly = true})
 
     on_install(function (package)
         os.cp("*", package:installdir() .. "/")

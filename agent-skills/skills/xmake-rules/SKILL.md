@@ -16,7 +16,7 @@ the product is an app, a tweak or a daemon.
 
 ## 1. The rules
 
-Name each rule as `add_rules("@addon/revenant/<rule>")` (`v0.8.10:rules/<rule>/xmake.lua`):
+Name each rule as `add_rules("revenant::<rule>")` (`v0.8.10:rules/<rule>/xmake.lua`):
 
 | Rule | Kind it sets | Installs to | At the link |
 | --- | --- | --- | --- |

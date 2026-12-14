@@ -18,14 +18,14 @@ package("fmt")
     end)
 
     on_install("iphoneos", function (package)
-        local cmake = import("@addon.revenant.apple.cmake", {anonymous = true})
+        local cmake = import("revenant.apple.cmake", {anonymous = true})
         cmake.install(package, {"-DCMAKE_POLICY_VERSION_MINIMUM=3.5", "-DFMT_TEST=OFF","-DFMT_DOC=OFF", "-DFMT_INSTALL=ON", "-DFMT_FUZZ=OFF", "-DFMT_CUDA_TEST=OFF"},
                       {deps = {"libcxx"}, licenses = "LICENSE", prune = {"lib/cmake", "lib/pkgconfig", "share"}})
     end)
 
     on_test(function (package)
         assert(os.isfile(path.join(package:installdir("lib"), "libfmt.a")), "libfmt.a is not installed")
-        local probe = import("@addon.revenant.apple.probe", {anonymous = true})
+        local probe = import("revenant.apple.probe", {anonymous = true})
         local ok, output = probe.check(package, {source = [[
 #include <fmt/format.h>
 #include <string>

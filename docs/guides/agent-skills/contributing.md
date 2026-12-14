@@ -8,9 +8,9 @@ agent-skills is a set of Agent Skills that guides a coding agent through buildin
 and later) and old devices, from an empty directory to a `.deb`: the interview, installation, the project and its
 `xmake.lua`, the code (Objective-C or Swift, SwiftUI and Combine included), the build, a check in the emulator on the
 chosen release and device, packaging, and a Cydia repository. It stands on the stack of
-[toolchain](https://github.com/kern0x1b/revenant/tree/main/toolchain), [Combine](https://github.com/kern0x1b/revenant/tree/main/frameworks/Combine),
-[SwiftUI](https://github.com/kern0x1b/revenant/tree/main/frameworks/SwiftUI) and the
-[emulator](https://github.com/kern0x1b/revenant/tree/main/emulator).
+[toolchain](https://github.com/revenant-ios/revenant/tree/main/toolchain), [Combine](https://github.com/revenant-ios/revenant/tree/main/frameworks/Combine),
+[SwiftUI](https://github.com/revenant-ios/revenant/tree/main/frameworks/SwiftUI) and the
+[emulator](https://github.com/revenant-ios/emulator).
 
 [The README](../../../agent-skills/README.md) is for the people who install the plugin; this guide is for the people who
 change it.

@@ -45,7 +45,7 @@ Add one target to `xmake.lua`, named after the app. Its name is the executable's
 (`<Name>.app`) and, unless `Info.plist` says otherwise, `CFBundleName` and `CFBundleDisplayName`.
 Write these lines yourself, one decision each:
 
-- the rule that makes a bundle: `add_rules("@addon/revenant/app")`;
+- the rule that makes a bundle: `add_rules("revenant::app")`;
 - the sources, e.g. `add_files("src/*.m")` (and `.c`, `.mm` as the app has them);
 - the frameworks the code uses, e.g. `add_frameworks("UIKit", "Foundation", "CoreGraphics")`;
   a framework the lowest release does not have links against the SDK and is then refused by the
@@ -128,7 +128,7 @@ xmake show -t <Name>
 ```
 
 How to know it worked: the configure log has no `error:`; `xmake show -t <Name>` lists
-`@addon/revenant/app` under `rules`, `-fobjc-arc` under both `mflags` and `ldflags`, the
+`revenant::app` under `rules`, `-fobjc-arc` under both `mflags` and `ldflags`, the
 frameworks, and the files. The linker line it prints carries `-miphoneos-version-min=<release>`.
 
 Refusals that show here or at the first `xmake` (the architecture check runs when the target
@@ -158,6 +158,6 @@ Then write the code (skill `objc` for Objective-C, `swift` for Swift), and build
 - `CFBundleExecutable` different from the target name → drop it or match it; the build refuses a mismatch.
 - Copying an Xcode project's `Info.plist` with `$(PRODUCT_BUNDLE_IDENTIFIER)` or
   `$(EXECUTABLE_NAME)` → write literal values; nothing expands Xcode's build variables.
-- `add_rules("@addon/revenant/app")` on a target whose project lacks the `apple-ios` include, or the
+- `add_rules("revenant::app")` on a target whose project lacks the `apple-ios` include, or the
   include before `set_config("apple_minimum", …)` → keep the order the skill `install` wrote.
 - A project folder nested inside another checkout → run `xmake -P .` from it; the rules refuse a checkout nested in another xmake project.

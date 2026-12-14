@@ -64,7 +64,7 @@ reading pixels and glyph widths. The device suite is described in [the device su
   included, to `/tmp/rev-safari-stderr.log` with the file and line.
 - **`requestIdleCallback`** is enabled.
 - **User agent.** The `Version` token is `18.7` (`Version/18.7 Mobile/15E148 Safari/604.1`), beside
-  `AppleWebKit/605`. The token is set in `packages/w/webkit/patches/0021-Serve-Mobile-Safari-as-its-embedder-on-iOS-6.patch`.
+  `AppleWebKit/605`. The token is set in the commit `Serve Mobile Safari as its embedder on iOS 6` on branch `patched/2026.09.14` of `revenant-ios/WebKit`.
 
 ## The Settings pane
 

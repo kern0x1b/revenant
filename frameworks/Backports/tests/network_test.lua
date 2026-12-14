@@ -1,5 +1,5 @@
 local aliases = import("host_alias", {rootdir = path.join(os.scriptdir(), "..", "tools"), anonymous = true})
-local workspace = import("@addon.revenant.workspace", {anonymous = true})
+local workspace = import("revenant.workspace", {anonymous = true})
 local backports = path.absolute(path.join(os.scriptdir(), ".."))
 local src = path.join(backports, "src", "Network")
 local tls = path.join(backports, "src", "TLS")
@@ -23,7 +23,7 @@ local function native_objects(folder, boringssl)
 end
 
 local function backport_program(source, files, output)
-    local boringssl = workspace.package_of("boringssl", true)
+    local boringssl = os.getenv("REVENANT_BORINGSSL") or raise("REVENANT_BORINGSSL is unset; run this through xmake test")
     assert(os.isfile(path.join(boringssl, "include", "openssl", "err.h")), "the macOS BoringSSL install has no headers: " .. boringssl)
     local objects = native_objects(path.directory(output), boringssl)
     local renamed = aliases.swift_flags(table.imap(tlsObjects, function (_, file) return path.join(tls, file) end))

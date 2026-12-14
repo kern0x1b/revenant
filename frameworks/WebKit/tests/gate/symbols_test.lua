@@ -45,8 +45,8 @@ end
 
 function main()
     local ld = os.getenv("REVENANT_LD64")
-    assert(ld and os.isfile(ld), "set REVENANT_LD64 to the bin/ld of the revenant@ld64 package, which ./xmakew require -P . revenant@ld64 installs")
-    local work = import("@addon.revenant.workspace", {anonymous = true}).fresh("webkit-symbols")
+    assert(ld and os.isfile(ld), "set REVENANT_LD64 to the bin/ld of the revenant@ld64 package, which xmake require -P . revenant@ld64 installs")
+    local work = import("revenant.workspace", {anonymous = true}).fresh("webkit-symbols")
     for _, folder in ipairs({"sdk", "link", "probes", "build", path.join("cache", "libraries_armv7")}) do
         os.mkdir(path.join(work, folder))
     end
@@ -76,7 +76,7 @@ function main()
         {"-L" .. links, "-lc++.1", "-lunk"})
 
     local symbols = import("symbols", {rootdir = MODULES, anonymous = true})
-    local dyld = import("@addon.revenant.apple.dyld", {anonymous = true})
+    local dyld = import("revenant.apple.dyld", {anonymous = true})
     local verdicts = dyld.import_verdicts(cache, {probe, flat})
 
     local ashl = verdict_of(verdicts, probe, "___ashldi3")

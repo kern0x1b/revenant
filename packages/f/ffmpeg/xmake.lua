@@ -1,17 +1,14 @@
 package("ffmpeg")
     set_kind("library")
     set_homepage("https://ffmpeg.org")
-    set_description("FFmpeg 8.1.2 as Telegram configures it for armv7 iOS 6: AudioToolbox AAC, ALAC and GSM, libopus, libvpx and libdav1d with their ARM assembly, at upstream n8.1.2 commit 38b88335 plus Telegram's VERSION and mov.c delta and a UInt32 out-parameter fix as patches")
+    set_description("FFmpeg 8.1.2 as Telegram configures it for armv7 iOS 6: AudioToolbox AAC, ALAC and GSM, libopus, libvpx and libdav1d with their ARM assembly, at upstream n8.1.2 commit 38b88335 plus Telegram's VERSION and mov.c delta and a UInt32 out-parameter fix as commits of revenant-ios/FFmpeg on patched/n8.1.2")
     set_license("LGPL-2.1-or-later")
     if is_mode("debug") then
         add_configs("debug", {description = "Build in the Debug configuration, which the debug mode of the project asks for.", default = true, readonly = true})
     end
 
-    add_urls("https://github.com/FFmpeg/FFmpeg/archive/38b88335f99e76ed89ff3c93f877fdefce736c13.tar.gz")
-    add_versions("8.1.2", "2ae7e42343cfffb811d15cfe98b6d005f082595fcdf034d30a4ff90cfed9f9c6")
-    add_patches("8.1.2", "patches/0001-version-and-mov-stsd.patch", "7efef3d9f5e1527578243ec3ec002f69aa87fcf4d54608e7e63dee18f9c044ef")
-    add_patches("8.1.2", "patches/0002-audiotoolbox-uint32-out-params.patch", "cfbe482fec85966fa0b3db121df16648442f66438e4462bb9d507309f4575d0c")
-    add_patches("8.1.2", "patches/0003-audiotoolbox-encoder-uint32-out-params.patch", "d7f2ce04e2872d0d3ab1c7aaecb1bdbc7295b0bd38294ef7c98e5d318dd812d7")
+    add_urls("https://github.com/revenant-ios/FFmpeg/archive/0a1b9fbb20a91ec16d465c7fec6f531da31139a0.tar.gz")
+    add_versions("8.1.2", "ecec73cb01ab84d0575719d6d313acd300f4d0a45389000f3076e85735f2919f")
     if is_plat("iphoneos") then
         add_links("avformat", "avcodec", "swresample", "avutil")
         add_deps("revenant@libcxx", {alias = "libcxx"})
@@ -25,7 +22,7 @@ package("ffmpeg")
     end
 
     on_install("macosx", function (package)
-        local parallel = import("@addon.revenant.parallel", {anonymous = true})
+        local parallel = import("revenant.parallel", {anonymous = true})
         local build = path.absolute("build-ffmpeg")
         os.mkdir(build)
         os.vrunv(path.absolute("configure"), {"--prefix=" .. package:installdir(), "--disable-programs", "--disable-doc",
@@ -39,13 +36,13 @@ package("ffmpeg")
     end)
 
     on_install("iphoneos", function (package)
-        local parallel = import("@addon.revenant.parallel", {anonymous = true})
-        local cmake = import("@addon.revenant.apple.cmake", {anonymous = true})
+        local parallel = import("revenant.parallel", {anonymous = true})
+        local cmake = import("revenant.apple.cmake", {anonymous = true})
         local chosen = cmake.toolchain(package)
         local deployment = chosen:config("deployment")
         local target = table.concat({"-target", package:arch() .. "-apple-ios" .. deployment, "-isysroot", chosen:config("sdkdir")}, " ")
         local cc = chosen:tool("cc") .. " " .. target
-        local libcxx = import("@addon.revenant.apple.deps", {anonymous = true}).flags(package, "libcxx")
+        local libcxx = import("revenant.apple.deps", {anonymous = true}).flags(package, "libcxx")
         local pc = path.absolute("pc")
         os.mkdir(pc)
         for _, item in ipairs({
@@ -96,6 +93,6 @@ package("ffmpeg")
             os.vrunv("make", {"-j" .. width}, {curdir = build, envs = envs})
         end)
         os.vrunv("make", {"install"}, {curdir = build, envs = envs})
-        import("@addon.revenant.apple.install", {anonymous = true}).finish(package, {
+        import("revenant.apple.install", {anonymous = true}).finish(package, {
             licenses = "LICENSE.md", prune = {"lib/pkgconfig", "share", "bin"}})
     end)

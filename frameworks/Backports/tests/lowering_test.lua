@@ -1,5 +1,5 @@
-local lowered = import("@addon.revenant.apple.lowered", {anonymous = true})
-local workspace = import("@addon.revenant.workspace", {anonymous = true})
+local lowered = import("revenant.apple.lowered", {anonymous = true})
+local workspace = import("revenant.workspace", {anonymous = true})
 
 local IMPLEMENTED = [=[
 #import <Foundation/Foundation.h>
@@ -122,6 +122,24 @@ void revenantAcceptance(NSString *text, NSFileManager *files, CLLocationManager 
 }
 ]=]
 
+local PROPERTIES = [=[
+#define FX_WRAPPED(CLASS) \
+@implementation CLASS (FXWrapped) \
+- (void)fx_wrapped \
+{ \
+} \
+@end
+
+@implementation FXProperties
+
+@synthesize fx_first = _fx_first, fx_second, fx_third = _fx_third;
+
+@end
+
+FX_WRAPPED(FXMacroOne)
+FX_WRAPPED(FXMacroTwo)
+]=]
+
 local UNIMPLEMENTED = [=[
 #import <Foundation/Foundation.h>
 
@@ -212,7 +230,9 @@ function main()
                                                               markers = {begin = markers.begin, ends = markers.ends}})
     assert(count(unannotated, "MP_API") == 4, "without the SDK's annotation macros the lowering cannot see MP_API:\n" .. unannotated)
 
-    local fixture_members = lowered.members_of(path.join(os.scriptdir(), "data", "src"), sdk)
+    local sources = path.join(out, "src")
+    io.writefile(path.join(sources, "Fixture", "Properties.m"), PROPERTIES)
+    local fixture_members = lowered.members_of(sources, sdk)
     local synthesized = fixture_members.classes.FXProperties or {}
     assert(synthesized["-fx_first"] and synthesized["-fx_second"] and synthesized["-fx_third"],
            "every property of a synthesize list is an implemented member, not only the first")

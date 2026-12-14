@@ -1,12 +1,12 @@
-local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
+local layout = import("revenant.apple.device_layout", {anonymous = true})
 
-local USAGE = [[usage: ./xmakew l -P . frameworks/ReactNative/tools/host_install.lua stage --app BUILT.app --backports DIR|STORE [--key BUILDHASH] --manifest DIR --output DIR [--bundle-id ID]
-       ./xmakew l -P . frameworks/ReactNative/tools/host_install.lua stage --app BUILT.app --packages DIR[,DIR...] --manifest DIR --output DIR [--bundle-id ID]
-       ./xmakew l -P . frameworks/ReactNative/tools/host_install.lua deploy --archive FILE --bundle-id ID [--bundle FILE] [--conf KEY=VALUE,...] [--packages FILE] [--provided NAME]
-       ./xmakew l -P . frameworks/ReactNative/tools/host_install.lua launch --bundle-id ID [--dyld FOLDER]
-       ./xmakew l -P . frameworks/ReactNative/tools/host_install.lua stop --bundle-id ID
-       ./xmakew l -P . frameworks/ReactNative/tools/host_install.lua diagnostics --bundle-id ID [--output DIR]
-       ./xmakew l -P . frameworks/ReactNative/tools/host_install.lua window --archive FILE --bundle-id ID --output DIR [--debs FILE,...] [--packages FILE] [--provided NAME] [--dyld FOLDER] [--probe FILE] [--expect NAME,...] [--restore-bundle FILE]
+local USAGE = [[usage: xmake l -P . frameworks/ReactNative/tools/host_install.lua stage --app BUILT.app --backports DIR|STORE [--key BUILDHASH] --manifest DIR --output DIR [--bundle-id ID]
+       xmake l -P . frameworks/ReactNative/tools/host_install.lua stage --app BUILT.app --packages DIR[,DIR...] --manifest DIR --output DIR [--bundle-id ID]
+       xmake l -P . frameworks/ReactNative/tools/host_install.lua deploy --archive FILE --bundle-id ID [--bundle FILE] [--conf KEY=VALUE,...] [--packages FILE] [--provided NAME]
+       xmake l -P . frameworks/ReactNative/tools/host_install.lua launch --bundle-id ID [--dyld FOLDER]
+       xmake l -P . frameworks/ReactNative/tools/host_install.lua stop --bundle-id ID
+       xmake l -P . frameworks/ReactNative/tools/host_install.lua diagnostics --bundle-id ID [--output DIR]
+       xmake l -P . frameworks/ReactNative/tools/host_install.lua window --archive FILE --bundle-id ID --output DIR [--debs FILE,...] [--packages FILE] [--provided NAME] [--dyld FOLDER] [--probe FILE] [--expect NAME,...] [--restore-bundle FILE]
   stage  makes DIR/<app name>.app and DIR/host.tgz from a built host: it adds the manifest folder (EXConstants.bundle from app_config.lua),
           the backports libraries in DIR of --backports (with --key, the generation of that store which the key names; no other
           generation is picked), refusing a built host that loads a library DIR lacks and naming each one, retargets the library references from the org.revenant.backports folder of the device root
@@ -18,7 +18,7 @@ local USAGE = [[usage: ./xmakew l -P . frameworks/ReactNative/tools/host_install
           Without --backports the host takes its libraries from the shared packages the phone holds: stage carries no Frameworks, refuses a host that loads
           a library from its own Frameworks, and writes OUT/host-packages.json, each package folder under the lib folder of the device root that the host loads with the
           version the build's description in --packages, and the Backports symbols that the host and those packages import (the share/shared-packages folders of the packages it was linked against) names.
-  deploy  installs the archive on the claimed phone as /var/stash/<claim holder>/<last part of the id>/<last part of the id>.app, linked
+  deploy  installs the archive on the phone as /var/stash/revenant/<last part of the id>/<last part of the id>.app, linked
           from /Applications, registers it and, with --bundle, puts the JavaScript bundle at <that .app>/bundle.js and writes
           <that .app>/rnhost.conf with module=main and bundle=bundle.js (--conf adds lines: only module, bundle, engine and JSC_* keys).
           Both files are root-owned and read-only for everything else, which is what the host checks before it reads them. The
@@ -94,12 +94,12 @@ function app_name(bundle_id)
     return bundle_id:match("([^%.]+)$")
 end
 
-function stash_folder(holder, bundle_id)
-    return "/var/stash/" .. holder .. "/" .. app_name(bundle_id)
+function stash_folder(bundle_id)
+    return "/var/stash/revenant/" .. app_name(bundle_id)
 end
 
-function app_folder(holder, bundle_id)
-    return stash_folder(holder, bundle_id) .. "/" .. app_name(bundle_id) .. ".app"
+function app_folder(bundle_id)
+    return stash_folder(bundle_id) .. "/" .. app_name(bundle_id) .. ".app"
 end
 
 function run_folder(bundle_id)
@@ -322,8 +322,8 @@ function foreign_app_guard(applications, stash, app)
         link, link, link, stash, app, link, link)
 end
 
-function install_command(holder, bundle_id, archive)
-    local stash = stash_folder(holder, bundle_id)
+function install_command(bundle_id, archive)
+    local stash = stash_folder(bundle_id)
     local name = app_name(bundle_id)
     local app = name .. ".app"
     return table.concat({
@@ -357,14 +357,8 @@ function conf_text(bundle_name, extra)
 end
 
 function phone()
-    local device = import("@addon.revenant.device", {anonymous = true})
-    local settings = device.bind(os.curdir())
-    local holder = device.holder_name()
-    local lease = settings.udid ~= "" and device.lease(settings.udid)
-    if not holder or not lease or lease.holder ~= holder then
-        raise("the phone is not claimed by %s: claim it first and export REVENANT_DEVICE_HOLDER", holder or "anyone (REVENANT_DEVICE_HOLDER is unset)")
-    end
-    return device, settings, holder
+    local device = import("revenant.device", {anonymous = true})
+    return device, device.bind(os.curdir())
 end
 
 function shared_packages(otool_text, store)
@@ -698,10 +692,10 @@ function deploy(options)
     if not (options.archive and options["bundle-id"]) then
         raise("deploy needs \"--archive\" and \"--bundle-id\"")
     end
-    local device, settings, holder = phone()
+    local device, settings = phone()
     local id = options["bundle-id"]
     local name = app_name(id)
-    local app = app_folder(holder, id)
+    local app = app_folder(id)
     if options.packages then
         local description = import("core.base.json").loadfile(path.absolute(options.packages))
         local packages = description.packages
@@ -733,11 +727,11 @@ function deploy(options)
             raise("the phone does not hold the packages this host is linked against:\n  %s", table.concat(problems, "\n  "))
         end
     end
-    local scratch = device.scratch(holder)
+    local scratch = device.scratch()
     local archive = scratch .. "/" .. name .. ".tgz"
     device.run(settings, "mkdir -p " .. scratch)
     device.copy(settings, path.absolute(options.archive), archive)
-    device.run(settings, install_command(holder, id, archive))
+    device.run(settings, install_command(id, archive))
     local output = run_folder(id)
     device.run(settings, "mkdir -p " .. output .. " && chown mobile " .. output .. " && chmod 700 " .. output)
     if options.bundle then
@@ -807,7 +801,7 @@ function diagnostics(options)
     if not options["bundle-id"] then
         raise("diagnostics needs \"--bundle-id\"")
     end
-    local device, settings, holder = phone()
+    local device, settings = phone()
     local id = options["bundle-id"]
     local output = path.absolute(options.output or path.join("build", "diagnostics", app_name(id)))
     os.mkdir(path.join(output, "crash"))
@@ -819,7 +813,7 @@ function diagnostics(options)
         end
         table.insert(lines, "missing " .. remote)
     end
-    local info = fetch(app_folder(holder, id) .. "/Info.plist", "app-Info.plist")
+    local info = fetch(app_folder(id) .. "/Info.plist", "app-Info.plist")
     if info then
         table.insert(lines, "bundle " .. (plist_value(info, "CFBundleIdentifier") or "?"))
         table.insert(lines, "app version " .. (plist_value(info, "CFBundleShortVersionString") or "?") .. " build " .. (plist_value(info, "CFBundleVersion") or "?"))
@@ -942,7 +936,7 @@ function window(options)
     if not (options.archive and options["bundle-id"] and options.output) then
         raise("window needs \"--archive\", \"--bundle-id\" and \"--output\"")
     end
-    local device, settings, holder = phone()
+    local device, settings = phone()
     local id = options["bundle-id"]
     local report = {steps = {}}
     local function step(text)
@@ -964,7 +958,7 @@ function window(options)
     for _, package in ipairs(wanted) do
         installed[package.name] = device.run(settings, "dpkg-query -W -f='${Version}' " .. package.name .. " 2>/dev/null ; true", {capture = true}):trim()
     end
-    local scratch = device.scratch(holder)
+    local scratch = device.scratch()
     device.run(settings, "mkdir -p " .. scratch)
     for _, package in ipairs(delta_plan(wanted, installed)) do
         device.copy(settings, path.absolute(package.file), scratch .. "/" .. path.filename(package.file))
@@ -973,7 +967,7 @@ function window(options)
         os.sleep(PAUSE_SECONDS * 1000)
     end
     local local_sha = hash.sha256(path.absolute(options.archive))
-    local sha_file = stash_folder(holder, id) .. "/" .. app_name(id) .. ".archive.sha256"
+    local sha_file = stash_folder(id) .. "/" .. app_name(id) .. ".archive.sha256"
     local remote_sha = device.run(settings, "cat " .. sha_file .. " 2>/dev/null ; true", {capture = true})
     if archive_unchanged(local_sha, remote_sha) then
         step("the host archive is the one on the phone (sha256 " .. local_sha:sub(1, 12) .. "), not copied")
@@ -982,7 +976,7 @@ function window(options)
         device.run(settings, "echo " .. local_sha .. " > " .. sha_file)
         step("installed the host archive (sha256 " .. local_sha:sub(1, 12) .. ")")
     end
-    local app = app_folder(holder, id)
+    local app = app_folder(id)
     if options.probe then
         put_bundle(device, settings, app, options.probe, options.conf)
         step("put the probe bundle")
@@ -1021,7 +1015,7 @@ function window(options)
 end
 
 function main(...)
-    local shared = import("@addon.revenant.member", {anonymous = true})
+    local shared = import("revenant.member", {anonymous = true})
     local options, words = shared.arguments({...}, {app = "value", backports = "value", packages = "value", provided = "value", dyld = "value", key = "value", manifest = "value", output = "value", archive = "value", debs = "value", probe = "value", expect = "value", ["restore-bundle"] = "value",
                                                     ["bundle-id"] = "value", bundle = "value", conf = "value", help = "switch"})
     local command = words[1]

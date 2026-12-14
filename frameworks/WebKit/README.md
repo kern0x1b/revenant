@@ -13,15 +13,15 @@ The engine the phone ships with is WebKit 536 from 2012. It cannot render a page
 The port is a member of revenant, built from the top of the checkout:
 
 ```sh
-./xmakew f -P . -p iphoneos -a armv7
-./xmakew -P .
-./xmakew deb -P .
-./xmakew deb -P frameworks/WebKit/src/platform/safari
+xmake f -P . -p iphoneos -a armv7
+xmake -P .
+xmake deb -P .
+xmake deb -P frameworks/WebKit/src/platform/safari
 ```
 
 The root writes the compat dylib, TLS and the Settings pane; the loader project writes the loader and the engine, in a package that depends on the first.
 
-The requirements, the whole sequence and the install on the phone are in [build and test](../../docs/guides/webkit/build-and-test.md). The engine is upstream WebKit at a commit of `main` plus the port's patch series, `packages/w/webkit/patches`. Every document is in [the index](../../docs/README.md).
+The requirements, the whole sequence and the install on the phone are in [build and test](../../docs/guides/webkit/build-and-test.md). The engine is upstream WebKit at a commit of `main` plus the port's series of commits on branch `patched/2026.09.14` of `revenant-ios/WebKit`. Every document is in [the index](../../docs/README.md).
 
 ## License
 

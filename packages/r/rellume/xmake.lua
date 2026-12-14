@@ -1,39 +1,16 @@
 package("rellume")
     set_homepage("https://github.com/aengelke/rellume")
-    set_description("Rellume, the machine code to LLVM IR lifter xlate is built on: aengelke's tree at a commit, its AArch64 front end only, with our fixes as patches")
+    set_description("Rellume, the machine code to LLVM IR lifter xlate is built on: aengelke's tree at a commit, its AArch64 front end only, with our fixes as commits of revenant-ios/rellume")
     set_license("LGPL-2.1-or-later")
 
-    local commit = "62a32d40154ef4735c2ee230ee090c12375e695b"
-    local patches = {"0001-Include-cstdint-before-the-decoder-headers.patch",
-                     "0002-Lift-reads-of-TPIDRRO_EL0-on-AArch64.patch",
-                     "0003-Map-a-calling-convention-only-to-the-architectures-b.patch",
-                     "0004-Lift-AArch64-without-the-x86-64-decoder.patch",
-                     "0005-Lift-the-AArch64-LSE-atomic-memory-operations.patch",
-                     "0006-Lift-the-AArch64-exclusive-loads-and-stores-through-.patch",
-                     "0007-Lift-the-AArch64-Crypto-extension-AES-SHA-1-SHA-256-.patch",
-                     "0008-Lift-the-AArch64-TRN1-and-TRN2-instructions.patch",
-                     "0009-Lift-the-AArch64-SLI-SRI-SADDLV-and-UADDLV-instructi.patch",
-                     "0010-Lift-the-half-precision-forms-of-the-AArch64-FCVT-in.patch",
-                     "0011-Compute-the-flags-of-the-AArch64-ADC-and-SBC-instruc.patch",
-                     "0012-Lift-a-function-with-more-than-one-entry.patch",
-                     "0013-Stop-decoding-at-the-start-of-another-function.patch",
-                     "0014-Lift-the-AArch64-exclusive-pair-loads-and-stores-thr.patch"}
-    add_urls("https://github.com/aengelke/rellume/archive/" .. commit .. ".tar.gz")
-    add_versions("2026.09.10", "55492732768ede7a612aabce8f921819acc4581da5d0208d98d208859d312bd0")
-    local digests = {"xmake.lua=" .. hash.sha256(path.join(os.scriptdir(), "xmake.lua"))}
-    for _, name in ipairs(patches) do
-        local file = path.join(os.scriptdir(), "patches", name)
-        local digest = hash.sha256(file)
-        add_patches("2026.09.10", file, digest)
-        table.insert(digests, name .. "=" .. digest)
-    end
-    add_configs("recipe", {description = "The digest of this recipe and the patches it applies, so a changed patch is a different build.", default = hash.strhash128(table.concat(digests, ";")), type = "string", readonly = true})
+    add_urls("https://github.com/revenant-ios/rellume/archive/758e01de5b5c7c26290e511ca87a25e12adff692.tar.gz")
+    add_versions("2026.09.10", "37717c9941373988af647ffe08200547982b5c6c9b6209e37d8a4fbe9b9c047a")
 
-    add_configs("llvm", {description = "The version of revenant's llvm package, with its libraries, that rellume is built against.", default = "23.1.3", type = "string"})
+    add_configs("llvm", {description = "The version of revenant's llvm package, with its libraries, that rellume is built against.", default = "21.1.6", type = "string"})
 
     add_deps("revenant@farmdec 2022.02.08", {alias = "farmdec"})
     on_load(function (package)
-        package:add("deps", "revenant@llvm " .. package:config("llvm"), {alias = "llvm", configs = {libraries = true}})
+        package:add("deps", "revenant@llvm " .. package:config("llvm"), {alias = "llvm"})
     end)
     add_configs("shared", {description = "Build rellume as a shared library, which its licence asks of a program that links it.", default = true, type = "boolean", readonly = true})
     add_links("rellume")

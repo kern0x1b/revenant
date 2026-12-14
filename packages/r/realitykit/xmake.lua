@@ -1,5 +1,5 @@
 package("realitykit")
-    set_homepage("https://github.com/kern0x1b/revenant/tree/main/frameworks/Backports")
+    set_homepage("https://github.com/revenant-ios/revenant/tree/main/frameworks/Backports")
     set_description("The RealityKit framework of iOS 13, as one Swift module and dylib a port writes `import RealityKit` for, built against the revenant@realityfoundation it imports and the revenant@swift-runtime a port carries; its SceneKit and UIKit parts are not yet backported below iOS 8")
     set_license("MIT")
     set_policy("package.strict_compatibility", true)
@@ -22,6 +22,6 @@ package("realitykit")
 
     on_install("iphoneos", function (package)
         local root = path.translate(path.join(package:scriptdir(), "..", "..", ".."))
-        import("@addon.revenant.apple.wrapper", {anonymous = true}).install(package, {root = root,
+        import("revenant.apple.wrapper", {anonymous = true}).install(package, {root = root,
             includes = {path.join(root, "frameworks", "Backports", "src", "Swift")}, targets = {"swiftRealityKit"}, modules = true})
     end)

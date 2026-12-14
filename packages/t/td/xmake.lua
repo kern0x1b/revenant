@@ -26,7 +26,7 @@ package("td")
                  {curdir = native})
         os.vrunv(cmake.program, {"--build", native}, {curdir = native})
 
-        local cmake_helper = import("@addon.revenant.apple.cmake", {anonymous = true})
+        local cmake_helper = import("revenant.apple.cmake", {anonymous = true})
         local openssl = package:dep("openssl"):installdir()
         local builddir = cmake_helper.install(package, {"-DOPENSSL_FOUND=1",
             "-DOPENSSL_CRYPTO_LIBRARY=" .. path.join(openssl, "lib", "libcrypto.a"),

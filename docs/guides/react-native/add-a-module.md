@@ -43,7 +43,7 @@ answers as the platform would without the service (an unavailable result, not a 
 ## 4. Check it on the phone
 
 The check is a probe: a small Expo application that calls the module and prints what it got. Export it with
-`frameworks/ReactNative/tools/export_bundle.lua`, and deploy it to the claimed phone with `host_install.lua deploy --bundle FILE` on the host built with the
+`frameworks/ReactNative/tools/export_bundle.lua`, and deploy it to the phone with `host_install.lua deploy --bundle FILE` on the host built with the
 module. The probe prints one line per call with the prefix `CHECK`, which shows in `/var/tmp/<last part of the id>/rnhost.log` (enabled by
 an empty `rnhost.log.on` in the app folder):
 
@@ -63,11 +63,11 @@ service, and the host is still running afterwards. Add a screenshot of anything 
 ## 5. Record it
 
 Change the module's row in `frameworks/ReactNative/src/coverage.json` (status, checked, and a note that says what was done or what is
-left), then run `./xmakew l -P . frameworks/ReactNative/tools/coverage.lua` and commit both files. The tool checks the data against
+left), then run `xmake l -P . frameworks/ReactNative/tools/coverage.lua` and commit both files. The tool checks the data against
 `frameworks/ReactNative/src/stubs.json`: a stub the build stands in with is listed there with its owner row and its reason, a row
-that a stub stands in for cannot say `verified`, and a row whose file a local copy replaces cannot say `real`. `./xmakew test -P . 'react-native/*'`
+that a stub stands in for cannot say `verified`, and a row whose file a local copy replaces cannot say `real`. `xmake test -P . 'react-native/*'`
 runs the checks on fixtures; the document and the data must match.
 
 ## 6. Check the tree
 
-Commit first and run `./xmakew l -P . tools/prepush.lua` after. Packages are installed and tested with a private cache (`docs/guides/machine.md`), never with the shared `.cache`.
+Commit first and run `xmake test -P .` after. Packages are installed and tested with a private cache (`docs/guides/machine.md`), never with the shared `.cache`.

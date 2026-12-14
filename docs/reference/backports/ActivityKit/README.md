@@ -49,8 +49,8 @@ MIT, the repository's.
 
 The Backports build does not include this package; the `Swift` component does:
 
-    ./xmakew f -P . -p iphoneos -a armv7 --component=Swift -y
-    ./xmakew require -P . -y revenant@activitykit
+    xmake f -P . -p iphoneos -a armv7 --component=Swift -y
+    xmake require -P . -y revenant@activitykit
 
 `require` builds the package and the packages its recipe declares (here `revenant@swift-runtime` and
 `revenant@appintents`), so that one command is enough. The first run also builds swift-runtime and

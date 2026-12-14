@@ -63,7 +63,7 @@ end
 
 function main(file)
     if not file then
-        print("usage: ./xmakew l frameworks/WebKit/tests/device/verdicts.lua LOG")
+        print("usage: xmake l frameworks/WebKit/tests/device/verdicts.lua LOG")
         print("  prints the verdicts a test page reported, from a request log with one GET line each")
         return
     end

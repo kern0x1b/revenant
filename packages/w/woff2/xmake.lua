@@ -15,12 +15,12 @@ package("woff2")
     add_links("woff2dec", "woff2common")
 
     on_install("iphoneos", function (package)
-        local cmake = import("@addon.revenant.apple.cmake", {anonymous = true})
+        local cmake = import("revenant.apple.cmake", {anonymous = true})
         local builddir = cmake.install(package, {"-DCMAKE_POLICY_VERSION_MINIMUM=3.5", "-DCANONICAL_PREFIXES=ON"},
                                        {deps = true, targets = {"woff2common", "woff2dec"}, install = false})
         for _, library in ipairs({"woff2common", "woff2dec"}) do
             os.cp(path.join(builddir, "lib" .. library .. ".a"), package:installdir("lib") .. "/")
         end
         os.cp("include/woff2", package:installdir("include") .. "/")
-        import("@addon.revenant.apple.install", {anonymous = true}).finish(package, {licenses = "LICENSE"})
+        import("revenant.apple.install", {anonymous = true}).finish(package, {licenses = "LICENSE"})
     end)

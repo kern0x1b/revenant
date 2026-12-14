@@ -118,7 +118,7 @@ function failures(opt)
     local resources = fixtures.runtime_resources()
     if not resources then
         table.insert(found, "swift-runtime must be installed for iphoneos before this test runs; configure with "
-                            .. "./xmakew f -p iphoneos -a armv7, then require revenant@swift-runtime")
+                            .. "xmake f -p iphoneos -a armv7, then require revenant@swift-runtime")
         return found
     end
     local folder = fixtures.scratch()

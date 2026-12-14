@@ -61,8 +61,8 @@ local function build(folder, opt, swift, architecture, deployment)
     return path.join(work, "probe"), path.join(work, "probe.o")
 end
 
-local function bundled_availability(swift, source, found)
-    local written = swift.bundled_availability(source)
+local function current_availability(swift, source, found)
+    local written = swift.current_availability(source)
     local defined, all = 0, 0
     for line in written:gmatch("[^\n]+") do
         if not line:startswith("#") then
@@ -86,7 +86,7 @@ function failures(opt)
     local firmware = import("apple.firmware", {rootdir = opt.modules, anonymous = true})
     local found = {}
     local folder = fixtures.scratch()
-    bundled_availability(swift, path.join(opt.swift, "share", "swift-source"), found)
+    current_availability(swift, path.join(opt.swift, "share", "swift-source"), found)
     for _, case in ipairs({{"armv7", "6.0"}, {"armv7s", "6.0"}, {"arm64", "7.0"}}) do
         local architecture, deployment = case[1], case[2]
         local label = architecture .. " iOS " .. deployment
@@ -107,14 +107,8 @@ function failures(opt)
             if #loaded ~= 1 or loaded[1] ~= "/usr/lib/libSystem.B.dylib" then
                 table.insert(found, label .. ": Embedded Swift must load nothing but libSystem, not " .. table.concat(loaded, " "))
             end
-            local release = firmware.release_for(architecture, deployment)
-            local cache = dyld.held_source(path.join(dyld.root(), release), architecture)
-            if not cache then
-                table.insert(found, string.format("%s: the imports are checked against iOS %s, whose libraries are not held; run xmake firmware --arch=%s fetch %s", label, release, architecture, release))
-            else
-                for _, missing in ipairs((dyld.missing_imports(cache, {binary}))) do
-                    table.insert(found, label .. ": imports " .. missing[2] .. ", which iOS " .. release .. " lacks")
-                end
+            for _, missing in ipairs((dyld.missing_imports(firmware.cache_of(architecture, deployment), {binary}))) do
+                table.insert(found, label .. ": imports " .. missing[2] .. ", which iOS " .. deployment .. " lacks")
             end
         end)
         if errors then

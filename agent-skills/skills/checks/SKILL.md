@@ -43,7 +43,7 @@ copied from what the code printed on its first run proves nothing.
 
 In the project's `xmake.lua`, one target per probe, beside the app's target:
 
-- `add_rules("@addon/revenant/daemon")` — it installs to `/private/var/revenant/libexec/<target name>`. Never build a
+- `add_rules("revenant::daemon")` — it installs to `/private/var/revenant/libexec/<target name>`. Never build a
   probe with the host's `cc` or `clang`: the binary is for macOS and dies on the device with
   `Bad system call: 12`.
 - `add_mflags("-fobjc-arc")` **and** `add_ldflags("-fobjc-arc")` (`add_mxflags` too for `.mm`). On the link the flag makes clang
@@ -128,7 +128,7 @@ the control is the lowest release itself: the guarded API must be seen absent th
 
 ## 6. The test stand
 
-A second app target in the same project: `add_rules("@addon/revenant/app")`, its own bundle identifier
+A second app target in the same project: `add_rules("revenant::app")`, its own bundle identifier
 (the app's plus `.stand`), its own control file, `-fobjc-arc` on compile and link, the app's own
 sources for the part under test. It builds its screens, drives them through the app's code, and
 reports like a probe.

@@ -89,7 +89,7 @@ the library in the project's `xmake.lua` (a `package("<name>")` block) whose ins
 Revenant's bridge:
 
 - a CMake project, one call inside `on_install("iphoneos", function (package) … end)`:
-  `import("@addon.revenant.apple.cmake").install(package, {"-D<OPTION>=OFF"})`. It writes a CMake
+  `import("revenant.apple.cmake").install(package, {"-D<OPTION>=OFF"})`. It writes a CMake
   toolchain file from the `apple-ios` toolchain (the `llvm` package's clang, `-target`,
   `-isysroot`, ld64, the SDK) and configures, builds and installs with Ninja. A third argument
   takes `cflags`, `cxxflags`, `ldflags`, `deps`, `targets`, `prune`, `licenses` and more (Revenant's
@@ -98,11 +98,11 @@ Revenant's bridge:
   the program then links the `.dylib` and the build refuses it: `(loads @rpath/libz.1.dylib, which
   neither the device nor this build provides)`. Keep the static library:
   `install(package, {…}, {prune = {"lib/*.dylib"}})`;
-- a plain list of sources: `import("@addon.revenant.apple.sources").static(package, {files = {…}})`
+- a plain list of sources: `import("revenant.apple.sources").static(package, {files = {…}})`
   compiles them into `lib<name>.a` with the toolchain's flags;
 - a script that runs make or autoconf itself: pass
-  `import("@addon.revenant.apple.envs").build(package, …)` as its envs and end with
-  `import("@addon.revenant.apple.install").finish(package, {…})`.
+  `import("revenant.apple.envs").build(package, …)` as its envs and end with
+  `import("revenant.apple.install").finish(package, {…})`.
 
 The recipe names its source with `add_urls` and `add_versions("<version>", "<sha256>")`; take
 the digest from the project's release page, or compute it from an archive you downloaded and

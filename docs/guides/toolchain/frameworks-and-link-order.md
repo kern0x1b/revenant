@@ -8,9 +8,9 @@ Two things an application that links a prebuilt engine and the Backports package
 
 ```lua
 target("Host")
-    add_rules("@addon/revenant/app")
+    add_rules("revenant::app")
     add_packages("webkit-engine-prefixed")
-    set_values("app.frameworks", "libcxx", "webkit-engine-prefixed")
+    set_values("app.frameworks", "webkit-engine-prefixed")
 ```
 
 The import check reads the placed framework as an image of the application. Without it the check refuses the application with `loads @executable_path/Frameworks/Name.framework/Name, which neither the device nor this build provides`, because a framework copied through `app.resources` is not an image the application declares. A package that installs neither a library nor a framework under `bundle/Frameworks/` is refused when the application is built.

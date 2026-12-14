@@ -17,12 +17,12 @@ add_packages("combine")
 
 ## Test
 
-`./xmakew build -P . CombineTests` compiles upstream's `Tests/OpenCombineTests` against the module
+`xmake build -P . CombineTests` compiles upstream's `Tests/OpenCombineTests` against the module
 as one daemon, with the XCTest shim of `frameworks/Combine/tests/XCTest.swift`; the test list is
 found by `frameworks/Combine/tools/discover.lua` and leaves out what `frameworks/Combine/tests/data/skip.txt`
-names. With the project configured `--emulate=y`, `./xmakew emulate -P . -d iPhone4,1 -r 6.1.3 install`
-and `./xmakew emulate -P . -d iPhone4,1 -r 6.1.3 run /private/var/revenant/libexec/CombineTests` start it in the guest
-(skill `emulator-session`), and its exit status is the verdict. `./xmakew test -P . CombineGenerated`
+names. With the project configured `--emulate=y --emulate_firmware=6.1.3+iPhone4.1`, `xmake emulate -P . install`
+and `xmake emulate -P . run /private/var/revenant/libexec/CombineTests` start it in the guest
+(skill `emulator-session`), and its exit status is the verdict. `xmake test -P . CombineGenerated`
 expands each gyb template with the `gyb.py` of `revenant@swift` and checks the `GENERATED-*`
 source beside it is that expansion byte for byte.
 
@@ -37,9 +37,9 @@ a link that names no archive finds the helper only through the autolink records 
 component has its own configuration and a target for each part:
 
 ```
-./xmakew f -P . -p iphoneos -a armv7 --component=Combine -y
-./xmakew build -P . CombineHelpersTests
-./xmakew test -P . 'CombineHelpers/*'
+xmake f -P . -p iphoneos -a armv7 --component=Combine -y
+xmake build -P . CombineHelpersTests
+xmake test -P . 'CombineHelpers/*'
 ```
 
 `CombineHelpersTests` is `frameworks/Combine/tests/helpers/main.swift` linked the way Telegram's Bazel link
@@ -67,11 +67,10 @@ bound to a library of the device's shared cache
 same build, because the binary binds to the classes that build exports:
 
 ```
-./xmakew device -P . claim
-./xmakew device -P . run "mkdir -p /var/root/revenant-scratch/$REVENANT_DEVICE_HOLDER/combine-helpers"
-./xmakew l -P . frameworks/SwiftUI/tools/device.lua copy build/iphoneos/armv7/release/CombineHelpersTests /var/root/revenant-scratch/$REVENANT_DEVICE_HOLDER/combine-helpers/CombineHelpersTests
-./xmakew device -P . run "cd /var/root/revenant-scratch/$REVENANT_DEVICE_HOLDER/combine-helpers && DYLD_LIBRARY_PATH=/var/root/revenant-scratch/$REVENANT_DEVICE_HOLDER/combine-helpers ./CombineHelpersTests"
-./xmakew device -P . release
+xmake device -P . run "mkdir -p /var/root/revenant-scratch/combine-helpers"
+xmake l -P . frameworks/SwiftUI/tools/device.lua copy build/iphoneos/armv7/release/CombineHelpersTests /var/root/revenant-scratch/combine-helpers/CombineHelpersTests
+xmake device -P . run "cd /var/root/revenant-scratch/combine-helpers && DYLD_LIBRARY_PATH=/var/root/revenant-scratch/combine-helpers ./CombineHelpersTests"
+xmake device -P . run "rm -rf /var/root/revenant-scratch/combine-helpers"
 ```
 
 after the dylibs (`otool -L` of the binary lists them) are copied the same way. The folder is the holder's scratch

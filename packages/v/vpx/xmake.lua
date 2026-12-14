@@ -13,12 +13,12 @@ package("vpx")
     add_deps("revenant@libcxx", {alias = "libcxx"})
 
     on_install("iphoneos", function (package)
-        local parallel = import("@addon.revenant.parallel", {anonymous = true})
-        local cmake = import("@addon.revenant.apple.cmake", {anonymous = true})
+        local parallel = import("revenant.parallel", {anonymous = true})
+        local cmake = import("revenant.apple.cmake", {anonymous = true})
         local chosen = cmake.toolchain(package)
         local target = {"-target", package:arch() .. "-apple-ios" .. chosen:config("deployment"), "-isysroot", chosen:config("sdkdir")}
         local compiled = table.join(target, {"-O2", "-Wno-overriding-option"})
-        local libcxx = import("@addon.revenant.apple.deps", {anonymous = true}).flags(package, "libcxx")
+        local libcxx = import("revenant.apple.deps", {anonymous = true}).flags(package, "libcxx")
         local envs = {
             SOURCE_DATE_EPOCH = "0",
             CC = chosen:tool("cc"),
@@ -44,6 +44,6 @@ package("vpx")
         for _, header in ipairs({"vpx_config.h", "vpx_version.h"}) do
             os.cp(path.join(build, header), package:installdir("include", "vpx"))
         end
-        import("@addon.revenant.apple.install", {anonymous = true}).finish(package, {
+        import("revenant.apple.install", {anonymous = true}).finish(package, {
             licenses = "LICENSE", prune = {"lib/pkgconfig", "share", "bin"}})
     end)

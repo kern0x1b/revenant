@@ -8,9 +8,6 @@ package("lz4")
     add_versions("v1.9.2", "8e0cd63d8a082acc247ab1a470c69898ebf90b01a4b065308ea87cf39c50186c")
     add_links("lz4")
 
-    local digest = {hash.sha256(path.join(os.scriptdir(), "xmake.lua"))}
-    add_configs("recipe", {description = "The digest of this recipe, so a changed flag is a different library.", default = hash.strhash128(table.concat(digest, ";")), type = "string", readonly = true})
-
     local FLAGS = {"-Os", "-fvisibility=hidden", "-fno-strict-aliasing", "-DLZ4LIB_VISIBILITY="}
 
     on_install("iphoneos", function (package)

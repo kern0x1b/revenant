@@ -4,18 +4,10 @@ package("cctools-strip")
     set_description("Apple's strip from cctools-port, which strips linked images; it does not strip object files")
     set_license("APSL-2.0")
 
-    -- The cctools-port commit that packages/l/ld64 builds the linker from.
-    add_urls("https://github.com/tpoechtrager/cctools-port/archive/$(version).tar.gz", {version = function (version)
-        return ({["1030.6.3"] = "904de2a71d4da6a9b30d2efaf912a10ddc7d9ddb"})[tostring(version)]
+    add_urls("https://github.com/revenant-ios/cctools-port/archive/$(version).tar.gz", {version = function (version)
+        return ({["1030.6.3"] = "e29e9d270f33b3f1a6cc1f27a5387e53aedd937d"})[tostring(version)]
     end})
-    add_versions("1030.6.3", "6809ba18b6b4f4646b17b1baba48f9a0cb94425cc334272918ba944fd7399b32")
-
-    local digests = {"xmake.lua=" .. hash.sha256(path.join(os.scriptdir(), "xmake.lua"))}
-    for _, file in ipairs(os.files(path.join(os.scriptdir(), "patches", "*.patch"))) do
-        table.insert(digests, path.filename(file) .. "=" .. hash.sha256(file))
-    end
-    table.sort(digests)
-    add_configs("recipe", {description = "The digest of this recipe and its patches, so a changed strip is a different package.", default = hash.strhash128(table.concat(digests, ";")), type = "string", readonly = true})
+    add_versions("1030.6.3", "5007049642e4e974249069723b45e5d5aec72e330c3cb9b81d2713c6adfdefda")
 
     on_fetch(function (package, opt)
         if opt.system then
@@ -24,11 +16,10 @@ package("cctools-strip")
     end)
 
     on_install("@macosx", function (package)
-        os.vrunv("patch", {"-p1", "-i", path.join(package:scriptdir(), "patches", "0001-strip-do-not-sign-with-a-codesign-found-on-PATH.patch")})
         local cctools = path.absolute("cctools")
         os.vrunv("./configure", {"--target=arm-apple-darwin11", "--disable-lto-support", "--disable-xar-support",
                                  "--disable-tapi-support", "CC=cc", "CXX=c++"}, {curdir = cctools})
-        local parallel = import("@addon.revenant.parallel", {anonymous = true})
+        local parallel = import("revenant.parallel", {anonymous = true})
         for _, part in ipairs({{"libstuff"}, {"libmacho"}, {"misc", "strip"}}) do
             parallel.hold(nil, function (width)
                 os.vrunv("make", table.join({"-C"}, part, {"-j" .. width}), {curdir = cctools})

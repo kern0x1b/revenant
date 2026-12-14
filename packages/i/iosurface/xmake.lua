@@ -1,5 +1,5 @@
 package("iosurface")
-    set_homepage("https://github.com/kern0x1b/revenant/tree/main/frameworks/Backports")
+    set_homepage("https://github.com/revenant-ios/revenant/tree/main/frameworks/Backports")
     set_description("The IOSurface type of iOS 11, as one static Swift module a port writes `import IOSurface` for: the type is IOSurfaceRef, which the iOS 6 SDK declares, built against the revenant@swift-runtime a port carries")
     set_license("MIT")
     set_policy("package.strict_compatibility", true)
@@ -15,6 +15,6 @@ package("iosurface")
 
     on_install("iphoneos", function (package)
         local root = path.translate(path.join(package:scriptdir(), "..", "..", ".."))
-        import("@addon.revenant.apple.wrapper", {anonymous = true}).install(package, {root = root,
+        import("revenant.apple.wrapper", {anonymous = true}).install(package, {root = root,
             includes = {path.join(root, "frameworks", "Backports", "src", "Swift")}, targets = {"IOSurface"}, modules = true})
     end)

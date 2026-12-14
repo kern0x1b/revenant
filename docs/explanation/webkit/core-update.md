@@ -1,7 +1,7 @@
 # Keeping the engine current
 
 The engine is upstream WebKit at the commit named in `packages/w/webkit/xmake.lua`,
-with this port as the ordered patch series in `packages/w/webkit/patches`. The steps
+with this port as the ordered series of commits on branch `patched/2026.09.14` of `revenant-ios/WebKit`. The steps
 for moving the base are in [maintaining.md](../../guides/webkit/maintaining.md). This
 page says what the port changes, and what an update has to keep.
 
@@ -9,8 +9,8 @@ page says what the port changes, and what an update has to keep.
 
 - **JavaScriptCore.** The 32-bit engine that upstream removed: the ARMv7 LLInt, the
   32-bit JSValue, the ARMv7 and Thumb-2 assembler, the 32-bit baseline JIT and DFG, and
-  the ARMv7 Yarr JIT. Patches 0004 to 0009 carry it, and [armv7-jit.md](armv7-jit.md)
-  lists them. Patch 0005 also carries the device's runtime tuning.
+  the ARMv7 Yarr JIT. Commits 4 to 9 of the series carry it, and [armv7-jit.md](armv7-jit.md)
+  lists them. Commit 5 also carries the device's runtime tuning.
 - **WebKitLegacy.** The WebKit1 API. Upstream keeps it but does not build it for iOS.
   The port reinstates it and adds the build plumbing.
 - **bmalloc.** The allocator's iOS 6 variant, self-contained.
@@ -21,8 +21,8 @@ page says what the port changes, and what an update has to keep.
 ## Two kinds of change
 
 - **Inside the series**: a security or stability fix from upstream on the same base. The
-  fix goes into the patch whose concern it touches, or into a new patch, and the series
-  is re-exported with `git format-patch`.
+  fix goes into the commit whose concern it touches, or into a new commit on the branch, and the
+  branch is pushed to the fork.
 - **A base move**: the series is applied to a new upstream commit. Conflicts land where
   upstream changed a file that the port also changed. `frameworks/WebKit/tools/port_delta.lua`
   lists those files. `git rerere` records a resolution, so a merge that is redone
@@ -53,9 +53,9 @@ rule for the carried code.
   version adds real work and also deletes the 32-bit arm, upstream's file is taken, and
   the 32-bit arm is restored into it.
 - **Varargs.** `Options::maximumVarargsForInlining` is set to 0 on the 32-bit engine
-  (patch 0005), so a call with spread arguments is not inlined.
+  (commit 5 of the series), so a call with spread arguments is not inlined.
 - **WebGL.** The framebuffer blit extension is not required. Without it, surface copies
-  fall back to reading the pixels back (patch 0019).
+  fall back to reading the pixels back (commit 19 of the series).
 - **Reverse-applied removals.** A reverse-applied upstream removal reintroduces
   `#if USE(JSVALUE64)` guards, and trunk no longer defines that macro. See
   [armv7-jit.md](armv7-jit.md).

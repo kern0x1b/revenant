@@ -1,5 +1,5 @@
-local workspace = import("@addon.revenant.workspace", {anonymous = true})
-local lowered = import("@addon.revenant.apple.lowered", {anonymous = true})
+local workspace = import("revenant.workspace", {anonymous = true})
+local lowered = import("revenant.apple.lowered", {anonymous = true})
 local tools = path.absolute(path.join(os.scriptdir(), "..", "tools"))
 local implemented = import("implemented", {rootdir = tools, anonymous = true})
 local sdkfiles = import("sdk", {rootdir = tools, anonymous = true})

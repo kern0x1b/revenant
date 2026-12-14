@@ -8,8 +8,6 @@ package("micro-ecc")
     add_versions("2024.11.14", "48b36c6ae7401dd27f5b478764cad8e42ca601e4e81f9984d07ec1c7f1251329")
     add_links("micro-ecc")
 
-    add_configs("recipe", {description = "The digest of this recipe, so a changed flag is a different library.", default = hash.strhash128(hash.sha256(path.join(os.scriptdir(), "xmake.lua"))), type = "string", readonly = true})
-
     local FLAGS = {"-Os", "-fvisibility=hidden", "-fno-strict-aliasing"}
 
     on_install("iphoneos", function (package)

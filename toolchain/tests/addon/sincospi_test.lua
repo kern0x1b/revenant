@@ -1,5 +1,5 @@
-local workspace = import("workspace", {rootdir = path.join(os.scriptdir(), "..", "..", "modules"), anonymous = true})
-local lowered = import("lowered", {rootdir = path.join(os.scriptdir(), "..", "..", "modules", "apple"), anonymous = true})
+local workspace = import("revenant.workspace", {anonymous = true})
+local lowered = import("revenant.apple.lowered", {anonymous = true})
 
 local SYMBOLS = {"__sinpi", "__cospi", "__tanpi", "__sincospi", "__sinpif", "__cospif", "__tanpif", "__sincospif"}
 

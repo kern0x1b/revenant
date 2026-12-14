@@ -13,7 +13,7 @@ The first target is `armv7-apple-ios6.0`, with the platform `ios_armv7`. The rep
 
 `xmake swift-sdk` writes an `.artifactbundle` in the format of [SE-0387](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0387-cross-compilation-destinations.md), the format the Linux, Android and WebAssembly SDKs use:
 
-- `swift-sdk.json` names the SDK root and the Swift resource directory of `armv7-apple-ios6.0`. The Swift runtime, libc++ and libc++abi are linked dynamically, as the addon links them by default; whoever packages the product puts their dylibs into it.
+- `swift-sdk.json` names the SDK root and the Swift resource directory of `armv7-apple-ios6.0`. The Swift runtime, libc++ and libc++abi are linked dynamically, from the `swift-runtime` and `libcxx` packages' folders under `/private/var/revenant/lib/`; the product carries none of them.
 - `toolset.json` names the compilers and the linker of the store, and gives the flags the addon gives the target: the lowered overlay and emulated TLS. It links the backport packages the writing project requires, by their install names under `/private/var/revenant/lib/`, so the phone must have them installed. It names the Swift runtime after the Backports and before the system frameworks, because the SDK's `Foundation.tbd` declares Swift symbols that iOS 6 does not have. Its `-target` comes after the one SwiftPM derives from the manifest, so the toolset's flags are the ones that count.
 - The bundle sets the deployment target and no availability floor. The floor is the minimum the application's manifest declares, and it is passed on the command line with `-Xswiftc` and `-Xfrontend`.
 
@@ -56,7 +56,6 @@ apple_support, rules_apple and rules_swift are packages at the commit the applic
 
 The steps the rule sets call for iOS 6 are tools of the toolchain, named for what they do. Each runs a Lua tool through the store's xmake; there is no shell wrapper.
 
-- The Swift runtime and libc++ an image links are copied into the bundle's `Frameworks/`, from the `swift-runtime` and `libcxx` installs, by what the load commands of the executables and libraries name. Names under `/usr/lib/` and `/System/Library/` are the phone's and are not copied.
 - Asset catalogs become loose files, because iOS 6 has no compiled catalog. PNG files are copied; PDF pages and other bitmaps are drawn through the host's CoreGraphics; SVG files go through the pinned `resvg` package.
 - Metal is compiled by Apple's `metal` and `metallib` from the `revenant@metal-toolchain` package, which downloads nothing and takes a toolchain image the user exports from Xcode. `air2es` translates the result into what the Metal backport runs.
 - Signing is done with the store's `ldid` in place of `codesign`: each library and framework of `Frameworks/`, then the executable. There is no identity and no provisioning profile.
@@ -71,6 +70,6 @@ The validation action `CheckImports` checks each linked image, and each image of
 
 A framework of the SDK declares Swift symbols, such as `Data` and the bridges of `String` in `Foundation.tbd`, which on iOS 6 are in a Swift runtime library the application carries. ld64 takes a symbol from the first library of its line that exports it, so those symbols would bind to the system framework. Apple's own `$ld$previous$` markers move a symbol only from iOS 7.0 on, so they do not cover this case.
 
-The addon therefore writes framework stubs beside its flat-class ones. They come from the exports of the installed `swift-runtime` libraries and of the SDK's `.tbd` files, with no list of names. A symbol that both a framework of the SDK and a runtime library export is moved to that library, for each release from the one the library is built for up to the release at which Apple's marker moves it, or up to iOS 12.2 when there is none. The stubs reach every link through the target's flags, so xmake targets, Bazel targets and the Swift SDK bundle take them alike. `toolchain/modules/apple/overlay_stubs.lua` is the generator.
+The addon therefore writes framework stubs beside its flat-class ones. They come from the exports of the installed `swift-runtime` libraries and of the SDK's `.tbd` files, with no list of names. A symbol that both a framework of the SDK and a runtime library export is moved to that library, for each release from the one the library is built for up to the release at which Apple's marker moves it, or up to iOS 12.2 when there is none. The stubs reach every link through the target's flags, so xmake targets, Bazel targets and the Swift SDK bundle take them alike. `toolchain/modules/revenant/apple/overlay_stubs.lua` is the generator.
 
 The suites that check each part of this are listed in [the toolchain's tests](../../reference/toolchain/tests.md).

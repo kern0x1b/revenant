@@ -7,9 +7,6 @@ package("swift-bootstrap")
     add_urls("https://download.swift.org/swift-$(version)-release/xcode/swift-$(version)-RELEASE/swift-$(version)-RELEASE-osx.pkg")
     add_versions("6.4.0", "8fd03185b98fe27f54a54631c2449decf75d5b466ce8e34abbd414141063c6aa")
 
-    add_configs("recipe", {description = "The digest of this recipe, which decides what is kept from the toolchain, so a changed recipe is a different package.",
-                           default = hash.strhash128("xmake.lua=" .. hash.sha256(path.join(os.scriptdir(), "xmake.lua"))), type = "string", readonly = true})
-
     local kept = {
         "usr/bin/swift-frontend", "usr/bin/swift-driver", "usr/bin/swift-package", "usr/lib/swift/host", "usr/lib/swift/shims",
         "usr/lib/swift/apinotes", "usr/lib/swift/module.modulemap", "usr/lib/swift/pm", "usr/lib/swift/macosx", "usr/lib/clang",

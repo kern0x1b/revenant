@@ -1,6 +1,6 @@
 package("boringssl")
     set_kind("library")
-    set_policy("package.links_dependencies", true)
+    set_policy("package.strict_compatibility", true)
     set_homepage("https://boringssl.googlesource.com/boringssl")
     set_description("BoringSSL at master-with-bazel commit cf686573 (2024-03-06), the snapshot Telegram vendors, as libcrypto and libssl for armv7 iOS 6 with its 32-bit ARM assembly: target.h keeps the assembly on Apple, the ios32 perlasm output is generated into apple-arm/ and listed by CMake, and the system random source reads /dev/urandom where CCRandomGenerateBytes is absent")
     set_license("OpenSSL")
@@ -8,14 +8,9 @@ package("boringssl")
         add_configs("debug", {description = "Build in the Debug configuration, which the debug mode of the project asks for.", default = true, readonly = true})
     end
 
-    includes(path.join(os.scriptdir(), "port", "digest.lua"))
-    add_configs("recipe", {description = "The digest of this recipe and its patches, so a changed file list (such as the runtime archives the TLS backport reads) is a different package.", default = boringssl_sources_digest, type = "string", readonly = true})
 
-    add_urls("https://github.com/google/boringssl/archive/cf6865731655cf49f473732aa87e0804f6011a25.tar.gz")
-    add_versions("2024.03.06", "31025ff9a8d0900d8db0a79590afe772a22746d2acd9f5c749af7c07738c30fa")
-    add_patches("2024.03.06", "patches/0001-target-h-keep-apple-arm32-asm.patch", "24f496e7b803a7a1e4a582f572bd117b33963e9834adfb6c0d3234e885c8bf4d")
-    add_patches("2024.03.06", "patches/0002-cmake-apple-armv7-ios32-assembly.patch", "384213742b2e4a6d50823094ccfe3717dac974cf902dd87775d2b1629742ce87")
-    add_patches("2024.03.06", "patches/0003-urandom-where-ccrandom-is-absent.patch", "81fe3447a7fc99c95dcf43251feabba903caff41b7dc707dc0603b88bfc25f83")
+    add_urls("https://github.com/revenant-ios/boringssl/archive/4d8bb253dae5755eccc6c95fd05400cac8775cfa.tar.gz")
+    add_versions("2024.03.06", "f83bac0b4512118a48daa64526eb5d08209793c7c8feca882d0c6112832016ca")
     add_links("ssl", "crypto")
     if is_plat("iphoneos") then
         add_deps("revenant@libcxx", {alias = "libcxx"})
@@ -42,7 +37,7 @@ package("boringssl")
         end
         local configs = {"-DCMAKE_POLICY_VERSION_MINIMUM=3.5", "-DBUILD_TESTING=OFF", "-DBUILD_SHARED_LIBS=OFF"}
         if package:is_plat("iphoneos") then
-            local cmake = import("@addon.revenant.apple.cmake", {anonymous = true})
+            local cmake = import("revenant.apple.cmake", {anonymous = true})
             local builddir = cmake.install(package, configs,
                 {deps = {"libcxx"}, targets = {"crypto", "ssl"}, install = false, licenses = "LICENSE"})
             os.cp(path.join(builddir, "libcrypto.a"), package:installdir("lib"))

@@ -19,7 +19,7 @@ local WORKLOADS = {
 }
 
 local function scratch(name)
-    return path.join(import("@addon.revenant.workspace", {anonymous = true}).scratch(), path.filename(repository), "bench", name)
+    return path.join(import("revenant.workspace", {anonymous = true}).scratch(), path.filename(repository), "bench", name)
 end
 
 local function discard(folder)
@@ -55,15 +55,12 @@ local function compile(opt, name, folder)
     return binary
 end
 
-local function boot(name, binary, folder)
-    local emulator = path.join(repository, "build", "macosx", "arm64", "release", "emulator")
+local function boot(emulator, name, binary, folder)
     if not os.isexec(emulator) then
-        raise("the emulator is not built: ./xmakew build -P . emulator")
+        raise("the emulator package has no program at %s", emulator)
     end
-    local firmware = path.join(import("@addon.revenant.workspace", {anonymous = true}).home(), "firmware", "rootfs", device, release)
-    if not os.isdir(firmware) then
-        raise("the %s %s root filesystem is not held: ./xmakew firmware -P . --device=%s rootfs 6.1.3", device, release, device)
-    end
+    local pinned = import("revenant.apple.firmware", {anonymous = true})
+    local firmware = pinned.rootfs(pinned.required("armv7", "6.1.3"))
     local rootfs = path.join(folder, "rootfs")
     discard(rootfs)
     os.mkdir(rootfs)
@@ -143,7 +140,7 @@ end
 
 local function compare(name, measured, recorded, failures)
     if not recorded then
-        table.insert(failures, string.format("%s has no baseline: record one with REVENANT_BENCH_RECORD=1 ./xmakew test -P . bench/%s", name, name))
+        table.insert(failures, string.format("%s has no baseline: record one with REVENANT_BENCH_RECORD=1 xmake test -P . bench/%s", name, name))
         return
     end
     if measured.fields.checksum ~= recorded.checksum then
@@ -171,7 +168,7 @@ function check(name, opt)
     discard(folder)
     os.mkdir(folder)
     local binary = compile(opt, name, folder)
-    local text = boot(name, binary, folder)
+    local text = boot(opt.emulator, name, binary, folder)
     local measured = measure(name, text, workload.gated, failures)
     if #failures == 0 then
         local recorded = {checksum = measured.fields.checksum, ticks = measured.ticks, resident = tonumber(measured.fields.resident), calls = measured.calls}

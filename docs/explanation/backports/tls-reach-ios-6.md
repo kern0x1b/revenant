@@ -12,7 +12,7 @@ Certificate evaluation is done by `SecTrust`.
 
 The probe runs against the iPhone4,1 image of iOS 6.1.3, with host networking. Run it with:
 
-    ./xmakew l -P . frameworks/Backports/tests/emulate/tlsprobe/tlsprobe.lua
+    xmake l -P . frameworks/Backports/tests/emulate/tlsprobe/tlsprobe.lua
 
 Its handshake lines depend on the network and are not asserted; only the offline facts above are.
 

@@ -1,4 +1,4 @@
-local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
+local layout = import("revenant.apple.device_layout", {anonymous = true})
 local runs = import("runs", {rootdir = path.join(os.scriptdir(), "..", "..", "common"), anonymous = true})
 
 local PROGRAM = "pin-leak"
@@ -21,17 +21,17 @@ function main(device, release)
         'set_project("emulatepinleak")',
         'set_version("0.0.1")',
         'add_repositories("revenant ' .. repository .. '")',
-        'add_addons("revenant", {sourcedir = "' .. path.join(repository, "toolchain") .. '"})',
+        'includes("' .. path.join(repository, "toolchain") .. '")',
         'set_config("apple_minimum", "6.1.3")',
-        'includes("@addon/revenant/apple-ios")',
-        'includes("@addon/revenant/emulate")',
+        'includes("' .. path.join(repository, "toolchain", "includes", "apple-ios") .. '")',
+        'includes("' .. path.join(repository, "toolchain", "includes", "emulate") .. '")',
         'set_allowedplats("iphoneos")',
         'set_allowedarchs("iphoneos|armv7")',
         'set_defaultplat("iphoneos")',
         'set_defaultarchs("iphoneos|armv7")',
         '',
         'target("pin-leak")',
-        '    add_rules("@addon/revenant/daemon")',
+        '    add_rules("revenant::daemon")',
         '    add_files("pin-leak.c")',
         '    set_values("revenant.version", "1.0")',
         '    set_values("revenant.control", "control")',

@@ -25,7 +25,7 @@ package("boost")
             return
         end
         local version = package:version()
-        local probe = import("@addon.revenant.apple.probe", {anonymous = true})
+        local probe = import("revenant.apple.probe", {anonymous = true})
         local ok, output = probe.check(package, {source = string.format([[
 #include <boost/version.hpp>
 #include <boost/container/vector.hpp>

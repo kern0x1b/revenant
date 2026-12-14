@@ -16,7 +16,7 @@ end
 local function installed()
     local packages = path.join(os.getenv("XMAKE_GLOBALDIR"), ".xmake", "packages")
     local runtime = newest(path.join(packages, "s", "swift-runtime", "6.4.0", "*", "lib", "swift", "iphoneos", "libswiftCxxStdlib.dylib"))
-    local libcxx = newest(path.join(packages, "l", "libcxx", "23.1.1", "*", "include", "c++", "v1", "__config"))
+    local libcxx = newest(path.join(packages, "l", "libcxx", "21.1.6", "*", "include", "c++", "v1", "__config"))
     return runtime and path.directory(path.directory(runtime)),
            libcxx and path.directory(path.directory(path.directory(path.directory(libcxx))))
 end
@@ -56,7 +56,7 @@ function failures(opt, fixture, needs, tls)
     local runtime, libcxx = installed()
     if not runtime or not libcxx then
         table.insert(found, "swift-runtime and libcxx must be installed for iphoneos before this test runs; configure with "
-                            .. "./xmakew f -p iphoneos -a armv7, then require revenant@swift-runtime and revenant@libcxx")
+                            .. "xmake f -p iphoneos -a armv7, then require revenant@swift-runtime and revenant@libcxx")
         return found
     end
     local folder = fixtures.scratch()
@@ -98,18 +98,13 @@ function failures(opt, fixture, needs, tls)
                     end
                 end
             end
-            local release = firmware.release_for(architecture, deployment)
-            local cache = dyld.held_source(path.join(dyld.root(), release), architecture)
-            if not cache then
-                table.insert(found, string.format("%s: the imports are checked against iOS %s, whose libraries are not held; run xmake firmware --arch=%s fetch %s", label, release, architecture, release))
-            else
-                local binaries = {binary}
-                if tls then
-                    table.insert(binaries, abi)
-                end
-                for _, missing in ipairs((dyld.missing_imports(cache, binaries))) do
-                    table.insert(found, label .. ": " .. path.filename(missing[1]) .. " imports " .. missing[2] .. ", which iOS " .. release .. " lacks")
-                end
+            local cache = firmware.cache_of(architecture, deployment)
+            local binaries = {binary}
+            if tls then
+                table.insert(binaries, abi)
+            end
+            for _, missing in ipairs((dyld.missing_imports(cache, binaries))) do
+                table.insert(found, label .. ": " .. path.filename(missing[1]) .. " imports " .. missing[2] .. ", which iOS " .. deployment .. " lacks")
             end
         end)
         if errors then

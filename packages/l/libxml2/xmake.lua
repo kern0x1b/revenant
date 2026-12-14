@@ -14,10 +14,9 @@ package("libxml2")
     add_links("xml2")
     add_includedirs("include", "include/libxml2")
     add_defines("LIBXML_STATIC")
-    add_configs("recipe", {description = "The digest of this recipe, so a changed build flag is a different libxml2.", default = hash.strhash128(hash.sha256(path.join(os.scriptdir(), "xmake.lua"))), type = "string", readonly = true})
 
     on_install("iphoneos", function (package)
-        local cmake = import("@addon.revenant.apple.cmake", {anonymous = true})
+        local cmake = import("revenant.apple.cmake", {anonymous = true})
         cmake.install(package, {"-DLIBXML2_WITH_PROGRAMS=OFF", "-DLIBXML2_WITH_TESTS=OFF", "-DLIBXML2_WITH_PYTHON=OFF",
                                 "-DLIBXML2_WITH_DOCS=OFF", "-DLIBXML2_WITH_ICU=ON", "-DLIBXML2_WITH_ICONV=OFF",
                                 "-DICU_INCLUDE_DIR=" .. path.join(package:dep("icu"):installdir(), "include"),

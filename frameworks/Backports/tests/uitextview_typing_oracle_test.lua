@@ -1,7 +1,7 @@
 local TESTS = path.absolute(os.scriptdir())
 local ORACLE = path.join(TESTS, "uitextview_typing", "oracle.m")
 local PLIST = path.join(TESTS, "uitextview_typing", "Info.plist")
-local workspace = import("@addon.revenant.workspace", {anonymous = true})
+local workspace = import("revenant.workspace", {anonymous = true})
 
 local EXPECTED = {
     "ROW empty default: keys 1 font - color other para - range {0, 0}",

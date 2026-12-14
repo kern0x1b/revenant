@@ -34,9 +34,9 @@ reference, and its linkmap has no `rn-jsc` input and no JavaScriptCore framework
 ## Build
 
 ```sh
-REVENANT_CACHE=$PWD/.cache-private ./xmakew f -P . -p iphoneos -a armv7 --component=packages -y
-REVENANT_CACHE=$PWD/.cache-private ./xmakew require -P . -y revenant@hermes
-RN_HERMES=1 REVENANT_CACHE=$PWD/.cache-private ./xmakew l -P . frameworks/ReactNative/tools/isolate.lua build <folder> --cache $PWD/.cache-private --target RNHost --log <file>
+REVENANT_CACHE=$PWD/.cache-private xmake f -P . -p iphoneos -a armv7 --component=packages -y
+REVENANT_CACHE=$PWD/.cache-private xmake require -P . -y revenant@hermes
+RN_HERMES=1 REVENANT_CACHE=$PWD/.cache-private xmake l -P . frameworks/ReactNative/tools/isolate.lua build <folder> --cache $PWD/.cache-private --target RNHost --log <file>
 ```
 
 `isolate.lua build` links the copy's `build/rn-src` to the react-native install of the cache on every run. A link left to an install that xmake replaced dangles, and the build then fails on the React Native headers (the archive step reports `ar: no archive members specified`).

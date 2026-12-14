@@ -39,7 +39,7 @@ No test in the tree covers the iOS 6 device path of an entry unless its Checked 
 
 - Stands in for: a compile-time check of the members of `NSDateInterval`. The class keeps its class-level guard by design (the guard table
   records it as a weak import), so the IMPLEMENTED probe refers to it through an `id` receiver. `NSURLComponents` has no guard: its alias
-  exports the class (`toolchain/modules/apple/flat_classes.lua`, the `EXPORTED` list), and the apple-ios rule links every binary against the
+  exports the class (`toolchain/modules/revenant/apple/flat_classes.lua`, the `EXPORTED` list), and the apple-ios rule links every binary against the
   flat-class stubs, so its reference is strong.
 - Checked: the rest of the probe checks typed receivers and the lowered headers at armv7 iOS 6.0.
 - Removal: the export dependency for `NSDateInterval` (a Backports library that exports it, linked into the runtime); the probe then returns to
@@ -211,7 +211,7 @@ No test in the tree covers the iOS 6 device path of an entry unless its Checked 
   (`io_proc_timeline_after`) and adds them to `underruns` in the IO proc registration. The count is printed as `underruns=` on the existing
   `[coreaudio-device] io-proc` lines, next to `callbacks=`.
 - Gaps: the missed buffers are not replayed, so the guest hears them as a gap; the count is in the log, not returned to the guest.
-- Checked: `emulator/tests/unit/io_proc_timeline_test.cpp`: delayed callbacks record underruns, every grid point is either played or an underrun,
+- Checked: the emulator's `tests/unit/io_proc_timeline_test.cpp`: delayed callbacks record underruns, every grid point is either played or an underrun,
   and the negative control shows the old schedule drifting off the grid. No test reads the log field back.
 - Removal: delivering the due buffers to catch up, or a guest-visible count.
 
@@ -525,7 +525,7 @@ The find backport stands in for the find of WebKit behind `UIFindInteraction` (i
 
 ### C47. `UIKeyboardAppearanceLight` is the Default appearance on iOS 6
 
-- Stands in for: `UIKeyboardAppearanceLight`, which the SDK declares as value 2 for iOS 7. The lowered header in `toolchain/modules/apple/lowered.lua`
+- Stands in for: `UIKeyboardAppearanceLight`, which the SDK declares as value 2 for iOS 7. The lowered header in `toolchain/modules/revenant/apple/lowered.lua`
   (lines 131 to 137) declares it `UIKeyboardAppearanceLight API_AVAILABLE(ios(6.0)) = UIKeyboardAppearanceDefault`, so the value is 0. On iOS 6 the
   keyboard has one light appearance, Default, and one dark one, Alert (value 1, the same as Dark).
 - Gaps: the light and default appearances are one value on iOS 6, so an app cannot tell them apart there, and nothing else changes.
@@ -629,7 +629,7 @@ The find backport stands in for the find of WebKit behind `UIFindInteraction` (i
 ### C48. The download status is Current or NotDownloaded from `NSURLUbiquitousItemIsDownloadedKey`
 
 - Stands in for: `URLResourceValues.ubiquitousItemDownloadingStatus` and `NSURLUbiquitousItemDownloadingStatusKey`, which iOS 7 introduced. The
-  Foundation overlay getter in `toolchain/modules/apple/lowered.lua` returns the status through `NSURLUbiquitousItemDownloadingStatusKey` inside an
+  Foundation overlay getter in `toolchain/modules/revenant/apple/lowered.lua` returns the status through `NSURLUbiquitousItemDownloadingStatusKey` inside an
   `#available(iOS 7.0)` branch, and otherwise reads `NSURLUbiquitousItemIsDownloadedKey` (iOS 5 to 7, deprecated in the SDK as equal to Current):
   `.current` when the item is downloaded, `.notDownloaded` when it is not, and nil when the key is absent. The fallback builds those two values from the
   status names rather than naming the constants: iOS 6 does not export them, and the backport defines them with the same string values

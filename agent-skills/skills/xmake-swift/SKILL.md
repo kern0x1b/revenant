@@ -1,6 +1,6 @@
 ---
 name: xmake-swift
-description: Reference for how a Swift target is built for old iOS with the revenant addon at the 0.8.10 pin — the @addon/revenant/swift rule next to app, daemon, tweak or library, the packages it needs (revenant@swift-runtime and revenant@libcxx for the whole language, or revenant@swift-embedded for the subset), the revenant@swift compiler, how the rule calls swiftc (one module per target, swift.module, swift.flags, main.swift), which architectures and releases are checked, the runtime a program carries or shares, the backports config, and Objective-C and Swift in one app (a bridging header, a generated Objective-C header in its own target, a module map). Use when adding Swift to xmake.lua, when a Swift target is refused at load or link, when Objective-C must call Swift or Swift must call Objective-C, or when choosing between a carried and a shared runtime.
+description: Reference for how a Swift target is built for old iOS with the revenant addon at the 0.8.10 pin — the revenant::swift rule next to app, daemon, tweak or library, the packages it needs (revenant@swift-runtime and revenant@libcxx for the whole language, or revenant@swift-embedded for the subset), the revenant@swift compiler, how the rule calls swiftc (one module per target, swift.module, swift.flags, main.swift), which architectures and releases are checked, the runtime a program carries or shares, the backports config, and Objective-C and Swift in one app (a bridging header, a generated Objective-C header in its own target, a module map). Use when adding Swift to xmake.lua, when a Swift target is refused at load or link, when Objective-C must call Swift or Swift must call Objective-C, or when choosing between a carried and a shared runtime.
 ---
 
 Derived from the `xmake-swift` skill of xmake-io/xmake-skills at `ef67caa` (Apache-2.0), rewritten and modified for the toolchain.
@@ -18,7 +18,7 @@ release, the architectures and the backports decide everything below.
 
 ## 1. The pieces
 
-- **The rule.** `add_rules("@addon/revenant/app", "@addon/revenant/swift")`: the `swift` rule is added
+- **The rule.** `add_rules("revenant::app", "revenant::swift")`: the `swift` rule is added
   next to `app`, `daemon`, `tweak` or `library`. It can also stand alone on a static library of
   Swift (`set_kind("static")`), because it depends on the `apple-ios` rule itself
   (`v0.8.10:rules/swift/xmake.lua:2`).
@@ -52,7 +52,7 @@ release, the architectures and the backports decide everything below.
 - A file named `main.swift` makes the module a program's entry point. Without one, the module is
   compiled with `-parse-as-library`.
 - With the runtime, the flags include `-target <arch>-apple-ios<minimum>`, the SDK,
-  `-Xfrontend -bundled-swift-runtime` and `-runtime-compatibility-version none`. The optimization
+  `-Xfrontend -current-swift-runtime` and `-runtime-compatibility-version none`. The optimization
   follows the mode: none → `-Onone`, smallest → `-Osize`, anything else → `-O`. Debug symbols
   add `-g`. Embedded Swift makes LLVM bitcode, and the `llvm` package's clang makes the object.
 - **Every other `swiftc` option goes through `swift.flags`**, e.g.
@@ -129,7 +129,7 @@ itself must declare for Objective-C to see it is the skill `swift` §4.
 - The Objective-C files keep `-fobjc-arc` on compile and link (skill `xmake-objc`).
 
 How to know it worked: `xmake -y -v > .logs/build.log 2>&1` shows the `swiftc` command line with
-`-bundled-swift-runtime` (or `Embedded`), `build ok` and the `imports:` line. For a carried runtime,
+`-current-swift-runtime` (or `Embedded`), `build ok` and the `imports:` line. For a carried runtime,
 `ls build/iphoneos/<arch>/release/<Name>.app/Frameworks` lists the runtime's `libswift*.dylib`
 (`libswiftCore.dylib`, `libswiftFoundation.dylib`, `libswiftUIKit.dylib`, …) and the C++ runtime
 (`libc++.1.dylib`, `libc++abi.1.dylib`).

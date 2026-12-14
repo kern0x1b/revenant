@@ -7,7 +7,6 @@ package("zxing-cpp")
         add_configs("debug", {description = "Build in the Debug configuration, which the debug mode of the project asks for.", default = true, readonly = true})
     end
     set_policy("package.strict_compatibility", true)
-    set_policy("package.links_dependencies", true)
 
     add_urls("https://github.com/zxing-cpp/zxing-cpp/archive/287c85df6f961c8efbfb5ffd736cd9457b8b890e.tar.gz")
     add_versions("v3.1.1", "97d952c661b1f79d21aacc2ec544ef05c4d1465f55692cc49622ea6a8166ca7b")
@@ -33,7 +32,7 @@ package("zxing-cpp")
     }
 
     on_install("iphoneos", function (package)
-        local cmake = import("@addon.revenant.apple.cmake", {anonymous = true})
+        local cmake = import("revenant.apple.cmake", {anonymous = true})
         cmake.install(package, table.join(configs, {"-DCMAKE_CXX_STANDARD=20"}), {deps = {"libcxx"}, licenses = "LICENSE"})
     end)
 

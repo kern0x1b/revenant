@@ -1,7 +1,7 @@
 import("core.base.signal")
 import("lib.detect.find_program")
 
-local USAGE = "usage: ./xmakew l agent-skills/tests/run.lua [--runtime claude] [--hours N] SCENARIO... | all"
+local USAGE = "usage: xmake l agent-skills/tests/run.lua [--runtime claude] [--hours N] SCENARIO... | all"
 
 local function arguments(...)
     local chosen = {runtime = "claude", hours = 6, scenarios = {}}
@@ -56,7 +56,7 @@ function main(...)
     local tests = path.absolute(os.scriptdir())
     local repo = path.directory(tests)
     local top = git(repo, {"rev-parse", "--show-toplevel"})
-    local workspace = import("@addon.revenant.workspace", {anonymous = true})
+    local workspace = import("revenant.workspace", {anonymous = true})
     local credentials = import("credentials", {rootdir = tests, anonymous = true})
 
     if #chosen.scenarios == 0 then

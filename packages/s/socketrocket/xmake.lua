@@ -4,9 +4,8 @@ package("socketrocket")
     set_license("BSD-3-Clause")
     set_policy("package.strict_compatibility", true)
 
-    add_urls("https://github.com/facebook/SocketRocket/archive/21ac000390781823dd4bd87fdc419976e05dd7a6.tar.gz")
-    add_versions("0.7.1", "0758010bb8007c08b58e31183786d99cc92839ecf780cf63354a5ecd082ea314")
-    add_patches("0.7.1", path.join(os.scriptdir(), "patches", "dispatch-data-bytes.patch"), "990a082821a8c4d8e151e595ad4d21afec80f98e01ea9571cab19d5897a657f0")
+    add_urls("https://github.com/revenant-ios/SocketRocket/archive/a14bef2df603c7262323b933a64e1deeead5c9c7.tar.gz")
+    add_versions("0.7.1", "404769bb647730008e7de2660354b9bca988b6ed1799eb875fdeab1d15cd2098")
     add_links("SocketRocket")
     add_configs("revision", {description = "Raised when the install script changes, since the script is not part of the install path.", default = "2", readonly = true})
 
@@ -35,7 +34,7 @@ package("socketrocket")
     }
 
     on_install("iphoneos", function (package)
-        local sources = import("@addon.revenant.apple.sources", {anonymous = true})
+        local sources = import("revenant.apple.sources", {anonymous = true})
         os.mkdir(package:installdir("lib"))
         sources.static(package, {
             files = SOURCES,
@@ -51,10 +50,10 @@ package("socketrocket")
         for _, file in ipairs({"lib/libSocketRocket.a", "include/SocketRocket/SRWebSocket.h", "include/SocketRocket/SocketRocket.h"}) do
             assert(os.isfile(path.join(package:installdir(), file)), file .. " is not installed")
         end
-        local probe = import("@addon.revenant.apple.probe", {anonymous = true})
+        local probe = import("revenant.apple.probe", {anonymous = true})
         local libcxx = package:dep("libcxx")
-        local shared = import("@addon.revenant.apple.shared_runtime", {anonymous = true})
-        local runtime = libcxx:config("packaged") and shared.folder_of(shared.package_name("libcxx", shared.identity(libcxx))) .. "/libc++.1.dylib" or "@rpath/libc++.1.dylib"
+        local shared = import("revenant.apple.shared_runtime", {anonymous = true})
+        local runtime = shared.folder_of(shared.package_name("libcxx", shared.identity(libcxx))) .. "/libc++.1.dylib"
         local ok, output = probe.check(package, {name = "probe.m", source = [[
 #import <Foundation/Foundation.h>
 #import <SocketRocket/SRWebSocket.h>

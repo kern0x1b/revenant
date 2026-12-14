@@ -1,4 +1,4 @@
-local USAGE = [[usage: ./xmakew l -P . frameworks/ReactNative/tools/module_build.lua FOLDER CACHE EXTRA_MODULES
+local USAGE = [[usage: xmake l -P . frameworks/ReactNative/tools/module_build.lua FOLDER CACHE EXTRA_MODULES
   Builds the isolated host FOLDER (made by isolate.lua copy) with the 25 base real modules plus EXTRA_MODULES (comma separated
   Expo packages whose recipes are in packages/; the add_deps of their recipes that are packages here join the list). It prints
   elapsed seconds to stderr.
@@ -62,7 +62,7 @@ function run(folder, cache, extra, execute)
     if os.getenv("MODULE_BUILD_DEB") then
         table.join2(arguments, {"--deb", path.absolute(os.getenv("MODULE_BUILD_DEB"))})
     end
-    local status = execute("./xmakew", arguments, {envs = envs, try = true})
+    local status = execute("xmake", arguments, {envs = envs, try = true})
     say("build end, status " .. tostring(status))
     return status
 end

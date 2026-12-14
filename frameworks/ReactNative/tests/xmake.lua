@@ -3,7 +3,7 @@ local reactcommon = path.join((os.getenv("RN_SRC") or path.join(inputs, "ref", "
 
 target("rn-ios-probe")
     set_kind("object")
-    add_rules("@addon/revenant/apple-ios")
+    add_rules("revenant::apple-ios")
     set_default(false)
     add_packages("libcxx")
     local rn = (os.getenv("RN_SRC") or path.join(inputs, "ref", "app", "node_modules", "react-native"))
@@ -42,7 +42,7 @@ target("rn-ios-probe")
 
 target("rn-lib-probe")
     set_kind("object")
-    add_rules("@addon/revenant/apple-ios")
+    add_rules("revenant::apple-ios")
     set_default(false)
     add_packages("libcxx")
     if os.getenv("RN_DEPS_REPO") then
@@ -132,7 +132,7 @@ target("rn-lib-probe")
 
 target("rn-cxx-probe")
     set_kind("object")
-    add_rules("@addon/revenant/apple-ios")
+    add_rules("revenant::apple-ios")
     set_default(false)
     add_packages("libcxx")
     if os.getenv("RN_DEPS_REPO") then

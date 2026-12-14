@@ -90,7 +90,7 @@ package("react-native")
     end)
 
     on_test(function (package)
-        local probe = import("@addon.revenant.apple.probe", {anonymous = true})
+        local probe = import("revenant.apple.probe", {anonymous = true})
         local ok, output = probe.check(package, {source = [[
 #include <jsi/jsi.h>
 int main(int argc, char **argv) {

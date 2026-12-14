@@ -1,6 +1,6 @@
 import("core.base.option")
-import("@self.device")
-import("@self.packaging")
+import("revenant.device")
+import("revenant.packaging")
 
 local function report_runtimes(problems, warnings)
     for _, warning in ipairs(warnings) do
@@ -15,25 +15,13 @@ function main()
     local action = option.get("action")
     if action == "list" then
         for _, found in ipairs(device.attached()) do
-            print("%s  %s  iOS %s  tunnel %s  %s", found.udid, found.product, found.release, found.port or "none",
-                  found.lease and string.format("held by %s until %s", found.lease.holder, os.date("%H:%M:%S", found.lease.expires)) or "free")
+            print("%s  %s  iOS %s  tunnel %s", found.udid, found.product, found.release, found.port or "none")
         end
         return
     end
     local settings = device.bind(os.projectdir(), option.get("device"))
     local arguments = table.concat(option.get("arguments") or {}, " ")
-    if action == "claim" then
-        local holder = device.holder_name(option.get("holder"))
-        local expires = device.claim(settings, holder, tonumber(option.get("minutes")))
-        cprint("${bright green}claimed${clear} %s for %s until %s", settings.udid, holder, os.date("%H:%M:%S", expires))
-    elseif action == "release" then
-        local holder = device.holder_name(option.get("holder"))
-        if device.wipe_scratch(settings, holder) then
-            cprint("erased %s on the phone", device.scratch(holder))
-        end
-        device.release(settings, holder)
-        cprint("${bright green}released${clear} %s", settings.udid)
-    elseif action == "where" then
+    if action == "where" then
         print(device.where(settings))
     elseif action == "run" then
         if arguments == "" then

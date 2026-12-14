@@ -19,7 +19,7 @@ The WebCore side of WebGL is platform independent, including all of the WebGL va
 ## The backend
 
 The backend is in `libANGLE/renderer/gl/eagl/` of the ANGLE tree that the port carries
-(patch 0019 of the series), modelled on `cgl/`:
+(commit 19 of the series), modelled on `cgl/`:
 
 - `DisplayEAGL` creates an `EAGLContext` for ES 2.0, makes it current, and opens
   `OpenGLES.framework` with `dlopen`, because EAGL has no `getProcAddress`.
@@ -32,7 +32,7 @@ The backend is in `libANGLE/renderer/gl/eagl/` of the ANGLE tree that the port c
 - `DeviceEAGL` has no device object to name.
 - `Display.cpp` selects the backend in the three places that decide a display.
 
-The build needs these, all in the port's patches:
+The build needs these, all in the port's commits:
 
 - `OpenGL::GLES` is defined for iOS, where GLES is a framework and not a pkg-config package.
 - The Metal renderer is not built. ANGLE's build does not require the iOS 17 SDK for a GLES build.

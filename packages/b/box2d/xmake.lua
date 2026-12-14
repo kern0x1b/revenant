@@ -8,8 +8,6 @@ package("box2d")
     add_versions("2.2.1", "63184a8ad317e19cd0c3408e14cd808816628b5c8686741dc32664c6f4db3a95")
     add_links("Box2D")
 
-    add_configs("recipe", {description = "The digest of this recipe, so a changed flag is a different library.", default = hash.strhash128(hash.sha256(path.join(os.scriptdir(), "xmake.lua"))), type = "string", readonly = true})
-
     local FLAGS = {"-Os", "-fvisibility=hidden", "-fvisibility-inlines-hidden", "-fno-exceptions", "-fno-rtti"}
 
     on_install("iphoneos", function (package)

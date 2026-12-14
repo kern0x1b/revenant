@@ -53,7 +53,7 @@ toolchain("apple-ios")
         if not os.isfile(path.join(found.sdk, "SDKSettings.json")) then
             raise("the iphoneos-sdk package has no %s: xmake-requires.lock pins a Charon package repository older than this addon; delete the lock, or run xmake require --upgrade, after moving add_addons to a new tag", found.sdk)
         end
-        local minimum = import("@self.apple.architectures").deployment(toolchain:arch(), declared)
+        local minimum = import("revenant.apple.architectures").deployment(toolchain:arch(), declared)
         local clangxx = found.clang .. "++"
         toolchain:set("toolset", "cc", found.clang)
         toolchain:set("toolset", "cxx", found.clang, clangxx)

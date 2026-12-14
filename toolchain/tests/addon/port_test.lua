@@ -1,5 +1,4 @@
 import("fixtures")
-import("core.package.addon")
 
 local MAIN = "int main(void) { return 0; }\n"
 
@@ -13,37 +12,38 @@ local MODES = 'add_rules("mode.release", "mode.releasedbg", "mode.debug")'
 local CONTROL = "Package: org.revenant.porttest\nName: Port test\nArchitecture: iphoneos-arm\nDescription: a port the tests build\n"
 
 local PROJECT = [[
-add_repositories("revenant %s")
-add_addons("revenant %s")
+local revenant = "%s"
+add_repositories("revenant " .. revenant)
+includes(path.join(revenant, "toolchain"))
 set_config("apple_minimum", "6.0")
-includes("@addon/revenant/apple-ios")
+includes(path.join(revenant, "toolchain", "includes", "apple-ios"))
 set_allowedplats("iphoneos")
 set_allowedarchs("iphoneos|armv7")
 set_defaultplat("iphoneos")
 set_defaultarchs("iphoneos|armv7")
 %s
 target("probe")
-    add_rules("@addon/revenant/daemon")
+    add_rules("revenant::daemon")
     add_files("main.c")
     set_values("revenant.control", "control")
 %s
 ]]
 
-local function port(folder, version, name, source, head, body)
+local function port(folder, name, source, head, body)
     local at = path.join(folder, name)
     os.mkdir(at)
     io.writefile(path.join(at, "main.c"), source)
     io.writefile(path.join(at, "control"), CONTROL)
-    io.writefile(path.join(at, "xmake.lua"), string.format(PROJECT, folder .. "/revenant", version, head or "", body or ""))
+    io.writefile(path.join(at, "xmake.lua"), string.format(PROJECT, folder .. "/revenant", head or "", body or ""))
     return at
 end
 
 function failures(opt)
     local found = {}
     local folder = fixtures.scratch()
-    local copy, version = fixtures.repository(folder)
+    local copy = fixtures.repository(folder)
 
-    local plain = port(folder, version, "plain", MAIN)
+    local plain = port(folder, "plain", MAIN)
     local refused = fixtures.refusal(function () fixtures.build(plain) end)
     if refused then
         table.insert(found, "a daemon port that calls nothing an old release lacks must build: " .. refused)
@@ -53,7 +53,7 @@ function failures(opt)
 
     for _, case in ipairs({{"later", LATER, "apple%-compat::dispatch_activate"},
                            {"locked", LOCKED, "revenant@libcxx"}}) do
-        local told = fixtures.refusal(function () fixtures.build(port(folder, version, case[1], case[2])) end)
+        local told = fixtures.refusal(function () fixtures.build(port(folder, case[1], case[2])) end)
         if not told then
             table.insert(found, string.format("a port calling %s must be refused at %s", case[1], "iOS 6.0"))
         elseif not told:find(case[3]) then
@@ -64,7 +64,7 @@ function failures(opt)
         local binary = os.files(path.join(at, "build", "iphoneos", "armv7", mode, "probe"))[1]
         return binary and os.iorunv("nm", {binary})
     end
-    local released = port(folder, version, "released", RELEASED, MODES)
+    local released = port(folder, "released", RELEASED, MODES)
     refused = fixtures.refusal(function () fixtures.build(released, "debug") end)
     local kept = not refused and names(released, "debug")
     if refused then
@@ -86,15 +86,13 @@ function failures(opt)
             end
         end
     end
-    local told = fixtures.refusal(function () fixtures.build(port(folder, version, "stripped", RELEASED, MODES, '    set_strip("all")'), "release") end)
+    local told = fixtures.refusal(function () fixtures.build(port(folder, "stripped", RELEASED, MODES, '    set_strip("all")'), "release") end)
     if not told then
         table.insert(found, 'a port that sets strip "all" itself must be refused in mode.release')
     elseif not told:find("arrived stripped", 1, true) then
         table.insert(found, 'the refusal of a port that sets strip "all" must say it arrived stripped: ' .. told)
     end
 
-    addon.unregister("revenant", version)
-    os.tryrm(path.join(addon.installdir(), addon.dirname("revenant"), version))
     os.tryrm(folder)
     return found
 end

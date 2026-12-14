@@ -9,8 +9,8 @@ SwiftUI reaches, not a list of modules written down in the tool. Four CoreGraphi
 declares are on the allow-list with that reason.
 
 The walker is a host project of its own, `frameworks/SwiftUI/tests/surface/xmake.lua`, so that the gate stays Lua-only and
-fast. `./xmakew l -P . frameworks/SwiftUI/tools/api_surface.lua apple` builds it and writes the surface file,
-`apple-26-surface.tsv` in the run folder (`.cache/scratch/<task>/swiftui/api/`), which `api_invented.lua` reads.
+fast. `xmake l -P . frameworks/SwiftUI/tools/api_surface.lua apple` builds it and writes the surface file,
+`apple-26-surface.tsv` in the run folder (`build/scratch/swiftui/api/`), which `api_invented.lua` reads.
 
 * `swift-syntax` is the toolchain's package `revenant@swift-syntax` (604.0.0, the tag that matches the 6.4 toolchain),
   Apache-2.0. Nothing from it is vendored: it is a build dependency of this one tool, and it is not linked into SwiftUI.
@@ -32,13 +32,13 @@ wrong shape.
 `surface_rows.lua tree` writes four columns and `surface_diff.lua diff` reads three. The three-column *ours* file is made
 by `surface_rows.lua collapse`, which drops the path and collapses a row whose owner, kind and name repeat:
 
-    ./xmakew l -P . frameworks/SwiftUI/tools/surface_rows.lua collapse ours13.tsv > ours13-3col.tsv
+    xmake l -P . frameworks/SwiftUI/tools/surface_rows.lua collapse ours13.tsv > ours13-3col.tsv
 
 `surface_diff.lua diff` reads exactly three tab-separated columns, `owner` / `kind` / `name`, and nothing else. A file of any
 other shape is a hard error naming the file, the expected three and the count found, and an empty *new* side is refused too,
 unless `--allow-empty-new` is given. Otherwise the partition would hold vacuously at `0 == 0`:
 
-    $ ./xmakew l -P . frameworks/SwiftUI/tools/surface_diff.lua diff old.tsv new.tsv      # new.tsv has two columns
+    $ xmake l -P . frameworks/SwiftUI/tools/surface_diff.lua diff old.tsv new.tsv      # new.tsv has two columns
     …/new.tsv: line 1 has 2 tab-separated column(s), the 3 this diff reads are owner/kind/name; 1 line(s)
     in all (first at line 1). Refusing to read the file as the empty set: the partition below would hold
     vacuously. Use the artifact that has three columns (docs/reference/swiftui/surface.md says …).
@@ -56,9 +56,8 @@ it counts.
 
 The copy of Apple's framework is generated run output, and the authority is the SDK that `surface_rows.lua sdk` reads.
 `tools/api_surface.lua prepare` copies the 16.4 SDK's `SwiftUI.framework` into the run folder
-(`.cache/scratch/<task>/swiftui/fw/`), outside the tree. `surface_rows.lua sdk` and `surface_diff.lua` read the iOS 26.2
-SDK that `toolchain/modules/workspace.lua` names (`sdk()`: revenant's `iphoneos-sdk 26.2` package, or the folder
-`REVENANT_GEN_SDK` names). `surface_diff.lua` reads its `arm64e-apple-ios.swiftinterface` index.
+(`build/scratch/swiftui/fw/`), outside the tree. `surface_rows.lua sdk` and `surface_diff.lua` read the iOS 26.2
+SDK in the folder `REVENANT_GEN_SDK` names. `surface_diff.lua` reads its `arm64e-apple-ios.swiftinterface` index.
 
 A surface number is only comparable with another taken from the same SDK root, so set `REVENANT_GEN_SDK` rather than
 editing a path. Where the 16.4 copy and the 26.2 interfaces disagree, the 26.2 interfaces are right.

@@ -1,5 +1,5 @@
 local sdkfiles = import("sdk", {rootdir = os.scriptdir(), anonymous = true})
-local byteorder = import("@addon.revenant.byteorder", {anonymous = true})
+local byteorder = import("revenant.byteorder", {anonymous = true})
 
 local KEY_FILE = ".input-key"
 local ENVIRONMENT = {"REVENANT_GEN_SDK", "REVENANT_BACKPORTS_LIBRARIES"}

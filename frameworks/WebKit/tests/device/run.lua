@@ -1,4 +1,4 @@
-local USAGE = [[usage: ./xmakew l frameworks/WebKit/tests/device/run.lua [HOST] [--port N]
+local USAGE = [[usage: xmake l frameworks/WebKit/tests/device/run.lua [HOST] [--port N]
   loads every device test page in Safari on the phone and prints each verdict.
   HOST is the address the phone reaches this Mac on, this Mac's en0 by default;
   the port is --port, else TEST_PORT, else 8899.]]

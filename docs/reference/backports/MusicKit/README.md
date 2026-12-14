@@ -28,8 +28,8 @@ interface's four cases are carried with their four raw values, and a string that
 ## The toolchain
 
 The module compiles for `armv7-apple-ios6.1.3`, not for 6.0: the port's Swift standard library declares 6.1.3 as its own minimum.
-The compiler comes from `swift-runtime`'s `SWIFT_EXEC`, not from a path. The patch
-`packages/s/swift/patches/no-minimum-ios-for-a-bundled-runtime.patch` removes the check that refuses a target below iOS 7.
+The compiler comes from `swift-runtime`'s `SWIFT_EXEC`, not from a path. The
+[swift-driver fork](https://github.com/revenant-ios/swift-driver) removes the check that refuses a target below iOS 7.
 
 ## `async`
 

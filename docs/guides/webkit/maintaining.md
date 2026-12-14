@@ -14,8 +14,8 @@ early** when an upstream change breaks it, because upstream does not report it.
 | | |
 | --- | --- |
 | `packages/w/webkit/xmake.lua` | the base: one commit of upstream `WebKit/WebKit` `main`, fetched by hash |
-| `packages/w/webkit/patches/` | the product: this port as an ordered series of patches, one per concern, each explaining in its message what it changes and why |
-| the recipe's checksums | one sha256 per patch, so the series that builds is the series that was reviewed |
+| branch `patched/2026.09.14` of `revenant-ios/WebKit` | the product: this port as an ordered series of commits, one per concern, each explaining in its message what it changes and why |
+| the recipe's pin | the branch's head commit and the sha256 of its archive, so the series that builds is the series that was reviewed |
 
 Base plus series is the whole engine. Applying the series to its base reproduces the
 tree the port builds from. Split the series by concern, so that a conflict lands in one
@@ -43,8 +43,8 @@ An upstream change can break this port in three ways, and only one of them is lo
 For (2) a declarative manifest is checked before anything is built:
 
 ```sh
-./xmakew l -P . frameworks/WebKit/tools/carry_check.lua [--tree DIR]   # reads carry-manifest.txt, fails with a list
-./xmakew l -P . frameworks/WebKit/tools/carry_check.lua --paths        # the engine paths it reads, for a sparse checkout
+xmake l -P . frameworks/WebKit/tools/carry_check.lua [--tree DIR]   # reads carry-manifest.txt, fails with a list
+xmake l -P . frameworks/WebKit/tools/carry_check.lua --paths        # the engine paths it reads, for a sparse checkout
 ```
 
 Every engine build runs the same check on the patched tree before it compiles anything.
@@ -77,14 +77,14 @@ quietly take away".
 ### When the symbol gate fires
 
 The gate is a question, not a verdict. It prints every new undefined import and judges
-each one against the iOS 6.0 armv7 cache (`xmake firmware --arch=armv7 fetch 6.0`
-fetches it). An import is accepted when the library its binary names for it, by the
+each one against the iOS 6.0 armv7 cache (the `iphoneos-firmware` package `6.0+iPod4.1`,
+which the WebKit project requires). An import is accepted when the library its binary names for it, by the
 two-level ordinal, exports the symbol in that cache. It is rejected otherwise, with the
 reason. A flat-namespace import, an ordinal that names no library, or a library the
 cache does not hold is rejected too. Only a rejected import needs a decision: a device
 check that shows the device resolves it, then `frameworks/WebKit/tools/symbol_check.lua --pin`,
 so the baseline records it. The judgement is `import_verdicts` in
-`toolchain/modules/apple/dyld.lua`. `./xmakew l -P . frameworks/WebKit/tests/gate/symbols_test.lua`
+`toolchain/modules/revenant/apple/dyld.lua`. `xmake l -P . frameworks/WebKit/tests/gate/symbols_test.lua`
 tests it on fixtures and needs `REVENANT_LD64` set to the `bin/ld` of the
 `revenant@ld64` package.
 
@@ -124,25 +124,25 @@ numbers rather than screenshots.
 
 ## How an update runs
 
-Moving the base happens in a scratch clone of WebKit, never in the package cache:
+Moving the base happens in a clone of the fork, never in the package cache. A new upstream base is a new `patched/<date>` branch with the commits carried over, as the swift and llvm-project forks do:
 
 ```sh
-git clone --filter=blob:none https://github.com/WebKit/WebKit.git webkit && cd webkit
-git switch -c series <new base commit>
-git am <revenant>/packages/w/webkit/patches/*.patch
-git format-patch -N -o <revenant>/packages/w/webkit/patches <new base>..series
+git clone --filter=blob:none https://github.com/revenant-ios/WebKit.git webkit && cd webkit
+git switch -c patched/<date> <new base commit>
+git cherry-pick c70a794b03410d0a7e8e134d35441139dfc5d502..origin/patched/2026.09.14
+git push -u origin patched/<date>
 ```
 
 In order, stopping at the first failure that matters:
 
-1. Apply the series onto the new base, one patch at a time, so each conflict lands in
-   the concern its patch is about.
-2. Re-export the series, and put the new base commit and every patch's sha256 in the
+1. Cherry-pick the series onto the new base, one commit at a time, so each conflict lands in
+   the concern its commit is about.
+2. Push the branch, and put the new base commit, the branch's head commit and the archive's sha256 in the
    recipe.
 3. `frameworks/WebKit/tools/carry_check.lua` on the rebased tree, before a single file is compiled.
 4. `frameworks/WebKit/tools/port_delta.lua` and `frameworks/WebKit/tools/carry_audit.lua` against the old tree: the delta,
    the guard census, and the files whose port markers thinned out in the move.
-5. The armv7 build, `./xmakew -P .`, which runs the carry check, the export check, the
+5. The armv7 build, `xmake -P .`, which runs the carry check, the export check, the
    compat audit and the symbol check against the pin itself.
 6. Host tests.
 7. Deploy, then the device suite. If the phone does not answer, the move is unverified
@@ -155,7 +155,7 @@ For triage during a merge, `port_delta.lua --unguarded` lists the changed files 
 area that carry no `WEBKIT_IOS6` guard, largest diff first:
 
 ```sh
-./xmakew l -P . frameworks/WebKit/tools/port_delta.lua --unguarded Source/WebCore/platform
+xmake l -P . frameworks/WebKit/tools/port_delta.lua --unguarded Source/WebCore/platform
 ```
 
 `carry_audit.lua REFERENCE [PATH ...]` compares, per file, the number of port markers
@@ -164,14 +164,14 @@ against a reference tree.
 ### Cadence
 
 - **Per upstream release or release candidate**: move the base, tiers 1 to 4. Move at
-  release points and keep each patch narrow, so that it moves independently.
+  release points and keep each commit narrow, so that it moves independently.
 - **Weekly**: upstream security fixes picked onto the series, then the full pyramid,
   with the device.
 - **Before anything is published**: tier 5 as well.
 
-How far the series is from upstream can be measured without moving it: apply each patch
-in turn to a tree of the current `main` with `git apply --3way`, and count the files
-each patch would conflict in.
+How far the series is from upstream can be measured without moving it: cherry-pick each commit
+in turn to a tree of the current `main` with `git cherry-pick --no-commit`, and count the files
+each commit would conflict in.
 
 A change that moves the base does not push on its own. Nobody has read a series that
 has not been read, and only a device check makes it shippable.
@@ -181,5 +181,5 @@ has not been read, and only a device check makes it shippable.
 `git merge-tree` computes a merge without touching a working tree, so the cost of a
 merge can be read before it is committed to. The base is one commit named in the
 recipe, fetched from upstream. Every piece of the port, the 32-bit engine world
-included, is a patch in this repository. What a base change costs and the traps it
+included, is a commit on the fork's branch. What a base change costs and the traps it
 hits are in [core-update.md](../../explanation/webkit/core-update.md).

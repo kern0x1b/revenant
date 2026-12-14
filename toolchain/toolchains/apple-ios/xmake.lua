@@ -1,6 +1,6 @@
 toolchain("apple-ios")
     set_kind("standalone")
-    set_homepage("https://github.com/kern0x1b/revenant/tree/main/toolchain")
+    set_homepage("https://github.com/revenant-ios/revenant/tree/main/toolchain")
     set_description("iPhoneOS through the llvm package's clang, an SDK package and, for armv7, cctools-port ld64")
 
     set_toolset("cc", "clang")
@@ -30,7 +30,7 @@ toolchain("apple-ios")
     end
 
     on_check(function (toolchain)
-        local found = parts(toolchain, import("core.project.project"), import("@self.apple.sdk"), import("@self.apple.located").check_tools)
+        local found = parts(toolchain, import("core.project.project"), import("revenant.apple.sdk"), import("revenant.apple.located").check_tools)
         if not toolchain:config("minimum") or not (found.clang or found.absent.llvm) then
             return false
         end
@@ -39,10 +39,10 @@ toolchain("apple-ios")
 
     on_load(function (toolchain)
         import("core.base.semver")
-        local found = parts(toolchain, import("core.project.project"), import("@self.apple.sdk"), import("@self.apple.located").load_tools)
+        local found = parts(toolchain, import("core.project.project"), import("revenant.apple.sdk"), import("revenant.apple.located").load_tools)
         local declared = toolchain:config("minimum")
         if not declared or not found.clang then
-            raise("toolchain(apple-ios) needs the SDK and llvm packages and apple_minimum; includes(\"@addon/revenant/apple-ios\") provides them")
+            raise("toolchain(apple-ios) needs the SDK and llvm packages and apple_minimum; includes(\"<revenant>/toolchain/includes/apple-ios\") provides them")
         end
         if not found.sdk then
             raise("the iphoneos-sdk %s package has no install folder in this configuration: --require=n registers packages without locating them, so configure without it", toolchain:config("sdk"))
@@ -50,7 +50,7 @@ toolchain("apple-ios")
         if not os.isfile(path.join(found.sdk, "SDKSettings.json")) then
             raise("the iphoneos-sdk %s package is incomplete: %s has no SDKSettings.json, so configure again and xmake installs it", toolchain:config("sdk"), found.sdk)
         end
-        local minimum = import("@self.apple.architectures").deployment(toolchain:arch(), declared)
+        local minimum = import("revenant.apple.architectures").deployment(toolchain:arch(), declared)
         local clangxx = found.clang .. "++"
         toolchain:set("toolset", "cc", found.clang)
         toolchain:set("toolset", "cxx", found.clang, clangxx)
@@ -61,13 +61,13 @@ toolchain("apple-ios")
         toolchain:set("toolset", "sh", found.clang, clangxx)
         toolchain:set("toolset", "scld", found.clang, clangxx)
         toolchain:set("toolset", "scsh", found.clang, clangxx)
-        toolchain:set("toolset", "strip", import("@self.apple.located").strip_program())
+        toolchain:set("toolset", "strip", import("revenant.apple.located").strip_program())
         toolchain:config_set("sdkdir", found.sdk)
         toolchain:config_set("deployment", minimum)
         toolchain:add("runenvs", "IPHONEOS_DEPLOYMENT_TARGET", minimum)
         local target = table.join({"-target", toolchain:arch() .. "-apple-ios", "-miphoneos-version-min=" .. minimum, "-isysroot", found.sdk},
                                   found.linker and {"-mlinker-version=" .. toolchain:config("ld64")} or {})
-        local emulated_tls = import("@self.apple.architectures").emulated_tls(toolchain:arch(), minimum)
+        local emulated_tls = import("revenant.apple.architectures").emulated_tls(toolchain:arch(), minimum)
         local thread_local = emulated_tls and {"-femulated-tls"} or {}
         toolchain:config_set("emulated_tls", emulated_tls)
         toolchain:config_set("atomic_libcalls", semver.compare(minimum, "7.0") < 0)

@@ -9,17 +9,17 @@ Combine is [OpenCombine], a source-level reimplementation of Apple's [Combine] f
 From the top of revenant:
 
 ```bash
-./xmakew f -P . -p iphoneos -a armv7
-./xmakew build -P . CombineTests
-./xmakew test -P . CombineGenerated
+xmake f -P . -p iphoneos -a armv7
+xmake build -P . CombineTests
+xmake test -P . CombineGenerated
 ```
 
 The C helper's locks and the link of a program that names no Combine archive are checked on their own, in the component's configuration:
 
 ```bash
-./xmakew f -P . -p iphoneos -a armv7 --component=Combine -y
-./xmakew build -P . CombineHelpersTests
-./xmakew test -P . 'CombineHelpers/*'
+xmake f -P . -p iphoneos -a armv7 --component=Combine -y
+xmake build -P . CombineHelpersTests
+xmake test -P . 'CombineHelpers/*'
 ```
 
 The build, the emulator and device runs, the gyb check and the helper checks are in [build and test](../../docs/guides/combine/build-and-test.md). The folder's layout is in the [contributor guide](../../docs/guides/combine/contributing.md), and every document is in [the index](../../docs/README.md).

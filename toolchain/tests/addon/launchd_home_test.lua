@@ -1,6 +1,5 @@
 import("fixtures")
 
-local FIRMWARE = {"iPhone4,1", "6.1.3_10B329"}
 local JOB = "System/Library/LaunchDaemons/org.revenant.home-probe.plist"
 local RESULT = "private/var/mobile/Library/Caches/revenant-home-probe"
 local LAUNCHD_CONF = "private/etc/launchd.conf"
@@ -28,14 +27,11 @@ function failures(opt)
     local emulator = import("emulator", {rootdir = opt.modules, anonymous = true})
     local found = {}
     local folder = fixtures.scratch()
-    local firmware = path.join(os.getenv("HOME"), ".revenant", "firmware", "rootfs", FIRMWARE[1], FIRMWARE[2])
-    if not os.isdir(firmware) then
-        table.insert(found, "the iOS 6.1.3 root filesystem is not under ~/.revenant/firmware: ./xmakew firmware --device=iPhone4,1 rootfs 6.1.3")
-        return found
-    end
-    local program = path.join(os.projectdir(), "build", "macosx", "arm64", "release", "emulator")
+    local pinned = import("apple.firmware", {rootdir = opt.modules, anonymous = true})
+    local firmware = pinned.rootfs(pinned.required("armv7", "6.1.3"))
+    local program = opt.emulator
     if not os.isfile(program) then
-        table.insert(found, "the emulator is not built: ./xmakew f -P . -p macosx -a arm64 -y, then ./xmakew build -P . emulator")
+        table.insert(found, "the emulator package has no program at " .. tostring(program))
         return found
     end
     local rootfs = path.join(folder, "rootfs")
@@ -48,7 +44,7 @@ function failures(opt)
     local existing = os.isfile(conf) and io.readfile(conf) or ""
     io.writefile(conf, existing .. "load -w /" .. JOB .. "\n")
     local result = emulator.guest_path(rootfs, "/" .. RESULT)
-    local booted = emulator.boot({emulator = program, rootfs = rootfs, identifier = FIRMWARE[1], run = folder,
+    local booted = emulator.boot({emulator = program, rootfs = rootfs, identifier = "iPhone4,1", run = folder,
                                   cache = path.join(folder, "host-cache"), tmpdir = path.join(folder, "tmp"),
                                   network = "isolated", scale = emulator.TIME_SCALE, deadline = 900,
                                   stop = function () return os.isfile(result) end})

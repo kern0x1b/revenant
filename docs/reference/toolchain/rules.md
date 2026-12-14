@@ -6,22 +6,22 @@ The target rules and the values each one reads, the settings a port sets for the
 
 | Rule | Target | Reads |
 | --- | --- | --- |
-| `@addon/revenant/tweak` | a MobileSubstrate dylib | `tweak.filter`, `revenant.install`, `revenant.libraries` |
-| `@addon/revenant/daemon` | an executable in `/private/var/revenant/libexec` | `revenant.install` (an Apple folder, when the system must find the program there), `revenant.libraries`; its LaunchDaemons plist through `add_installfiles` |
-| `@addon/revenant/app` | `Name.app` | `app.plist-file`, `app.plist`, `app.resources`, `app.frameworks`, `app.url-scheme` |
-| `@addon/revenant/library` | a shared library an application bundles | the values on any target below; checked, stripped, signed and import-checked with the bundle |
-| `@addon/revenant/swift` | added beside one of the rules above | `swift.module` (default the target's name), `swift.flags`, `swift.application_floor` (a version such as `15`: a reference to a declaration outside the system modules is checked as if the deployment target were at least that version; system declarations are still checked against the deployment target) |
-| `@addon/revenant/rust` | a Rust staticlib for armv7 on iOS 6.0, built by cargo | `rust.crate` (the folder with its `Cargo.toml` and `Cargo.lock`, relative to the project), `rust.library` (the crate's `[lib]` name; default the target's name, with `-` as `_`), `rust.package` (the `-p` package of a workspace), `rust.features` (the exact feature set; the default features are off), `rust.rustflags` (rustc flags, added to `RUSTFLAGS`) |
-| `@addon/revenant/rn-codegen` | runs the codegen of a React Native library when the project is configured, as an input generator: the output (the Fabric component headers and the generated sources the library's `codegenConfig` names) is written under `build/.gens`, keyed by a digest of the spec files, the library's `package.json`, and the node and codegen trees, so a change to any of them writes a new output and the old one is removed; the output folder is an include directory of the target | `rn.codegen.library` (the package of the library, which the target requires); the output is in the `rn.codegen.output` data of the target |
-| `@addon/revenant/check` | a project check | `check.*`, see below |
+| `revenant::tweak` | a MobileSubstrate dylib | `tweak.filter`, `revenant.install`, `revenant.libraries` |
+| `revenant::daemon` | an executable in `/private/var/revenant/libexec` | `revenant.install` (an Apple folder, when the system must find the program there), `revenant.libraries`; its LaunchDaemons plist through `add_installfiles` |
+| `revenant::app` | `Name.app` | `app.plist-file`, `app.plist`, `app.resources`, `app.frameworks`, `app.url-scheme` |
+| `revenant::library` | a shared library an application bundles | the values on any target below; checked, stripped, signed and import-checked with the bundle |
+| `revenant::swift` | added beside one of the rules above | `swift.module` (default the target's name), `swift.flags`, `swift.application_floor` (a version such as `15`: a reference to a declaration outside the system modules is checked as if the deployment target were at least that version; system declarations are still checked against the deployment target) |
+| `revenant::rust` | a Rust staticlib for armv7 on iOS 6.0, built by cargo | `rust.crate` (the folder with its `Cargo.toml` and `Cargo.lock`, relative to the project), `rust.library` (the crate's `[lib]` name; default the target's name, with `-` as `_`), `rust.package` (the `-p` package of a workspace), `rust.features` (the exact feature set; the default features are off), `rust.rustflags` (rustc flags, added to `RUSTFLAGS`) |
+| `revenant::rn-codegen` | runs the codegen of a React Native library when the project is configured, as an input generator: the output (the Fabric component headers and the generated sources the library's `codegenConfig` names) is written under `build/.gens`, keyed by a digest of the spec files, the library's `package.json`, and the node and codegen trees, so a change to any of them writes a new output and the old one is removed; the output folder is an include directory of the target | `rn.codegen.library` (the package of the library, which the target requires); the output is in the `rn.codegen.output` data of the target |
+| `revenant::check` | a project check | `check.*`, see below |
 
 `rust` needs `revenant@rust` (see [packages](packages.md)) and an armv7 target with `apple_minimum` 6.0. It builds the crate with the pinned nightly's cargo for [the armv7 iOS 6 spec](../../../toolchain/src/rust/armv7-apple-ios6.json), `-Zbuild-std` over core, alloc, std and panic_abort, and the apple-ios toolchain's clang for the crate's C code. Its archive is a static library, so a target that `add_deps()` it links it, and the public `links` and `linkdirs` it sets reach that target. The how-to is in [build a Rust crate](../../guides/toolchain/rust.md).
 
 `revenant.libraries` names the packages whose shared libraries the target loads. A tweak or daemon finds them in `/private/var/revenant/lib/<Package>/`; an application carries them in its bundle with `app.frameworks`.
 
-`revenant.embed` on an application names shared packages it links and carries itself, of `swift-runtime`, `swift-crypto`, `cryptokit` and `uniformtypeidentifiers`: the libraries it reaches are copied into `Frameworks`, named `@executable_path/Frameworks/<name>` and signed, and no package of those is asked of the device. A package left on the device that is linked against an embedded one stops the build. A tweak or daemon refuses it.
+`revenant.embed` on an application names shared packages it links and carries itself, of `swift-crypto`, `cryptokit` and `uniformtypeidentifiers`: the libraries it reaches are copied into `Frameworks`, named `@executable_path/Frameworks/<name>` and signed, and no package of those is asked of the device. A package left on the device that is linked against an embedded one stops the build. A tweak or daemon refuses it. `swift-runtime` and `libcxx` cannot be carried: an application names them in its package's `Depends` and loads them from the phone.
 
-`app.plist` takes `KEY=VALUE` lines over `app.plist-file`. `app.resources` copies folders flat into the bundle. `app.frameworks` puts the shared libraries of packages into `Frameworks` under their install names, and each shared-library target the application `add_deps()` is loaded through `@executable_path`. A library that two of them carry is placed once: the copies must be identical, or the build stops and names both packages. A wrapper package carries only the libraries its own targets build, so the Swift runtime and libc++ come from `swift-runtime` and `libcxx`, which an application that uses a wrapper lists in `app.frameworks` too. Info.plist keys that neither file gives are derived: the bundle and executable names, the project version, and `MinimumOSVersion`.
+`app.plist` takes `KEY=VALUE` lines over `app.plist-file`. `app.resources` copies folders flat into the bundle. `app.frameworks` puts the shared libraries of packages into `Frameworks` under their install names, and each shared-library target the application `add_deps()` is loaded through `@executable_path`. A library that two of them carry is placed once: the copies must be identical, or the build stops and names both packages. A wrapper package carries only the libraries its own targets build; the Swift runtime and libc++ come from `swift-runtime` and `libcxx`, which the application's package depends on, since its binaries name them by absolute install names. Info.plist keys that neither file gives are derived: the bundle and executable names, the project version, and `MinimumOSVersion`.
 
 `swift` compiles the target's `.swift` files as one module. It compiles the whole language when the project requires `revenant@swift-runtime` (with `revenant@libcxx`), and Embedded Swift when it requires `revenant@swift-embedded`. It refuses both, or neither. When a `module.modulemap` on the compiler's search path declares a clang module with the Swift module's name, it passes `-Xfrontend -import-underlying-module`, as Xcode does for a framework: the files of the module then see the imports of that clang module. A module whose header imports `Foundation` (through an umbrella header) therefore lets a file with no import use `DispatchQueue`. A module whose header imports nothing does not. Without a clang module of that name the flag is not passed, because the compiler refuses it.
 
@@ -61,7 +61,7 @@ The rule passes no flag for the sysroot. Clang warns `-Wincompatible-sysroot` wh
 | --- | --- |
 | `apple_minimum` | the oldest release the port runs on, for example `6.0`. A release the architecture cannot run is refused, naming the architectures that can. |
 | `apple_sdk` | the SDK version. The default is 26.2, the one SDK every configure uses; `16.4` is also available. |
-| `apple_lowered_modules` | the third-party module headers the overlay lowers, as `name=directory` entries separated by `;`. A name must be one of `THIRD_PARTY_MODULES` in `toolchain/modules/apple/lowered.lua`; only the protocol members the backports consult are lowered. The app's source is not changed. |
+| `apple_lowered_modules` | the third-party module headers the overlay lowers, as `name=directory` entries separated by `;`. A name must be one of `THIRD_PARTY_MODULES` in `toolchain/modules/revenant/apple/lowered.lua`; only the protocol members the backports consult are lowered. The app's source is not changed. |
 
 ## Checks on every linked binary
 
@@ -80,7 +80,7 @@ The import check reads the release's system libraries from `.cache/dyld/<release
 
 ## Checks as targets
 
-A check is a target with `add_rules("@addon/revenant/check")`:
+A check is a target with `add_rules("revenant::check")`:
 
 | Value | Meaning |
 | --- | --- |
@@ -103,6 +103,4 @@ A check runs when a file it names is staged or changed, and on every run that is
 | `/private/var/revenant/Applications/<Name>.app` | an application package's bundle; its `Frameworks` folder holds `app.frameworks`. `/Applications/<Name>.app` is a symlink to it, the only part of the app on the system partition |
 | `/usr/share/doc/<Package>/` | the licences named by `revenant.licenses` |
 | `/System/Library/LaunchDaemons/` | in an emulated image, the only folder iOS 6's launchd reads |
-| `.cache/dyld/<release>/` | the shared caches and library folders the import check reads |
-| `.cache/firmware/` | the firmware catalogue, the fetched system images, and root filesystems unpacked by `xmake firmware rootfs` |
 | `.cache/emulator/golden.noindex/` | golden images of emulated devices |

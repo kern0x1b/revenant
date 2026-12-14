@@ -19,7 +19,7 @@ function failures(opt)
         return found
     end
 
-    local dyld = import("@addon.revenant.apple.dyld", {anonymous = true})
+    local dyld = import("revenant.apple.dyld", {anonymous = true})
     local provided = {"apple-compat"}
     local missing = dyld.check(lib, provided, libsql:installdir(), {release = "6.0", platform = "ios", arch = "armv7"})
     if missing and #missing > 0 then

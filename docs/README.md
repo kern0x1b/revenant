@@ -8,6 +8,7 @@ The documents of revenant, by kind ([Diátaxis](https://diataxis.fr)): tutorials
 | --- | --- |
 | [What revenant is for](explanation/platform.md) | the platform, its first targets and its limits |
 | [Architecture](explanation/architecture.md) | the three layers, what each top-level folder is, and how an app built outside gets our libraries |
+| [Target architecture](explanation/target-architecture.md) | the architecture the rebuild moves to: stock xmake, our code as targets, packages for upstream code only, generation by reading, and the order of work |
 | [Loading the backports](explanation/backports-loading.md) | how the backport libraries are loaded |
 | [Vision text recognition on iOS 6](explanation/backports/vision-text.md) | `VNRecognizeTextRequest` on Tesseract: the languages, the differences from Vision, the measurements, and the packaging |
 | [Open Backports members](explanation/backports-open-members.md) | the larger framework members that remain open |
@@ -22,7 +23,7 @@ The documents of revenant, by kind ([Diátaxis](https://diataxis.fr)): tutorials
 | [Nested frameworks in the lowered overlay](explanation/backports/lowered-nested-frameworks.md) | why the overlay copies the headers of a framework nested in a mapped framework, such as MPSCore in MetalPerformanceShaders |
 | [The surfaces an app reaches at the iOS 6 floor](explanation/backports/floor-surfaces.md) | the names Telegram 13.0.0 reached after the first three (AVAudioPlayer with a file type hint, UIMenu with a subtitle, PHImageContentMode.default): what each does on iOS 6.1.3, the Swift overlays that carry them, and what is not drawn or provided |
 | [Shadowed classes: a system class that a proxy completes](explanation/backports/shadowed-classes.md) | the generated `shadowed-classes.txt` list: which iOS 6 system classes a proxy outruns (CASpringAnimation), the format, the criterion, and the rebind a consumer applies to their imports |
-| [Class re-exports: what an old image binds, and the export baseline](explanation/backports/class-reexports.md) | why a class symbol that leaves a Backports library stops an old app at launch, the re-export that keeps it loading (on the iOS 6.1.3 dyld), `reexported-classes.txt`, and the export baseline test that fails when a library loses a class |
+| [Class re-exports: what an old image binds](explanation/backports/class-reexports.md) | why a class symbol that leaves a Backports library stops an old app at launch, the re-export that keeps it loading (on the iOS 6.1.3 dyld), and `reexported-classes.txt` |
 | [What the lowering takes as implemented](explanation/backports/lowered-implemented-names.md) | how a name reaches the lowered member list through `BACKPORT_IMPL`, which definitions the line scan misses, the Swift overlay modules (`UniformTypeIdentifiers`, `IOSurface`, `SceneKit`, `Vision`, `CoreML`) that a consumer must put on its search path, and why a name the release exports is lowered and not backported |
 | [air2es kernels: the kernel lowering](explanation/backports/air2es-kernels.md) | how a Metal kernel becomes an ES 1.00 fragment pass, its named refusals, the Telegram kernel, and what is still open |
 | [From a clean clone](guides/getting-started.md) | the steps from a clone to a green test run and a built Backports library |
@@ -66,23 +67,23 @@ The documents of revenant, by kind ([Diátaxis](https://diataxis.fr)): tutorials
 
 | Document | About |
 | --- | --- |
-| [Build, run and test](guides/emulator/build-and-test.md) | requirements, options, boot and usage |
-| [Contributor guide](guides/emulator/contributing.md) | the layout, what bites, the conventions |
-| [How it works](explanation/emulator/how-it-works.md) | what is emulated and how the pieces fit |
-| [Where the time goes](explanation/emulator/performance.md) | why the emulator is as slow as it is, and why not another emulator |
-| [Snapshot and restore](explanation/emulator/snapshot.md) | the implemented save and restore of a booted machine, what it holds, and its costs |
-| [Performance measurements](reference/emulator/performance.md) | the runs and the counters of a boot |
-| [Shared translation](explanation/emulator/shared-translation.md) | the design for translating the shared cache once |
-| [Guest memory under parallel execution](explanation/emulator/memory-model.md) | the design for two-core guests to use the page tables, the exclusive monitor, and what is still open |
-| [Load average and interface records](explanation/emulator/load-average-and-link-sysctl.md) | the `vm.loadavg` and `net.link.generic` answers, and what is not modelled |
-| [Directory attribute listing](explanation/emulator/directory-attributes.md) | `getdirentriesattr`: what is matched to XNU, and what is not |
-| [iOS 6.1.3](explanation/emulator/ios-6.1.3.md) | what kept 6.1.3 from booting, and what fixed it |
-| [Control surface](reference/emulator/control-surface.md) | the `--control-stdin` commands and the log lines |
-| [Fatal-fault report](reference/emulator/fault-report.md) | the fields of the fatal line and the fault words, and how their addresses are named |
-| [Guest tests](reference/emulator/guest-tests.md) | the guest programs that check what only a running guest shows |
-| [Graphics](reference/emulator/graphics.md) | the shader limits, the Vulkan driver path and the Core Image path |
-| [Third-party](reference/emulator/third-party.md) | what is bundled or linked, and under which license |
-| [Notice](reference/emulator/notice.md) | the notices to ship with a binary |
+| [Build, run and test](https://github.com/revenant-ios/emulator/blob/main/docs/guides/build-and-test.md) | requirements, options, boot and usage |
+| [Contributor guide](https://github.com/revenant-ios/emulator/blob/main/docs/guides/contributing.md) | the layout, what bites, the conventions |
+| [How it works](https://github.com/revenant-ios/emulator/blob/main/docs/explanation/how-it-works.md) | what is emulated and how the pieces fit |
+| [Where the time goes](https://github.com/revenant-ios/emulator/blob/main/docs/explanation/performance.md) | why the emulator is as slow as it is, and why not another emulator |
+| [Snapshot and restore](https://github.com/revenant-ios/emulator/blob/main/docs/explanation/snapshot.md) | the implemented save and restore of a booted machine, what it holds, and its costs |
+| [Performance measurements](https://github.com/revenant-ios/emulator/blob/main/docs/reference/performance.md) | the runs and the counters of a boot |
+| [Shared translation](https://github.com/revenant-ios/emulator/blob/main/docs/explanation/shared-translation.md) | the design for translating the shared cache once |
+| [Guest memory under parallel execution](https://github.com/revenant-ios/emulator/blob/main/docs/explanation/memory-model.md) | the design for two-core guests to use the page tables, the exclusive monitor, and what is still open |
+| [Load average and interface records](https://github.com/revenant-ios/emulator/blob/main/docs/explanation/load-average-and-link-sysctl.md) | the `vm.loadavg` and `net.link.generic` answers, and what is not modelled |
+| [Directory attribute listing](https://github.com/revenant-ios/emulator/blob/main/docs/explanation/directory-attributes.md) | `getdirentriesattr`: what is matched to XNU, and what is not |
+| [iOS 6.1.3](https://github.com/revenant-ios/emulator/blob/main/docs/explanation/ios-6.1.3.md) | what kept 6.1.3 from booting, and what fixed it |
+| [Control surface](https://github.com/revenant-ios/emulator/blob/main/docs/reference/control-surface.md) | the `--control-stdin` commands and the log lines |
+| [Fatal-fault report](https://github.com/revenant-ios/emulator/blob/main/docs/reference/fault-report.md) | the fields of the fatal line and the fault words, and how their addresses are named |
+| [Guest tests](https://github.com/revenant-ios/emulator/blob/main/docs/reference/guest-tests.md) | the guest programs that check what only a running guest shows |
+| [Graphics](https://github.com/revenant-ios/emulator/blob/main/docs/reference/graphics.md) | the shader limits, the Vulkan driver path and the Core Image path |
+| [Third-party](https://github.com/revenant-ios/emulator/blob/main/docs/reference/third-party.md) | what is bundled or linked, and under which license |
+| [Notice](https://github.com/revenant-ios/emulator/blob/main/docs/reference/notice.md) | the notices to ship with a binary |
 
 ## Combine
 
@@ -224,13 +225,13 @@ The documents of revenant, by kind ([Diátaxis](https://diataxis.fr)): tutorials
 | [An application and its overlay](guides/react-native/app-overlay.md) | the read-only application checkout, the overlay folder that carries our changes to it, and the Paseo example |
 | [Isolated host build](guides/react-native/isolated-build.md) | building the React Native host in your own folder and private cache |
 | [Hermes](reference/react-native/hermes.md) | the Hermes 250829098.0.17 package for armv7 iOS 6.0: its pin, flags and measurements on a jailbroken iOS 6 device |
-| [Running Hermes bytecode on the phone](guides/react-native/hermes-probe.md) | building the probe, compiling its bytecode, staging, claiming the phone and running it |
+| [Running Hermes bytecode on the phone](guides/react-native/hermes-probe.md) | building the probe, compiling its bytecode, staging and running it on the phone |
 | [Using Hermes as the engine](guides/react-native/use-hermes.md) | selecting Hermes beside JSC, the bytecode bundle, the Promise check and the first-run numbers on a jailbroken iOS 6 device |
 | [Why Hermes is built this way](explanation/react-native/hermes-engine.md) | the version, the JSI copy, no Boost.Context on ARM32, and the 32-bit heap encoding |
 | [Build inputs](guides/react-native/build-inputs.md) | making the host's `build/` inputs from the packages, and comparing them with a reference build |
 | [Expo manifest for the host](guides/react-native/app-config.md) | giving the host the application's own `EXConstants.bundle/app.config` |
 | [Expo native modules for iOS 6](guides/react-native/expo-native-modules.md) | what the patches of expo-file-system, expo-image, expo-camera and the others remove, what JavaScript sees instead, and the AVIF and SVG decision |
-| [Installing the host](guides/react-native/install-the-host.md) | staging a built host and putting it on the claimed phone under its own bundle id |
+| [Installing the host](guides/react-native/install-the-host.md) | staging a built host and putting it on the phone under its own bundle id |
 | [Missing components and stubs](guides/react-native/loud-components.md) | the loud provider for Fabric components and the log line of a stub that is called |
 | [JavaScriptCore startup on the Paseo bundle](explanation/react-native/jsc-startup.md) | where the nine seconds of `evaluateJavaScript` go on a jailbroken iOS 6 device: parsing first, then lazy parsing, the collector and the compiler |
 
@@ -260,15 +261,15 @@ The documents of revenant, by kind ([Diátaxis](https://diataxis.fr)): tutorials
 
 | Document | About |
 | --- | --- |
-| [Build and translate](guides/recompiler/build-and-translate.md) | the commands, the guest libraries, what a bind names, and how to translate a library |
-| [Contributor guide](guides/recompiler/contributing.md) | the layout, the conventions, the devices |
-| [How it works](explanation/recompiler/how-it-works.md) | the pipeline, the status, the Swift runtime's classes, the scope |
-| [Library mode](explanation/recompiler/library-mode.md) | a translated library inside an app's process: the address constraint, the loader, the runtime in a foreign process |
-| [Library mode](reference/recompiler/library-mode.md) | the library mode: the loader, the bases that link and run, and the runtime's checks |
-| [Corpus and benchmark](reference/recompiler/corpus.md) | what each check proves |
-| [Extra inhabitants of a pointer](reference/recompiler/extra-inhabitants.md) | the 4 GB rule of arm64 Swift against 32-bit host pointers: the contract (get, store, count), the idiom the lift rewrites, an inventory of every guest image, and the limit of 4096 |
-| [The reCAPTCHA helper: the app side's contract](reference/recompiler/recaptcha-helper.md) | how an app starts the helper process of the translated reCAPTCHA SDK and talks to it: the spawn, the lines of the protocol with their names, what the app side must do on each end of the pipe, where the helper's output and a crash go, its state |
-| [Runtime helpers of the lifted code](reference/recompiler/lifted-helpers.md) | the C helpers that the AES, SHA-1, SHA-256, PMULL and half-precision FCVT instructions are lifted to: symbols, prototypes, the buffer contract, what is left unlifted and why |
+| [Build and translate](https://github.com/revenant-ios/recompiler/blob/main/docs/guides/build-and-translate.md) | the commands, the guest libraries, what a bind names, and how to translate a library |
+| [Contributor guide](https://github.com/revenant-ios/recompiler/blob/main/docs/guides/contributing.md) | the layout, the conventions, the devices |
+| [How it works](https://github.com/revenant-ios/recompiler/blob/main/docs/explanation/how-it-works.md) | the pipeline, the status, the Swift runtime's classes, the scope |
+| [Library mode](https://github.com/revenant-ios/recompiler/blob/main/docs/explanation/library-mode.md) | a translated library inside an app's process: the address constraint, the loader, the runtime in a foreign process |
+| [Library mode](https://github.com/revenant-ios/recompiler/blob/main/docs/reference/library-mode.md) | the library mode: the loader, the bases that link and run, and the runtime's checks |
+| [Corpus and benchmark](https://github.com/revenant-ios/recompiler/blob/main/docs/reference/corpus.md) | what each check proves |
+| [Extra inhabitants of a pointer](https://github.com/revenant-ios/recompiler/blob/main/docs/reference/extra-inhabitants.md) | the 4 GB rule of arm64 Swift against 32-bit host pointers: the contract (get, store, count), the idiom the lift rewrites, an inventory of every guest image, and the limit of 4096 |
+| [The reCAPTCHA helper: the app side's contract](https://github.com/revenant-ios/recompiler/blob/main/docs/reference/recaptcha-helper.md) | how an app starts the helper process of the translated reCAPTCHA SDK and talks to it: the spawn, the lines of the protocol with their names, what the app side must do on each end of the pipe, where the helper's output and a crash go, its state |
+| [Runtime helpers of the lifted code](https://github.com/revenant-ios/recompiler/blob/main/docs/reference/lifted-helpers.md) | the C helpers that the AES, SHA-1, SHA-256, PMULL and half-precision FCVT instructions are lifted to: symbols, prototypes, the buffer contract, what is left unlifted and why |
 
 ## Agent skills
 

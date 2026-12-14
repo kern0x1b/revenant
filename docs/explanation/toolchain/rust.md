@@ -101,7 +101,7 @@ apple-compat.
 
 ## Packaging
 
-The rule and package are `@addon/revenant/rust` and `revenant@rust`. The rule builds the crate with the package's cargo,
+The rule and package are `revenant::rust` and `revenant@rust`. The rule builds the crate with the package's cargo,
 through `REVENANT_RUST_BIN` and `REVENANT_RUST_CARGO_HOME`, which the package exports, and takes C flags and the
 deployment target from the apple-ios toolchain, so cargo's build scripts compile for the device with the same clang.
 Each build has its own cargo home in its build folder, which links only the downloaded crate archives, the index and

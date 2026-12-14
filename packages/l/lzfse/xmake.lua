@@ -8,9 +8,6 @@ package("lzfse")
     add_versions("lzfse-1.0", "6a0dabed625c0d4801252d24b16e3ea947ebb95d48ea242c856fd41fadee0ec1")
     add_links("lzfse")
 
-    local digest = {hash.sha256(path.join(os.scriptdir(), "xmake.lua"))}
-    add_configs("recipe", {description = "The digest of this recipe, so a changed flag is a different library.", default = hash.strhash128(table.concat(digest, ";")), type = "string", readonly = true})
-
     local FLAGS = {"-Os", "-fvisibility=hidden", "-fno-strict-aliasing", "-DLZFSE_API="}
     local SOURCES = {"src/lzfse_decode.c", "src/lzfse_decode_base.c", "src/lzfse_encode.c", "src/lzfse_encode_base.c",
                      "src/lzfse_fse.c", "src/lzvn_decode_base.c", "src/lzvn_encode_base.c"}

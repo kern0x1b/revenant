@@ -4,8 +4,8 @@ import("core.project.config")
 local ROOT = path.absolute(path.join(os.scriptdir(), "..", "..", "..", ".."))
 local DRIVER = path.join(os.scriptdir(), "driver.lua")
 local CASES = path.join(os.scriptdir(), "cases")
-local emulator = import("@addon.revenant.emulator", {anonymous = true})
-local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
+local emulator = import("revenant.emulator", {anonymous = true})
+local layout = import("revenant.apple.device_layout", {anonymous = true})
 
 local DEVICE = "iPhone4,1"
 local RELEASE = "6.1.3"
@@ -16,15 +16,20 @@ local INSTALL = layout.lib("org.revenant.backports"):sub(2)
 local shared = {}
 
 local function home_cache()
-    return path.join(import("@addon.revenant.workspace", {anonymous = true}).scratch(), "runtime-tests")
+    return path.join(import("revenant.workspace", {anonymous = true}).scratch(), "runtime-tests")
 end
 
 local function firmware_root()
-    return path.join(import("@addon.revenant.workspace", {anonymous = true}).home(), "firmware", "rootfs", DEVICE, RELEASE .. "_" .. BUILD)
+    local firmware = import("revenant.apple.firmware", {anonymous = true})
+    return firmware.rootfs(firmware.required("armv7", RELEASE))
 end
 
-local function emulator_program()
-    return path.join(ROOT, "build", "macosx", "arm64", "release", "emulator")
+local function emulator_program(target)
+    local package = target:pkg("emulator")
+    if not package then
+        raise("emulator is not installed for this configuration")
+    end
+    return path.join(package:installdir(), "bin", "emulator")
 end
 
 local function require_present(file, message)
@@ -122,7 +127,7 @@ local function libraries_folder(app)
 end
 
 local function packages_root()
-    return path.join(import("@addon.revenant.workspace", {anonymous = true}).home(), "xmake-global", ".xmake", "packages")
+    return path.join(import("revenant.workspace", {anonymous = true}).home(), "xmake-global", ".xmake", "packages")
 end
 
 local function revenant_dependencies(file)
@@ -378,15 +383,15 @@ function fingerprint(app, guest, libraries, program, firmware, dependencies, sel
     return {identity = identity, key = key}
 end
 
-local function run(app, guest)
-    local program = path.absolute(emulator_program())
+local function run(app, guest, program)
+    program = path.absolute(program)
     local firmware = firmware_root()
     local libs_dir = path.absolute(libraries_folder(app))
     local libraries = os.files(path.join(libs_dir, "lib*Backports.dylib"))
     table.join2(libraries, os.files(path.join(libs_dir, "lib*Probe.dylib")))
     table.sort(libraries)
     if #libraries == 0 then
-        raise("no lib*Backports.dylib in %s: build them with ./xmakew build -P . FoundationBackports UIKitBackports, or set --backports_libs to a folder of them", libs_dir)
+        raise("no lib*Backports.dylib in %s: build them with xmake build -P . FoundationBackports UIKitBackports, or set --backports_libs to a folder of them", libs_dir)
     end
     local dependencies = dependency_closure(libraries)
     local selection = parse_selection(os.getenv("REVENANT_RUNTIME_CASES"), case_names())
@@ -425,15 +430,14 @@ function failures(case, target)
     local found = {}
     local values, failure = guarded(function ()
         local app = path.absolute(target:dep("backports_runtime_app"):targetfile())
-        require_present(emulator_program(), "the emulator is not built: ./xmakew f -P . -p macosx -a arm64 -y, then ./xmakew build -P . emulator")
-        require_present(firmware_root(), string.format("the %s iOS %s root filesystem is not in the cache's firmware folder: ./xmakew firmware --device=%s rootfs %s",
-                                                      DEVICE, RELEASE, DEVICE, RELEASE))
-        require_present(app, "the runtime app is not built: ./xmakew build -P . backports_runtime_app")
+        local program = emulator_program(target)
+        require_present(program, "the emulator package has no program")
+        require_present(app, "the runtime app is not built: xmake build -P . backports_runtime_app")
         local guest = target:pkg("emulator-guest")
         if not guest then
             raise("emulator-guest is not installed for this configuration")
         end
-        return run(app, guest:installdir())
+        return run(app, guest:installdir(), program)
     end)
     if not values or values[1] == nil then
         table.insert(found, failure or "the runtime run returned no results")

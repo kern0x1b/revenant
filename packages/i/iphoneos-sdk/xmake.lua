@@ -26,7 +26,7 @@ package("iphoneos-sdk")
 
     on_install("@macosx", function (package)
         import("core.base.json")
-        local additions = import("@addon.revenant.data", {anonymous = true}).src("iphoneos-sdk")
+        local additions = import("revenant.data", {anonymous = true}).src("iphoneos-sdk")
         if not os.isfile("SDKSettings.json") then
             local roots = os.dirs(path.join(os.curdir(), "iPhoneOS*.sdk"))
             if #roots ~= 1 then
@@ -39,7 +39,7 @@ package("iphoneos-sdk")
         if settings.CanonicalName ~= wanted then
             raise("the archive describes itself as %s, not %s", tostring(settings.CanonicalName), wanted)
         end
-        local sdk = import("@addon.revenant.apple.sdk", {anonymous = true})
+        local sdk = import("revenant.apple.sdk", {anonymous = true})
         local developer = sdk.developer(package:installdir())
         local folder = sdk.folder(package:installdir(), package:version_str())
         os.mkdir(folder)
@@ -61,8 +61,8 @@ package("iphoneos-sdk")
         end
         local libraries = path.join(folder, "usr", "lib")
 
-        local stubs = import("@addon.revenant.apple.sdkstubs", {anonymous = true})
-        local recipes = import("@addon.revenant.package_recipes", {anonymous = true})
+        local stubs = import("revenant.apple.sdkstubs", {anonymous = true})
+        local recipes = import("revenant.package_recipes", {anonymous = true})
         local markers = package:resourcedir("markers") and recipes.take_resource(package, "markers")
         if markers then
             local older = os.isfile(path.join(markers, "SDKSettings.json")) and markers or assert(os.dirs(path.join(markers, "iPhoneOS*.sdk"))[1], "the older SDK's archive holds no SDK")
@@ -287,7 +287,7 @@ package("iphoneos-sdk")
     end)
 
     on_fetch(function (package)
-        local stubs = import("@addon.revenant.apple.sdkstubs", {anonymous = true})
+        local stubs = import("revenant.apple.sdkstubs", {anonymous = true})
         if stubs.installed(package:installdir(), package:version_str()) then
             return {}
         end

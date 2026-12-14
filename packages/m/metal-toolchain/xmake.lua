@@ -5,8 +5,7 @@ package("metal-toolchain")
     set_policy("package.strict_compatibility", true)
     add_deps("revenant@7zip 25.01", {alias = "7zip", host = true})
 
-    local image = path.join(os.scriptdir(), "port", "image.lua")
-    add_configs("image", {description = "The digest of the file which pins the image, so another pin is a different package.", default = hash.sha256(image), type = "string", readonly = true})
+    add_versions("27B47", "9a7f61869f1ec662b69634db473f81d7b18f947e9cd81601d4b2825f903b6265")
 
     on_fetch(function (package, opt)
         if opt.system then
@@ -17,7 +16,7 @@ package("metal-toolchain")
     on_install("@macosx", function (package)
         local image = import("image", {rootdir = path.join(package:scriptdir(), "port"), anonymous = true})
         local dmg = image.verified(os.getenv(image.pin().environment))
-        local recipes = import("@addon.revenant.package_recipes", {anonymous = true})
+        local recipes = import("revenant.package_recipes", {anonymous = true})
         local unpacked = path.join(recipes.build_folder(package), "image")
         os.tryrm(unpacked)
         local sevenzip = path.join(package:dep("7zip"):installdir(), "bin", "7zz")

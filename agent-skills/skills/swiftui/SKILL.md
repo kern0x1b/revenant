@@ -8,7 +8,7 @@ description: SwiftUI for an old iOS app with the toolchain at the 0.8.10 pin —
 Apple's SwiftUI is iOS 13 and later, and the SDK's module cannot serve an old release: in the
 `revenant@iphoneos-sdk` 16.4 package, `SwiftUI.framework/Modules/SwiftUI.swiftmodule` holds only
 `arm64` and `arm64e` interfaces, built for `-target arm64-apple-ios16.4`, and no old release has the
-framework. SwiftUI (<https://github.com/kern0x1b/revenant/tree/main/frameworks/SwiftUI>) is a separate project that
+framework. SwiftUI (<https://github.com/revenant-ios/revenant/tree/main/frameworks/SwiftUI>) is a separate project that
 re-implements the SwiftUI *API* on the UIKit of iOS 6, as a Swift module named `SwiftUI`, with Combine
 as its `Combine` (SwiftUI's `README.md` at commit `10f87e0`).
 

@@ -6,24 +6,23 @@ package("swift-runtime")
         add_configs("debug", {description = "Build in the Debug configuration, which the debug mode of the project asks for.", default = true, readonly = true})
     end
     set_policy("package.strict_compatibility", true)
-    set_policy("package.links_dependencies", true)
 
     -- The version names the Swift of the runtime, whose sources come installed with
-    -- revenant@swift. The archive is swift-6.2-RELEASE, the last to carry the
-    -- Platform overlay; the overlays of Swift 5.4.3 and 5.2.5 are resources.
-    add_urls("https://github.com/swiftlang/swift/archive/1ff1cc1170617ab23ab74aa8b741c8daca1903f6.tar.gz")
-    add_versions("6.4.0", "815d70be2fcc5a0a9afc15a31c91838be514654f06bba812a8ca378584c0e480")
-    add_resources("6.4.0", "overlays", "https://github.com/swiftlang/swift/archive/282fe25d1757ff9974ade028d92111acdae6876a.tar.gz",
-                  "03be04aa64e93092d23eccb5ef768682c110fb6c7d557907ec12c4e863328ad1")
-    add_resources("6.4.0", "uikit", "https://github.com/swiftlang/swift/archive/71d85a7c28eed8f46241649a723ddf23989139c6.tar.gz",
-                  "dd1e89cc0312e3a482ea7ec058c784934b5e918c0d1521bc7326453a5201f4f0")
+    -- revenant@swift. The archive is patched/swift-6.2-RELEASE, the last to carry the
+    -- Platform overlay; patched/swift-5.4.3-RELEASE and 5.2.5-RELEASE are resources.
+    add_urls("https://github.com/revenant-ios/swift/archive/fe26ad06b5690d1eee43b46af77d1cbab022d2c4.tar.gz")
+    add_versions("6.4.0", "b4aa689d1797c724c4d5b9729d03872357102259d7b471b8d0c1bab4d58c0978")
+    add_resources("6.4.0", "overlays", "https://github.com/revenant-ios/swift/archive/6378e9214549c96539a0667950beab78c505a668.tar.gz",
+                  "ce2fc6ce04517d06b7abb73d1672e3ab36850a92f6ae7f814b9584d375bb85b1")
+    add_resources("6.4.0", "uikit", "https://github.com/revenant-ios/swift/archive/2747f783c253cafd3ceec914a4e91c809f093e36.tar.gz",
+                  "fa740dc578ff9bbcec7b592b57f0e573fb3e07a051ca5155e649be9b2e7e2952")
 
     add_deps("revenant@swift 6.4.0", {alias = "swift", host = true, private = true, system = false})
 
     local renamed = {"clock_gettime", "clock_getres", "dispatch_get_global_queue", "memset_s", "os_system_version_get_current_version"}
 
     on_source(function (package)
-        import("@addon.revenant.package_recipes", {anonymous = true}).own_cache(package)
+        import("revenant.package_recipes", {anonymous = true}).own_cache(package)
     end)
 
     includes(path.join(os.scriptdir(), "port", "digest.lua"))
@@ -31,31 +30,31 @@ package("swift-runtime")
 
     add_configs("library_evolution", {description = "Build the standard library, the runtime and concurrency with library evolution, for programs compiled by an SDK's Swift that bind to its resilient symbols. Writes no .swiftinterface, and an arm64 install stops after Darwin (the SDK has the other overlays); another build of its own, named by its own mark.", default = false, type = "boolean"})
 
-    add_configs("shared", {description = "Install the libraries under absolute install names and leave what a Debian package holding them is written from, which the programs built against this runtime depend on instead of carrying the libraries: the program that depends on it writes and signs that package, so this package needs no host tool.", default = false, type = "boolean"})
-
     on_load("iphoneos", function (package)
-        local sdk = assert(package:toolchains(), "swift-runtime is built with the apple-ios toolchain")[1]:config("sdk")
+        local toolchain = assert(package:toolchains(), "swift-runtime is built with the apple-ios toolchain")[1]
+        local sdk = toolchain:config("sdk")
+        local minimum = import("revenant.apple.architectures", {anonymous = true}).deployment(package:arch(), toolchain:config("minimum"))
+        local imports = import("revenant.apple.firmware_pins", {anonymous = true}).pinned_firmware(package:arch(), minimum)
+        if imports then
+            package:add("deps", "revenant@iphoneos-firmware " .. imports, {alias = "iphoneos-firmware", host = true, private = true})
+        end
         package:add("deps", "revenant@apple-compat", {alias = "apple-compat", configs = {apple_sdk = sdk}})
-        package:add("deps", "revenant@libcxx", {alias = "libcxx", configs = {packaged = package:config("shared") or nil}})
+        package:add("deps", "revenant@libcxx", {alias = "libcxx"})
         package:add("links", "swiftCore")
-        if package:config("shared") then
-            local runtime = import("@addon.revenant.apple.shared_runtime", {anonymous = true})
-            for _, kind in ipairs({"swift-runtime", "swift-runtime-ui"}) do
-                local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
-                package:add("linkdirs", layout.within(path.join("share", "root"), layout.lib(runtime.package_name(kind, runtime.identity(package)))))
-            end
-        else
-            package:add("linkdirs", path.join("lib", "swift", "iphoneos"))
+        local runtime = import("revenant.apple.shared_runtime", {anonymous = true})
+        for _, kind in ipairs({"swift-runtime", "swift-runtime-ui"}) do
+            local layout = import("revenant.apple.device_layout", {anonymous = true})
+            package:add("linkdirs", layout.within(path.join("share", "root"), layout.lib(runtime.package_name(kind, runtime.identity(package)))))
         end
         package:data_set("mark", "revenant_swift_runtime_" .. package:buildhash())
     end)
 
     on_install("iphoneos", function (package)
-        local swift = import("@addon.revenant.apple.swift", {anonymous = true})
-        local interfaces = import("@addon.revenant.apple.swift_interface", {anonymous = true})
-        local gyb = import("@addon.revenant.apple.gyb", {anonymous = true})
-        local cmake = import("@addon.revenant.apple.cmake", {anonymous = true})
-        local compat = import("@addon.revenant.apple.compat", {anonymous = true})
+        local swift = import("revenant.apple.swift", {anonymous = true})
+        local interfaces = import("revenant.apple.swift_interface", {anonymous = true})
+        local gyb = import("revenant.apple.gyb", {anonymous = true})
+        local cmake = import("revenant.apple.cmake", {anonymous = true})
+        local compat = import("revenant.apple.compat", {anonymous = true})
         local compiler = assert(package:dep("swift"), "the runtime is built with revenant@swift")
         if compiler:version_str() ~= package:version_str() then
             raise("swift-runtime %s is built with the compiler of Swift %s: a runtime and the compiler it is built with name one Swift version", package:version_str(), compiler:version_str())
@@ -70,11 +69,11 @@ package("swift-runtime")
         package:setenv("SWIFT_EXEC", swiftc)
         package:setenv("SWIFT_PLUGIN_PATH", path.join(compiler:installdir("lib"), "swift", "host", "plugins"))
         package:setenv("REVENANT_SWIFT_RUNTIME_MARK", package:data("mark"))
-        local recipes = import("@addon.revenant.package_recipes", {anonymous = true})
+        local recipes = import("revenant.package_recipes", {anonymous = true})
         local platform_root, overlays, uikit = os.curdir(), path.absolute("overlays"), path.absolute("uikit")
         recipes.place_resource(package, "overlays", overlays)
         recipes.place_resource(package, "uikit", uikit)
-        local parallel = import("@addon.revenant.parallel", {anonymous = true})
+        local parallel = import("revenant.parallel", {anonymous = true})
 
         local marked = os.getenv("SWIFTRT_PROFILE") and {} or nil
         local phase = marked and os.mclock() or 0
@@ -96,13 +95,8 @@ package("swift-runtime")
             return output
         end
         os.vcp(path.join(compiler:installdir("share"), "swift-source"), source)
-        local patches = os.files(path.join(package:scriptdir(), "patches", "*.patch"))
-        table.sort(patches)
-        for _, patch in ipairs(patches) do
-            os.vrunv("patch", {"-p1", "-i", patch}, {curdir = source})
-        end
 
-        io.writefile(path.join(source, "utils", "availability-macros.def"), swift.bundled_availability(source))
+        io.writefile(path.join(source, "utils", "availability-macros.def"), swift.current_availability(source))
 
         local overlay_shims = path.join(source, "stdlib", "public", "SwiftShims", "swift", "shims", "LibcOverlayShims.h")
         local renamed_shims, calls = io.readfile(overlay_shims):gsub("return openat%(", "return revenant_openat(")
@@ -138,7 +132,7 @@ package("swift-runtime")
         local includes = compat.force_includes(shims, renamed)
         local shim_library = os.isfile(path.join(shims:installdir("lib"), "libapple-compat.a")) and
                              {"-L" .. shims:installdir("lib"), "-lapple-compat"} or {}
-        local runtime_flags = table.join({"-clang-target", triple, "-Xfrontend", "-bundled-swift-runtime",
+        local runtime_flags = table.join({"-clang-target", triple, "-Xfrontend", "-current-swift-runtime",
                                           "-runtime-compatibility-version", "none",
                                           "-disable-autolinking-runtime-compatibility-dynamic-replacements",
                                           "-Xfrontend", "-disable-autolinking-runtime-compatibility-concurrency",
@@ -212,11 +206,6 @@ package("swift-runtime")
         offer(path.join(install, "*.swiftmodule"))
         offer(path.join(install, "*.dylib"))
 
-        local platform_patches = os.files(path.join(package:scriptdir(), "patches", "platform", "*.patch"))
-        table.sort(platform_patches)
-        for _, patch in ipairs(platform_patches) do
-            os.vrunv("patch", {"-p1", "-i", patch}, {curdir = platform_root})
-        end
         local platform_source = path.join(platform_root, "stdlib", "public", "Platform")
         local generated = path.absolute(path.join("build", "overlay"))
         local module_cache = path.join(generated, "module-cache")
@@ -288,14 +277,9 @@ package("swift-runtime")
 
         do
             local arm64 = package:is_arch("arm64")
-            local runtime_reads = import("@addon.revenant.apple.runtime_reads", {anonymous = true})
+            local runtime_reads = import("revenant.apple.runtime_reads", {anonymous = true})
             local lookup_check = runtime_reads.lookup_check()
-            local overlay_patches = os.files(path.join(package:scriptdir(), "patches", "overlays", "*.patch"))
-            table.sort(overlay_patches)
-            for _, patch in ipairs(overlay_patches) do
-                os.vrunv("patch", {"-p1", "-i", patch}, {curdir = overlays})
-            end
-            import("@addon.revenant.apple.lowered", {anonymous = true}).swift_overlays(overlays, nil, lookup_check.note)
+            import("revenant.apple.lowered", {anonymous = true}).swift_overlays(overlays, nil, lookup_check.note)
 
             local installed_shims = path.join(install, "shims")
             local shim_modules = path.join(installed_shims, "module.modulemap")
@@ -315,12 +299,7 @@ package("swift-runtime")
             os.vcp(path.join(overlays, "stdlib", "public", "SwiftShims", "FoundationShimSupport.h"), installed_shims .. "/")
             local revenant_overlay = path.join(package:scriptdir(), "..", "..", "..", "toolchain", "src", "swift-runtime", "overlay")
             if not arm64 then
-                local uikit_patches = os.files(path.join(package:scriptdir(), "patches", "uikit", "*.patch"))
-                table.sort(uikit_patches)
-                for _, patch in ipairs(uikit_patches) do
-                    os.vrunv("patch", {"-p1", "-i", patch}, {curdir = uikit})
-                end
-                import("@addon.revenant.apple.lowered", {anonymous = true}).lower_swift_overlay_folder(uikit, "AVFoundation", nil, lookup_check.note)
+                import("revenant.apple.lowered", {anonymous = true}).lower_swift_overlay_folder(uikit, "AVFoundation", nil, lookup_check.note)
                 os.vcp(path.join(uikit, "stdlib", "public", "SwiftShims", "UIKitOverlayShims.h"), installed_shims .. "/")
                 if not io.readfile(shim_modules):find("_SwiftUIKitOverlayShims", 1, true) then
                     io.writefile(shim_modules, io.readfile(shim_modules) ..
@@ -394,9 +373,9 @@ package("swift-runtime")
                           {"-lswiftDarwin", "-lswiftObjectiveC"}, {dispatch_object})
             build_overlay("CoreFoundation", overlay_sources_of("CoreFoundation", {"CoreFoundation.swift"}),
                           {"-lswiftDarwin", "-framework", "CoreFoundation"})
-            local lowered = import("@addon.revenant.apple.lowered", {anonymous = true})
+            local lowered = import("revenant.apple.lowered", {anonymous = true})
             local lowered_headers = lowered.overlay(toolchain:config("sdkdir"), path.absolute("lowered"), nil, {}, nil, triple, runtime_reads.allowed_headers())
-            local flat = import("@addon.revenant.apple.flat_classes", {anonymous = true})
+            local flat = import("revenant.apple.flat_classes", {anonymous = true})
             local flat_flags = flat.link_flags(flat.stub_directory(toolchain:config("sdkdir"), path.join(generated, "flat-stubs")))
             local lowered_include = lowered.include_directory(path.absolute("lowered"))
             local graphics = expand(path.join(overlays, "stdlib", "public", "Darwin", "CoreGraphics", "CGFloat.swift.gyb"),
@@ -615,34 +594,32 @@ package("swift-runtime")
                     table.join2(deps, os.files(path.join(dep:installdir(), "**.dylib")))
                 end
             end
-            import("@addon.revenant.apple.library_versions", {anonymous = true}).check(table.join(own, deps))
+            import("revenant.apple.library_versions", {anonymous = true}).check(table.join(own, deps))
         end
-        if package:config("shared") then
-            local runtime = import("@addon.revenant.apple.shared_runtime", {anonymous = true})
-            local name, ui = runtime.package_name("swift-runtime", runtime.identity(package)), runtime.package_name("swift-runtime-ui", runtime.identity(package))
-            local version = runtime.package_version(runtime.identity(package))
-            local libraries, ui_libraries = {}, {}
-            for _, library in ipairs(os.files(path.join(platform_dir, "*.dylib"))) do
-                table.insert(({libswiftQuartzCore = ui_libraries, libswiftUIKit = ui_libraries})[path.basename(library)] or libraries, library)
-            end
-            local cxx = runtime.package_name("libcxx", runtime.identity(libcxx))
-            local depends, ui_depends = {string.format("%s (= %s)", cxx, runtime.package_version(runtime.identity(libcxx)))}, {string.format("%s (= %s)", name, version)}
-            runtime.stage({packages = {{name = name, version = version, title = "Swift runtime " .. runtime.identity(package):sub(1, 8),
-                                        description = "The Swift runtime and the overlays of one build of Revenant's revenant@swift-runtime,",
-                                        depends = depends,
-                                        libraries = libraries},
-                                       {name = ui, version = version, title = "Swift runtime UI " .. runtime.identity(package):sub(1, 8),
-                                        description = "The overlays of QuartzCore and UIKit of one build of Revenant's revenant@swift-runtime,",
-                                        depends = ui_depends,
-                                        libraries = ui_libraries}},
-                           root = path.join(package:installdir("share"), "root"),
-                           metadata = path.join(package:installdir("share"), "shared-packages"), strip = {"-x"}})
-            for _, library in ipairs(table.join(libraries, ui_libraries)) do
-                os.rm(library)
-            end
-            package:setenv("REVENANT_SHARED_PACKAGE", name .. "=" .. cxx .. ";" .. ui .. "=" .. name)
-            timed("package")
+        local runtime = import("revenant.apple.shared_runtime", {anonymous = true})
+        local name, ui = runtime.package_name("swift-runtime", runtime.identity(package)), runtime.package_name("swift-runtime-ui", runtime.identity(package))
+        local version = runtime.package_version(runtime.identity(package))
+        local libraries, ui_libraries = {}, {}
+        for _, library in ipairs(os.files(path.join(platform_dir, "*.dylib"))) do
+            table.insert(({libswiftQuartzCore = ui_libraries, libswiftUIKit = ui_libraries})[path.basename(library)] or libraries, library)
         end
+        local cxx = runtime.package_name("libcxx", runtime.identity(libcxx))
+        local depends, ui_depends = {string.format("%s (= %s)", cxx, runtime.package_version(runtime.identity(libcxx)))}, {string.format("%s (= %s)", name, version)}
+        runtime.stage({packages = {{name = name, version = version, title = "Swift runtime " .. runtime.identity(package):sub(1, 8),
+                                    description = "The Swift runtime and the overlays of one build of Revenant's revenant@swift-runtime,",
+                                    depends = depends,
+                                    libraries = libraries},
+                                   {name = ui, version = version, title = "Swift runtime UI " .. runtime.identity(package):sub(1, 8),
+                                    description = "The overlays of QuartzCore and UIKit of one build of Revenant's revenant@swift-runtime,",
+                                    depends = ui_depends,
+                                    libraries = ui_libraries}},
+                       root = path.join(package:installdir("share"), "root"),
+                       metadata = path.join(package:installdir("share"), "shared-packages"), strip = {"-x"}})
+        for _, library in ipairs(table.join(libraries, ui_libraries)) do
+            os.rm(library)
+        end
+        package:setenv("REVENANT_SHARED_PACKAGE", name .. "=" .. cxx .. ";" .. ui .. "=" .. name)
+        timed("package")
         if marked then
             print("swift-runtime: where the install went, every phase in the order it ran:")
             local total = 0
@@ -655,38 +632,34 @@ package("swift-runtime")
     end)
 
     on_install("macosx", function (package)
-        raise("%s is the Swift runtime of iOS, so configure the project for iOS before requiring it: ./xmakew f -P . -p iphoneos -a armv7 --component=Swift", package:name())
+        raise("%s is the Swift runtime of iOS, so configure the project for iOS before requiring it: xmake f -P . -p iphoneos -a armv7 --component=Swift", package:name())
     end)
 
     on_test(function (package)
-        local swift = import("@addon.revenant.apple.swift", {anonymous = true})
+        local swift = import("revenant.apple.swift", {anonymous = true})
         local resources = path.join(package:installdir("lib"), "swift")
+        local install = path.join(resources, "iphoneos")
+        local shared = import("revenant.apple.shared_runtime", {anonymous = true})
+        local libraries = path.join(package:installdir("share"), "root", shared.folder_of(shared.package_name("swift-runtime", shared.identity(package))))
+        local ui = path.join(package:installdir("share"), "root", shared.folder_of(shared.package_name("swift-runtime-ui", shared.identity(package))))
         if package:is_arch("arm64") then
             for _, library in ipairs({"swiftCore", "swift_Concurrency", "swiftDarwin", "swiftObjectiveC", "swiftDispatch",
                                       "swiftCoreFoundation", "swiftCoreGraphics", "swiftFoundation"}) do
-                assert(os.isfile(path.join(resources, "iphoneos", "lib" .. library .. ".dylib")),
+                assert(os.isfile(path.join(libraries, "lib" .. library .. ".dylib")),
                        "the arm64 runtime has no lib" .. library .. ".dylib")
             end
             return
         end
-        local install = path.join(resources, "iphoneos")
-        local libraries = install
-        local installed = {}
-        if package:config("shared") then
-            local shared = import("@addon.revenant.apple.shared_runtime", {anonymous = true})
-            libraries = path.join(package:installdir("share"), "root", shared.folder_of(shared.package_name("swift-runtime", shared.identity(package))))
-            for _, kind in ipairs({"swift-runtime", "swift-runtime-ui"}) do
-                assert(os.isfile(path.join(package:installdir("share"), "shared-packages", shared.package_name(kind, shared.identity(package)) .. ".json")),
-                       "the shared runtime left no description of its " .. kind .. " package")
-            end
-            local ui = path.join(package:installdir("share"), "root", shared.folder_of(shared.package_name("swift-runtime-ui", shared.identity(package))))
-            for _, library in ipairs({"swiftQuartzCore", "swiftUIKit"}) do
-                assert(os.isfile(path.join(ui, "lib" .. library .. ".dylib")), "the UI package has no lib" .. library .. ".dylib")
-                assert(not os.isfile(path.join(libraries, "lib" .. library .. ".dylib")), "lib" .. library .. ".dylib is in the runtime package too")
-            end
-            assert(#os.files(path.join(install, "*.dylib")) == 0, "the shared runtime keeps a second copy of its libraries")
-            installed = os.files(path.join(ui, "*.dylib"))
+        for _, kind in ipairs({"swift-runtime", "swift-runtime-ui"}) do
+            assert(os.isfile(path.join(package:installdir("share"), "shared-packages", shared.package_name(kind, shared.identity(package)) .. ".json")),
+                   "the runtime left no description of its " .. kind .. " package")
         end
+        for _, library in ipairs({"swiftQuartzCore", "swiftUIKit"}) do
+            assert(os.isfile(path.join(ui, "lib" .. library .. ".dylib")), "the UI package has no lib" .. library .. ".dylib")
+            assert(not os.isfile(path.join(libraries, "lib" .. library .. ".dylib")), "lib" .. library .. ".dylib is in the runtime package too")
+        end
+        assert(#os.files(path.join(install, "*.dylib")) == 0, "the runtime keeps a second copy of its libraries")
+        local installed = os.files(path.join(ui, "*.dylib"))
         table.join2(installed, os.files(path.join(libraries, "*.dylib")))
         for _, library in ipairs({"swiftCore", "swift_Concurrency", "swiftDarwin", "swiftSynchronization", "swiftObservation",
                                   "swift_StringProcessing", "swift_RegexParser", "swiftRegexBuilder"}) do
@@ -703,7 +676,7 @@ package("swift-runtime")
                 table.join2(linked, os.files(path.join(dep:installdir("lib"), "*.dylib")))
             end
         end
-        local dyld = import("@addon.revenant.apple.dyld", {anonymous = true})
+        local dyld = import("revenant.apple.dyld", {anonymous = true})
         local read = dyld.image_imports(installed, linked, package:arch())
         local found = {}
         for _, library in ipairs(table.orderkeys(read.imports)) do
@@ -719,9 +692,11 @@ package("swift-runtime")
         toolchain:load()
 
         local minimum = toolchain:config("deployment")
-        local cachefile = import("@addon.revenant.apple.firmware", {anonymous = true}).ensure(package:arch(), minimum)
+        local firmware = import("revenant.apple.firmware", {anonymous = true})
+        local pinned = package:dep("iphoneos-firmware") or raise("the imports of the %s runtime for iOS %s are checked against the libraries of that release, and no %s firmware of iOS %s is pinned in toolchain/modules/revenant/apple/firmware_pins.lua", package:arch(), minimum, package:arch(), minimum)
+        local cachefile = firmware.shared_cache(firmware.rootfs(pinned), package:arch())
         local cache = dyld.load(cachefile)
-        local differs = import("@addon.revenant.apple.runtime_guards", {anonymous = true}).compare(found, {
+        local differs = import("revenant.apple.runtime_guards", {anonymous = true}).compare(found, {
             imports = read.imports, exported = read.exported,
             minimum = minimum,
             minimum_exports = function (symbol) return dyld.exported_at(cache, symbol) end})
@@ -729,7 +704,7 @@ package("swift-runtime")
                ":\n  " .. table.concat(differs, "\n  "))
 
         dyld.check(cachefile, table.join(installed, linked), package:installdir(),
-                   {exempt = linked, runtime = installed, guards = import("@addon.revenant.apple.runtime_guards", {anonymous = true}).guards()})
+                   {exempt = linked, runtime = installed, guards = import("revenant.apple.runtime_guards", {anonymous = true}).guards()})
 
         for _, entry in ipairs({"shims", "clang", "apinotes", "module.modulemap"}) do
             assert(os.exists(path.join(resources, entry)),
@@ -746,7 +721,7 @@ package("swift-runtime")
                                  {"-target", package:arch() .. "-apple-ios" .. toolchain:config("deployment"),
                                   "-clang-target", package:arch() .. "-apple-ios" .. toolchain:config("deployment"),
                                   "-sdk", toolchain:config("sdkdir"), "-resource-dir", resources, "-Rmodule-loading",
-                                  "-Xfrontend", "-bundled-swift-runtime", "-typecheck", source})
+                                  "-Xfrontend", "-current-swift-runtime", "-typecheck", source})
         for _, module in ipairs({"Darwin", "Synchronization", "Swift"}) do
             local from = loaded:match("loaded module '" .. module .. "'; source: '([^']*)'")
             assert(from and from:startswith(resources),

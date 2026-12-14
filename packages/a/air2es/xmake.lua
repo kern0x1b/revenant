@@ -1,10 +1,10 @@
 package("air2es")
     set_kind("binary")
-    set_homepage("https://github.com/kern0x1b/revenant/tree/main/frameworks/Backports/src/air2es")
+    set_homepage("https://github.com/revenant-ios/revenant/tree/main/frameworks/Backports/src/air2es")
     set_description("air2es: translates the AIR of a Metal render library into the OpenGL ES 2 folder (<metallib>.es2/) which the Metal port loads")
     set_license("MIT")
     set_policy("package.strict_compatibility", true)
-    add_deps("revenant@llvm 23.1.3", {alias = "llvm", host = true, configs = {libraries = true}})
+    add_deps("revenant@llvm 21.1.6", {alias = "llvm", host = true})
 
     local sources = path.join(os.scriptdir(), "..", "..", "..", "frameworks", "Backports", "src", "air2es")
     local digests = {}
@@ -23,7 +23,7 @@ package("air2es")
     end)
 
     on_install("@macosx", function (package)
-        local recipes = import("@addon.revenant.package_recipes", {anonymous = true})
+        local recipes = import("revenant.package_recipes", {anonymous = true})
         local project = path.join(recipes.build_folder(package), "project")
         os.mkdir(project)
         local root = path.normalize(path.join(package:scriptdir(), "..", "..", ".."))

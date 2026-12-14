@@ -4,21 +4,14 @@ package("ld64")
     set_description("Apple's ld64 from cctools-port, the linker that still inserts branch islands for armv7")
     set_license("APSL-2.0")
 
-    add_urls("https://github.com/tpoechtrager/cctools-port/archive/$(version).tar.gz", {version = function (version)
-        return ({["956.6"] = "904de2a71d4da6a9b30d2efaf912a10ddc7d9ddb"})[tostring(version)]
+    add_urls("https://github.com/revenant-ios/cctools-port/archive/$(version).tar.gz", {version = function (version)
+        return ({["956.6"] = "efaeecc363ae43f311c0b381bf3e56e2628fefd5"})[tostring(version)]
     end})
-    add_versions("956.6", "6809ba18b6b4f4646b17b1baba48f9a0cb94425cc334272918ba944fd7399b32")
+    add_versions("956.6", "068b3e05ddb3b27a04968fea25cdaff5a5dcf9dbc14fd47b38c33f65e3be8f7a")
     add_resources("956.6", "libtapi",
-                  "https://github.com/tpoechtrager/apple-libtapi/archive/fa9443738c1a18accef4244732ec6d6ee97a8133.tar.gz",
-                  "cf939c661aa288da773e59acf8ab916bb6c322bf7abe9130c09a66bcc98fdc5a")
+                  "https://github.com/revenant-ios/apple-libtapi/archive/ce18db71fff24180f7baad669d4f78b7b29d360b.tar.gz",
+                  "906b4f2eb845436b3ad966d53432d5f5456eb7104f07225e897a87bcc5274b5a")
     add_deps("cmake", "ninja", {kind = "binary"})
-
-    local digests = {"xmake.lua=" .. hash.sha256(path.join(os.scriptdir(), "xmake.lua"))}
-    for _, file in ipairs(os.files(path.join(os.scriptdir(), "patches", "*.patch"))) do
-        table.insert(digests, path.filename(file) .. "=" .. hash.sha256(file))
-    end
-    table.sort(digests)
-    add_configs("recipe", {description = "The digest of this recipe and its patches, so a changed linker is a different package: every armv7 link in the fleet links with it, and a rebuild in place would change all of them at once.", default = hash.strhash128(table.concat(digests, ";")), type = "string", readonly = true})
 
     on_fetch(function (package, opt)
         if opt.system then
@@ -33,14 +26,8 @@ package("ld64")
             raise("ld64 links libLTO, and cctools' configure finds it through llvm-config; install a full LLVM, such as brew install llvm")
         end
         local llvm = os.iorunv(llvm_config.program, {"--prefix"}):trim()
-        local recipes = import("@addon.revenant.package_recipes", {anonymous = true})
+        local recipes = import("revenant.package_recipes", {anonymous = true})
         local tapi = assert(os.dirs(path.join(recipes.take_resource(package, "libtapi"), "apple-libtapi-*"))[1])
-        os.vrunv("patch", {"-p2", "-d", tapi, "-i", path.join(package:scriptdir(), "patches", "libtapi-without-darwin-linker-version-helper.patch")})
-        os.vrunv("patch", {"-p2", "-i", path.join(package:scriptdir(), "patches", "inlined-text-stub-before-search-paths.patch")})
-        os.vrunv("patch", {"-p2", "-i", path.join(package:scriptdir(), "patches", "ordinal-for-dylib-that-only-a-reexport-reaches.patch")})
-        os.vrunv("patch", {"-p2", "-i", path.join(package:scriptdir(), "patches", "link-snapshot-beside-the-output.patch")})
-        os.vrunv("patch", {"-p2", "-i", path.join(package:scriptdir(), "patches", "thumb-sectdiff-addend.patch")})
-        os.vrunv("patch", {"-p2", "-i", path.join(package:scriptdir(), "patches", "objc-alias-atom.patch")})
 
         local tapi_version = "1600.0.11.8"
         local tapi_build = path.absolute("tapi-build")
@@ -61,7 +48,7 @@ package("ld64")
         os.vrunv("./configure", {"--prefix=" .. install, "--target=arm-apple-darwin11", "--with-libtapi=" .. tapi_install,
                                  "--with-llvm-config=" .. llvm_config.program},
                  {curdir = cctools, envs = {CPPFLAGS = "-I" .. path.join(llvm, "include")}})
-        local parallel = import("@addon.revenant.parallel", {anonymous = true})
+        local parallel = import("revenant.parallel", {anonymous = true})
         for _, part in ipairs({"ld64/src/3rd", "ld64/src/mach_o", "ld64/src/ld"}) do
             parallel.hold(nil, function (width)
                 os.vrunv("make", {"-C", part, "-j" .. width}, {curdir = cctools})

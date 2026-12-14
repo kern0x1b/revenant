@@ -2,20 +2,20 @@
 
 The port runs JavaScriptCore with the 32-bit JSValue representation and the ARMv7
 interpreter, baseline JIT, 32-bit DFG and Yarr JIT. Upstream WebKit removed all of
-them, so the port carries them as patches on top of its upstream base.
+them, so the port carries them as commits on top of its upstream base.
 
 ## What is carried
 
-The base is upstream WebKit at commit `c70a794`, with the patch series listed in
-`packages/w/webkit/xmake.lua`. These patches restore the 32-bit code:
+The base is upstream WebKit at commit `c70a794`, with the commits of branch
+`patched/2026.09.14` of `revenant-ios/WebKit`, which `packages/w/webkit/xmake.lua` pins. These commits restore the 32-bit code:
 
-| Patch | Carries |
+| Commit | Carries |
 | --- | --- |
-| `0004-JavaScriptCore-restore-the-ARMv7-LLInt-and-offlineas.patch` | the ARMv7 LLInt (`LowLevelInterpreter32_64.asm`), the 32-bit offlineasm dialect and the ARM arms of the shared interpreter files |
-| `0005-JavaScriptCore-carry-the-32-bit-JSValue-and-this-dev.patch` | the 32-bit JSValue across the runtime, heap, bytecode, interpreter, parser and API, and the device's runtime tuning |
-| `0006-JavaScriptCore-restore-the-ARMv7-assembler-and-basel.patch` | the ARMv7 and Thumb-2 macro assemblers, registers and disassembler, the 32-bit baseline JIT (`*32_64.cpp` and the call frame shuffler), and `JSValueRegs` |
-| `0007-JavaScriptCore-restore-the-32-bit-DFG.patch` | `SpeculativeJIT32_64` and the 32-bit arms of the shared DFG files |
-| `0009-JavaScriptCore-put-ARMv7-back-into-the-Yarr-JIT.patch` | the ARMv7 register set and code paths of the Yarr JIT |
+| `JavaScriptCore: restore the ARMv7 LLInt and offlineasm backend` | the ARMv7 LLInt (`LowLevelInterpreter32_64.asm`), the 32-bit offlineasm dialect and the ARM arms of the shared interpreter files |
+| `JavaScriptCore: carry the 32-bit JSValue and this device's runtime tuning` | the 32-bit JSValue across the runtime, heap, bytecode, interpreter, parser and API, and the device's runtime tuning |
+| `JavaScriptCore: restore the ARMv7 assembler and baseline JIT` | the ARMv7 and Thumb-2 macro assemblers, registers and disassembler, the 32-bit baseline JIT (`*32_64.cpp` and the call frame shuffler), and `JSValueRegs` |
+| `JavaScriptCore: restore the 32-bit DFG` | `SpeculativeJIT32_64` and the 32-bit arms of the shared DFG files |
+| `JavaScriptCore: put ARMv7 back into the Yarr JIT` | the ARMv7 register set and code paths of the Yarr JIT |
 
 `frameworks/WebKit/src/modules/engine.lua` sets the JIT configuration:
 
@@ -41,5 +41,5 @@ git -C <a full WebKit clone> show 857bd4334690 > remove-armv7-jit.patch
 Do not reverse-apply `857bd4334690` onto a newer base. Reversing it reintroduces
 `#if USE(JSVALUE64)` guards around code that must always be live, and trunk no longer
 defines that macro, so the guards evaluate to false and remove the code they wrap.
-The carried code comes from the patch series. The update procedure is in
+The carried code comes from the series of commits. The update procedure is in
 [core-update.md](core-update.md).

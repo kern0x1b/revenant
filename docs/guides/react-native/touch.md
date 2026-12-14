@@ -32,11 +32,11 @@ native `UIScrollView` pan or a `UIControl`.
 
 ## Running it
 
-With the device claimed under your holder name (`REVENANT_DEVICE_HOLDER`), and the host with bundle id ID installed by
+Inside your device window, with the host with bundle id ID installed by
 `host_install.lua deploy`:
 
 ```
-./xmakew l -P . frameworks/ReactNative/tools/touch.lua --bundle-id ID --before before.png --after after.png taptext "Direct connection"
+xmake l -P . frameworks/ReactNative/tools/touch.lua --bundle-id ID --before before.png --after after.png taptext "Direct connection"
 ```
 
 `--bundle-id` is required: it names the host whose folder receives the command. `--before` and `--after` take a screenshot

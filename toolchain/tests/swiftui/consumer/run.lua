@@ -2,7 +2,7 @@ local here = path.directory(path.absolute(os.scriptdir()))
 local toolchain = path.directory(path.directory(path.directory(here)))
 local revenant = path.directory(toolchain)
 
-import("workspace", {rootdir = path.join(toolchain, "modules")})
+import("workspace", {rootdir = path.join(toolchain, "modules", "revenant")})
 
 local function lines_of(file)
     local lines = {}

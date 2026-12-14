@@ -22,7 +22,7 @@ carried into the program that ships to the device.
 | libc++, libc++abi | 23.1.1 | Apache-2.0 WITH LLVM-exception | `packages/l/libcxx` |
 | The Swift runtime and standard library, with the system-framework overlays | 6.4.0 | Apache-2.0 WITH Swift-exception | `packages/s/swift-runtime` |
 | Combine — a `Combine` module for platforms without Apple's framework: OpenCombine, below, with our patches | 2026.10.19 | MIT (the upstream MIT copyright is installed with the package) | `packages/c/combine` |
-| SwiftUI — a `SwiftUI` module on the UIKit of iOS 6 | the checkout | MIT | our own code, not third-party: the target `SwiftUI` of [`frameworks/SwiftUI`](https://github.com/kern0x1b/revenant/tree/main/frameworks/SwiftUI) |
+| SwiftUI — a `SwiftUI` module on the UIKit of iOS 6 | the checkout | MIT | our own code, not third-party: the target `SwiftUI` of [`frameworks/SwiftUI`](https://github.com/revenant-ios/revenant/tree/main/frameworks/SwiftUI) |
 | [OpenCombine](https://github.com/OpenCombine/OpenCombine) — a `Combine` module for platforms without Apple's framework | `1c6f02c7ed8140c0ba7a783aaddb6e0685a0037b` (its `0.14.0` is `8576f0d579b27020beccbccc3ea6844f3ddfc2c2`) | MIT, Copyright (c) 2019 Sergej Jaskiewicz; the licence is installed with the package under `licenses/LICENSE` | `packages/c/combine` |
 | Combine's patches to OpenCombine: its three modules compiled as one named `Combine`, the adaptations iOS 6 needs, and what Apple declares and OpenCombine lacks | 2026.10.19, listed in `packages/c/combine/xmake.lua` | MIT, under OpenCombine's copyright; no new licence is claimed over Sergej Jaskiewicz's work | `packages/c/combine` |
 | [lzfse](https://github.com/lzfse/lzfse) — the LZFSE and LZVN codec behind `COMPRESSION_LZFSE` in the Compression backport, unmodified, built with its symbols hidden | `88e2d2788b4021d0b2eb9fe2d97352ae9190f128` (tag `lzfse-1.0`) | BSD-3-Clause; the licence is installed with the package under `licenses/LICENSE` | `packages/l/lzfse` |
@@ -79,7 +79,7 @@ the linker, signer and SDK stubs do not.
 | Component | Version | License | Package |
 | --- | --- | --- | --- |
 | Swift compiler | 6.4.0 | Apache-2.0 WITH Swift-exception | `packages/s/swift`, `packages/s/swift-bootstrap` |
-| LLVM / clang | 23.1.3 | Apache-2.0 WITH LLVM-exception | `packages/l/llvm` |
+| LLVM / clang | 21.1.6 | Apache-2.0 WITH LLVM-exception | `packages/l/llvm` (the release archive of revenant-ios/llvm-project) |
 | ld64, from cctools-port (with apple-libtapi to read the SDK's `.tbd` stubs) | 956.6 | APSL-2.0; libtapi is Apache-2.0 WITH LLVM-exception plus NCSA | `packages/l/ld64` |
 | strip, from cctools-port | 1030.6.3 | APSL-2.0 | `packages/c/cctools-strip` |
 | lipo and bitcode_strip, from cctools-port | 1030.6.3 | APSL-2.0 | `packages/c/cctools-lipo` |
@@ -95,7 +95,7 @@ into the port binary that ships to a device.
 
 | Component | Version | License | Package |
 | --- | --- | --- | --- |
-| The emulator — Revenant's ARM/iOS userland emulator | this checkout's `emulator/` | MPL-2.0 (notices in [its notice](../emulator/notice.md)) | `packages/e/emulator`, built from [`emulator/`](https://github.com/kern0x1b/revenant/tree/main/emulator) of the checkout |
+| The emulator — Revenant's ARM/iOS userland emulator | [revenant-ios/emulator](https://github.com/revenant-ios/emulator) | MPL-2.0 (notices in [its notice](https://github.com/revenant-ios/emulator/blob/main/docs/reference/notice.md)) | `packages/e/emulator`, which builds that repository at a pinned commit |
 | SwiftShader | 2026.09.16 | Apache-2.0 | `packages/s/swiftshader` |
 | libplist | 2.7.0 | LGPL-2.1-or-later | `packages/l/libplist` — read/write plist for the ldid signer and the emulator |
 | OpenSSL | 4.0.2 | Apache-2.0 | `packages/o/openssl` — used by the ldid signer and the emulator |

@@ -51,7 +51,7 @@ the refusal under `## Limits`.
 Three different things decide whether a line may run on `apple_minimum`:
 
 - **The language and its standard library** are the program's own. Revenant's compiler takes
-  `-bundled-swift-runtime`, so every feature of Swift 6.4 is available at any deployment target,
+  `-current-swift-runtime`, so every feature of Swift 6.4 is available at any deployment target,
   and the runtime's availability macros are rewritten to `*` (`README.md:502-506,536-537`). Do not
   put `#available` around `async`, a regular expression or `Observation`: the compiler asks for
   none. That they compile is read from the README; that they run on iOS 6 was not run at the

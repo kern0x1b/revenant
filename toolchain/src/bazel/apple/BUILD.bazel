@@ -4,13 +4,11 @@ load("@rules_apple//apple:metal_command.bzl", "apple_metal_command")
 load("@rules_apple//apple:png_command.bzl", "apple_png_command")
 load("@rules_apple//apple:signing_command.bzl", "apple_signing_command")
 load("@rules_apple//apple:slice_tools.bzl", "apple_slice_tools")
-load("@rules_apple//apple:swift_runtime_copy.bzl", "apple_swift_runtime_copy")
 load(
     ":paths.bzl",
     "AIR2ES",
     "BITCODE_STRIP",
     "LDID",
-    "LIBRARY_FOLDERS",
     "LIPO",
     "METAL",
     "METALLIB",
@@ -26,30 +24,6 @@ xcode_config(name = "no_xcode")
 # The versions of the store's SDK, written beside this file, which rules_apple merges into an Info.plist.
 exports_files(
     ["environment.plist"],
-    visibility = ["//visibility:public"],
-)
-
-# The copy of the runtime into an application's Frameworks/, which rules_apple runs where it would run Xcode's
-# swift-stdlib-tool: the store's xmake and the addon's script, which reads the load commands.
-apple_swift_runtime_copy(
-    name = "runtime_copy",
-    srcs = [
-        "tools/apple/macho.lua",
-        "tools/byteorder.lua",
-    ],
-    # The action writes into its output folder alone, and xmake would save a history beside a project it finds.
-    env = {"XMAKE_SKIP_HISTORY": "y"},
-    executable = XMAKE,
-    interpreter_options = ["lua"],
-    options = [
-        option
-        for folder in LIBRARY_FOLDERS
-        for option in [
-            "--libraries",
-            folder,
-        ]
-    ],
-    script = "tools/apple/runtime_copy.lua",
     visibility = ["//visibility:public"],
 )
 

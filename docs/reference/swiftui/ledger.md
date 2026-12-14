@@ -122,15 +122,15 @@ What follows for the code: the module is called `SwiftUI`, the names and argumen
 From the root of revenant:
 
 ```
-./xmakew f -P . -p iphoneos -a armv7 -y
-./xmakew build -P . SwiftUI SwiftUIDemo SwiftUISnapshots SwiftUITests   # the module, the demo, the snapshot bundle, the engine's tests (armv7, iOS 6)
-./xmakew test -P . SwiftUITypeChecks/*                                  # the Table and TabContent builders accept and refuse, as Apple's do
-./xmakew l -P . frameworks/SwiftUI/tools/emulate.lua tests                   # the engine's unit tests in the emulator
-./xmakew l -P . frameworks/SwiftUI/tools/emulate.lua snapshots [--accept]    # snapshot tests: the scenario trees against frameworks/SwiftUI/tests/data/snapshots/
+xmake f -P . -p iphoneos -a armv7 -y
+xmake build -P . SwiftUI SwiftUIDemo SwiftUISnapshots SwiftUITests   # the module, the demo, the snapshot bundle, the engine's tests (armv7, iOS 6)
+xmake test -P . SwiftUITypeChecks/*                                  # the Table and TabContent builders accept and refuse, as Apple's do
+xmake l -P . frameworks/SwiftUI/tools/emulate.lua tests                   # the engine's unit tests in the emulator
+xmake l -P . frameworks/SwiftUI/tools/emulate.lua snapshots [--accept]    # snapshot tests: the scenario trees against frameworks/SwiftUI/tests/data/snapshots/
 ```
 
 The build goes against the installation of the package `revenant@swift-runtime` 6.4.0 that the revenant project requires, in xmake's shared store. The flags are set by the toolchain's rules.
-All the modules and dylibs come from one installation: the standard library, concurrency, the Foundation overlays, UIKit, QuartzCore, CoreGraphics, Dispatch, ObjectiveC, CoreFoundation and CoreData. The target is `armv7-apple-ios6.0` with `-bundled-swift-runtime`, with **availability checking enabled**: any API newer than iOS 6 is named by the compiler itself, not by a crash on the device. That is how `CGPathAddRoundedRect`, `component(_:from:)`, `keyboardDismissMode` and `contentSizeForViewInPopover` were found and fixed. `NSItemProvider` and `NSUserActivity` in the signatures are marked iOS 8.
+All the modules and dylibs come from one installation: the standard library, concurrency, the Foundation overlays, UIKit, QuartzCore, CoreGraphics, Dispatch, ObjectiveC, CoreFoundation and CoreData. The target is `armv7-apple-ios6.0` with `-current-swift-runtime`, with **availability checking enabled**: any API newer than iOS 6 is named by the compiler itself, not by a crash on the device. That is how `CGPathAddRoundedRect`, `component(_:from:)`, `keyboardDismissMode` and `contentSizeForViewInPopover` were found and fixed. `NSItemProvider` and `NSUserActivity` in the signatures are marked iOS 8.
 Combine is the package `combine` of the revenant project (`revenant@combine` 2026.10.19): the sources of OpenCombine with our patches, built against the same runtime. The timer tolerance is behind `#available`, and this directory's targets are built with it on the same runtime. The OpenCombine tests against this module are the target `CombineTests` of `frameworks/Combine`.
 
 ## Measurements
@@ -207,7 +207,7 @@ Combine is the package `combine` of the revenant project (`revenant@combine` 202
 The packages come from xmake's shared store through the revenant project, so the working copy needs nothing except that these packages are installed on the machine (from the root of revenant):
 
 ```
-./xmakew f -P . -p iphoneos -a armv7 -y
+xmake f -P . -p iphoneos -a armv7 -y
 ```
 
 Only `frameworks/SwiftUI/tools/emulate.lua` needs the emulator, not the build; a project with `--emulate=y` configures it itself. The checks of tables and tabs (the tests of the target `SwiftUITypeChecks`) read the module that the target `SwiftUI` builds.

@@ -1,6 +1,6 @@
 # Commands
 
-The xmake verbs the toolchain adds, their options and defaults, the verdicts and files of an emulated run, and the environment variables the toolchain reads. The verbs are plugins under `toolchain/plugins/`. Run them from a port's folder, with `xmake`; the revenant checkout itself is built with `./xmakew`.
+The xmake verbs the toolchain adds, their options and defaults, the verdicts and files of an emulated run, and the environment variables the toolchain reads. The verbs are plugins under `toolchain/plugins/`. Run them from a port's folder, with `xmake`; the revenant checkout itself is built with `xmake`.
 
 ## Build and package
 
@@ -60,11 +60,8 @@ both packages `apple-support` and `rules-apple` with `--override_module`, and:
   entitlements rules_apple gives it when there are any. There is no identity and no provisioning profile;
 - `--aspects` naming `repository/apple:imports.bzl%bundled_imports`, which checks the imports of every `.app` a command
   builds (below);
-- `swift_runtime_copy` of rules_apple naming `repository/apple:runtime_copy`, with which rules_apple runs the store's
-  xmake on `repository/apple/tools/apple/runtime_copy.lua` where it would run Xcode's `swift-stdlib-tool`. The action
-  reads the load commands of the application's executables, and of each library it copies, and copies into
-  `Frameworks/` what they name by `@rpath` from the `libcxx` and `swift-runtime` installs. Names under `/usr/lib/` and
-  `/System/Library/` are the phone's and are not copied; a name which is neither is an error;
+- `--define revenant.platform_provides_swift_runtime=true`, with which rules_apple takes no Swift runtime into an
+  application's bundle: the phone provides it as a system library, so `swift-stdlib-tool` is not run for the application;
 - `slice_tools` of rules_apple naming `repository/apple:slice_tools`, the `lipo` and `bitcode_strip` of the
   `cctools-lipo` package, with which rules_apple thins an imported dynamic framework and takes its bitcode out where it
   would ask `xcrun` for Xcode's. Such a framework is not signed on its own: `sign_bundle` signs it with the bundle;
@@ -145,7 +142,7 @@ drawn at.
 ### The check of the imports
 
 Every build with `--config=revenant` checks what it links against iOS 6.1.3, with the check `xmake build` runs
-(`toolchain/modules/apple/dyld.lua`). It is a validation action, `CheckImports`, which an aspect the rc file names adds
+(`toolchain/modules/revenant/apple/dyld.lua`). It is a validation action, `CheckImports`, which an aspect the rc file names adds
 to the targets the command builds: for a `cc_binary`, `cc_shared_library`, `cc_test`, `swift_binary` or `swift_test` the
 linked image, with the libraries of its runfiles and what the C++ and Swift runtimes it links would put beside it; for
 an `ios_application` every image of its bundle, and the installed Backports. A non-weak import nothing of those exports
@@ -153,9 +150,8 @@ fails the build, which names the image and the symbols. A weak import which is N
 does not fail it, as in `xmake build`. An application is not checked again for the targets inside it.
 `--norun_validations` builds without the check.
 
-The libraries of iOS 6.1.3 are `dyld/6.1.3/dyld_shared_cache_armv7` of revenant's cache folder, which
-`xmake firmware --arch=armv7 fetch 6.1.3` makes. The task warns when it is not there, and the check then fails naming
-the file and the command.
+The libraries of iOS 6.1.3 are the shared cache of the `iphoneos-firmware` package `6.1.3+iPhone4.1`, which the
+generated project requires.
 
 Bazel is the `bazel` package ([packages](packages.md)), started with no rc file of the machine, and `--config=revenant`
 is the last argument:
@@ -203,7 +199,7 @@ the program. The build does not put the libraries there: whoever packages the pr
 
 ## device
 
-`xmake device [-d NAME] [-s SECONDS] [--holder=NAME] [--minutes=N] [--keep] ACTION [ARGUMENTS]`
+`xmake device [-d NAME] [-s SECONDS] [--keep] ACTION [ARGUMENTS]`
 
 | Action | What it does |
 | --- | --- |
@@ -212,19 +208,16 @@ the program. The build does not put the libraries there: whoever packages the pr
 | `log [TEXT]` | Reads the phone's log for `-s` seconds (default 15), filtered by `TEXT`. |
 | `run COMMAND` | Runs a command on the phone for `-s` seconds. |
 | `where` | Prints the phone the bound `device.env` names. |
-| `list` | Lists the attached devices, with their UDID, product, iOS release, tunnel and lease. |
-| `claim`, `release` | Holds the device for `--holder` for `--minutes` (default 30), so every other holder's command is refused until the release or the expiry. The claims are kept in `~/.revenant/devices` (`REVENANT_DEVICE_LEASES`), the same for every checkout, worktree and private cache. |
+| `list` | Lists the attached devices, with their UDID, product, iOS release and tunnel. |
 
 `-d NAME` picks `device.NAME.env`. The phone is named in that file by `DEVICE_HOST`, `DEVICE_PORT`, `DEVICE_UDID` and `DEVICE_PASSWORD`.
 
 ## emulate
 
-`xmake emulate [-d DEVICE] [-r RELEASE] [-s SECONDS] [-t SECONDS] [-n NETWORK] [--scale N] [-k] [--prune-hours N] ACTION [ARGUMENTS]`
+`xmake emulate [-s SECONDS] [-t SECONDS] [-n NETWORK] [--scale N] [-k] [--prune-hours N] ACTION [ARGUMENTS]`
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `-d`, `--device` | the first device of the configured architecture the emulator has a profile for, and that runs the release | the device to emulate, for example `iPhone3,1` |
-| `-r`, `--release` | `apple_minimum` | the release; the earliest firmware not older than it is emulated |
 | `-s`, `--seconds` | 60 | how long a run may take to start; with `launch`, how long SpringBoard may take to accept the launch, and with `until-exit`, how long the application may run |
 | `-t`, `--timeout` | 900 | the wall-clock limit of a whole boot; after it the emulator is told to quit, then killed |
 | `-n`, `--network` | the target's `emulate.network`, else `isolated` | `isolated`, `loopback` or `host` |
@@ -274,36 +267,25 @@ A boot that never ran the command, whose reports show a daemon was killed, is ex
 
 ## firmware
 
-`xmake firmware [-a ARCH] [-d DEVICE] [-o OUTPUT] [-l LIBRARY] ACTION [RELEASE]`
+`xmake firmware [-a ARCH] [-o OUTPUT] [-l LIBRARY] ACTION RELEASE`
 
 | Action | What it does |
 | --- | --- |
-| `fetch RELEASE` | Fetches the system libraries of the release for the import check: the shared cache, or the library folder before iOS 3.1. |
-| `rootfs RELEASE` | With `-d`: unpacks the whole root filesystem of the device's earliest firmware not older than the release, into `.cache/firmware/rootfs/<device>/<version>_<build>/`. From iOS 16 the SystemOS cryptex is included. |
-| `classes RELEASE` | Writes the release's Objective-C inventory as JSON beside its cache, with `-o` to choose the path. |
+| `classes RELEASE` | Writes the release's Objective-C inventory as JSON under the build folder and prints its path. |
 | `extract RELEASE` | With `-l`: takes one library out of the shared cache as a Mach-O of its own, to be read, not run. |
-| `kernelcache RELEASE` | With `-d`: decodes the kernelcache of the device's earliest firmware not older than the release into `.cache/firmware/kernelcache/<device>/<version>_<build>/kernel.macho`, beside the kernelcache it came from (see below). |
-| `list` | Lists what is held. |
 
-`-a` is one of `armv6`, `armv7`, `armv7s`, `arm64` and `arm64e`; the default is the configured architecture. Firmware and caches are downloaded from Apple's servers and from the catalogue kept in `.cache/firmware/catalog.json`. Only the system image is downloaded.
+The firmware read is the `iphoneos-firmware` package the project requires for the architecture and the release: the
+earliest pinned firmware of the architecture not older than the release, as `toolchain/modules/revenant/apple/firmware_pins.lua`
+lists them. `-a` is `armv7`, `armv7s` or `arm64`; the default is the configured architecture. The package is installed
+by configuring the project, like every package; this command downloads nothing.
 
-Only this command downloads them: a build whose imports need a release's libraries stops with the command, and does not fetch them itself. A member of the firmware archive is streamed to disk in pieces of 64 MB, never held whole in memory. A member that does not inflate is downloaded once more, and then the command stops naming the file, the step (inflate) and gzip's cause.
-
-### kernelcache
-
-The firmware archive holds one `kernelcache.release.*` member. An existing `kernel.macho` is returned as it is, and a `kernelcache.release.*` already held beside it is decoded without a download. Otherwise the member is read out of the archive by its range, and decoded in four steps, each checked before the next:
-
-1. The IMG3 container. Its header is 20 bytes: `3gmI`, the total size, the data size and an identifier, all little-endian. Elements follow it. An element is a four-byte tag stored reversed, a total size and a data size, then the payload. The total size counts the 12-byte element header and the padding that rounds the payload up to 16 bytes. The `ATAD` element (DATA) is the one decoded.
-2. The DATA payload is decrypted with AES-CBC by the system `openssl`, with the key and IV that the Keys page of the Apple Wiki publishes for the build's kernelcache. The page is found by its build and device, and must name that kernelcache file. A 128-bit key is 32 hex digits and a 256-bit key is 64.
-3. The decrypted bytes must be a `complzss` container. Its header is 24 bytes: the magic `complzss`, then the Adler-32 of the plain bytes, the plain size, the packed size and the version, which is 1, all big-endian. Zero padding follows, and the packed stream ends at the end of the file. The stream is LZSS with a 4096-byte window, first written at offset 4078 and filled with spaces. Flag bytes are read least significant bit first: a set bit is a literal byte, a clear bit is a two-byte match whose low twelve bits are the window offset and whose high nibble plus three is the length. The plain size and the Adler-32 must match the header.
-4. The plain bytes must be a Mach-O file. They are written to `kernel.macho` only then; a failure at any step removes the partial output.
-
-The catalogue lookup, the archive range reads and the Keys page need the network. The decryption, the decompression and the Mach-O check do not.
+The emulator boots the package the project requires as `emulated-firmware`: `emulate_firmware`, as `release+device`
+(for example `6.1.3+iPhone4.1`), or by default the firmware pinned for the architecture and `apple_minimum`.
 
 ## clean
 
-`./xmakew l -P . tools/clean.lua [--all | --scratch] [--dry-run]` frees disk. It is not a plugin; the code is
-`tools/clean.lua`, `toolchain/modules/cleaning.lua` and `toolchain/modules/retention.lua`. `--dry-run` lists what each
+`xmake l -P . tools/clean.lua [--all | --scratch] [--dry-run]` frees disk. It is not a plugin; the code is
+`tools/clean.lua`, `toolchain/modules/revenant/cleaning.lua` and `toolchain/modules/revenant/retention.lua`. `--dry-run` lists what each
 level would remove and what it keeps, and removes nothing. It is the only form to run while work is going on.
 
 Every level asks one question of a folder it may remove, `busy` in `retention.lua`, and keeps the folder when the answer
@@ -319,7 +301,7 @@ A worktree is in use when it is itself, or the scratch folder named after it is,
 belongs to that one, not to the checkout. The run that started the command and its parents do not count. When `lsof` or
 `pgrep` cannot list what runs, nothing is removed, and the command exits with status 1 and prints why: the tool that
 failed (`lsof` or `pgrep`) and its error. That holds at every level, with `--dry-run` too, and for the store sweep and
-the `--scratch` sweep that run before it; the daily sweep that `./xmakew` runs says that it did not finish.
+the `--scratch` sweep that run before it; the daily sweep that `xmake` runs says that it did not finish.
 
 | Level | Removes | Keeps |
 | --- | --- | --- |
@@ -327,20 +309,17 @@ the `--scratch` sweep that run before it; the daily sweep that `./xmakew` runs s
 | `--all` | the same, the links of the cache root to the shared xmake, and the rest of the cache root | what is in use, as above (also a folder of the cache root a process has open, such as a firmware folder being used), and the package store, which `--all` refuses to run beside |
 | `--scratch` | the scratch folders no live worktree is named after, that nothing wrote in for seven days and no process uses; and the firmware the kept releases do not need | what is in use, as above; every scratch folder named after a live worktree; every build output |
 
-`--scratch` is also the daily sweep that `./xmakew` runs before a command. The store has its own rules, in
+`--scratch` is also the daily sweep that `xmake` runs before a command. The store has its own rules, in
 [store](store.md).
 
 ## Environment
 
 | Variable | Read by | Meaning |
 | --- | --- | --- |
-| `REVENANT_CACHE` | `toolchain/modules/cache.lua`, and `./xmakew` for the xmake folders | the one folder of everything revenant keeps outside its sources, default `.cache` of the main checkout; see `docs/guides/machine.md` |
-| `REVENANT_CCACHE` | `toolchain/modules/apple/ccache.lua` | `off` compiles the Backports libraries without ccache, the compile cache of the Backports build; any other value, or none, uses ccache when it is installed |
+| `REVENANT_CACHE` | `toolchain/modules/revenant/cache.lua`, and `xmake` for the xmake folders | the one folder of everything revenant keeps outside its sources, default `.cache` of the main checkout; see `docs/guides/machine.md` |
 | `REVENANT_RELEASE` | the import check | pins the release, so weak imports the release lacks are refused |
 | `REVENANT_DEVICE` | `xmake device` | the `device.NAME.env` of the whole shell |
-| `REVENANT_DEVICE_HOLDER` | `xmake device` | the holder the whole shell claims as |
-| `REVENANT_DEVICE_LEASES` | `xmake device`, `toolchain/modules/device.lua` | the folder with the claims of the phones, default `~/.revenant/devices`; it does not depend on `REVENANT_CACHE`, so sessions with private caches see each other's claims |
 | `REVENANT_SWIFT_MODULES` | the `swift` rule | folders of the Swift modules a package installs, set by the package with `package:setenv` |
 | `REVENANT_ASSETS_EXTRACT_CACHE` | `toolchain/tools/assets_extract` | where the tool builds itself |
 | `LLVM_PREFIX` | the `ld64` package | the prefix of the `llvm` package, from which `llvm-config` finds `libLTO` |
-| `XMAKE_GLOBALDIR` | `./xmakew` | the package store, set by `./xmakew` to `xmake-global` in the cache |
+| `XMAKE_GLOBALDIR` | `xmake` | the package store, set by `xmake` to `xmake-global` in the cache |

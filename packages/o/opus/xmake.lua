@@ -12,7 +12,7 @@ package("opus")
     add_links("opus")
 
     on_install("iphoneos", function (package)
-        local cmake = import("@addon.revenant.apple.cmake", {anonymous = true})
+        local cmake = import("revenant.apple.cmake", {anonymous = true})
         local configs = {"-DCMAKE_POLICY_VERSION_MINIMUM=3.5", "-DOPUS_BUILD_SHARED_LIBRARY=OFF", "-DOPUS_BUILD_PROGRAMS=OFF",
                          "-DOPUS_BUILD_TESTING=OFF", "-DOPUS_INSTALL_PKG_CONFIG_MODULE=OFF", "-DOPUS_INSTALL_CMAKE_CONFIG_MODULE=OFF"}
         cmake.install(package, configs, {licenses = "COPYING", prune = {"lib/pkgconfig", "lib/cmake", "share", "bin"}})

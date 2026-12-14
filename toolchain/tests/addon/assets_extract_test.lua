@@ -72,7 +72,7 @@ function failures(opt)
             table.insert(found, name)
         end
     end
-    local revenant = path.directory(path.absolute(opt.modules))
+    local revenant = path.directory(path.directory(path.absolute(opt.modules)))
     local workspace = import("workspace", {rootdir = opt.modules, anonymous = true})
     local tool = import("assets_extract", {rootdir = path.join(revenant, "tools", "assets_extract"), anonymous = true}).tool()
     local folder = workspace.fresh("assets-extract-test")

@@ -1,4 +1,4 @@
-local modules = path.join(os.scriptdir(), "..", "..", "modules")
+local modules = path.join(os.scriptdir(), "..", "..", "modules", "revenant")
 local emulator = import("emulator", {rootdir = modules, anonymous = true})
 local workspace = import("workspace", {rootdir = modules, anonymous = true})
 

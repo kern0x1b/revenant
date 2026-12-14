@@ -11,7 +11,6 @@ package("icu")
     add_versions("78.3", "3a2e7a47604ba702f345878308e6fefeca612ee895cf4a5f222e7955fabfe0c0")
     add_links("icui18n", "icuuc", "icudata")
     add_defines("U_STATIC_IMPLEMENTATION", "U_DISABLE_RENAMING=1")
-    add_configs("recipe", {description = "The digest of this recipe, so a changed build flag is a different ICU.", default = hash.strhash128(hash.sha256(path.join(os.scriptdir(), "xmake.lua"))), type = "string", readonly = true})
 
     on_load(function (package)
         if package:is_plat("iphoneos") then
@@ -20,8 +19,8 @@ package("icu")
     end)
 
     on_install("iphoneos", "macosx", function (package)
-        local parallel = import("@addon.revenant.parallel", {anonymous = true})
-        local icu_data = import("@addon.revenant.icu_data", {anonymous = true})
+        local parallel = import("revenant.parallel", {anonymous = true})
+        local icu_data = import("revenant.icu_data", {anonymous = true})
         local function make(dir, targets)
             parallel.hold(nil, function (width)
                 os.vrunv("make", table.join({"-j" .. width}, targets or {}), {curdir = dir})
@@ -49,7 +48,7 @@ package("icu")
             make(host)
             make(host, {"install"})
         else
-            local cmake = import("@addon.revenant.apple.cmake", {anonymous = true})
+            local cmake = import("revenant.apple.cmake", {anonymous = true})
             local chosen = cmake.toolchain(package)
             local target = {"-target", package:arch() .. "-apple-ios" .. chosen:config("deployment"), "-isysroot", chosen:config("sdkdir")}
             if chosen:config("linker_version") then
@@ -62,7 +61,7 @@ package("icu")
                     table.insert(linked, flag)
                 end
             end
-            local libcxx = import("@addon.revenant.apple.deps", {anonymous = true}).flags(package, "libcxx")
+            local libcxx = import("revenant.apple.deps", {anonymous = true}).flags(package, "libcxx")
             local hosts = {armv7 = "arm-apple-darwin", armv7s = "arm-apple-darwin", arm64 = "aarch64-apple-darwin"}
             local cross = path.absolute("build-cross")
             os.mkdir(cross)
@@ -81,7 +80,7 @@ package("icu")
             make(cross)
             make(cross, {"install"})
         end
-        import("@addon.revenant.apple.install", {anonymous = true}).finish(package, {
+        import("revenant.apple.install", {anonymous = true}).finish(package, {
             licenses = "LICENSE", prune = {"lib/icu", "share", "bin", "sbin"}})
     end)
 

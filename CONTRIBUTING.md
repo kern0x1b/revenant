@@ -7,7 +7,7 @@ lists every document.
 
 - **Commits:** plain imperative subject, one commit per member a change touches. Keep the
   `Co-Authored-By: Claude <noreply@anthropic.com>` trailer: we mark AI-built work, we do not hide it.
-- **Tests:** `./xmakew test -P .` runs every test a host can run once the packages are
+- **Tests:** `xmake test -P .` runs every test a host can run once the packages are
   installed. [AGENTS.md](AGENTS.md)
   says how the tests are declared, and which ones need a device.
 - **Comments:** a comment explains why the code is the way it is, when the reason is not visible in the code: a limit of the

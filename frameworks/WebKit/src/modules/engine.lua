@@ -92,7 +92,7 @@ local compat_sources = {
 local packages = {"icu", "libcxx", "libxml2", "libxslt", "openssl", "wasm3", "brotli", "libpsl", "libwebp", "woff2"}
 
 local function toolchain_module(name)
-    return import("@addon.revenant." .. name, {anonymous = true})
+    return import("revenant." .. name, {anonymous = true})
 end
 
 function variant(name)
@@ -115,9 +115,7 @@ end
 
 local function llvm_nm(package)
     local tool = path.join(package:dep("llvm"):installdir("bin"), "llvm-nm")
-    assert(os.isfile(tool), "the llvm package has no llvm-nm, which the compat audit reads the engine's bitcode with: the libraries config installs it")
-    local major = os.iorunv(tool, {"--version"}):match("LLVM version (%d+)")
-    assert(tonumber(major or 0) >= 23, "the compat audit reads the engine's bitcode with llvm-nm of LLVM 23 or later, and the llvm package's llvm-nm is older")
+    assert(os.isfile(tool), "the llvm package has no llvm-nm, which the compat audit reads the engine's bitcode with")
     return tool
 end
 
@@ -578,7 +576,8 @@ function install(package)
     if variant(ctx.variant).prefixed then
         stage.bundle(package, ctx)
     else
-        import("symbols", {rootdir = os.scriptdir(), anonymous = true}).verify(build)
+        local firmware = import("revenant.apple.firmware", {anonymous = true})
+        import("symbols", {rootdir = os.scriptdir(), anonymous = true}).verify(build, firmware.shared_cache(firmware.rootfs(package:dep("iphoneos-firmware")), "armv7"))
         stage.system(package, ctx)
     end
     stage.materialize(package:installdir(), build)

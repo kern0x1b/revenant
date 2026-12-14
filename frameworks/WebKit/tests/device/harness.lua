@@ -14,7 +14,7 @@ function folder()
 end
 
 function shots()
-    return import("@addon.revenant.workspace", {anonymous = true}).run("webkit-shots")
+    return import("revenant.workspace", {anonymous = true}).run("webkit-shots")
 end
 
 function run_token()
@@ -187,7 +187,7 @@ end
 local phone_methods = {}
 
 function phone()
-    local device = import("@addon.revenant.device", {anonymous = true})
+    local device = import("revenant.device", {anonymous = true})
     local settings = device.bind(revenant)
     return object(phone_methods, {device = device, settings = settings})
 end

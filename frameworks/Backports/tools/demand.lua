@@ -4,13 +4,14 @@ local sdkfiles = import("sdk", {rootdir = os.scriptdir(), anonymous = true})
 local ast = import("ast", {rootdir = os.scriptdir(), anonymous = true})
 local scanner = import("demand_scan", {rootdir = os.scriptdir(), anonymous = true})
 local products = import("demand_products", {rootdir = os.scriptdir(), anonymous = true})
-local dyld = import("@addon.revenant.apple.dyld", {anonymous = true})
+local dyld = import("revenant.apple.dyld", {anonymous = true})
+local firmware = import("revenant.apple.firmware", {anonymous = true})
 
 local TARGET = "6.1.3"
 local ARCHITECTURE = "armv7"
 local RANK = {exact = 1, syntax = 2, text = 3}
 local SWIFT_TYPE_KINDS = {Class = true, Struct = true, Enum = true, Protocol = true}
-local USAGE = "usage: ./xmakew l -P . frameworks/Backports/tools/demand.lua --report DIR [--source DIR]..."
+local USAGE = "usage: xmake l -P . frameworks/Backports/tools/demand.lua --report DIR [--source DIR]..."
     .. " [--files LIST]... [--product PATH]... [--runtime PATH]... [--component PATH]... [--objects DIR] [--ios 6.1.3]"
 
 local function parse(args)
@@ -166,11 +167,7 @@ local function backed_index(keys, classes, protocols)
 end
 
 local function cache_of(ios)
-    local source = dyld.held_source(path.join(dyld.root(), ios), ARCHITECTURE)
-    if not source then
-        raise("demand: no %s dyld cache under %s; the iOS %s system is needed to classify", ARCHITECTURE,
-            path.join(dyld.root(), ios), ios)
-    end
+    local source = firmware.cache_of(ARCHITECTURE, ios)
     return dyld.load(source), source
 end
 
@@ -750,7 +747,7 @@ function main(...)
     phase("sdk facts")
     local cache, source = cache_of(opt.ios)
     phase("cache " .. source)
-    local lowered = import("@addon.revenant.apple.lowered", {anonymous = true})
+    local lowered = import("revenant.apple.lowered", {anonymous = true})
     local src = path.join(os.scriptdir(), "..", "src")
     local set = lowered.read_members()
     local keys = implemented.registry(opt.objects, src, set)

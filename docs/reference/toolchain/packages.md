@@ -10,7 +10,7 @@ These run on the build machine. Only the compiler runtimes reach the device.
 
 | Package | Version | What it is |
 | --- | --- | --- |
-| `llvm` | clang 23.1.3 | the compilers and the runtime that every architecture is built with, without Xcode |
+| `llvm` | clang 21.1.6 | the compilers and the runtime that every architecture is built with, without Xcode; the release archive of revenant-ios/llvm-project, downloaded and not built here |
 | `swift` | 6.4.0 | the Swift compiler, built from the sources of its own tag |
 | `swift-bootstrap` | 6.4.0 | the swift.org release that builds the compiler, cut to the driver and frontend |
 | `swift-syntax` | | the SwiftSyntax library for a port's macro plugin |
@@ -27,7 +27,7 @@ These run on the build machine. Only the compiler runtimes reach the device.
 | `iphoneos-sdk` | 26.2 (16.4 with `apple_sdk`) | the iOS SDK from theos/sdks, laid out as Xcode lays it out, with the `crt1` and `libgcc_s` files of iPhone OS 2 to iOS 6 and the library stubs of older releases |
 | `rust` | nightly-2026-10-22 | the Rust toolchain of that nightly (rustc 1.101.0-nightly) with rust-src, installed for the host by rustup 1.29.2, whose installer is pinned by checksum. The `channel` config names it; it exports `REVENANT_RUST_BIN` and `REVENANT_RUST_CARGO_HOME` |
 | `node` | 26.13.0 | the JavaScript runtime the build's JavaScript tools run under, the node binary of the official darwin-arm64 release; `react-native-codegen` runs its codegen with it |
-| `bazel` | 9.2.0, 9.3.3 | the build tool of an application that ships its own Bazel graph, the bazel binary of the official darwin-arm64 release with its embedded JDK, with no `bazelisk`. Bazel is distributed under Apache-2.0, and the repository holds no code of it. The toolchain starts it with the startup options of `toolchain/modules/bazel.lua`: `--nohome_rc`, `--nosystem_rc` and `--output_user_root`, so no rc file of the machine takes part.  A project requires it with `system = false`, so a `bazel` found on the machine is not taken |
+| `bazel` | 9.2.0, 9.3.3 | the build tool of an application that ships its own Bazel graph, the bazel binary of the official darwin-arm64 release with its embedded JDK, with no `bazelisk`. Bazel is distributed under Apache-2.0, and the repository holds no code of it. The toolchain starts it with the startup options of `toolchain/modules/revenant/bazel.lua`: `--nohome_rc`, `--nosystem_rc` and `--output_user_root`, so no rc file of the machine takes part.  A project requires it with `system = false`, so a `bazel` found on the machine is not taken |
 | `rules-swift` | 2026.09.09 | rules_swift at the commit `dd10a2497a691237eb9716586acee1a9c4fe3e59` (Apache-2.0), with patches for what it gives no setting or hook for, each saying why in its header. `bazel-toolchain` gives it to Bazel with `--override_module` |
 | `apple-support` | 2026.08.21 | apple_support at the commit `872de7149cfbcaaf854c7867e98b6d4798ba0d27` (Apache-2.0), with patches for what it gives no setting or hook for, each saying why in its header. `bazel-toolchain` gives it to Bazel with `--override_module` |
 | `rules-apple` | 2026.09.14 | rules_apple at the commit `485016eb5b0948cc17307064e7977a6d68e94046` of the fork `ali-fareed/rules_apple` (Apache-2.0), patched and given to Bazel in the same way |
@@ -36,12 +36,12 @@ These run on the build machine. Only the compiler runtimes reach the device.
 
 | Package | Version | What it is |
 | --- | --- | --- |
-| `libcxx` | 23.1.1 | libc++ and libc++abi as a shared pair an application bundles, checked against devices from iPhone OS 2.2.1 to iOS 6.1.3 |
+| `libcxx` | 23.1.1 | libc++ and libc++abi as the system libraries of a Debian package that the programs built with it depend on, checked against devices from iPhone OS 2.2.1 to iOS 6.1.3 |
 | `apple-compat` | | the shims for what an old release lacks, linked hidden into each image that calls them |
 | `swift-runtime` | 6.4.0 | the Swift standard library, runtime, concurrency and overlays, built for the port's architecture and oldest release |
 | `swift-embedded` | | Embedded Swift's `Swift` module and the Unicode tables it calls |
 
-`swift-runtime` takes the configs below. `shared` installs under absolute install names for a Debian package; `library_evolution` builds the resilient runtime and is a different package; `recipe` is the digest of the recipe and its changes. There is no `backports` config: the overlays see the SDK's headers lowered by the `apple-ios` toolchain (`modules/apple/lowered.lua`), so a program that uses a Backports API links the library by `add_deps` against the plain runtime.
+`swift-runtime` takes the configs below. `library_evolution` builds the resilient runtime and is a different package; `recipe` is the digest of the recipe and its changes. Its libraries install under absolute install names, in the Debian package that the programs built with it depend on. There is no `backports` config: the overlays see the SDK's headers lowered by the `apple-ios` toolchain (`modules/apple/lowered.lua`), so a program that uses a Backports API links the library by `add_deps` against the plain runtime.
 
 ## Frameworks
 
@@ -53,7 +53,7 @@ The `frameworks/Backports` targets carry the Objective-C APIs later releases add
 | `activitykit`, `appintents`, `createml`, `musickit`, `swift-data`, `swift-system`, `tipkit`, `widgetkit` | the other frameworks of the repository |
 | `swift-crypto` | swift-crypto's `Crypto` module over BoringSSL, one dylib `libswiftCrypto.dylib`. Its arm64-only config `evolution` compiles the same sources as the module `CryptoKit` with library evolution, against the `swift-runtime` built with `library_evolution`, and installs `libswiftCryptoKit.dylib` and `CryptoKit.swiftmodule` instead (no `CryptoExtras`): the mangled names of an SDK's CryptoKit carry the module name, and its protocol requirements and enums are resilient, so a guest image compiled by the SDK's Swift binds to this module's names. The recipe makes the sources take their own implementation (`canImport(CryptoKit)` is false there), assembles BoringSSL's arm64 `gen/**-apple.S`, and defines the `__swift_FORCE_LOAD_$_swiftXPC` and `__swift_FORCE_LOAD_$_swift_Builtin_float` markers the SDK's modules autolink |
 | `cryptokit` | the CryptoKit module of the iOS 26.2 SDK over `swift-crypto`, one dylib and one Swift module, built against `swift-runtime` and `swift-crypto`; the names it does not cover, the Secure Enclave among them, are listed in [the Backports README](../../../frameworks/Backports/README.md) |
-| `realityfoundation`, `realitykit`, `spatial`, `cloudkit`, `weatherkit`, `network`, `uniformtypeidentifiers`, `iosurface` | the overlays of Apple's frameworks, one dylib and one Swift module each, built against `swift-runtime`; `iosurface` spells the IOSurface type as `IOSurfaceRef`, which the iOS 6 SDK declares, and `import IOSurface` resolves to it through `toolchain/modules/apple/backports.lua`; the first two overlay SceneKit, whose part below iOS 8 is not yet backported, and `network` is the Network framework's overlay, whose part below iOS 12 is not yet backported (its arm64-only config `evolution` builds just the path monitor, `NWPathMonitor` and the types it names, with swiftc and library evolution against the `swift-runtime` built with `library_evolution`, for the names a guest image compiled by the SDK's Swift binds to; connections and listeners are left out, because the arm64 Darwin overlay and the SDK's `_DarwinFoundation1` both define `POSIXErrorCode`, `errno` and `stderr`); the open gaps are listed in [the Backports README](../../../frameworks/Backports/README.md) |
+| `realityfoundation`, `realitykit`, `spatial`, `cloudkit`, `weatherkit`, `network`, `uniformtypeidentifiers`, `iosurface` | the overlays of Apple's frameworks, one dylib and one Swift module each, built against `swift-runtime`; `iosurface` spells the IOSurface type as `IOSurfaceRef`, which the iOS 6 SDK declares, and `import IOSurface` resolves to it through `toolchain/modules/revenant/apple/backports.lua`; the first two overlay SceneKit, whose part below iOS 8 is not yet backported, and `network` is the Network framework's overlay, whose part below iOS 12 is not yet backported (its arm64-only config `evolution` builds just the path monitor, `NWPathMonitor` and the types it names, with swiftc and library evolution against the `swift-runtime` built with `library_evolution`, for the names a guest image compiled by the SDK's Swift binds to; connections and listeners are left out, because the arm64 Darwin overlay and the SDK's `_DarwinFoundation1` both define `POSIXErrorCode`, `errno` and `stderr`); the open gaps are listed in [the Backports README](../../../frameworks/Backports/README.md) |
 
 SwiftUI, the coding library `RevenantCoding`, the CloudKit wrapper `RevenantCKWebAuth` and the CallKit tweak `revenant-callkit-screen` are targets of their components, not packages: their sources are ours, and the components' `xmake.lua` files define them. The `SwiftUI` target is installed for a port by a thin wrapper package of its own, `revenant@swiftui`. See [the architecture](../../explanation/architecture.md).
 
@@ -74,7 +74,8 @@ SwiftUI, the coding library `RevenantCoding`, the CloudKit wrapper `RevenantCKWe
 | `zxingobjc` | ZXingObjC 3.6.4, the Objective-C port of ZXing that expo-camera reads PDF417 and one-dimensional codes with, as static `libZXingObjC` built with ARC for armv7 from its Core, OneD and PDF417 subspecs, its headers flattened under `include/ZXingObjC`; a consumer defines `ZXINGOBJC_USE_SUBSPECS`, `ZXINGOBJC_ONED` and `ZXINGOBJC_PDF417` as expo-camera's podspec does, since the umbrella header imports the other subspecs; a port requires it as `revenant@zxingobjc` |
 | `emulator` | the emulator, which boots a firmware's userland on macOS arm64 |
 | `emulator-guest` | the guest programs, `revenant-runner` and `revenant-sblaunch` |
-| `firmware-tools` | `revenant-firmware`, which decrypts the FileVault root filesystems and the Apple Encrypted Archives of firmware |
+| `firmware-tools` | `revenant-firmware`, which decrypts the FileVault root filesystems, the Apple Encrypted Archives and the IMG3 kernelcaches of firmware, built from [`revenant-ios/firmware-tools`](https://github.com/revenant-ios/firmware-tools) at a pinned commit |
+| `iphoneos-firmware` | the root filesystem, its list of Mach-O libraries and the decoded kernelcache of one Apple firmware, named `release+device` (`6.0+iPod4.1`, `6.1.3+iPhone4.1`, `6.0+iPhone5.1`, `7.0.1+iPhone6.1`), from the restore archive on Apple's servers checked by its sha256, decrypted with the keys of the Apple Wiki pinned in the recipe. The import check, the Backports generator and the emulator read it |
 | `swiftshader` | the CPU Vulkan driver OpenGL ES is drawn through in the emulator |
 
 ## Backports
@@ -83,25 +84,25 @@ The `frameworks/Backports` component builds one shared library per framework it 
 named `<Name>Backports` and listed in `frameworks/Backports/xmake.lua`, with the frameworks it weakly imports
 and the other Backports libraries it depends on. Each library installs under
 `/private/var/revenant/lib/org.revenant.backports/`. Every device path comes from the rule in
-[`device_layout.lua`](../../../toolchain/modules/apple/device_layout.lua), which packages read instead of writing their own.
+[`device_layout.lua`](../../../toolchain/modules/revenant/apple/device_layout.lua), which packages read instead of writing their own.
 
 Inside the project a target depends on a library with `add_deps`. The configure and build commands are in
 [the component's README](../../../frameworks/Backports/README.md).
 
 ### Packaging
 
-`./xmakew deb -P .` writes one package for them, `org.revenant.backports_<version>_iphoneos-arm.deb`: every Backports
+`xmake deb -P .` writes one package for them, `org.revenant.backports_<version>_iphoneos-arm.deb`: every Backports
 library built for the configured architecture, installed under `/private/var/revenant/lib/org.revenant.backports/`, and the Vision text
 models under `/var/lib/revenant/tessdata/{fast,best}`. The FFmpeg HEVC decoder those libraries link is a package of its own,
 `org.revenant.ffmpeg-hevc-<build>`, installed under `/private/var/revenant/lib/org.revenant.ffmpeg-hevc-<build>/`, which the Backports
-package names in `Depends` at its exact version; `./xmakew deb -P .` writes it beside the Backports package. Its documents are the
+package names in `Depends` at its exact version; `xmake deb -P .` writes it beside the Backports package. Its documents are the
 licences of the tessdata models and of the decoder, under `/usr/share/doc/org.revenant.backports/licenses/`.
-The CI check of the package, `./xmakew l -P . toolchain/tools/deb_check.lua build <demo> org.revenant.backports`, accepts
+The CI check of the package, `xmake l -P . toolchain/tools/deb_check.lua build <demo> org.revenant.backports`, accepts
 exactly these files and no others, and refuses any other by name: the Backports libraries under
 `/private/var/revenant/lib/org.revenant.backports/`; the C++ runtime, `libc++.1.dylib` and `libc++abi.1.dylib`, both or neither;
 the FFmpeg decoder is not carried: the package must depend on an `org.revenant.ffmpeg-hevc-*` package at its exact version, and
 that package must carry `libavcodec.62.dylib` and `libavutil.60.dylib` under its own folder; the Vision text models
-that `toolchain/modules/apple/vision_text.lua` lists, 28 language codes at each of the `fast` and `best` levels, under
+that `toolchain/modules/revenant/apple/vision_text.lua` lists, 28 language codes at each of the `fast` and `best` levels, under
 `/var/lib/revenant/tessdata/{fast,best}`; and the two licences, `licenses/tessdata/LICENSE` and `licenses/ffmpeg-hevc/LICENSE.md`.
 The sonames of the decoder are the ones of FFmpeg 8.1.2 and change with it, so a new FFmpeg changes that list in `deb_check.lua`.
 It is signed with the `ldid` of an application of the project. Its version is the addon's release and a hash of the
@@ -123,17 +124,14 @@ With `library_evolution` the runtime is the one Apple builds, for programs an SD
 Each `packages/<letter>/<name>/` is one of three things:
 
 - **An upstream.** Its `xmake.lua` names the source by `add_urls` and `add_versions`. Our changes are `patches/NNNN-name.patch`, applied in the order of their names. The build glue of an upstream without build files is in `port/` (`project.lua`, `config.h`, generated Lua, `.exp` lists). `port/` holds build files only; the sources a package builds are in its component's `src/`.
-- **A thin wrapper.** It holds no sources. It includes one component's build and installs that component's targets. It is recognised by `@addon.revenant.apple.wrapper`, or by an `includes` of the component followed by `install`. The component's sources are the sources of the wrapper.
+- **A thin wrapper.** It holds no sources. It includes one component's build and installs that component's targets. It is recognised by `revenant.apple.wrapper`, or by an `includes` of the component followed by `install`. The component's sources are the sources of the wrapper.
 - **A file the user names.** An upstream that nothing may download for the user, such as Apple's Metal toolchain (`metal-toolchain`). The recipe installs from the file that the environment variable `REVENANT_METAL_TOOLCHAIN_DMG` names, accepts only the one checksum it pins.
 
 ## The build hash
 
-A package's key is xmake's build hash. It holds the platform, the architecture, the configs and the toolchain names, and four terms that revenant's xmake patches add:
-
-- **Sorting.** The strings of the hash are sorted by their bytes, not by the locale's collation (xmake patch `0025`, which is in `packages/x/xmake/patches/` and declares `Changes-build-output: yes`). The key is therefore the same under any locale, and `./xmakew` sets no `LC_COLLATE`. A recipe or a module of ours that sorts strings which are hashed or compared across machines uses `byteorder.sort` and `byteorder.keys` (`toolchain/modules/byteorder.lua`); `table.sort` with `<` compares by the locale.
-- **The xmake patch set.** `xmakew` writes `share/xmake/revenant-patch-set` beside the binary. It is a digest of the xmake commit and of the patches that declare `Changes-build-output: yes` (patch `0020`). A binary without that file refuses to compute a build hash. Only patch `0025` is marked.
-- **The addons a project pins** (patch `0022`). Each installed addon that the process pins adds `name@version`. An addon from a folder of the project has no version and adds nothing, and a process that pins nothing keeps its keys.
-- **The package's patches** (patch `0021`). The sha256 of each patch the package applies at its version, in order, is part of the hash. A package without patches adds nothing. At the latest version the packages with patches are `boringssl`, `combine`, `dynarmic`, `farmdec`, `ffmpeg`, `ldid`, `openssl`, `rellume`, `swiftshader`, `webkit` and `xmake`; `iphoneos-sdk`'s patch applies to 16.4 only, and `llvm`, `swift`, `swift-runtime` and `libcxx` declare no patches.
+A package's key is xmake's build hash: the platform, the architecture, the configs and the toolchain names. A
+dependency with the policy `package.strict_compatibility` (the libraries of this repository set it) puts its own hash
+into the hash of each dependent, so a changed dependency installs its dependents again.
 
 The recipe digest (`port/digest.lua`) is a separate input for the large packages, described in [Build each package once](../../guides/machine.md#build-each-package-once).
 
@@ -141,9 +139,9 @@ The recipe digest (`port/digest.lua`) is a separate input for the large packages
 
 The source of a package is a pinned archive: `add_urls` with `add_versions(version, sha256)`, and `add_resources` for each further upstream. Two packages pin a git repository by commit instead: `webkit`, a partial checkout of the trees it names, and `xmake`, with its submodules. Either way xmake's cache folder for a build holds the source, and the folder goes with the build as described in [the package store](store.md#what-is-kept).
 
-The recipe helpers in `toolchain/modules/package_recipes.lua` shape the folders:
+The recipe helpers in `toolchain/modules/revenant/package_recipes.lua` shape the folders:
 
-- `own_cache(package)`, called from `on_source`, gives a request of the recipe a cache folder of its own. The folder is named by a hash of the platform, the architecture, the requested version, the configs and every file of the recipe's folder. `llvm`, `libcxx`, `swift-runtime` and `swift` call it, because they patch their sources. Requests that differ only in the version of a dependency share the folder, since the folder is named before the dependencies are resolved.
+- `own_cache(package)`, called from `on_source`, gives a request of the recipe a cache folder of its own. The folder is named by a hash of the platform, the architecture, the requested version, the configs and every file of the recipe's folder. `libcxx`, `swift-runtime` and `swift` call it, because they patch their sources. Requests that differ only in the version of a dependency share the folder, since the folder is named before the dependencies are resolved.
 - Every other recipe works in the folder xmake gives it.
 - `place_resource(package, name, folder)` moves the one folder of a resource's archive to `folder`, where a build looks for its source tree.
 - `take_resource(package, name)` moves a resource into the build tree.
@@ -152,27 +150,3 @@ The recipe helpers in `toolchain/modules/package_recipes.lua` shape the folders:
 A recipe copies no source tree of its own. `swift-runtime` copies the `share/swift-source` of the installed compiler into its build tree, so that it can patch the copy; the copy goes with that tree. The policy `package.keeps_cache` keeps a package's cache folder after its install, and no recipe sets it.
 
 Two builds of one build hash never run at once: xmake holds `<installdir>.lock` from the download through the install. Builds of one version with different hashes run at once when they use their own folders, which the `own_cache` and `build_folder` helpers give them.
-
-## Strict dependencies
-
-A dependency with the policy `package.strict_compatibility` (the libraries of this repository set it) makes its dependents be installed again when it changes. The hash of a dependent therefore holds, for each strict library dependency, the configurations that differ from their declared defaults, and the term that dependency has itself, so a difference reaches every dependent above it.
-
-These configurations do not count:
-
-- a configuration the dependent sets for the dependency in its own `add_deps`, which its recipe and its own configuration already stand for;
-- a configuration that xmake hands down from the dependent: `runtimes` and `pic` to a dependency that is not shared, and `lto` and `asan`. A configuration of the same name and value as the dependent's own counts, since it is the project's choice;
-- a configuration with no declared default, such as `apple_sdk`. It differs from nothing, so it is not in the term.
-
-A boolean configuration declared with `images_only = true` matters only to what links an image or records where the dependency is. Such a configuration is in the hash of a dependent only when the dependent is a binary, has the configuration `shared`, or declares the policy `package.links_dependencies`. The declaration is made by `libcxx`'s `packaged`. Five packages declare `package.links_dependencies`: `boringssl`, `swift-runtime`, `webkit-engine`, `tesseract` and `zxing-cpp`. Every other dependent keeps one key under both values.
-
-The two declarations change no build output, so the recipe digest (`toolchain/modules/digest.lua`) leaves them out, as it leaves out comments. A package whose dependencies are built as it asks keeps the key it had, and its patch declares `Changes-build-output: no`.
-
-The patch fails the install of a package that installs an image which loads a library of a dependency with an `images_only` configuration, when the package declares nothing.
-
-Limits, which are not implemented:
-
-- A recipe that records a dependency's path in a file, and links no image, must declare `package.links_dependencies` itself. Nothing checks it, and without it the two configurations share its folder.
-- A recipe that reads `package:buildhash()`, `package:installdir()` or `package:manifest_load()` in `on_load` sees the value without the strict-dependency term. `swift-runtime` takes its link mark in `on_load`, so a runtime built against a `libcxx` other than the one it asks for can carry the mark of the plain one.
-- Two projects that name different iPhoneOS SDKs share the keys of what depends on `apple-compat`, since `apple_sdk` has no default. A machine builds with one SDK today.
-
-The test is `toolchain/tests/addon/dependency_images_test.lua` (the five keys of `libcxx`'s two values differ, and the static libraries share one key).
