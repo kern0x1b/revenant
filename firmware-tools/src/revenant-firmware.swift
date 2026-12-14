@@ -103,9 +103,111 @@ func aeaKey(input: String) {
     }
 }
 
+func img3Payload(_ image: Data) -> (Data, Int) {
+    guard image.count >= 20, image.prefix(4) == Data("3gmI".utf8) else { fail("the kernelcache is not an IMG3 container") }
+    var at = 20
+    while at + 12 <= image.count {
+        let tag = image.subdata(in: at..<at + 4)
+        let total = Int(littleEndian(image, at: at + 4, as: UInt32.self))
+        let size = Int(littleEndian(image, at: at + 8, as: UInt32.self))
+        guard total >= 12, at + total <= image.count else { fail("an IMG3 element at offset \(at) claims \(total) bytes, which the file does not hold") }
+        if tag == Data("ATAD".utf8) {
+            guard size <= total - 12 else { fail("the IMG3 DATA element claims \(size) bytes in a payload of \(total - 12)") }
+            return (image.subdata(in: at + 12..<at + total), size)
+        }
+        at += total
+    }
+    fail("the IMG3 container holds no DATA element")
+}
+
+func aesCBC(_ payload: Data, key: [UInt8], iv: [UInt8]) -> Data {
+    guard key.count == 16 || key.count == 32 else { fail("an AES key is 16 or 32 bytes, not \(key.count)") }
+    guard iv.count == 16 else { fail("an AES-CBC IV is 16 bytes, not \(iv.count)") }
+    guard payload.count % 16 == 0 else { fail("the payload is \(payload.count) bytes, which is not a whole number of AES blocks") }
+    var plain = Data(count: payload.count)
+    var moved = 0
+    let status = plain.withUnsafeMutableBytes { out in
+        payload.withUnsafeBytes { input in
+            CCCrypt(CCOperation(kCCDecrypt), CCAlgorithm(kCCAlgorithmAES), 0, key, key.count, iv,
+                    input.baseAddress, payload.count, out.baseAddress, payload.count, &moved)
+        }
+    }
+    guard status == kCCSuccess else { fail("AES-CBC decryption failed with status \(status)") }
+    return plain
+}
+
+func adler32(_ data: Data) -> UInt32 {
+    var a: UInt32 = 1, b: UInt32 = 0
+    for byte in data {
+        a = (a + UInt32(byte)) % 65521
+        b = (b + a) % 65521
+    }
+    return b << 16 | a
+}
+
+func complzss(_ container: Data) -> Data {
+    guard container.count >= 24, container.prefix(8) == Data("complzss".utf8) else { fail("the decrypted kernelcache is not a complzss container, so the key or IV does not fit it") }
+    let checksum = bigEndian(container, at: 8, as: UInt32.self)
+    let plainSize = Int(bigEndian(container, at: 12, as: UInt32.self))
+    let packedSize = Int(bigEndian(container, at: 16, as: UInt32.self))
+    guard bigEndian(container, at: 20, as: UInt32.self) == 1 else { fail("the complzss container is of a version other than 1") }
+    guard packedSize <= container.count - 24 else { fail("the complzss header names \(packedSize) packed bytes, and the payload holds \(container.count - 24)") }
+    let first = container.count - packedSize
+    guard container.subdata(in: 24..<first).allSatisfy({ $0 == 0 }) else { fail("the bytes between the complzss header and its stream are not zero padding") }
+    let source = [UInt8](container.subdata(in: first..<container.count))
+    var window = [UInt8](repeating: 0x20, count: 4096)
+    var at = 4096 - 18
+    var plain = [UInt8]()
+    plain.reserveCapacity(plainSize)
+    var position = 0, flags = 0, bits = 0
+    func put(_ value: UInt8) {
+        plain.append(value)
+        window[at] = value
+        at = (at + 1) & 4095
+    }
+    while position < source.count {
+        if bits == 0 {
+            flags = Int(source[position])
+            bits = 8
+            position += 1
+        }
+        let literal = flags & 1 == 1
+        flags >>= 1
+        bits -= 1
+        if literal {
+            guard position < source.count else { fail("the complzss stream ends inside a token") }
+            put(source[position])
+            position += 1
+        } else {
+            guard position + 1 < source.count else { fail("the complzss stream ends inside a token") }
+            let low = Int(source[position]), high = Int(source[position + 1])
+            position += 2
+            let from = low | (high & 0xF0) << 4
+            for step in 0...(high & 0x0F) + 2 {
+                put(window[(from + step) & 4095])
+            }
+        }
+    }
+    guard plain.count == plainSize else { fail("the complzss stream decodes to \(plain.count) bytes, not the \(plainSize) its header names") }
+    let result = Data(plain)
+    guard adler32(result) == checksum else { fail("the complzss stream does not match the Adler-32 in its header") }
+    return result
+}
+
+func kernelcache(input: String, key: String, iv: String, output: String) {
+    guard let image = FileManager.default.contents(atPath: input) else { fail("cannot read \(input)") }
+    let (payload, size) = img3Payload(image)
+    let container = aesCBC(payload, key: bytes(hex: key), iv: bytes(hex: iv)).prefix(size)
+    let kernel = complzss(Data(container))
+    let magic = littleEndian(kernel, at: 0, as: UInt32.self)
+    guard [0xfeedface, 0xfeedfacf].contains(magic) else { fail("\(input) decodes to bytes that are not a Mach-O file") }
+    guard FileManager.default.createFile(atPath: output, contents: kernel) else { fail("cannot write \(output)") }
+}
+
 let arguments = CommandLine.arguments
 switch (arguments.count > 1 ? arguments[1] : "", arguments.count) {
 case ("filevault", 5): filevault(input: arguments[2], key: arguments[3], output: arguments[4])
 case ("aea-key", 3): aeaKey(input: arguments[2])
-default: fail("usage: revenant-firmware filevault IMAGE HEXKEY OUTPUT | revenant-firmware aea-key ARCHIVE")
+case ("kernelcache", 6): kernelcache(input: arguments[2], key: arguments[3], iv: arguments[4], output: arguments[5])
+default: fail("usage: revenant-firmware filevault IMAGE HEXKEY OUTPUT | revenant-firmware aea-key ARCHIVE | revenant-firmware kernelcache IMAGE HEXKEY HEXIV OUTPUT")
 }

@@ -6,3 +6,8 @@ set_defaultmode("release")
 target("revenant-firmware")
     set_kind("binary")
     add_files("src/revenant-firmware.swift")
+    add_tests("kernelcache")
+    on_test(function (target, opt)
+        import("kernelcache", {rootdir = path.join(os.scriptdir(), "tests")})(target:targetfile())
+        return true
+    end)
