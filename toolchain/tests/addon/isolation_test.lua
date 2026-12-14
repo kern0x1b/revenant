@@ -2,6 +2,11 @@ local PRODUCTS = {Backports = true, SwiftUI = true, WebKit = true, ReactNative =
 local SELF = "toolchain/tests/addon/isolation_test.lua"
 
 local ALLOWED = {
+    "frameworks/Backports/tests/emulate/baseline/xmake.lua|toolchain",
+    "frameworks/Backports/tests/emulate/baseline/xmake.lua|toolchain",
+    "frameworks/Backports/tests/emulate/baseline/xmake.lua|toolchain",
+    "frameworks/SwiftUI/tests/consumer/xmake.lua|toolchain",
+    "frameworks/SwiftUI/tests/consumer/xmake.lua|toolchain",
     "frameworks/Backports/tests/compression_roundtrip_test.lua|packages",
     "frameworks/Backports/tests/emulate/networktls/networktls.lua|toolchain",
     "frameworks/Backports/tests/emulate/networktls/xmake.lua|toolchain",
