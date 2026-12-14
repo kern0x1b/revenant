@@ -15,6 +15,16 @@ if is_plat("iphoneos") then
         add_requires("revenant@combine", {alias = "combine"})
     end
 
+    local foundation = (os.getenv("REVENANT_BACKPORTS_LIBRARIES") or "") == ""
+    if foundation then
+        add_requires("revenant@backports", {alias = "backports"})
+    end
+    local function foundation_packages()
+        if foundation then
+            add_packages("backports")
+        end
+    end
+
     local function weak_import_waiver()
         add_values("revenant.waive.weak-imports",
                    "every weak import is reached only behind #available or carried by the backports: the runtime's overlays built with availability checking on, Combine's run-loop timer tolerance, compiler-rt's version check")
@@ -40,6 +50,7 @@ if is_plat("iphoneos") then
         add_rules("revenant::app", "revenant::swift")
         add_deps("SwiftUI")
         add_packages("combine")
+        foundation_packages()
         add_files("examples/showcase/*.swift")
         add_deps("UIKitBackports", "CoreDataBackports")
         relink_after_backports()
@@ -56,6 +67,7 @@ if is_plat("iphoneos") then
         add_rules("revenant::daemon", "revenant::swift")
         add_deps("SwiftUI")
         add_packages("combine")
+        foundation_packages()
         add_files(...)
         add_deps("UIKitBackports", "CoreDataBackports")
         relink_after_backports()
@@ -70,6 +82,7 @@ if is_plat("iphoneos") then
         set_kind("static")
         add_rules("revenant::swift")
         add_packages("combine", {public = true})
+        foundation_packages()
         set_optimize("fastest")
         add_files("src/*.swift")
         set_values("swift.cxx_interop", "off")
