@@ -108,5 +108,5 @@ commit, move the pin in the recipe, rebuild the series on it and check the
 targets and the tests. Do not re-add public product branding beyond what the
 MIT license requires (the copyright notice in `docs/reference/combine/third-party.md`).
 
-[toolchain]: https://github.com/kern0x1b/revenant/tree/main/toolchain
-[SwiftUI]: https://github.com/kern0x1b/revenant/tree/main/frameworks/SwiftUI
+[toolchain]: https://github.com/revenant-ios/revenant/tree/main/toolchain
+[SwiftUI]: https://github.com/revenant-ios/revenant/tree/main/frameworks/SwiftUI
