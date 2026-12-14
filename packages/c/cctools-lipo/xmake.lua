@@ -10,8 +10,6 @@ package("cctools-lipo")
     end})
     add_versions("1030.6.3", "6809ba18b6b4f4646b17b1baba48f9a0cb94425cc334272918ba944fd7399b32")
 
-    add_configs("recipe", {description = "The digest of this recipe, so changed tools are a different package.", default = hash.sha256(path.join(os.scriptdir(), "xmake.lua")), type = "string", readonly = true})
-
     on_fetch(function (package, opt)
         if opt.system then
             return false
