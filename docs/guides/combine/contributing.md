@@ -65,13 +65,13 @@ Paths in this table are relative to `frameworks/Combine/`.
 
 ## 3. How to build, and how to check
 
-- `./xmakew require -P . -y revenant@combine` at the revenant top (configured with
-  `./xmakew f -P . -p iphoneos -a armv7`) builds the module;
-  `./xmakew build -P . CombineTests` the tests. Configured with `--emulate=y` as
-  well, `./xmakew emulate -P . -d iPhone4,1 -r 6.1.3 install` and
-  `./xmakew emulate -P . -d iPhone4,1 -r 6.1.3 run /private/var/revenant/libexec/CombineTests` start
+- `xmake require -P . -y revenant@combine` at the revenant top (configured with
+  `xmake f -P . -p iphoneos -a armv7`) builds the module;
+  `xmake build -P . CombineTests` the tests. Configured with `--emulate=y` as
+  well, `xmake emulate -P . -d iPhone4,1 -r 6.1.3 install` and
+  `xmake emulate -P . -d iPhone4,1 -r 6.1.3 run /private/var/revenant/libexec/CombineTests` start
   them in the guest; the repository's skill `emulator-session` says how to use the emulator.
-- `./xmakew test -P . CombineGenerated` expands each `*.swift.gyb` with the `gyb.py` of
+- `xmake test -P . CombineGenerated` expands each `*.swift.gyb` with the `gyb.py` of
   `revenant@swift` and checks the `GENERATED-*` file beside it.
 - Outside revenant: `add_requires("revenant@combine")`, which compiles the module against
   `revenant@swift-runtime` with the runtime's compiler and flags.
