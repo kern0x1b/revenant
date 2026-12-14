@@ -2,10 +2,14 @@
 
 Run before every deploy, from the top of revenant:
 
-    xmake f -P . --webkit_host_tests=y && xmake test -P .   # ICU data checks on this Mac
+    xmake f -P . --webkit_host_tests=y && xmake test -P .   # ICU data checks and the packaging test on this Mac
     xmake l -P . frameworks/WebKit/tests/device/run-batteries.lua    # JavaScript batteries under jsc on the iPhone
 
 ## host
+
+`frameworks/WebKit/tests/packaging` holds the `webkit_packages` suite, which tests the `.deb` that the
+`webkit-engine` package writes. It is part of `xmake test -P .` without any flag. The ICU checks below
+need `--webkit_host_tests=y`.
 
 `icu-sanity` opens the resource bundles, the time zone enumeration and every
 character encoding the engine hands to ICU, against the same trimmed data the

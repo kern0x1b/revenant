@@ -55,9 +55,10 @@ it counts.
 ## The SDK root
 
 The copy of Apple's framework is generated run output, and the authority is the SDK that `surface_rows.lua sdk` reads.
-`tools/api_surface.lua prepare` copies the 16.4 SDK's `SwiftUI.framework` into the run folder
-(`build/scratch/swiftui/fw/`), outside the tree. `surface_rows.lua sdk` and `surface_diff.lua` read the iOS 26.2
-SDK in the folder `REVENANT_GEN_SDK` names. `surface_diff.lua` reads its `arm64e-apple-ios.swiftinterface` index.
+`tools/api_surface.lua prepare` copies the `SwiftUI.framework` of the SDK that `REVENANT_GEN_SDK` names into the run
+folder (`build/scratch/swiftui/fw/`), outside the tree, with its interface patched for `swift-api-digester`, which
+compares it as the iOS 16.4 target. `surface_rows.lua sdk` and `surface_diff.lua` read the SDK in the folder
+`REVENANT_GEN_SDK` names. `surface_diff.lua` reads its `arm64e-apple-ios.swiftinterface` index.
 
 A surface number is only comparable with another taken from the same SDK root, so set `REVENANT_GEN_SDK` rather than
 editing a path. Where the 16.4 copy and the 26.2 interfaces disagree, the 26.2 interfaces are right.

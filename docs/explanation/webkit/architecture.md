@@ -120,9 +120,8 @@ been run against a built engine on a device.
 ## What UIKit needs from an engine
 
 The 18 system libraries that import from WebKit, WebCore and JavaScriptCore import
-147 symbols in total, and UIKit alone uses 80. `xmake firmware extract` and
-`xmake firmware classes` of the toolchain read the shared cache and list the classes
-it holds.
+147 symbols in total, and UIKit alone uses 80. `xmake firmware classes RELEASE` of the toolchain lists the
+classes the shared cache holds, and `xmake firmware --library=INSTALL extract RELEASE` takes one library out of it.
 
 One thing is not a symbol: UIKit gets its `WKWindowRef` by sending
 `-[WAKWindow _windowRef]`. The port provides that accessor.

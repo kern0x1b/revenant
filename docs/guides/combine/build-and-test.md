@@ -58,7 +58,7 @@ target are:
   that is on the device.
 
 On the device the binary and the Swift runtime dylibs it names go into one folder of the phone, and the run sets
-`DYLD_LIBRARY_PATH` to it, because the target takes the rule `apple-ios` alone, which packages nothing. It takes
+`DYLD_LIBRARY_PATH` to it, because the target takes no package: its rules are `apple-ios` and `swift`. It takes
 the Backports with `add_deps`, whose libraries follow the runtime's in the link line, so its `os_unfair_lock_lock`
 and `os_unfair_lock_unlock` bind to libc++; the import check accepts that, because it compares only a weak import
 bound to a library of the device's shared cache

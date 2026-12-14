@@ -29,11 +29,12 @@ library's is used is decided at load or at first call, the same way on every rel
   name with none keeps the kind of its last occurrence), so the file is the same for any number of shards.
 - Each framework is one TSV in `<cache>/backports/<sdk version>-<key>/`. Four shards run in parallel under `/bin/sh`.
   The key is a hash of: the SDK's content (relative path and sha256 of every file, links by target; not the folder it
-  lies in), `frameworks/Backports/tools/ast.lua`, `facts.lua`, `public.lua` and `sdk.lua`, and the two tools the facts
+  lies in), `frameworks/Backports/tools/ast.lua`, `facts.lua`, `public.lua` and `sdk.lua`, the toolchain's
+  `modules/revenant/apple/sdk.lua`, and the two tools the facts
   run (the `--version` text of `/usr/bin/clang`, and the size and sha256 of the `swift-api-digester` that `xcrun`
   finds). A change to `generate.lua`, `skeleton.lua` or `markers.lua` does not move the key. `sdk.lua` checks that the
   four key files import no module the key does not cover, call `import` without parentheses or through an alias, or
-  load code with `dofile`, `loadfile`, `load`, `require` or `includes` (`facts_import_problems`). The check reads the
+  load code with `dofile`, `loadfile`, `loadstring`, `load`, `require` or `includes` (`facts_import_problems`). The check reads the
   source text; it is a guard against an edit, not a proof about every way Lua can load code. The rows hold no path.
 
 ## Skeleton
@@ -229,7 +230,7 @@ it fails to compile against the backport rather than running with a fake:
   reads the Backports object, and a value bridges back to it. The SDK declares only `intentKind` and `parentIntent` on the
   class, so the other properties are read by key; the Backports class implements them. Decoding rejects an empty
   `components` array, so untrusted JSON cannot reach the bridge; a value built with no components traps when it is
-  bridged. `frameworks/Backports/tests/presentation_intent_test.lua` compares every chain of depth three with the host's Foundation. The file
+  bridged. `toolchain/tests/swift-runtime/presentation_intent_test.lua` compares every chain of depth three with the host's Foundation. The file
   typechecks at an iOS 7 target against the lowered headers.
 - `Locale.Language` (the swift-runtime Foundation overlay, `toolchain/src/swift-runtime/overlay/Foundation/LocaleLanguage.swift`):
   the iOS 16 Swift view of a locale's language: `Locale.Language` and its `Components`, `Locale.LanguageCode`,
@@ -237,18 +238,18 @@ it fails to compile against the backport rather than running with a fake:
   `measurementSystem`. A script that the identifier leaves out is inferred with ICU's `uloc_addLikelySubtags`, which the
   overlay opens from `/usr/lib/libicucore.dylib` with `dlopen`. Missing: `parent`, `hasCommonParent(with:)` and
   `systemLanguages`, and the rest of the iOS 16 `Locale` surface (`Collation`, `Currency`, `NumberingSystem` and the other
-  members), which are not declared, so a use of them fails to compile. `frameworks/Backports/tests/locale_language_test.lua` compares the
-  output with the host for the identifiers in `frameworks/Backports/tests/Foundation/locale_language/main.swift`, leaving out the `x-private`
+  members), which are not declared, so a use of them fails to compile. `toolchain/tests/swift-runtime/locale_language_test.lua` compares the
+  output with the host for the identifiers in `toolchain/tests/swift-runtime/Foundation/locale_language/main.swift`, leaving out the `x-private`
   identifier, where the host and the overlay differ. The `uloc_addLikelySubtags` symbol is not yet checked on a device.
 - `Date.formatted(date:time:)` and `Date.FormatStyle` (the swift-runtime Foundation overlay, `DateFormatStyle.swift`): the
   iOS 15 date and time styles, the `FormatStyle` protocol, `FormatStyleCapitalizationContext`, `formatted()` and
   `FormatStyle.dateTime`. The pattern is the best one for the style's skeleton in the locale and its calendar, asked from
   ICU's `udatpg_*`, which the overlay opens from `/usr/lib/libicucore.dylib`; `DateFormatter.dateFormat(fromTemplate:)` is
-  the fallback. `frameworks/Backports/tests/date_format_style_test.lua` compares the output with the host's. Not declared: the field-by-field
+  the fallback. `toolchain/tests/swift-runtime/date_format_style_test.lua` compares the output with the host's. Not declared: the field-by-field
   builders (`year()`, `month()` and the others) and `Date.VerbatimFormatStyle`.
 - `AttributedString` markdown (the Foundation overlay, `AttributedStringMarkdown.swift`, over
   `frameworks/Backports/src/Foundation/NSAttributedStringMarkdown15.m`): `AttributedString(markdown:options:)`, `AttributedString.MarkdownParsingOptions`
-  and `NSAttributedString(markdown:options:baseURL:)`. `frameworks/Backports/tests/attributed_string_markdown_test.lua` compares the Swift side
+  and `NSAttributedString(markdown:options:baseURL:)`. `toolchain/tests/swift-runtime/attributed_string_markdown_test.lua` compares the Swift side
   with the host's; on the host that Swift side calls the host's own parser, so it does not test
   `NSAttributedStringMarkdown15.m`. The parser is `frameworks/Backports/src/Foundation/RevenantMarkdownParser.m`, a port of the cmark-gfm 0.29
   block and inline parser (tables, strikethrough, extended autolinks, the `^[...]` attribute group, and the HTML entity

@@ -3,7 +3,7 @@
 This reference lists every place that sets code generation for the device (the iPhone OS slices, armv7 on the A5), and
 what each sets. The device settings are chosen by measurement on the A5, not inherited
 ([the design](../../explanation/toolchain/design.md#speed-and-memory)). The measurement method is the `bench/*` group of
-`xmake test -P .` (see [the toolchain's tests](tests.md)). Its emulator counts compare versions of the same code and
+`xmake test -P .`, declared once `xmake f -P . --tests=device` is set (see [the toolchain's tests](tests.md)). Its emulator counts compare versions of the same code and
 are never times.
 
 ## Settings
@@ -20,11 +20,11 @@ are never times.
 | Backports | `set_optimize("smallest")`, `-Os -fvisibility=hidden`, ARC on the Objective-C libraries | `frameworks/Backports/xmake.lua` |
 | Combine | `set_optimize("fastest")` for C and `-O` for Swift | `frameworks/Combine/xmake.lua`, `packages/c/combine/xmake.lua` |
 | WebKit | `faster` (`-O2`) and `smallest` per target; WebCore `-Oz` behind `WEBKIT_IOS6_SIZE_OPTIMIZED`; the interpreter `-O3` | `frameworks/WebKit/xmake.lua` |
-| llvm, the compiler (host) | not built here: the release archive of revenant-ios/llvm-project, built by that fork's workflow (`.github/workflows/ios.yml`) with its own flags | `packages/l/llvm/xmake.lua` (`add_urls`, `add_versions`) |
+| llvm, the compiler (host) | not built here: the release archive of revenant-ios/llvm-project, built by that fork's own workflow with its own flags | `packages/l/llvm/xmake.lua` (`add_urls`, `add_versions`) |
 | libcxx | `-mllvm -hot-cold-split=false`, `-D_LIBCPP_NO_UTIMENSAT`, CMake Release | `packages/l/libcxx/xmake.lua` |
 | ICU | `-O2`, with `-femulated-tls` where the toolchain asks for emulated TLS | `packages/i/icu/xmake.lua` |
 | libvpx | `-O2` | `packages/v/vpx/xmake.lua` |
-| Packages with `-Os` | zlib, xz, lz4, lzfse, ggml, opencv, box2d, monocypher, micro-ecc, quicly, picotls, suitesparse-ordering, swift-crypto, apple-compat (`-Os -fno-builtin`), the swift-runtime's C shims | the `FLAGS` of each `packages/<letter>/<name>/xmake.lua`, `toolchain/src/apple-compat/xmake.lua` |
+| Packages with `-Os` | zlib, xz, lz4, lzfse, ggml, box2d, monocypher, micro-ecc, suitesparse-ordering, swift-crypto, apple-compat (`-Os -fno-builtin`), the swift-runtime's C shims | the `FLAGS` of each `packages/<letter>/<name>/xmake.lua`, `toolchain/src/apple-compat/xmake.lua` |
 | CMake packages | `CMAKE_BUILD_TYPE=Release` (`-O3 -DNDEBUG`) with the toolchain's flags: opus, mozjpeg, TDLib, libcxx, swift-runtime | `toolchain/modules/revenant/apple/cmake.lua` |
 | dav1d | Meson, with the recipe's options and no buildtype; xmake's Meson default applies | `packages/d/dav1d/xmake.lua` |
 | LTO, device code | none in the toolchain or the app rules; thin LTO only in WebKit's engine (`-flto=thin`) | `frameworks/WebKit/src/modules/engine.lua` |
@@ -41,7 +41,7 @@ and the features `+neon`, `+vfp2`, `+vfp3` and `-vfp4`.
 
 ## Measurements
 
-The workloads are in `tests/bench/workloads/` (`msgsend`, `alloc`, `collections`, `strings`, and the C `compute`, a
+The workloads are in `toolchain/tests/bench/workloads/` (`msgsend`, `alloc`, `collections`, `strings`, and the C `compute`, a
 package-style kernel). The bench builds them for armv7 iOS 6.0 and runs them in the emulator. Its numbers are guest
 instructions and code sizes, not times. The bench compares each setting with the default `-Os` in report mode
 (`REVENANT_BENCH_REPORT=1`, `REVENANT_BENCH_FLAGS`).

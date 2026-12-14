@@ -12,9 +12,9 @@ changed for this port. The following are used at build or test time and come fro
 
 | Component | Version | Licence | Where it comes from |
 | --- | --- | --- | --- |
-| [Combine](https://github.com/revenant-ios/revenant/tree/main/frameworks/Combine) | 2026.10.19 | MIT | [OpenCombine](https://github.com/OpenCombine/OpenCombine) at `1c6f02c7ed81` (MIT, Copyright its authors) with the patches of the `revenant@combine` package, built by the recipe of that package, whose `docs/reference/combine/third-party.md` carries OpenCombine's notice; the Combine implementation the module re-exports as module `Combine`. The `CombineTests` target of `frameworks/Combine` runs OpenCombine's own tests against it |
+| [Combine](https://github.com/revenant-ios/revenant/tree/main/frameworks/Combine) | 2026.10.19 | MIT | [OpenCombine](https://github.com/OpenCombine/OpenCombine) at `1c6f02c7ed81` (MIT, Copyright its authors) with the patches of the `revenant@combine` package (nine commits of the fork's `patched/2026.10.19` branch on that base), built by the recipe of that package, whose `docs/reference/combine/third-party.md` carries OpenCombine's notice; the Combine implementation the module re-exports as module `Combine`. The `CombineTests` target of `frameworks/Combine` runs OpenCombine's own tests against it |
 | Swift runtime and standard library | 6.4 | Apache-2.0 with Runtime Library Exception | the `revenant@swift-runtime` package; the runtime an app built with SwiftUI carries |
-| libc++ / libc++abi | 23.1.1 | Apache-2.0 with LLVM exceptions | the `revenant@libcxx` package |
+| libc++ / libc++abi | 21.1.6 | Apache-2.0 with LLVM exceptions | the `revenant@libcxx` package |
 | [OpenSwiftUI](https://github.com/OpenSwiftUIProject/OpenSwiftUI) | `b13f093dcc71` | MIT | the result-builder shapes in `frameworks/SwiftUI/src/Tables.swift` — `buildIf`, both `buildEither` overloads and `buildLimitedAvailability`, and the `_ConditionalContent` storage enum — follow OpenSwiftUI's `ViewBuilder` and `ConditionalContent`; Apple's constraints and SwiftUI's own node plumbing are ours. OpenSwiftUI has no `Table` at this commit, so the sort order, the header and its arrow are written here from Apple's 26.2 interface and are not derived from it |
 
 SwiftUI re-implements the shape of Apple's public SwiftUI API and contains no code or assets of Apple's. The lists of

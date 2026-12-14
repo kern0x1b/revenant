@@ -25,15 +25,16 @@ toolchain as an xmake repository.
 
 ## Build and test
 
-On macOS arm64 with Xcode 26.6 selected:
+On macOS arm64:
 
 ```
 xmake f -P . -y
+xmake show -P .
 xmake test -P .
 ```
 
-Packages are built on this machine and reused from the shared store. The first configure on a machine downloads LLVM and builds
-Swift and ld64 from source, which takes hours. `xmake test -P .` runs every host test. The repository checks run in
+`xmake show -P .` must print `plat: macosx` before the host tests run. Packages are built on this machine and kept in
+xmake's global folder. The first configure on a machine downloads LLVM and builds Swift and ld64 from source, which takes hours. `xmake test -P .` runs every host test. The repository checks run in
 seconds; the light toolchain suites need no package builds. `xmake test -P . 'repository/*'` runs the
 copied-text and credential checks. The suites and what runs where:
 [the toolchain's tests](docs/reference/toolchain/tests.md). The same steps, from a clean clone to a built Backports library, are in [the getting-started guide](docs/guides/getting-started.md).
@@ -54,29 +55,29 @@ install into xmake's own global folder (`~/.xmake`, or `XMAKE_GLOBALDIR`).
 The three layers (components, the package repository, the toolchain), what each folder is, and how an app
 built outside this checkout gets our libraries: [docs/explanation/architecture.md](docs/explanation/architecture.md).
 
-Third-party code is never a copy here: `dynarmic` is MC-XiaoXiao's dynarmic at a commit plus our arm64 backend as
-patches, `boost` the 1.81.0 release archive by its checksum, and the module `Combine`
-OpenCombine at a commit plus the patches of `revenant@combine`.
+Third-party code is never a copy here: `dynarmic` is a revenant-ios fork at a commit, `boost` the 1.81.0 release
+archive by its checksum, and `combine` is a revenant-ios fork of OpenCombine at a commit (`packages/c/combine`).
 
 ### The members for iOS
 
 `SwiftUI`, the SwiftUI demo, snapshot bundle, engine tests, probe and typechecks are targets of the graph for iphoneos,
 and Combine is the package `combine` they take; Revenant's other packages are third-party code to them (the Swift
-runtime, libc++, the SDK and the tools). The components' targets are described in [the architecture](docs/explanation/architecture.md). They are built with `xmake f -P . -p iphoneos -a armv7`. A configure of the whole iOS graph also requires `swift-runtime` and `libcxx`, and builds them from source when the store does not hold them. To build less, configure one component at a time (`--component=Backports`, `--component=Swift`); see [the packages reference](docs/reference/toolchain/packages.md). The option
+runtime, libc++, the SDK and the tools). The components' targets are described in [the architecture](docs/explanation/architecture.md). They are built with `xmake f -P . -p iphoneos -a armv7`. A configure of the whole iOS graph also requires `swift-runtime` and `libcxx`, and builds them from source when xmake's package folder does not hold them. To build less, configure one component at a time (`--component=Backports`, `--component=Swift`); see [the packages reference](docs/reference/toolchain/packages.md). The option
 `--emulate=y` also requires the emulator, so that `xmake emulate -P .` installs their packages into an emulated
 device and runs them there.
 
-The toolchain is the `toolchain/` folder, an ordinary part of the project: the top `xmake.lua` includes it with
-`includes("toolchain")`, which adds its modules (`add_moduledirs`), its plugins (`add_plugindirs`) and its rules and
-toolchain under the namespace `revenant` (`revenant::app`, `revenant::apple-ios`). Modules are imported as
-`revenant.<module>`. The package repository is the checkout's root, declared with `add_repositories("revenant .")`.
+The toolchain is the `toolchain/` folder, an ordinary part of the project: the root `pin.lua`, which `xmake.lua` includes,
+includes it, which adds its modules (`add_moduledirs`), its plugins (`add_plugindirs`) and its rules and toolchain under
+the namespace `revenant` (`revenant::app`, `revenant::apple-ios`). `REVENANT_TOOLCHAIN` names another location for it. Modules
+are imported as `revenant.<module>`. `pin.lua` also declares the checkout's root as the package repository, `revenant`.
 
-`REVENANT_REPO` names another checkout of revenant for the packages (a released tree whose packages are installed already).
+`REVENANT_REPO` names the checkout that some tests and the WebKit port read; it defaults to this checkout.
 `revenant@combine` is the package of OpenCombine with our patches, the one member that is third-party code. Combine's
 test targets take the upstream tree from the same package, in its `src/`.
 
 ## Licences and policies
 
-Each member is under the licence in its own folder: the emulator, in [its own repository](https://github.com/revenant-ios/emulator), under MPL-2.0 (with [its notice](https://github.com/revenant-ios/emulator/blob/main/docs/reference/notice.md)), every other member under
-MIT. A member that builds on third-party code lists it in its third-party notice, `docs/reference/<member>/third-party.md`; the code itself comes in as a package
+The licence of each file is set in `REUSE.toml`, and the licence texts are in `LICENSES/`: MIT is the default, and the
+files that carry another licence are named there. The emulator, in [its own repository](https://github.com/revenant-ios/emulator),
+is under MPL-2.0 (with [its notice](https://github.com/revenant-ios/emulator/blob/main/docs/reference/notice.md)). A member that builds on third-party code lists it in its third-party notice, `docs/reference/<member>/third-party.md`; the code itself comes in as a package
 of the package repository (`packages/`) or of the toolchain. [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md) hold for all members.

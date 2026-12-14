@@ -2,13 +2,13 @@
 
 This guide takes a Mac from a `git clone` to two results: `xmake test -P .` ends green, and the Backports
 library builds. The first configure installs the packages the project needs, most of them built from source (boost and
-dynarmic among them). The Swift component, which CI's `swift` job builds, is not part of these steps.
+dynarmic among them). The Swift component (`--component=Swift`) is not part of these steps.
 
 ## What you need
 
 - An Apple silicon Mac with the Command Line Tools: `xcode-select --install`.
 - Network access to github.com, for the clone and the package sources.
-- Free disk space for the package store and the build folders, which grow with each package built and each build.
+- Free disk space for the packages (xmake's global folder) and the build folders, which grow with each package built and each build.
 
 ## 1. Clone
 
@@ -18,19 +18,19 @@ dynarmic among them). The Swift component, which CI's `swift` job builds, is not
 ## 2. Read the map
 
 [The README](../../README.md) says what the repository holds. [The architecture](../explanation/architecture.md)
-says what the three layers are and which placement rules a check enforces. Neither is needed to run the commands below.
+says what the three layers are and which placement rules hold. Neither is needed to run the commands below.
 
 ## 3. Configure
 
-    xmake f -P . -y --emulator_vulkan=n
+    xmake f -P . -y
 
-The first run of `xmake` on a machine builds the pinned xmake into the shared store, `~/.revenant/store/xmake/`, which takes a few
-minutes; later runs and other checkouts reuse it. Packages are
-built on the host and kept in the same store: the first configure on a machine downloads LLVM and builds Swift and ld64 from
-source, which takes hours. `--emulator_vulkan=n` leaves the emulator's Vulkan
-backend off, as CI does.
+`xmake` is the release that `set_xmakever` names in `xmake.lua`, installed the usual way. Packages are built on the host
+and kept in xmake's global folder, `~/.xmake` or `XMAKE_GLOBALDIR`: the first configure on a machine downloads LLVM and
+builds Swift and ld64 from source, which takes hours.
 
 ## 4. Run the tests
+
+Before the host tests, `xmake show -P .` must print `plat: macosx`. If it does not, run `xmake f -P . -c` first.
 
     xmake test -P . -j 2
 
@@ -67,5 +67,5 @@ lists what each library provides.
   of the same package meet. If it does not clear, look for a stuck xmake with `pgrep -fl xmake`.
 - `llvm` is downloaded as one archive, so the first configure needs the network for it. No LLVM compile line appears, since LLVM is not built here.
 - To keep a trial apart from your own cache and packages, export `REVENANT_CACHE` and `REVENANT_STORE` (an absolute path)
-  to empty folders before step 3. The trial then builds its own xmake and every package it needs.
+  and `XMAKE_GLOBALDIR` to empty folders before step 3. The trial then builds every package it needs.
 - To give the cache back, see [the machine guide](machine.md).

@@ -1,7 +1,7 @@
 # Guest memory
 
 The guest memory helper reads a task's virtual and resident size, and its peak where the kernel offers one. It is
-`toolchain/src/guest-memory`, the header `revenant/guest_memory.h`, and the target `guest-memory`, a static library for
+`toolchain/src/guest-memory`, the header `toolchain/src/guest-memory/include/revenant/guest_memory.h`, and the target `guest-memory`, a static library for
 `iphoneos`. It is built for armv7 and arm64 and works unchanged on a device and in the emulator.
 
 ## The API

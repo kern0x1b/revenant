@@ -13,7 +13,7 @@ exactly what this project links against and under what terms.
 
 | Component | Where it comes from | License |
 | --- | --- | --- |
-| WebKit, `main` at commit `c70a794b0341` | `packages/w/webkit`: upstream `https://github.com/WebKit/WebKit` at the commit the recipe names; this port's changes are the commits on the fork's branch, under WebKit's terms | LGPL-2.1-or-later and BSD-2-Clause, as WebKit ships them: `Source/WebCore/LICENSE-LGPL-2.1`, `Source/WebCore/LICENSE-APPLE`, `Source/JavaScriptCore/COPYING.LIB` |
+| WebKit, `main` at commit `c70a794b0341`, with this port's changes on top | `packages/w/webkit` pins a commit of the fork `revenant-ios/WebKit`. Its history holds upstream `https://github.com/WebKit/WebKit` at `c70a794b0341`, and this port's changes as commits on branch `patched/2026.09.14`, under WebKit's terms | LGPL-2.1-or-later and BSD-2-Clause, as WebKit ships them: `Source/WebCore/LICENSE-LGPL-2.1`, `Source/WebCore/LICENSE-APPLE`, `Source/JavaScriptCore/COPYING.LIB` |
 | ANGLE | inside the WebKit tree, `Source/ThirdParty/ANGLE`; the EAGL backend this port adds lives there under the same terms | BSD-3-Clause, `Source/ThirdParty/ANGLE/LICENSE` |
 
 ## Libraries this operating system cannot supply
@@ -24,9 +24,9 @@ and built for armv7. Each package carries its upstream license file under
 
 | Component | Version | License | Fetched by |
 | --- | --- | --- | --- |
-| libc++, libc++abi | 23.1.1 | Apache-2.0 with the LLVM exception | `libcxx` package (toolchain) |
+| libc++, libc++abi | 21.1.6 | Apache-2.0 with the LLVM exception | `packages/l/libcxx` |
 | ICU | 78.3 | Unicode license (ICU) | `packages/i/icu` |
-| OpenSSL | 4.0.2 | Apache-2.0 | `openssl` package (toolchain) |
+| OpenSSL | 4.0.2 | Apache-2.0 | `packages/o/openssl` |
 | libpsl | 0.23.3 | MIT; the Public Suffix List data it carries is MPL-2.0 | `packages/l/libpsl` |
 | libwebp | 1.6.0 | BSD-3-Clause | `packages/l/libwebp` |
 | libxml2 | 2.15.4 | MIT | `packages/l/libxml2` |
@@ -42,8 +42,8 @@ phone.
 
 | Component | Version | License | Fetched by |
 | --- | --- | --- | --- |
-| ld64, from cctools-port | 956.6 | Apple Public Source License 2.0, `cctools/ld64/APPLE_LICENSE` | `ld64` package (toolchain) |
-| apple-libtapi, which ld64 loads to read the SDK's `.tbd` stubs | as pinned in the recipe | Apache-2.0 with the LLVM exception (`src/LICENSE.txt`), plus the University of Illinois/NCSA licenses its tapi and LLVM parts carry | `ld64` package (toolchain) |
+| ld64, from cctools-port | 956.6 | Apple Public Source License 2.0, `licenses/ld64/APPLE_LICENSE` in the package | `packages/l/ld64` |
+| apple-libtapi, which ld64 loads to read the SDK's `.tbd` stubs | as pinned in the recipe | Apache-2.0 with the LLVM exception (`licenses/libtapi/LICENSE.txt` in the package), plus the University of Illinois/NCSA licenses its tapi and LLVM parts carry | `packages/l/ld64` |
 
 The `ld64` package holds the linker, `libtapi.dylib` and those license files,
 and nothing else. cctools-port builds a whole toolchain beside the linker - its

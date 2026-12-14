@@ -161,11 +161,11 @@ What is open:
 
 What exists, from `frameworks/Backports/src/WebKit`:
 
-- `WKWebView` is a `UIView` that owns a `UIWebView` through `RevenantEngineHost` (`_web` is `_host.webView`). Navigation is
+- `WKWebView` is a `UIView` that owns the WebKit1 `WebView` of the `webkit-engine` package through `RevenantEngineHost` (`_web` is `_host.webView`). Navigation is
   bridged through `WKNavigation`, and `revenant_beginNavigation` starts a load.
 - Delegate callbacks are sent by selector: `WKWebView.m` checks `respondsToSelector:` before each call. The delegate
   protocols are the SDK's; `src` holds no copy of them.
-- The engine under `UIWebView` is described in [WebKit architecture](webkit/architecture.md).
+- The engine under the view is described in [WebKit architecture](webkit/architecture.md).
 - Document start: `webView:didClearWindowObject:forFrame:` in `WKWebView.m` runs the `WKUserScript` document-start
   scripts in the main frame of the current navigation.
 - Messages from the page: `RevenantScriptCodec.m` installs the shim. `window.webkit.messageHandlers.<name>.postMessage(body)`
@@ -341,9 +341,8 @@ Open:
   fallback has not been seen on a real system class.
 - `revenant_adopt_methods` adds backport methods to a system class that lacks them. Whether an adopted method's ivar offsets
   match the system class's layout is not checked on a real system class.
-- The Network host test compares only deterministic output. The path mapping is checked from fixed inputs in
-  `frameworks/Backports/tests/Network/mapping/main.swift`, and the live path only against invariants in
-  `frameworks/Backports/tests/Network/live/main.swift`.
+- The path monitor and the async path sequence are compared with the host by `frameworks/Backports/tests/network_path_test.lua`,
+  from the programs `frameworks/Backports/tests/Network/paths/main.swift` and `frameworks/Backports/tests/Network/asyncpath/main.swift`.
 
 ## Selectors that Display calls through the delegates
 
@@ -397,7 +396,7 @@ CoreText baseline-offset key, and iOS 6 UIKit string drawing ignores the attribu
 - `CTLineGetBoundsWithOptions` is covered for `kCTLineBoundsUseGlyphPathBounds` (the glyph ink) and
   `kCTLineBoundsUseOpticalBounds` (passed through, because the offset does not move it on macOS). Other options are not covered.
   `CTLineGetTrailingWhitespaceWidth` is not wrapped.
-- `toolchain/tests/emulate/baseline` links the replacement into its own probe and prints the values next to the system's. The
+- `frameworks/Backports/tests/emulate/baseline` links the replacement into its own probe and prints the values next to the system's. The
   numbers are not recorded in this page; the emulate case is run by hand, and its output is the measurement.
 
 Unverified against iOS 13 and later:
@@ -423,10 +422,10 @@ the configuration has no effect on the slider on iOS 6. Telegram sets it for the
 The fix would be a layer over the track: tick marks at `trackRectForBounds:` offsets, the titles and images as subviews, and a
 value snap in the value-changed action. Not started.
 
-## Emulate cases are not `xmakew test` cases
+## Emulate cases are not `xmake test` cases
 
-The emulate cases are not xmake tests. They are the directories `toolchain/tests/emulate/baseline`, `classpair`, `fontapp`,
-`install`, `launchd`, `nsdata`, `output`, `pin-leak` and `shims`. Each one boots a firmware image for minutes, so each run is by hand, as [the tests reference](../reference/toolchain/tests.md)
+The emulate cases are not xmake tests. They are the directories `frameworks/Backports/tests/emulate/baseline`, `networktls` and
+`tlsprobe`, and `toolchain/tests/emulate/classpair`, `fontapp`, `install`, `launchd`, `nsdata`, `output`, `pin-leak` and `shims`. Each one boots a firmware image for minutes, so each run is by hand, as [the tests reference](../reference/toolchain/tests.md)
 describes. Registering them in `xmake test -P .` needs a device and release for each case and a CI slot for it.
 
 ## dyld `__interpose` from a launch-linked dylib
@@ -442,8 +441,9 @@ depend on a launch-linked tuple.
 
 These are emulator items, not backport members. They are listed so that an open item is not read as fixed.
 
-- Under `--test-concurrent-threads` (the emulator's `src/app/main.cpp`), each thread is bound with `scheduler.bind_thread` to its slot
-  modulo the core count at registration (the emulator's `src/runtime/emulator_session.cpp`). Placement is not logged, so the pinned
+- Under `--test-concurrent-threads` (`src/app/main.cpp` of the emulator repository, `revenant-ios/emulator`), each thread is bound
+  with `scheduler.bind_thread` to its slot modulo the core count at registration (`src/runtime/emulator_session.cpp` of the same
+  repository). Placement is not logged, so the pinned
   result rests on that code path, not on a logged placement.
 - Only one and two cores have been run.
 - The store probe's `strex` fails in every concurrent round by design, because the writer stores each round. A negative

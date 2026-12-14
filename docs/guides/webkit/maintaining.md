@@ -13,9 +13,9 @@ early** when an upstream change breaks it, because upstream does not report it.
 
 | | |
 | --- | --- |
-| `packages/w/webkit/xmake.lua` | the base: one commit of upstream `WebKit/WebKit` `main`, fetched by hash |
+| `packages/w/webkit/xmake.lua` | the pin: one commit of the fork, fetched by hash, whose history holds the base, one commit of upstream `WebKit/WebKit` `main` |
 | branch `patched/2026.09.14` of `revenant-ios/WebKit` | the product: this port as an ordered series of commits, one per concern, each explaining in its message what it changes and why |
-| the recipe's pin | the branch's head commit and the sha256 of its archive, so the series that builds is the series that was reviewed |
+| the recipe's pin | the branch's head commit, so the series that builds is the series that was reviewed |
 
 Base plus series is the whole engine. Applying the series to its base reproduces the
 tree the port builds from. Split the series by concern, so that a conflict lands in one
@@ -62,7 +62,7 @@ What it asserts about a merged tree:
   armv7, `USE(JSVALUE32_64)` reached by the armv7 configuration, the CMake
   entries that name the files above.
 - **The symbol surface**, in `frameworks/WebKit/tests/data/carry-symbols.txt` and
-  checked by `frameworks/WebKit/src/modules/symbols.lua` as a step of every engine
+  checked by `frameworks/WebKit/src/modules/symbols.lua` as a step of the system variant's engine
   build: every symbol the three frameworks leave undefined, and every Objective-C
   class they export by name. A *new* undefined symbol means an upstream change reached
   for API this system may not have, and dyld ends the process at load with no crash
@@ -137,13 +137,13 @@ In order, stopping at the first failure that matters:
 
 1. Cherry-pick the series onto the new base, one commit at a time, so each conflict lands in
    the concern its commit is about.
-2. Push the branch, and put the new base commit, the branch's head commit and the archive's sha256 in the
-   recipe.
+2. Push the branch, and put the branch's head commit in the recipe.
 3. `frameworks/WebKit/tools/carry_check.lua` on the rebased tree, before a single file is compiled.
 4. `frameworks/WebKit/tools/port_delta.lua` and `frameworks/WebKit/tools/carry_audit.lua` against the old tree: the delta,
    the guard census, and the files whose port markers thinned out in the move.
-5. The armv7 build, `xmake -P .`, which runs the carry check, the export check, the
-   compat audit and the symbol check against the pin itself.
+5. The armv7 builds against the pin. The prefixed variant, which the root project requires, runs the carry check,
+   the export check and the compat audit. The loader project's build (`xmake deb -P frameworks/WebKit/src/platform/safari`)
+   builds the system variant, which also runs the symbol check.
 6. Host tests.
 7. Deploy, then the device suite. If the phone does not answer, the move is unverified
    and must not ship.

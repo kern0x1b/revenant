@@ -49,7 +49,8 @@ The host sources that select the engine are in `frameworks/ReactNative/src/host`
 hermesc -O -emit-binary -out bundle.hbc bundle.js
 ```
 
-The magic of a Hermes bytecode file is `c6 1f bc 03 c1 03 19 1f`. The host reads the bytecode in place, without a copy.
+The magic of a Hermes bytecode file is `c6 1f bc 03 c1 03 19 1f`. The host reads the file into memory with `RNHostReadAppFile`
+(4 KiB reads appended to one buffer) before the engine runs it.
 
 An Expo application is exported as Hermes bytecode with `frameworks/ReactNative/tools/export_bundle.lua --hermes --hermesc <hermesc> APP_DIR`: the babel profile is `hermes-stable`, no JavaScriptCore prelude is added, and `bundle.js` and `bundle.hbc` are both written to the output folder.
 

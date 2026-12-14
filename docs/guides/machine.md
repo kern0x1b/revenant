@@ -1,46 +1,36 @@
-# The machine: one cache, one clean
+# The machine: the shared folder, the cache and the build folder
 
 How a build uses this machine's disk, what lives where, and how to give space back.
 
 ## What lives where
 
-Everything revenant writes outside its sources goes into two folders.
+Everything revenant writes outside its sources goes into two folders, the shared folder and the cache. Packages are in neither:
+xmake installs them into its own global folder, `XMAKE_GLOBALDIR` or `~/.xmake` (see [the README](../../README.md)).
 
-The **store** holds the packages. It is one folder for the whole machine, `~/.revenant/store` (`REVENANT_STORE` names
-another, as an absolute path). Every checkout and worktree reads and writes it, so a package key is built once per
-machine, and the absolute paths in an install do not move (see [The shared store](#the-shared-store)).
+The **shared folder** holds what checkouts share. It is the absolute folder named by `REVENANT_STORE`, and without that variable
+it is the `.cache` of the checkout (`toolchain/modules/revenant/cache.lua`). Checkouts share an analysis only when they
+name the same shared folder (see [Sharing between checkouts](#sharing-between-checkouts)).
 
-| Folder of the store | What it is |
+| Entry of the shared folder | What it is |
 | --- | --- |
-| `xmake/<key>` | the pinned and patched xmake, one folder per pin and patch set (`<key>.build.*` and `<key>.log` are `xmakew`'s build folders and logs) |
-| `xmake-global/.xmake/packages` | the installed packages, `<letter>/<package>/<version>/<hash>` |
-| `xmake-global/.xmake/cache/packages/<yymm>` | the folders builds work in, one folder per month; the folder of a build goes once it is installed, and stays when it fails |
-| `xmake-global/.xmake/cache/downloads/<sha256>` | the downloaded archives, one copy each |
-| `xmake-global/.xmake/users` | which installs each project resolves ([The package store](../reference/toolchain/store.md)) |
 | `backports/<key>` | the Backports analysis the checkouts share ([Which analysis to share](#which-analysis-to-share)) |
-| `ccache` | the compile cache of the Backports targets |
-| `roots/*.txt` | the installs that other tools build against |
 
-The **cache** holds the rest. Each checkout has its own: `xmake` sets `REVENANT_CACHE` to the `.cache` of the working
-tree it runs in, so a linked worktree has its own `.cache` (git ignores it). `REVENANT_CACHE` names another folder. The
-firmware is not in it: it is a package ([Firmware](#firmware)). Scratch goes to
-`.cache/scratch/<task>/`, and each run writes into a folder of its own, made with `workspace.fresh`. A file several
-runs read or write is written under a temporary name and renamed over its target, so no run reads another's
-half-written file. `toolchain/modules/revenant/cache.lua` finds the main checkout from any worktree (for the list of
-checkouts). `xmake` links `xmake` and `xmake-global` of the cache to the store, so a tool that reads
-`<cache>/xmake-global/.xmake/packages` reads the store's.
+The **cache** holds the rest. Each working tree has its own: `REVENANT_CACHE` names it, and otherwise it is the `.cache`
+of the working tree the command runs in, so a linked worktree has its own (git ignores it). The firmware is not in it:
+it is a package ([Firmware](#firmware)). Scratch is not in it either: `workspace.fresh` makes a folder of its own for
+each run under `build/scratch/` (`toolchain/modules/revenant/workspace.lua`). `toolchain/modules/revenant/cache.lua`
+finds the main checkout from any worktree (for the list of checkouts). A file several runs read or write is written
+under a temporary name and renamed over its target, so no run reads another's half-written file.
 
 | Folder of the cache | What it is |
 | --- | --- |
-| `scratch/<task>` | the scratch of one task, written by the task and deleted when it ends |
-| `emulator` | golden images, the images cloned from them and their host caches |
-| `emulator-slots`, `devices` | the lock files that bound how many emulators run at once, and which run holds which device |
+| `emulator-slots` | the lock files that bound how many emulators run at once |
+| `emulator` | the emulator's folders: `golden.noindex` (golden images), `images.noindex` (the images cloned from them) and `cache.noindex`; `REVENANT_EMULATOR_ROOT` names another folder |
 | `backports/<key>` | this checkout's copy of the Backports analysis |
-| `corpus` | data read from applications and devices |
+| `corpus` | data read from applications and devices (`REVENANT_CORPUS_ROOT` names another folder) |
 
-`REVENANT_EMULATOR_ROOT` and `REVENANT_CORPUS_ROOT` name folders elsewhere for the emulator and the corpus. The build
-outputs are outside both folders: each `build/` and `.xmake/` that git ignores, in the main checkout, in every worktree,
-and in every framework.
+The build outputs are outside both folders: the `build/` folder of each checkout and worktree, which xmake makes, and
+each `.xmake/` folder that git ignores.
 
 An emulator run clones the golden root file system. Its TMPDIR is `tmp` inside its run folder. When the run ends, pass or
 fail, its root file system clone, its TMPDIR and its runtime folders are removed, unless `--keep` is given; the run folder
@@ -48,105 +38,48 @@ keeps its results and verdict.
 
 ## How to free disk
 
-Disk use is in the two folders of [What lives where](#what-lives-where). In this order:
+Disk use is in the folders of [What lives where](#what-lives-where) and in the `build/` folder of each checkout.
 
 1. Look at what takes the room:
 
-       du -sh ~/.revenant/store/* .cache/*
+       du -sh build .cache
 
    `du` counts an APFS clone at its full size, so the sum can be above what the disk holds.
 
-2. List what the sweep would remove, with the reason and the size. It reads only:
+2. Remove what no build uses. This branch has no command that sweeps the cache, the shared folder or the scratch folders:
+   `toolchain/modules/revenant/retention.lua` holds the sweep rules (a seven-day age and an open-file check with `lsof`),
+   but nothing calls it. Check that no process has a file open in a folder (`lsof +D <folder>`), then remove the folder.
+   Build outputs of a worktree that is gone can be removed with the worktree.
 
-       xmake l -P . tools/clean.lua --dry-run
+Remove packages with xmake's own commands rather than by deleting their folders by hand.
 
-3. Remove it:
+## Clones
 
-       xmake l -P . tools/clean.lua
-
-   This removes the build outputs and the scratch of the checkouts, and the installs and build folders of the store that
-   have had no user for seven days. `--all` removes the whole cache as well (see [One clean](#one-clean)). The sweep is safe
-   while builds run. The rules are in [The package store](../reference/toolchain/store.md#the-sweep).
-
-Do not remove installs by hand with xmake's own clean (`require --clean`). It sees only the installs that a target links,
-so it can remove a toolchain or a binary package that a project uses.
-
-## One clean
-
-    xmake l -P . tools/clean.lua [--dry-run]
-    xmake l -P . tools/clean.lua --all [--dry-run]
-
-| Level | Removes | Keeps |
-| --- | --- | --- |
-| default | each worktree's ignored `.xmake` and `build`, the scratch folders of the cache, and of the store what has had no user for seven days | the rest of the store, the other folders of the cache |
-| `--all` | the build outputs, everything under the cache and its links to the store, and of the store what has had no user for seven days | the rest of the store |
-
-Only ignored and untracked build folders are removed: `git check-ignore` decides. The store is shared by every checkout
-of the machine, so `clean` removes from it only by the rules of [the package store](../reference/toolchain/store.md): never
-what a project, a tool, a running process or a kept install uses. With `--dry-run` it removes nothing and prints what of
-the store no project uses.
-
-## Scratch: kept while it is used, removed when it is not
-
-`xmake` sweeps the scratch of finished tasks by itself, at most once a day, and prints what it freed:
-
-    xmake l -P . tools/clean.lua --scratch [--dry-run]
-
-The sweep removes a folder `scratch/<name>` only when all three hold:
-
-- no live worktree is named after it: the names come from `git worktree list` of the checkout, and the checkout's own
-  name is always kept;
-- nothing in it was modified in the last seven days (`find -mtime`);
-- no process has a file open in it (`lsof -F n` lists every open path once, and the folder is matched against them).
-
-The same run sweeps the package store, at most once a day for the whole machine
-([The package store](../reference/toolchain/store.md)), with the same open-file check. If `lsof` fails, nothing is removed, and the command exits non-zero and says why.
-The sweep records its run in `.cache/.scratch-swept`, and the wrapper runs it again only when that file is more than a day old.
-
-The freed size is the change in free space on the volume, read with `df` before and after the sweep, not the sum of
-`du`. Clones share their blocks, so `du` counts a clone's full size although it frees nothing. A clone (`cp -c -p`, or
-`ditto` within one volume) takes no free space; `cp -p` takes the full size.
+The freed size is the change in free space on the volume, not the sum of `du`. Clones share their blocks, so `du` counts a
+clone's full size although it frees nothing. A clone (`cp -c -p`, or `ditto` within one volume) takes no free space;
+`cp -p` takes the full size.
 
 There is no clone across volumes, so a copy from a disk image is real. Every emulator image is a clone
 (`emulator.clone` is `cp -c -R`), and the files the emulator copies into its image use `cp -c -p` too. The firmware's
 root filesystem is copied once per package out of its disk image, with `ditto`; each emulator image after that is a clone of it.
 
-Package installs clone too: the xmake patch in `packages/x/xmake/patches/` makes `os.cp` and `os.vcp` use `clonefile(2)`
-for each regular file whose two volumes are the same. A destination that must be writable, a same-content check, another
-volume, a symlink source or an existing destination uses xmake's ordinary copy. The bytes written are unchanged, so the
-patch declares no build-output change and no package key moves.
+## Sharing between checkouts
 
-## The shared store
+Checkouts share one folder for the Backports analysis when they name it in `REVENANT_STORE` (an absolute path); see
+[What lives where](#what-lives-where) for the default.
 
-All checkouts and worktrees of the machine share one package store: `~/.revenant/store`, or the absolute path in
-`REVENANT_STORE`. The mechanism is in [The package store](../reference/toolchain/store.md#one-store-per-machine).
+**Keep the shared folder and the cache apart.** `REVENANT_CACHE` and `REVENANT_STORE` are read as two folders. Nothing in
+`toolchain/modules/revenant/cache.lua` refuses a cache that is the shared folder or sits inside it, so keep them apart by hand.
 
-**Start every build with the `xmakew` of the checkout whose recipes it builds** (`$REVENANT_PATH/xmakew`), not with one
-found on `PATH` or in another checkout. The recipes come from `REVENANT_PATH`, and the launcher and its xmake come from
-the checkout whose `xmakew` runs. `xmake` sets `GIT_CEILING_DIRECTORIES` to the cache and the store, so git never looks
-above them. `revenant::apple-ios` checks at load (`toolchain/modules/revenant/launch.lua`) that `REVENANT_STORE` is set and that
-the store's package sources do not lie inside a git work tree which a ceiling does not hide. Otherwise it prints the
-reason, names the `xmakew` to use, and stops before any package is installed.
-
-**The cache and the store are two folders.** `REVENANT_CACHE` may not be the store, a folder inside it, or a link into it.
-`xmake` refuses such a value, and `tools/clean.lua --all` would delete the store together with the cache. A cache that
-holds an `xmake` or `xmake-global` folder of its own is refused: remove those two folders, and the next `xmake` makes the
-links to the store.
-
-**A project's `xmake-requires.lock` names the revenant repository of the `xmakew` that builds it.** With
-`set_policy("package.requires_lock", true)`, xmake takes the recipes of every `revenant@...` package from the repository
-and commit the lock records, not from `REVENANT_PATH`. `xmake` reads the `xmake-requires.lock` of the project it is
-asked to build (`-P`, `--project`, else the checkout itself) and refuses, before anything starts, when a `revenant@` entry
-names a local repository other than this checkout (paths compared after resolving links), or any repository at a commit
-other than the checkout's `HEAD`. An entry that names the published repository by address is held to the commit only. The
-fix: delete the lock, run the build once so that xmake writes a new one with this checkout as the repository, and commit it
-with the pin. A lock without `revenant@` entries is not read further, and `--patchset` and `--build-xmake` do not check it.
+**A project's `xmake-requires.lock` has one section per platform and architecture.** With
+`set_policy("package.requires_lock", true)`, `toolchain/modules/revenant/packaging.lua` reads the section of the slice being
+built, and stops with the reason when the section is missing. The fix is to build the project once for that slice, so that
+xmake writes the section, and to commit it with the pin.
 
 ### Firmware
 
-The firmware a build, a test or the emulator reads is an `iphoneos-firmware` package, installed into xmake's package
-store like any other package and shared by every checkout of the machine. A new checkout downloads nothing that
-another checkout's configure already installed.
+The firmware a build, a test or the emulator reads is an `iphoneos-firmware` package, installed like any other package
+into xmake's global folder. Its restore images are downloaded from Apple's servers by its recipe (`packages/i/iphoneos-firmware`).
 
 ### Which analysis to share
 
@@ -156,22 +89,18 @@ The Backports analysis (the facts of each framework, `.cache/backports/<key>`: o
 checkout would write there. `constant_intros.tsv` is made in four shard processes (`facts.lua constant-intros`); the parent
 merges the shards in framework order, so the file does not depend on the shard count.
 
-The store keeps one copy of each, `<store>/backports/<key>`, and `tools/analysis_cache.lua` moves files between it and the
-checkout with APFS clones (`cp` where the volume cannot clone): `restore` clones in the files the store holds under the keys
-of the installed SDKs and the checkout lacks, `publish` clones out the files the store lacks. A file is never overwritten. Every file arrives by a rename out of a staging folder `.analysis-<id>` next to its
-destination. The writer of a facts file asks `analysis_cache` for the canonical file in the store and writes there only
+The shared folder keeps one copy of each, `<REVENANT_STORE>/backports/<key>`, and `toolchain/modules/revenant/analysis_cache.lua` moves files
+between it and the checkout with APFS clones (`cp` where the volume cannot clone): `restore` clones in the files the shared folder
+holds under the keys of the installed SDKs and the checkout lacks, `publish` clones out the files the shared folder lacks. A file is never overwritten. Every file arrives by a rename out of a staging folder `.analysis-<id>` next to its
+destination. The writer of a facts file asks `analysis_cache` for the canonical file in the shared folder and writes there only
 when it is absent, under its own lock; readers get an APFS clone of it.
 
 The clang modules the digester builds while it reads the Swift frameworks are kept in `scratch-<key>` of the logs folder
 (`build/generated/backports/logs`), removed when the extraction ends, also when it fails.
 
 The facts key sees clang by the text of `clang --version` and the digester by its size and sha256 (`sdk.lua`). A clang
-replaced in place with one that prints the same version line does not move the key: remove `<store>/backports/<key>` and
+replaced in place with one that prints the same version line does not move the key: remove `<REVENANT_STORE>/backports/<key>` and
 the folder in the checkout after such a change.
-
-To run the same step by hand:
-
-    xmake l -P . tools/analysis_cache.lua [sync | restore | publish]
 
 ### The skeleton's input key
 
@@ -179,28 +108,28 @@ To run the same step by hand:
 pointer to the current version. The input key lives in `.input-key` inside that version. A later generator whose key is
 the same stops before it reads any facts or scans `src/`: it prints `skeleton: inputs unchanged (<key>), generation skipped under <path>`
 and changes nothing. The key covers the content of every input the generator reads: all files under
-`frameworks/Backports/tools/` (including the generated `device-globals.txt`), all files under `frameworks/Backports/src/`,
+`frameworks/Backports/tools/` and the lowering lists in `toolchain/src/lowering/` (including the generated `device-globals.txt`), all files under `frameworks/Backports/src/`,
 every file under `toolchain/modules/revenant/` that the tools import, `frameworks/Backports/xmake.lua`, the iOS 6.1.3 device class
 inventory, the facts cache folder named by `sdkfiles.cache_key(sdk)`, the list of framework names whose facts must be
 present, and `REVENANT_GEN_SDK` and `REVENANT_BACKPORTS_LIBRARIES`. A missing input yields no key, which runs the generation.
 The key is content-addressed: the folder of a worktree is not an input. The generated `.m` files include `revenant_alias.h`
-by a path relative to the skeleton folder, because ccache's direct-mode key includes the path of a header named in the
-source.
+by a path relative to the skeleton folder, so that the path a compile names does not depend on the checkout.
 
 ## Build each package once
 
-A package's key is its build hash: the platform, the architecture, its configs and the toolchain names. The large packages
-put a digest of the files that make their output into a readonly config, so the key changes exactly when those files do.
-Regenerate the digests as the last step before a commit: a digest is a function of its inputs at the time it runs, and an
-input edited afterwards (a source, a tool, or a generated list such as `frameworks/Backports/tools/lowered-members.txt`)
-leaves it stale, and `toolchain/tools/recipe_digests.lua` rewrites it. The packages that carry one:
+A package's key is its build hash: the platform, the architecture, its configs and the toolchain names. A package whose code
+is in this repository puts a digest of the files that make its output into a readonly config, so the key changes exactly
+when those files do. Third-party packages have no digest: each is pinned by its url and its commit or checksum, and its
+key follows from those. Regenerate the digests as the last step before a commit: a digest is a function of its inputs at
+the time it runs, and an input edited afterwards (a source, a tool, or a generated list such as
+`toolchain/src/lowering/lowered-members.txt`) leaves it stale. `toolchain/tools/recipe_digests.lua` rewrites every one of
+them from the list `RECIPES` of `toolchain/modules/revenant/digest.lua`, which names each recipe and its inputs. The packages that carry one:
 
 | Package | Digest config | Made from |
 | --- | --- | --- |
-| `swift-runtime`, `libcxx` | `recipe` | `port/digest.lua` in each recipe folder, which `toolchain/tools/recipe_digests.lua` writes from the recipe and the modules it runs |
-| `swift` | `recipe` | the recipe and its patches |
-| `dynarmic` | `recipe` | the recipe; its patches are in the build hash |
-| `swift-bootstrap` | `recipe` | the recipe; the swift.org package is held by the version's sha256, outside the digest |
+| `swift-runtime` | `recipe` | `port/digest.lua`: the recipe, its modules, its patches and the lowered text of the headers the runtime build reads |
+| most packages whose code is in this repository, for example `swiftui`, `network`, `tipkit` and `backports` | `sources` | `port/digest.lua`: the recipe and the sources it builds |
+| `ffmpeg-hevc`, `createml`, `musickit`, `swift-data` | `recipe` | `port/digest.lua`, with the inputs named for it in `RECIPES` |
 | `iphoneos-sdk` | `additions` | what the recipe adds to the SDK |
 
 `swift-runtime`'s digest does not take the whole member set (`lowered-members.txt`, `device-members.txt`). It holds what the
@@ -215,7 +144,7 @@ makes, and a lookup outside the list fails the build. After a change that adds a
 `REVENANT_RUNTIME_READS_RECORD` set is not checked: build it again without the variable.
 
 A change to documentation rebuilds nothing. `swift-runtime` takes `swift` as a host, private dependency
-(`packages/s/swift-runtime/xmake.lua`); its recipe digest includes `swift`'s recipe and patches.
+(`packages/s/swift-runtime/xmake.lua`); its recipe digest includes `packages/s/swift/xmake.lua`.
 
 The build hash is described in [the packages reference](../reference/toolchain/packages.md#the-build-hash).
 
@@ -226,20 +155,7 @@ and the replaced generation stays for `REVENANT_GENERATION_GRACE` seconds (an ho
 Swift caps its link jobs at one for each 10 GiB of memory (`toolchain/modules/revenant/parallel.lua`;
 `REVENANT_LINK_JOBS` overrides it).
 
-## The compile cache
+## Build outputs of worktrees
 
-A fresh worktree has no `build` folder, and xmake's builtin cache cannot share objects between trees, because its key carries
-the absolute path of the tree. So the Backports targets (the rule `backports.cached` of `frameworks/Backports/xmake.lua`)
-compile through ccache when it is installed. `toolchain/modules/revenant/apple/ccache.lua` gives each target a generated shim in place
-of its four compilers, `<store>/ccache/shim/<key>/clang`, which runs `ccache` with the clang of the `llvm` package. The shim
-sets `CCACHE_BASEDIR` to the parent of the main checkout, so that every worktree under it hashes the same paths, and
-`CCACHE_NOHASHDIR` and `CCACHE_COMPILERCHECK=content`, with the cache in `<store>/ccache/cache` and a `CCACHE_CONFIGPATH` of
-its own. It clears every other `CCACHE_*` variable of the invoking shell, except the ones that only observe or switch it off.
-It turns xmake's builtin cache off for the target. Compiles that pass `-ivfsoverlay` are not cached.
-
-With `REVENANT_CCACHE=off` the objects differ in the `sdk` field of the version load command, and the linked dylibs are the
-same bytes. Without ccache installed nothing changes.
-
-A cold build of the Backports is mostly packages (`libcxx`, `tessdata`, `openssl-host`, `tesseract`, `leptonica`, `zxing-cpp`,
-`ffmpeg-hevc`, `boringssl`, `ld64`) and then the Backports libraries; a machine without the cache builds all of them from
-source.
+A fresh worktree has no `build` folder, and each one builds its own objects. This branch has no compile cache: no
+ccache shim and no `backports.cached` rule exist, so a worktree compiles the Backports from source.

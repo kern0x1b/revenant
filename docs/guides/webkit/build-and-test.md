@@ -6,13 +6,14 @@
 and OpenSSH. The port's TLS layer is installed on the device with the root package (see
 [network.md](../../explanation/webkit/network.md)).
 
-**Build host (macOS):** the Command Line Tools. The **iOS 16.4 SDK** is the toolchain's
-`iphoneos-sdk` package, fetched from [theos/sdks](https://github.com/theos/sdks) and checked
-against its sha256 (`packages/i/iphoneos-sdk/xmake.lua`). Xcode and Theos are not needed.
+**Build host (macOS):** the Command Line Tools. The **iPhoneOS SDK** is the toolchain's
+`iphoneos-sdk` package: iOS 26.2 by default, or iOS 16.4 from [theos/sdks](https://github.com/theos/sdks)
+when the `apple_sdk` option is `16.4`. Each archive is checked against its sha256 in
+`packages/i/iphoneos-sdk/xmake.lua`. Xcode and Theos are not needed.
 revenant's `xmake` fetches `cmake`, `ninja`, `ldid` and the linker as packages.
 
 Everything targets **armv7 with a 6.0 deployment target**. Current clang compiles C++23 for
-the device, and the parts of C++23 that iOS 6 lacks come from the toolchain's `libcxx` package.
+the device, and the parts of C++23 that iOS 6 lacks come from the `libcxx` package.
 
 The engine build runs WebKit's own Python and Perl generators as WebKit ships them. The
 engine takes the `python3` on the PATH and passes it to CMake as `Python_EXECUTABLE`, and
@@ -47,7 +48,7 @@ symbols are not in this release and the engine carries its own C++ runtime.
 
 The engine is upstream WebKit at one commit of `main` with this port as an ordered series of
 commits on branch `patched/2026.09.14` of `revenant-ios/WebKit`. The `webkit` package in `packages/w/webkit/xmake.lua`
-fetches that branch's head commit as an archive, checked by its sha256, and the build reads the folders it needs. Nothing of the
+pins that branch's head commit and fetches, from the fork at that commit, the folders the build reads. Nothing of the
 engine is vendored.
 
 Changing the engine means changing a commit on the branch, and the recipe's pin with it. Moving the base
@@ -55,14 +56,13 @@ to a newer upstream commit is described in [maintaining.md](maintaining.md).
 
 ## 2. The libraries iOS 6 cannot supply
 
-Each is an xmake package, built for armv7 and iOS 6 by its recipe in `packages/`, or by the
-toolchain where every member shares it:
+Each is an xmake package in `packages/`, built for armv7 and iOS 6 by its recipe:
 
 | Package | Version |
 | --- | --- |
-| `libcxx` (toolchain) | 23.1.1 |
+| `libcxx` | 21.1.6 |
 | `icu` | 78.3 |
-| `openssl` (toolchain) | 4.0.2 |
+| `openssl` | 4.0.2 |
 | `libpsl` | 0.23.3 |
 | `libwebp` | 1.6.0 |
 | `libxml2` | 2.15.4 |
@@ -71,8 +71,8 @@ toolchain where every member shares it:
 | `brotli` | 1.2.0 |
 | `wasm3` | 0.9.1-beta.1 |
 
-ICU is built with its data trimmed to the languages listed in the install script of
-`packages/i/icu/xmake.lua`.
+ICU is built with its data trimmed to the languages listed in `toolchain/modules/revenant/icu_data.lua`, which the
+install step of `packages/i/icu/xmake.lua` runs.
 
 `libios6compat.a` holds the port's own compatibility code from `frameworks/WebKit/src/compat/`,
 built by the engine package before the engine itself. The shims are listed in
@@ -101,12 +101,12 @@ fails cheapest first:
    package's `stage/`. Their plists are binary and checked. A `batteries/` folder holds `jsc`
    for the tests.
 
-The tweaks and the Settings bundle are xmake targets in `xmake.lua` beside the package, built
+The tweaks and the Settings bundle are xmake targets in `frameworks/WebKit/xmake.lua`, built
 with the toolchain's `tweak` rule, which checks every binary as it links. The CMake settings
 are explained in [engine-configuration.md](../../explanation/webkit/engine-configuration.md).
 
-The package's identity includes a digest of its recipe, the modules, `src/compat/` and
-`carry-symbols.txt`, so a change to any of them rebuilds the engine and nothing else does.
+The package's `sources` config is a digest of its recipe, the `webkit` recipe it builds from, the modules,
+`src/compat/` and `carry-symbols.txt`, so a change to any of them gives a different package identity and a rebuilt engine.
 
 Rules of this build:
 
@@ -133,9 +133,9 @@ Rules of this build:
 
 The prefixed variant has three folders:
 
-- `deb/` holds the frameworks that the `org.revenant.webkit-engine` package installs under
-  `/private/var/revenant/lib/webkit-engine/`, with their install names rewritten to that folder. The
-  WKWebView backport loads them at runtime.
+- `deb/` holds the frameworks that the `org.revenant.webkit-engine` package is built from. When the package
+  is written, their install names are rewritten to `/private/var/revenant/lib/webkit-engine/`, where it
+  installs them. The WKWebView backport loads them at runtime.
 - `bundle/` holds the same frameworks as an application's `Frameworks` folder, with install names
   `@executable_path/Frameworks/<F>.framework/<F>`. A standalone application that carries its own
   engine embeds this folder.
@@ -188,8 +188,8 @@ when the package is installed. The application-bundle form of the snippet above 
 ## 4. Onto the device
 
 Copy `frameworks/WebKit/tests/data/device.env.example` to `device.env` at the top of the revenant
-checkout, and fill in `DEVICE_HOST` and `DEVICE_PORT`. Neither file is in the repository. The
-password is not in the repository either.
+checkout, and fill in `DEVICE_HOST` and `DEVICE_PORT`. `device.env` is not in the repository; `device.env.example`
+is. The password is not in the repository either.
 
 ```sh
 cp frameworks/WebKit/tests/data/device.env.example device.env
@@ -293,8 +293,8 @@ still prints.
 
 The engine is linked with the `ld64` package of the toolchain: ld64 956.6, built from `cctools-port`.
 It supports armv7, reads `.tbd` stubs through `apple-libtapi`, and does LTO through the same LLVM.
-The compiler is any recent LLVM with the `armv7-apple-ios6.0` target. The SDK is the iOS 16.4 SDK
-from theos/sdks. No Xcode is used.
+The compiler is any recent LLVM with the `armv7-apple-ios6.0` target. The SDK is the toolchain's
+`iphoneos-sdk` package, iOS 26.2 by default (see above). No Xcode is used.
 
 - **OpenSSL's ARM assembly.** The toolchain's `openssl` package changes the ios32 branch of `$comm` in
   `crypto/perlasm/arm-xlate.pl` so that the capability word is emitted as a plain data word. A named
@@ -305,4 +305,4 @@ from theos/sdks. No Xcode is used.
   used: it creates text relocations, which make `__TEXT` pages dirty at load.
 - **The `ld64` recipe.** `apple-libtapi` calls `get_darwin_linker_version`, which the vendored LLVM does
   not ship. The call is guarded, and `HOST_LINK_VERSION` is set by hand. cctools' `llvm-c/lto.h` is
-  configured against Homebrew's LLVM headers.
+  configured against the LLVM headers of the `llvm-config` that the recipe finds (`LLVM_PREFIX`, or Homebrew's).

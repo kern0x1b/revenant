@@ -2,7 +2,7 @@
 
 `UNNotificationAttachment`, the `UNNotificationAttachmentOptions*` keys and the `UNErrorCodeAttachment*` codes are iOS 10
 API. Swift code (expo-notifications among them) sees them lowered for an iOS 6 target: they are in
-`frameworks/Backports/tools/lowered-members.txt`, and their Objective-C implementations are in
+`toolchain/src/lowering/lowered-members.txt`, and their Objective-C implementations are in
 `frameworks/Backports/src/UserNotifications/UNNotificationAttachment.m`. The lowering is generated from the source tree
 and the SDK by `frameworks/Backports/tools/lowered_members.lua`. How a notification is presented is in `Delegate.md`.
 
