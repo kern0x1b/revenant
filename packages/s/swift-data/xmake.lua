@@ -1,5 +1,5 @@
 package("swift-data")
-    set_homepage("https://github.com/kern0x1b/revenant/tree/main/frameworks/Backports")
+    set_homepage("https://github.com/revenant-ios/revenant/tree/main/frameworks/Backports")
     set_description("SwiftData for the port's armv7 releases: Schema, ModelConfiguration, ModelContainer, ModelContext, FetchDescriptor and PersistentIdentifier over the device's own Core Data, built against the revenant@swift-runtime a port carries")
     set_license("Apache-2.0")
     set_policy("package.strict_compatibility", true)
