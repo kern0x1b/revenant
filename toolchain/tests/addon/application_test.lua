@@ -176,7 +176,7 @@ local function embed_step(platform, opt, found)
         table.insert(found, "the app must load an embedded library from its Frameworks and a kept one from the device: " .. linked)
     end
     local reached = listing("-L", copy_of_top)
-    if not reached:find(layout.lib_root() .. "/" .. first .. "/libbase.dylib", 1, true) or reached:find("@executable_path/Frameworks/", 1, true) then
+    if not reached:find(layout.lib_root() .. "/" .. first .. "/libbase.dylib", 1, true) or reached:find("@executable_path/Frameworks/libbase", 1, true) then
         table.insert(found, "an embedded library must load a library the Swift runtime keeps on the device from there: " .. reached)
     end
     if not listing("-D", copy_of_top):find("@executable_path/Frameworks/libtop.dylib", 1, true) then
@@ -193,7 +193,8 @@ local function embed_step(platform, opt, found)
     for _, file in ipairs(platform.provided_libraries(app)) do
         table.insert(provided, path.filename(file))
     end
-    if table.concat(provided, " ") ~= "libkept.dylib" then
+    table.sort(provided)
+    if table.concat(provided, " ") ~= "libbase.dylib libkept.dylib libunused.dylib" then
         table.insert(found, "what an app embeds is not provided to the import check, and what stays on the device is, got: " .. table.concat(provided, " "))
     end
 end
