@@ -1,6 +1,6 @@
 package("emulator")
     set_kind("binary")
-    set_homepage("https://github.com/kern0x1b/revenant/tree/main/emulator")
+    set_homepage("https://github.com/revenant-ios/revenant/tree/main/emulator")
     set_description("Revenant's emulator for an iPhone OS or iOS firmware's own userland: it boots the firmware over an emulated XNU on macOS arm64 hosts, for the devices and releases Revenant emulates. Provenance and required attribution in the emulator's NOTICE.")
     set_license("MPL-2.0")
 
