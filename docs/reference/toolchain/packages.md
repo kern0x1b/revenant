@@ -74,7 +74,7 @@ SwiftUI, the coding library `RevenantCoding`, the CloudKit wrapper `RevenantCKWe
 | `zxingobjc` | ZXingObjC 3.6.4, the Objective-C port of ZXing that expo-camera reads PDF417 and one-dimensional codes with, as static `libZXingObjC` built with ARC for armv7 from its Core, OneD and PDF417 subspecs, its headers flattened under `include/ZXingObjC`; a consumer defines `ZXINGOBJC_USE_SUBSPECS`, `ZXINGOBJC_ONED` and `ZXINGOBJC_PDF417` as expo-camera's podspec does, since the umbrella header imports the other subspecs; a port requires it as `revenant@zxingobjc` |
 | `emulator` | the emulator, which boots a firmware's userland on macOS arm64 |
 | `emulator-guest` | the guest programs, `revenant-runner` and `revenant-sblaunch` |
-| `firmware-tools` | `revenant-firmware`, which decrypts the FileVault root filesystems, the Apple Encrypted Archives and the IMG3 kernelcaches of firmware, built from the `firmware-tools` folder of this repository at a pinned commit |
+| `firmware-tools` | `revenant-firmware`, which decrypts the FileVault root filesystems, the Apple Encrypted Archives and the IMG3 kernelcaches of firmware, built from [`revenant-ios/firmware-tools`](https://github.com/revenant-ios/firmware-tools) at a pinned commit |
 | `iphoneos-firmware` | the root filesystem, its list of Mach-O libraries and the decoded kernelcache of one Apple firmware, named `release+device` (`6.0+iPod4.1`, `6.1.3+iPhone4.1`, `6.0+iPhone5.1`, `7.0.1+iPhone6.1`), from the restore archive on Apple's servers checked by its sha256, decrypted with the keys of the Apple Wiki pinned in the recipe. The import check, the Backports generator and the emulator read it |
 | `swiftshader` | the CPU Vulkan driver OpenGL ES is drawn through in the emulator |
 

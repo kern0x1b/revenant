@@ -73,7 +73,7 @@ Our code is a target of its component, and the component's `xmake.lua` defines i
 
 External code stays a package: `combine` (OpenCombine with our patches in `patches/`), `micro-ecc` (the upstream library, unmodified), and the rest of `packages/`.
 
-A package of our own code is allowed only as a **thin wrapper**: a recipe with no url, whose `on_install` generates a project that includes one component and installs that component's targets, and that holds no sources and no build logic of its own. `emulator`, `emulator-guest` and `firmware-tools` are wrappers of this kind, and the addon's rules and plugins take them by name, as they take any package. The layout check (`tools/layout.lua`) enforces it: a recipe with no url must be a wrapper, or be listed in `FROM_THE_USER` (it installs from a file the user names and checks that file's checksum) or in `UNCONVERTED`.
+A package of our own code is allowed only as a **thin wrapper**: a recipe with no url, whose `on_install` generates a project that includes one component and installs that component's targets, and that holds no sources and no build logic of its own. `emulator` and `emulator-guest` are wrappers of this kind, and the addon's rules and plugins take them by name, as they take any package. The host tool `firmware-tools` is not in this repository: it is [its own repository](https://github.com/revenant-ios/firmware-tools), built by its package at a pinned commit. The layout check (`tools/layout.lua`) enforces it: a recipe with no url must be a wrapper, or be listed in `FROM_THE_USER` (it installs from a file the user names and checks that file's checksum) or in `UNCONVERTED`.
 
 The rules behind this layout, and the check that enforces each, are in [placement rules](#placement-rules) below.
 
