@@ -40,8 +40,6 @@ package("swift")
 
     local host_deployment = "13.0"
 
-    add_configs("recipe", {description = "The digest of this recipe, so a changed flag is a different compiler.", default = hash.strhash128(hash.sha256(path.join(os.scriptdir(), "xmake.lua"))), type = "string", readonly = true})
-
     on_source(function (package)
         import("revenant.package_recipes", {anonymous = true}).own_cache(package)
     end)
