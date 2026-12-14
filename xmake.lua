@@ -16,6 +16,9 @@ local component = get_config("component")
 local whole = component == ""
 
 add_repositories("revenant " .. (os.getenv("REVENANT_REPO") or "."))
+add_repositories("xmake-luals https://github.com/gabriel-andreescu/xmake-luals.git")
+add_addons("xmake-luals 0.1.1")
+includes("@addon/xmake-luals/luals")
 includes("toolchain")
 
 option("tests", {type = "string", default = "host", values = {"host", "device"}, showmenu = true,
