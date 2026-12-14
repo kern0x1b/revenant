@@ -12,8 +12,8 @@ The xmake verbs the toolchain adds, their options and defaults, the verdicts and
 | `xmake compile-commands [-o FILE] [TARGETS]` | Writes `compile_commands.json` for the named targets. |
 | `xmake check [--staged \| --changed] [NAMES]` | Runs the project's checks. `--staged` and `--changed` limit them to the staged or changed files. |
 | `xmake check --install-hook` | Makes the git pre-commit hook run the staged checks. |
-| `xmake swift-sdk DIRECTORY` | Writes `DIRECTORY/revenant-ios.artifactbundle`, a Swift SDK for `armv7-apple-ios6.0`. |
-| `xmake bazel-toolchain [--backports=NAMES] DIRECTORY WORKSPACE` | Writes into `DIRECTORY` a Bazel repository and `revenant.bazelrc`, with which the Bazel workspace `WORKSPACE` builds C, Objective-C and Swift for `armv7-apple-ios6.0`, and with `rules_apple` an application of them. |
+| `xmake swift-sdk [--packages=NAMES] DIRECTORY` | Writes `DIRECTORY/revenant-ios.artifactbundle`, a Swift SDK for `armv7-apple-ios6.0`. |
+| `xmake bazel-toolchain [--platform=REQUIRES] [--platform-libraries=NAMES] [--metal-translator=REQUIRES] DIRECTORY WORKSPACE` | Writes into `DIRECTORY` a Bazel repository and `revenant.bazelrc`, with which the Bazel workspace `WORKSPACE` builds C, Objective-C and Swift for `armv7-apple-ios6.0`, and with `rules_apple` an application of them. |
 
 ## bazel-toolchain
 
@@ -40,8 +40,8 @@ libraries are marked `MH_DEAD_STRIPPABLE_DYLIB`, so an image loads by `@rpath` o
 Objective-C which take nothing from them neither. The link names `libc++` first, which re-exports `libc++abi`, so an
 image which takes a symbol of `libc++abi`, as a thread-local variable does, loads `libc++`, and that loads `libc++abi`.
 An image also links the
-Backports libraries `--backports` names, comma separated, `FoundationBackports` without it: they are the config
-`libraries` of `revenant@backports`, and an image loads them where the phone has them installed, under
+libraries `--platform-libraries` names, comma separated, the platform package's own without it: they are the config
+`libraries` of the package `--platform` requires (`revenant@backports` by default), and an image loads them where the phone has them installed, under
 `/private/var/revenant/lib/org.revenant.backports/`.
 
 When the root module names `rules_apple`, it has to name `apple_support` with `bazel_dep` too. The rc file then gives
@@ -183,9 +183,9 @@ A package is built with the swift.org toolchain of the version of revenant's com
     swift build --swift-sdk revenant-ios --build-system native
 
 The bundle sets the deployment target 6.0, whatever the manifest declares, and no availability floor. It links the
-backport packages that the project running `xmake swift-sdk` requires with `add_requires`, with the flags the addon
-gives an xmake target for them. It finds them by the package's name, under any alias, and stops when the project
-requires one of them twice. The program names those libraries by their install names under
+packages `--packages` names, empty by default, which the project running `xmake swift-sdk` requires with `add_requires`,
+with the flags the addon gives an xmake target for them. It finds them by the package's name, under any alias, and stops
+when the project requires one of them twice. The program names those libraries by their install names under
 `/private/var/revenant/lib/<package>/`, so the phone must have the packages installed; nothing copies them beside the program.
 
 The program links the Swift runtime, libc++ and libc++abi as shared libraries by `@rpath`, and a debug build
