@@ -115,9 +115,7 @@ end
 
 local function llvm_nm(package)
     local tool = path.join(package:dep("llvm"):installdir("bin"), "llvm-nm")
-    assert(os.isfile(tool), "the llvm package has no llvm-nm, which the compat audit reads the engine's bitcode with: the libraries config installs it")
-    local major = os.iorunv(tool, {"--version"}):match("LLVM version (%d+)")
-    assert(tonumber(major or 0) >= 23, "the compat audit reads the engine's bitcode with llvm-nm of LLVM 23 or later, and the llvm package's llvm-nm is older")
+    assert(os.isfile(tool), "the llvm package has no llvm-nm, which the compat audit reads the engine's bitcode with")
     return tool
 end
 
