@@ -7,23 +7,18 @@ description: Use when a task has to run on a real jailbroken legacy iPhone or iP
 
 Run from the top of the checkout with `xmake`. The device's address is in `device.env` (or `device.NAME.env` with
 several devices); git ignores both. Template: `frameworks/WebKit/tests/data/device.env.example`. A new worktree has
-none: copy the main checkout's, never commit one. Variables: `DEVICE_HOST`, `DEVICE_PORT`, `DEVICE_UDID` (USB tunnel
-and claims), `DEVICE_PASSWORD` (unset for an SSH key).
+none: copy the main checkout's, never commit one. Variables: `DEVICE_HOST`, `DEVICE_PORT`, `DEVICE_UDID` (USB tunnel), `DEVICE_PASSWORD` (unset for an SSH key).
 
-## Claim first
+## Before a run
 
-Every device action refuses a device another holder has claimed.
+Use the device only inside a window the coordinator gave you; one session at a time.
 
-- `export REVENANT_DEVICE_HOLDER=<your name>` for the shell.
-- `xmake device list`: devices, UDIDs, tunnel ports, claims.
-- `xmake device --minutes=30 claim`: check its exit code before a run. `-d NAME` picks `device.NAME.env`.
-- `xmake device release`: erases `/var/root/revenant-scratch/<holder>/` on the device, then drops the claim.
-
-Claims live in `~/.revenant/devices`, shared by every worktree.
+- `xmake device list`: devices, UDIDs, tunnel ports. `-d NAME` picks `device.NAME.env`.
+- Files a check puts on the device go to `/var/root/revenant-scratch/`; remove them when the check is done.
 
 ## Lock again
 
-A session that unlocked the device locks it before it ends, in the same turn that releases the claim, even when the
+A session that unlocked the device locks it before it ends, before the window ends, even when the
 run failed: `xmake device run '/private/var/revenant/libexec/revenant-unlock lock'`. `revenant-unlock status` prints `locked`,
 `unlocked` or `passcode`.
 

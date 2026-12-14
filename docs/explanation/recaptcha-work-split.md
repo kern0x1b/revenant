@@ -28,7 +28,7 @@ so no block below concerns loading the SDK into the app's own process.
   A block's own check is a fixture beside it, in the same shape: a Swift program compiled for `arm64-apple-ios12.0`,
   translated with the guest images, run on the device, and a list of `ok <name>` lines that the check expects.
 - The repository's rules hold: forward-only git, one commit per component, the host tests before a push, scratch and
-  build output under the private cache, the device claimed through the skill `device-session`.
+  build output under the private cache, the device used through the skill `device-session`.
 
 ## Building the guest runtime
 
