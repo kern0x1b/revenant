@@ -1,5 +1,5 @@
 package("network")
-    set_homepage("https://github.com/kern0x1b/revenant/tree/main/frameworks/Backports")
+    set_homepage("https://github.com/revenant-ios/revenant/tree/main/frameworks/Backports")
     set_description("The Network framework's Swift module as one dylib a port writes `import Network` for, built against the revenant@swift-runtime a port carries: the endpoints, the path monitor, and connections over TCP and UDP sockets; TLS is not yet backported")
     set_license("MIT")
     set_policy("package.strict_compatibility", true)
