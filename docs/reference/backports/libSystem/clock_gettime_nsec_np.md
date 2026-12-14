@@ -6,7 +6,7 @@ without a guard.
 
 `libSystemBackports.dylib` exports `_clock_gettime_nsec_np` (`src/libSystem/RevenantClockGettimeNsecNp.c`) as `BACKPORT_IMPL`: the trampoline
 calls the release's function where it exists and the library's elsewhere. The body is `revenant_clock_gettime_nsec_np` of `apple-compat`
-(`toolchain/src/apple-compat/src/clock_gettime_nsec_np.c`) over the same `revenant_clock_gettime` that backs `clock_gettime` and
+(`toolchain:src/apple-compat/src/clock_gettime_nsec_np.c`) over the same `revenant_clock_gettime` that backs `clock_gettime` and
 `clock_getres`, so there is one implementation.
 
 ## The clocks

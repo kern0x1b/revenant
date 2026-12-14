@@ -1,7 +1,7 @@
 -- The air2es target, for a configure of the checkout with --air2es=y and for the project revenant@air2es generates,
 -- which has no requirement of its own and names the LLVM of the package's dependency with --air2es_llvm.
 option("air2es_llvm", {type = "string", default = "",
-    description = "The folder of an installed revenant@llvm with its libraries, for a project that does not require it."})
+    description = "The folder of an installed toolchain@llvm with its libraries, for a project that does not require it."})
 
 rule("air2es.llvm")
     on_config(function (target)

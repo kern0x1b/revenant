@@ -1,7 +1,7 @@
 set_project("swiftui-surface")
 local root = path.absolute(os.getenv("REVENANT_REPO") or path.join(os.scriptdir(), "../../../.."))
 includes(path.join(root, "pin.lua"))
-add_requires("revenant@swift-syntax", {alias = "swift-syntax"})
+add_requires("toolchain@swift-syntax", {alias = "swift-syntax"})
 set_allowedplats("macosx")
 set_allowedarchs("macosx|arm64")
 
@@ -12,9 +12,9 @@ target("surftool")
     on_build(function (target)
         local config = import("core.project.config")
         local envs = target:pkg("swift-syntax"):envs() or {}
-        local syntax = assert(table.wrap(envs.REVENANT_SWIFT_SYNTAX)[1], "revenant@swift-syntax names no build of itself; reinstall it")
-        local swiftc = assert(table.wrap(envs.REVENANT_HOST_SWIFTC)[1], "revenant@swift-syntax names no host compiler")
-        local shims = assert(table.wrap(envs.REVENANT_SWIFT_SYNTAX_SHIMS)[1], "revenant@swift-syntax names no shim headers")
+        local syntax = assert(table.wrap(envs.REVENANT_SWIFT_SYNTAX)[1], "toolchain@swift-syntax names no build of itself; reinstall it")
+        local swiftc = assert(table.wrap(envs.REVENANT_HOST_SWIFTC)[1], "toolchain@swift-syntax names no host compiler")
+        local shims = assert(table.wrap(envs.REVENANT_SWIFT_SYNTAX_SHIMS)[1], "toolchain@swift-syntax names no shim headers")
         local output = path.join(path.absolute(config.get("builddir"), os.projectdir()), target:plat(), target:arch(), config.mode(), target:filename())
         os.mkdir(path.directory(output))
         os.vrunv(swiftc, table.join({"-O", "-module-name", "surftool", "-target", "arm64-apple-macosx13.0", "-I", path.join(syntax, "swift", "host"),

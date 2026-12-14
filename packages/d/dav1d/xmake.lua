@@ -6,7 +6,7 @@ package("dav1d")
 
     add_urls("https://github.com/videolan/dav1d/archive/330e20672e85f9de1678dccd6957845898ef57a1.tar.gz")
     add_versions("1.5.0-23", "58f57e57a5b614484d8faf908eff09b5fa133026bd099cfda2664f19d7208e02")
-    add_deps("revenant@meson", {kind = "binary", host = true})
+    add_deps("toolchain@meson", {kind = "binary", host = true})
     add_deps("ninja", {kind = "binary", host = true})
     add_links("dav1d")
 

@@ -4,7 +4,7 @@ local backports = path.absolute(path.join(os.scriptdir(), ".."))
 function main()
     local out = workspace.run("backports-tests", "LibSystemAt")
     local source = path.join(backports, "src", "libSystem")
-    local compat = import("revenant.apple.compat", {anonymous = true}).sources()
+    local compat = path.join(os.projectdir(), "frameworks", "AppleCompat", "src", "apple-compat")
     local fixture = path.join(backports, "tests", "libsystem_at", "main.c")
     local binary = path.join(out, "libsystem_at")
     os.vrunv("xcrun", {"clang", "-std=gnu11", "-Wall", "-Werror", "-I", path.join(backports, "src"), "-I", source,

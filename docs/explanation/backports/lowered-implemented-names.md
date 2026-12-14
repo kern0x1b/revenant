@@ -81,7 +81,7 @@ Some Swift members of the SDK exist only in its `.swiftinterface` files. Two of 
 - The `Notification.Name` members of AVFoundation are declared in the SDK's `AVFoundation.swiftinterface`. The `swift-runtime`
   package copies those extensions into the AVFoundation overlay, so a new SDK brings its names without a change here.
 - The `attachments` of `CMSampleBuffer`, `CMBlockBuffer` and `CVBuffer` (`CMAttachmentBearerProtocol`) are written in
-  `toolchain/src/swift-runtime/overlay/CoreMedia/CMAttachmentBearer.swift`, over the CoreMedia attachment functions that exist
+  `toolchain:src/swift-runtime/overlay/CoreMedia/CMAttachmentBearer.swift`, over the CoreMedia attachment functions that exist
   since iOS 4. `propagated` and `nonPropagated` are the two modes of `CMCopyDictionaryOfAttachments`, which returns only the
   attachments of the mode it is asked for.
 
@@ -195,12 +195,12 @@ Backports implement loses the macro.
 
 ## Enumerations the SDK does not freeze
 
-The overlays mark the enumerations that the SDK does not freeze with `@nonexhaustive`. `toolchain/tests/addon/overlay_enums_test.lua`
+The overlays mark the enumerations that the SDK does not freeze with `@nonexhaustive`. `toolchain:tests/addon/overlay_enums_test.lua`
 finds them by comparing each overlay module with the SDK's through `swift-api-digester`, and compiles a client of each.
 
 The type checker honours `@nonexhaustive`, but SIL generation decides whether a `default` is reachable, so a `default` after every
 case still draws a diagnostic there. Until the compiler honours the attribute, `PresentationIntent.Kind` in
-`toolchain/src/swift-runtime/overlay/Foundation/PresentationIntent.swift` has one more case, `_nonfrozen`, marked
+`toolchain:src/swift-runtime/overlay/Foundation/PresentationIntent.swift` has one more case, `_nonfrozen`, marked
 `@available(*, unavailable)`. No code can name it, and a `default` compiles without a diagnostic.
 
 ## Limit: a word that only a comment contains

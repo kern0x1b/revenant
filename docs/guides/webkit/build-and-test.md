@@ -71,7 +71,7 @@ Each is an xmake package in `packages/`, built for armv7 and iOS 6 by its recipe
 | `brotli` | 1.2.0 |
 | `wasm3` | 0.9.1-beta.1 |
 
-ICU is built with its data trimmed to the languages listed in `toolchain/modules/revenant/icu_data.lua`, which the
+ICU is built with its data trimmed to the languages listed in `toolchain:modules/revenant/icu_data.lua`, which the
 install step of `packages/i/icu/xmake.lua` runs.
 
 `libios6compat.a` holds the port's own compatibility code from `frameworks/WebKit/src/compat/`,

@@ -3,9 +3,8 @@ local fixtures
 local PROJECT = [[
 local revenant = "%s"
 add_repositories("revenant " .. revenant)
-includes(path.join(revenant, "toolchain"))
+includes(path.join(revenant, "pin.lua"))
 set_config("apple_minimum", "6.0")
-includes(path.join(revenant, "toolchain", "includes", "apple-ios"))
 set_allowedplats("iphoneos")
 set_allowedarchs("iphoneos|armv7")
 set_defaultplat("iphoneos")

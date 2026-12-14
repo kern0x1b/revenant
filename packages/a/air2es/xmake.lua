@@ -4,7 +4,7 @@ package("air2es")
     set_description("air2es: translates the AIR of a Metal render library into the OpenGL ES 2 folder (<metallib>.es2/) which the Metal port loads")
     set_license("MIT")
     set_policy("package.strict_compatibility", true)
-    add_deps("revenant@llvm 21.1.6", {alias = "llvm", host = true})
+    add_deps("toolchain@llvm 21.1.6", {alias = "llvm", host = true})
 
     on_fetch(function (package, opt)
         if opt.system then
@@ -28,7 +28,7 @@ package("air2es")
                                     "--air2es_llvm=" .. package:dep("llvm"):installdir()}, {curdir = project})
         os.vrunv(os.programfile(), {"build", "-P", project, "-y", "air2es"}, {curdir = project})
         os.vrunv(os.programfile(), {"install", "-P", project, "-y", "-o", package:installdir(), "air2es"}, {curdir = project})
-        os.vcp(path.join(root, "toolchain", "LICENSE"), path.join(package:installdir("licenses"), "LICENSE"))
+        os.vcp(path.join(root, "LICENSE"), path.join(package:installdir("licenses"), "LICENSE"))
     end)
 
     on_test(function (package)
