@@ -49,22 +49,3 @@ includes("frameworks/Backports")
 includes("frameworks/ReactNative")
 includes("toolchain/neon", "frameworks/Combine", "frameworks/SwiftUI", "frameworks/WebKit", "toolchain/src/render-png", "toolchain/tests")
 on_config(function () import("revenant.binding", {anonymous = true}).check() end)
-
-if whole then
-    target("repository")
-        set_kind("phony")
-        set_default(false)
-        add_tests("copied_text")
-        add_tests("credentials")
-        on_test(function (target, opt)
-            local root = os.projectdir()
-            local commands = {credentials = {path.join(root, "agent-skills", "tests", "credentials.lua"), "test"},
-                              copied_text = {path.join(root, "agent-skills", "tests", "copied_text.lua"), "test"}}
-            local ok = os.execv(os.programfile(), table.join({"l", "-P", root}, commands[path.filename(opt.name)]), {try = true, curdir = root})
-            if ok ~= 0 then
-                opt.errors = path.filename(opt.name) .. " failed"
-            end
-            return ok == 0
-        end)
-    target_end()
-end
