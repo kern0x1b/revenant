@@ -7,10 +7,6 @@ package("swift-system")
     add_urls("https://github.com/revenant-ios/swift-system/archive/8158f55678ef267202d85828aa18c47dae667b78.tar.gz")
     add_versions("1.8.1", "c5516399c9c679a4209d129e0acf5d2f28e135f6474c98e13d8b172593820c7d")
 
-    includes(path.join(os.scriptdir(), "port", "digest.lua"))
-    add_configs("sources", {description = "The digest of this recipe, its patches and the apple-compat calls it builds, so a changed step is a different package.",
-                            default = swift_system_sources_digest, type = "string", readonly = true})
-
     on_load("iphoneos", function (package)
         package:add("deps", "revenant@swift-runtime", {alias = "swift-runtime"})
         package:add("deps", "revenant@apple-compat", {alias = "apple-compat"})
