@@ -1,5 +1,5 @@
 local layout = import("revenant.apple.device_layout", {anonymous = true})
-local runs = import("runs", {rootdir = path.join(os.scriptdir(), "..", "..", "..", "..", "..", "toolchain", "tests", "common"), anonymous = true})
+local runs = import("revenant.emulate_runs", {anonymous = true})
 
 local PROGRAM = "emulatetlsprobe"
 local NO_GCM = {"0x009c", "0x009d", "0xc02b", "0xc02c", "0xc02f", "0xc030"}

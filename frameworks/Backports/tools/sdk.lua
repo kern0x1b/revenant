@@ -84,7 +84,8 @@ end
 
 local FACTS = {"ast.lua", "facts.lua", "public.lua", "sdk.lua"}
 
-local FACTS_EXTERNAL = {["async.runjobs"] = true, ["core.base.json"] = true, ["revenant.workspace"] = true, ["revenant.retention"] = true, ["revenant.analysis_cache"] = true}
+local FACTS_EXTERNAL = {["async.runjobs"] = true, ["core.base.json"] = true, ["revenant.workspace"] = true, ["revenant.retention"] = true, ["revenant.analysis_cache"] = true,
+                        ["revenant.apple.sdk"] = true, ["revenant.data"] = true}
 
 function facts_files()
     return table.clone(FACTS)
@@ -163,26 +164,15 @@ function facts_digest()
         for _, name in ipairs(FACTS) do
             table.insert(digests, name .. "=" .. hash.sha256(path.join(os.scriptdir(), name)))
         end
+        table.insert(digests, "identity=" .. hash.sha256(import("revenant.data", {anonymous = true}).modules("apple", "sdk.lua")))
         table.sort(digests)
         facts_digest_memo = string.sub(hash.strhash128(table.concat(digests, ";")), 1, 16)
     end
     return facts_digest_memo
 end
 
-local identity_memo = {}
-
 function sdk_identity(sdk)
-    local real = retention().real_path(sdk)
-    if identity_memo[real] == nil then
-        local lines = {}
-        for _, file in ipairs(os.files(path.join(real, "**"))) do
-            local content = os.islink(file) and ("link " .. os.readlink(file)) or hash.sha256(file)
-            table.insert(lines, path.relative(file, real) .. "=" .. content)
-        end
-        table.sort(lines)
-        identity_memo[real] = string.sub(hash.strhash128(table.concat(lines, "\n")), 1, 32)
-    end
-    return identity_memo[real]
+    return import("revenant.apple.sdk", {anonymous = true}).sdk_identity(sdk)
 end
 
 function build_root()
