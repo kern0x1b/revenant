@@ -13,6 +13,7 @@ local USAGE = [[usage: xmake l -P . frameworks/ReactNative/tools/inputs.lua make
 local app_config = import("app_config", {rootdir = os.scriptdir(), anonymous = true})
 local json = import("core.base.json")
 local expo_json = import("expo_json", {rootdir = os.scriptdir(), anonymous = true})
+local preamble = import("preamble", {rootdir = os.scriptdir(), anonymous = true})
 
 local INPUTS = {"codegen", "rn-codegen", "rn-src", "rn-headers", "lib-headers", "expo-jsi", "expo-pods", "expo-core", "expo-src", "nitro", "unistyles", "keyboard", "screens", "app-assets", "app-components", "app-manifest"}
 
@@ -77,19 +78,11 @@ end
 function install_packages()
     local probe = path.join(cache_root(), "react-native-inputs", "probe")
     os.mkdir(probe)
-    local toolchain_link = path.join(probe, "toolchain")
-    if not os.isdir(toolchain_link) then
-        os.ln(path.join(checkout(), "toolchain"), toolchain_link)
-    end
-    local lines = {
+    local lines = table.join({
         'set_project("rninputs")',
         'set_xmakever("3.1.2")',
-        'add_rules("mode.release")',
-        string.format('add_repositories("revenant %s")', checkout()),
-        string.format('includes(%q)', path.join(checkout(), "toolchain")),
-        'set_config("apple_minimum", "6.0")',
-        string.format('includes(%q)', path.join(checkout(), "toolchain", "includes", "apple-ios"))
-    }
+        'add_rules("mode.release")'
+    }, preamble.lines(checkout()))
     local names = {}
     for _, item in ipairs(PROBE_REQUIRES) do
         table.insert(lines, string.format('add_requires("%s", {alias = "%s"})', item[2], item[1]))
@@ -126,14 +119,10 @@ function swift_header(spec)
     local dir = path.join(cache_root(), "react-native-inputs", "swift", spec.name)
     os.tryrm(dir)
     os.mkdir(dir)
-    local lines = {
+    local lines = table.join({
         string.format("set_project(%q)", "rninputs-" .. spec.name),
-        'set_xmakever("3.1.2")',
-        string.format('add_repositories("revenant %s")', checkout()),
-        string.format('includes(%q)', path.join(checkout(), "toolchain")),
-        'set_config("apple_minimum", "6.0")',
-        string.format('includes(%q)', path.join(checkout(), "toolchain", "includes", "apple-ios"))
-    }
+        'set_xmakever("3.1.2")'
+    }, preamble.lines(checkout()))
     local requires = {}
     for _, target in ipairs(spec.targets) do
         for _, package in ipairs(target.packages) do

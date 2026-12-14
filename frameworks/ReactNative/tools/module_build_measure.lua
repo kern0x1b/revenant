@@ -9,6 +9,8 @@
 import("core.base.json")
 
 local workspace = import("revenant.workspace", {anonymous = true})
+local preamble = import("preamble", {rootdir = os.scriptdir(), anonymous = true})
+local recipes = import("recipes", {rootdir = os.scriptdir(), anonymous = true})
 local ROOT = path.absolute(path.join(os.scriptdir(), "..", "..", ".."))
 local SRC = path.join(ROOT, "frameworks", "ReactNative", "src")
 local RESULTS = path.join(ROOT, "build", "react-native", "module-build.json")
@@ -19,11 +21,7 @@ local SOURCE_EXTENSIONS = {m = true, mm = true, c = true, cpp = true, swift = tr
 local PROBE_PROJECT = [[
 set_project("module-probe")
 set_version("0.0.1")
-local root = os.getenv("REVENANT_REPO")
-add_repositories("revenant " .. root)
-includes(path.join(root, "toolchain"))
-set_config("apple_minimum", "6.0")
-includes(path.join(root, "toolchain", "includes", "apple-ios"))
+%s
 set_allowedplats("iphoneos")
 set_allowedarchs("iphoneos|armv7")
 set_defaultplat("iphoneos")
@@ -39,11 +37,7 @@ target("probe")
 local BUILD_PROJECT = [[
 set_project("module-build")
 set_version("0.0.1")
-local root = os.getenv("REVENANT_REPO")
-add_repositories("revenant " .. root)
-includes(path.join(root, "toolchain"))
-set_config("apple_minimum", "6.0")
-includes(path.join(root, "toolchain", "includes", "apple-ios"))
+%s
 set_allowedplats("iphoneos")
 set_allowedarchs("iphoneos|armv7")
 set_defaultplat("iphoneos")
@@ -72,7 +66,7 @@ local function recipe_file(id)
     if id:startswith("@") then
         return nil
     end
-    return path.join(ROOT, "packages", id:sub(1, 1), id, "xmake.lua")
+    return recipes.recipe(ROOT, id)
 end
 
 local function patch_files(file)
@@ -247,7 +241,7 @@ local function build_row(id, folder)
     local envs = {REVENANT_REPO = ROOT}
     local probe_dir = path.join(folder, "probe")
     os.mkdir(probe_dir)
-    io.writefile(path.join(probe_dir, "xmake.lua"), PROBE_PROJECT:format(id))
+    io.writefile(path.join(probe_dir, "xmake.lua"), PROBE_PROJECT:format(table.concat(preamble.lines(ROOT), "\n"), id))
     local probe_log = path.join(folder, "probe.log")
     local installdir_file = path.join(folder, "installdir.txt")
     local probe_envs = table.join(envs, {MODULE_PROBE = installdir_file})
@@ -261,7 +255,7 @@ local function build_row(id, folder)
     end
     local build_dir = path.join(folder, "build")
     os.mkdir(build_dir)
-    io.writefile(path.join(build_dir, "xmake.lua"), BUILD_PROJECT:format(id, quoted({path.join(installdir, "ios")}), quoted(files)))
+    io.writefile(path.join(build_dir, "xmake.lua"), BUILD_PROJECT:format(table.concat(preamble.lines(ROOT), "\n"), id, quoted({path.join(installdir, "ios")}), quoted(files)))
     local log = path.join(folder, "build.log")
     if xmake_in(build_dir, {"f", "-P", build_dir, "-y", "-c", "-p", "iphoneos", "-a", "armv7"}, log, envs) ~= 0 then
         return false, "configure failed: " .. first_errors(log)

@@ -1,5 +1,13 @@
 local layout = import("revenant.apple.device_layout", {anonymous = true})
 
+function ldid_program()
+    local package = import("core.project.project").required_package("ldid")
+    if not package then
+        raise("ldid is not required by this checkout's configuration: configure the project with xmake f -P . first")
+    end
+    return path.join(package:installdir(), "bin", "ldid")
+end
+
 local USAGE = [[usage: xmake l -P . frameworks/ReactNative/tools/host_install.lua stage --app BUILT.app --backports DIR|STORE [--key BUILDHASH] --manifest DIR --output DIR [--bundle-id ID]
        xmake l -P . frameworks/ReactNative/tools/host_install.lua stage --app BUILT.app --packages DIR[,DIR...] --manifest DIR --output DIR [--bundle-id ID]
        xmake l -P . frameworks/ReactNative/tools/host_install.lua deploy --archive FILE --bundle-id ID [--bundle FILE] [--conf KEY=VALUE,...] [--packages FILE] [--provided NAME]
@@ -556,10 +564,7 @@ local function stage_shared(options)
         table.insert(retargets, staged)
         os.vrunv("install_name_tool", retargets)
     end
-    local ldid = os.iorunv("sh", {"-c", "ls \"$1\"/xmake-global/.xmake/packages/l/ldid/*/*/bin/ldid | head -1", "sh", os.getenv("REVENANT_CACHE") or ""}):trim()
-    if ldid ~= "" then
-        os.vrunv(ldid, signing_arguments(path.join(os.scriptdir(), "data", "rnhost.entitlements"), 1, path.join(target, executable)))
-    end
+    os.vrunv(ldid_program(), signing_arguments(path.join(os.scriptdir(), "data", "rnhost.entitlements"), 1, path.join(target, executable)))
     import("core.base.json").savefile(path.join(output, "host-packages.json"), {packages = packages, backport_imports = sorted_imports(imports)})
     local archive = path.join(output, "host.tgz")
     os.execv("tar", {"czf", archive, "-C", output, path.filename(built)}, {envs = {COPYFILE_DISABLE = "1"}})
@@ -602,7 +607,7 @@ function stage(options)
     os.mkdir(output)
     os.vrunv("cp", {"-cR", built, target})
     os.vrunv("cp", {"-R", path.join(path.absolute(options.manifest), "EXConstants.bundle"), target .. "/"})
-    local ldid = os.iorunv("sh", {"-c", "ls \"$1\"/xmake-global/.xmake/packages/l/ldid/*/*/bin/ldid | head -1", "sh", os.getenv("REVENANT_CACHE") or ""}):trim()
+    local ldid = ldid_program()
     local frameworks = path.join(target, "Frameworks")
     os.mkdir(frameworks)
     for _, name in ipairs(libraries) do
@@ -668,11 +673,9 @@ function stage(options)
     for _, file in ipairs(os.files(path.join(frameworks, "libswift*.dylib"))) do
         check_dependent_versions(file, io.readfile(file, {encoding = "binary"}), images)
     end
-    if ldid ~= "" then
-        local entitlements = path.join(os.scriptdir(), "data", "rnhost.entitlements")
-        for index, file in ipairs(files) do
-            os.vrunv(ldid, signing_arguments(entitlements, index, file))
-        end
+    local entitlements = path.join(os.scriptdir(), "data", "rnhost.entitlements")
+    for index, file in ipairs(files) do
+        os.vrunv(ldid, signing_arguments(entitlements, index, file))
     end
     local archive = path.join(output, "host.tgz")
     os.execv("tar", {"czf", archive, "-C", output, path.filename(built)}, {envs = {COPYFILE_DISABLE = "1"}})

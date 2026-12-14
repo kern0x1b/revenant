@@ -17,6 +17,8 @@ local INPUTS = {"app-assets", "app-components", "app-manifest", "codegen", "expo
 
 local json = import("core.base.json")
 local workspace = import("revenant.workspace", {anonymous = true})
+local preamble = import("preamble", {rootdir = os.scriptdir(), anonymous = true})
+local recipes = import("recipes", {rootdir = os.scriptdir(), anonymous = true})
 
 local PATCH_MARKERS = {
     {"React/Fabric/Mounting/ComponentViews/TextInput/RCTTextInputUtils.mm", 'attributedString.string ?: @""'},
@@ -474,13 +476,7 @@ function clone_project(src, dst, new_cache, old_cache, old_checkout, bundle_id)
 end
 
 function probe_header(root)
-    return {
-        'set_xmakever("3.1.2")',
-        'add_rules("mode.release")',
-        string.format('add_repositories("revenant %s")', root),
-        string.format('includes(%q)', path.join(root, "toolchain")),
-        'set_config("apple_minimum", "6.0")',
-        string.format('includes(%q)', path.join(root, "toolchain", "includes", "apple-ios"))}
+    return table.join({'set_xmakever("3.1.2")', 'add_rules("mode.release")'}, preamble.lines(root))
 end
 
 function react_native_probe_text(root)
@@ -536,7 +532,7 @@ function install_react_native(folder, cache)
     local probe = path.join(folder, "build", "pkg-probe")
     os.mkdir(probe)
     local text = react_native_probe_text(checkout())
-    local installdir = reusable_answer(probe, text, path.join(checkout(), "packages", "r", "react-native"))
+    local installdir = reusable_answer(probe, text, recipes.folder(checkout(), "react-native"))
         or run_probe(probe, text, cache, "react-native 0.86.3")
     return link_react_native(folder, installdir)
 end
@@ -545,7 +541,7 @@ function install_recipe(folder, cache, name, version)
     local probe = path.join(folder, "build", "pkg-probe-" .. name)
     os.mkdir(probe)
     local text = recipe_probe_text(checkout(), name, version)
-    return reusable_answer(probe, text, path.join(checkout(), "packages", name:sub(1, 1), name))
+    return reusable_answer(probe, text, recipes.folder(checkout(), name))
         or run_probe(probe, text, cache, name .. " " .. version)
 end
 
@@ -666,15 +662,14 @@ function command_status(arguments, options)
     return ok and 0 or 1
 end
 
-function newest(pattern, marker)
-    local found = {}
-    for _, dir in ipairs(os.dirs(pattern)) do
-        if path.filename(dir):match("^%x+$") and os.exists(path.join(dir, marker)) then
-            table.insert(found, dir)
-        end
-    end
-    table.sort(found, function (a, b) return os.mtime(a) < os.mtime(b) end)
-    return found[#found]
+function required_installdir(name)
+    local package = import("core.project.project").required_package(name)
+    return package and package:installdir() or nil
+end
+
+function swiftui_folder()
+    local installdir = required_installdir("swiftui")
+    return installdir and path.join(installdir, "lib", "swift", "iphoneos") or nil
 end
 
 function real_packages(names)
@@ -688,7 +683,7 @@ function real_packages(names)
 end
 
 function recipe_version(name)
-    local recipe = path.join(checkout(), "packages", name:sub(1, 1), name, "xmake.lua")
+    local recipe = recipes.recipe(checkout(), name)
     local version = os.isfile(recipe) and io.readfile(recipe):match('add_versions%("([^"]+)"')
     if not version then
         raise("%s has no recipe in packages/, so the isolated build cannot take its sources from a revenant install", name)
@@ -711,7 +706,7 @@ function patched_pods(folder, cache, manifest, taken)
     for _, entry in ipairs(manifest.pods or {}) do
         local package = entry:match("^(.-):") or entry
         local name = package:gsub("^@[^/]+/", "")
-        local recipe = path.join(checkout(), "packages", name:sub(1, 1), name, "xmake.lua")
+        local recipe = recipes.recipe(checkout(), name)
         if os.isfile(recipe) and not taken[name] then
             local version = recipe_version(name)
             local used = application_version(folder, package)
@@ -735,7 +730,7 @@ function build(folder, cache, options)
             raise("%s does not require %s for the modules that use it, so nothing is built; make the copy again", folder, pod.name)
         end
     end
-    local shared = options.shared or path.join(os.getenv("HOME"), "Git", "projects", "ios", "revenant", ".cache")
+    local shared = options.shared or os.getenv("REVENANT_CACHE") or path.join(checkout(), ".cache")
     local ci_backports = path.join(shared, "scratch", "rn-swift", "ci-backports", "libWebKitBackports.dylib")
     local pkgdirs = {ENRICHED_MARKDOWN.name .. "=" .. install_recipe(folder, path.absolute(cache), ENRICHED_MARKDOWN.name, ENRICHED_MARKDOWN.version)}
     for _, name in ipairs(real_packages(options.real)) do
@@ -759,8 +754,8 @@ function build(folder, cache, options)
     local env = build_environment({
         folder = folder, cache = path.absolute(cache), checkout = checkout(), real = options.real, hermes = hermes, pods = options.pods or table.concat(read_app_manifest(folder).pods or {}, ","),
         pkgdirs = table.concat(pkgdirs, ","),
-        engine = options.engine or newest(path.join(shared, "xmake-global", ".xmake", "packages", "w", "webkit-engine", "latest", "*"), path.join("frameworks", "JavaScriptCore.framework", "JavaScriptCore")),
-        swiftui = options.swiftui or path.join(newest(path.join(shared, "xmake-global", ".xmake", "packages", "s", "swiftui", "latest", "*"), path.join("lib", "swift", "iphoneos")), "lib", "swift", "iphoneos"),
+        engine = options.engine or required_installdir("webkit-engine"),
+        swiftui = options.swiftui or swiftui_folder(),
         backports = options.backports or (os.isfile(ci_backports) and ci_backports or nil)
     })
     local log = options.log or path.join(folder, "build", "isolated.log")

@@ -12,7 +12,7 @@ add_requires("revenant@yoga 0.86.3", {alias = "yoga"})
 
 target("rnscreens")
     add_rules("revenant::apple-ios")
-    add_rules("revenant::rn-codegen")
+    add_rules("react-native::rn-codegen")
     set_kind("static")
     set_default(false)
     set_values("rn.codegen.library", "react-native-screens")
