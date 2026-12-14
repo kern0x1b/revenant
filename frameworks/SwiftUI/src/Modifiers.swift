@@ -151,9 +151,22 @@ final class BackgroundNodeM: ContainerNode {
     override func mountContents() { inner.mount() }
 }
 
-struct EnvironmentModifier: NodeModifier {
+protocol EnvironmentWriting {
+    var apply: (inout EnvironmentValues) -> Void { get }
+    var onUpdate: ((EnvironmentValues) -> Void)? { get }
+}
+
+struct EnvironmentModifier: NodeModifier, EnvironmentWriting {
     let apply: (inout EnvironmentValues) -> Void
     let onUpdate: ((EnvironmentValues) -> Void)?
+    func makeModifierNode(_ content: any View, _ env: EnvironmentValues) -> Node { EnvironmentNode() }
+}
+
+public struct _EnvironmentKeyWritingModifier<Value>: NodeViewModifier, EnvironmentWriting {
+    let keyPath: WritableKeyPath<EnvironmentValues, Value>
+    let value: Value
+    var apply: (inout EnvironmentValues) -> Void { { $0[keyPath: keyPath] = value } }
+    var onUpdate: ((EnvironmentValues) -> Void)? { nil }
     func makeModifierNode(_ content: any View, _ env: EnvironmentValues) -> Node { EnvironmentNode() }
 }
 
@@ -164,7 +177,7 @@ final class EnvironmentNode: Node {
     override func update(_ view: any View, _ env: EnvironmentValues) {
         super.update(view, env)
         let m = view as! ModifiedViewLike
-        let e = m.modifierValue as! EnvironmentModifier
+        let e = m.modifierValue as! EnvironmentWriting
         var inner = env
         e.apply(&inner)
         e.onUpdate?(inner)

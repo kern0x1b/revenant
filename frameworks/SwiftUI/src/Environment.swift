@@ -84,6 +84,6 @@ struct IsSearchingKey: EnvironmentKey { static var defaultValue: Bool { false } 
 
 extension View {
     public func environment<Value>(_ keyPath: WritableKeyPath<EnvironmentValues, Value>, _ value: Value) -> some View {
-        _ModifiedView(content: self, modifier: EnvironmentModifier(apply: { $0[keyPath: keyPath] = value }, onUpdate: nil))
+        _ModifiedView(content: self, modifier: _EnvironmentKeyWritingModifier(keyPath: keyPath, value: value))
     }
 }

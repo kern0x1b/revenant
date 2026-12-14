@@ -62,7 +62,7 @@ func swipeButtons(_ view: any View, destructive: Bool = false, tint: UIColor? = 
     if let group = view as? GroupView { return group.childViews.flatMap { swipeButtons($0, destructive: destructive, tint: tint) } }
     if let modified = view as? ModifiedViewLike {
         var inner = tint
-        if let environment = modified.modifierValue as? EnvironmentModifier {
+        if let environment = modified.modifierValue as? EnvironmentWriting {
             var values = EnvironmentValues()
             environment.apply(&values)
             inner = values.tint ?? inner
