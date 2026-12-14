@@ -1,5 +1,5 @@
 package("cryptokit")
-    set_homepage("https://github.com/kern0x1b/revenant/tree/main/frameworks/Backports")
+    set_homepage("https://github.com/revenant-ios/revenant/tree/main/frameworks/Backports")
     set_description("The CryptoKit module of the iOS 26.2 SDK as one Swift module and dylib a port writes `import CryptoKit` for: swift-crypto's Crypto module re-exported, with the nested names the SDK declares and swift-crypto does not, built against the revenant@swift-runtime and revenant@swift-crypto a port carries. Secure Enclave types are not covered: the device class has no Secure Enclave")
     set_license("MIT")
     set_policy("package.strict_compatibility", true)
