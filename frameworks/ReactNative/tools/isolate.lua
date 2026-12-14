@@ -614,7 +614,7 @@ end
 local CONFIG_EXTENSIONS = {lua = true, json = true, toml = true, txt = true, cmake = true, sh = true, plist = true, patch = true, yaml = true}
 
 function checkout_state(root)
-    local listed = lines(os.iorunv("git", {"-C", root, "ls-files", "-co", "--exclude-standard", "--", "toolchain", "packages", "frameworks"}))
+    local listed = lines(os.iorunv("git", {"-C", root, "ls-files", "-co", "--exclude-standard"}))
     local inputs = {}
     for _, file in ipairs(listed) do
         local extension = file:match("%.([%w]+)$")

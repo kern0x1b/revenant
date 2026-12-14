@@ -24,10 +24,9 @@ if os.getenv("RN_DEPS_REPO") then
     add_requires("revenant@folly 2024.11.18.00", {alias = "folly"})
     add_requires("revenant@socketrocket 0.7.1", {alias = "socketrocket"})
 end
-includes(path.join(revenant, "toolchain"))
 set_config("apple_sdk", "26.2")
 set_config("apple_minimum", "6.0")
-includes(path.join(revenant, "toolchain", "includes", "apple-ios"))
+includes(path.join(revenant, "pin.lua"))
 on_config(function () import("revenant.binding", {anonymous = true}).check() end)
 set_allowedplats("iphoneos")
 set_allowedarchs("iphoneos|armv7")
