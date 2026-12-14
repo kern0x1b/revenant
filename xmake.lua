@@ -30,7 +30,7 @@ option("emulate", {default = false, showmenu = true,
 set_config("apple_minimum", "6.0")
 if is_plat("iphoneos") then
     includes(path.join("toolchain", "includes", "apple-ios"))
-    includes("emulator/src/guest")
+    includes("toolchain/src/guest")
     includes("toolchain/src/guest-memory")
     if has_config("emulate") then
         includes(path.join("toolchain", "includes", "emulate"))

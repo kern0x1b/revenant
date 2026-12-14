@@ -4,7 +4,7 @@ package("emulator-guest")
     set_license("MIT")
 
     local digests = {}
-    local sources = os.files(path.join(os.scriptdir(), "..", "..", "..", "emulator", "src", "guest", "*"))
+    local sources = os.files(path.join(os.scriptdir(), "..", "..", "..", "toolchain", "src", "guest", "*"))
     table.sort(sources)
     for _, file in ipairs(sources) do
         table.insert(digests, path.filename(file) .. "=" .. hash.sha256(file))
@@ -24,7 +24,7 @@ package("emulator-guest")
             "set_config(\"apple_minimum\", \"" .. toolchain:config("deployment") .. "\")",
             "includes(\"" .. path.join(root, "toolchain", "includes", "apple-ios") .. "\")",
             "option(\"component\", {type = \"string\", default = \"\"})",
-            "includes(\"" .. path.join(root, "emulator", "src", "guest") .. "\")",
+            "includes(\"" .. path.join(root, "toolchain", "src", "guest") .. "\")",
             "set_defaultplat(\"iphoneos\")",
             "set_defaultarchs(\"iphoneos|" .. package:arch() .. "\")",
             ""}, "\n"))
