@@ -1,7 +1,7 @@
 includes(path.join(os.scriptdir(), "..", "..", "modules", "revenant", "apple", "sdk.lua"))
 local named = get_config("apple_sdk") or ""
 local sdk = {name = "iphoneos-sdk", version = named ~= "" and named or apple_sdk_release()}
-for _, name in ipairs({"apple-compat", "activitykit", "appintents", "authenticationservices", "backports", "cloudkit", "createml", "cryptokit", "iosurface", "musickit", "network", "realityfoundation", "realitykit", "spatial", "storekit", "swift-crypto", "swift-data", "swift-embedded", "swiftui", "tipkit", "translation", "uniformtypeidentifiers", "weatherkit", "widgetkit"}) do
+for _, name in ipairs({"apple-compat", "swift-crypto", "swift-embedded"}) do
     add_requireconfs(name, {configs = {apple_sdk = sdk.version}})
     add_requireconfs("**." .. name, {configs = {apple_sdk = sdk.version}})
 end
@@ -16,15 +16,9 @@ end
 
 add_requireconfs("**.iphoneos-sdk", {override = true, version = sdk.version})
 
-includes(path.join(os.scriptdir(), "..", "..", "modules", "revenant", "apple", "requirements.lua"))
 -- strip runs on this machine, as ldid does, and strips every image of the build. The apple-ios toolchain names it as its strip
 -- tool when it loads, so every project with this toolchain requires it, the nested apple-compat project included.
 add_requires("revenant@cctools-strip 1030.6.3", {alias = "strip", host = true, system = false})
-if not compat_only then
-    if backports_package_required(get_config("component"), os.getenv("REVENANT_BACKPORTS_LIBRARIES")) then
-        add_requires("revenant@backports", {alias = "backports"})
-    end
-end
 
 add_requireconfs("**.m4", {system = false})
 add_requireconfs("**.pkgconf", {system = false})

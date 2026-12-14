@@ -95,13 +95,16 @@ local function differing_step(platform, opt, found)
     end
 end
 
+local EMBEDDABLE = {cryptokit = true, uniformtypeidentifiers = true}
+
 local function staged_package(shared, folder, alias, name, library, needs)
     local installdir = path.join(folder, alias)
     shared.stage({packages = {{name = name, version = "1.0+11111111", title = alias, description = "A library of " .. alias,
                                libraries = library}},
                   root = path.join(installdir, "share", "root"), metadata = path.join(installdir, "share", "shared-packages"), strip = {"-x"}})
     local found = package(alias, installdir)
-    found.envs = function () return {REVENANT_SHARED_PACKAGE = needs and (name .. "=" .. needs) or name} end
+    local embeddable = EMBEDDABLE[alias] and "1" or nil
+    found.envs = function () return {REVENANT_SHARED_PACKAGE = needs and (name .. "=" .. needs) or name, REVENANT_EMBEDDABLE = embeddable} end
     return found, layout.within(path.join(installdir, "share", "root"), layout.lib(name))
 end
 
@@ -142,7 +145,7 @@ local function embed_step(platform, opt, found)
     app.values = function (_, key) return declared[key] end
     os.mkdir(app:targetdir())
     local refused = slice_only(function () platform.application(app) end)
-    if not refused or not refused:find("only swift-crypto, cryptokit, uniformtypeidentifiers can be carried by an application", 1, true) then
+    if not refused or not refused:find("names revenant.embed swift-runtime, which the target does not require as a package an application can carry", 1, true) then
         table.insert(found, "an app that embeds the Swift runtime is not refused by name: " .. tostring(refused))
         return
     end

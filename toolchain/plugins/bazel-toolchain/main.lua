@@ -75,7 +75,7 @@ function main()
             "target(\"swiftflags\")",
             "    set_kind(\"binary\")",
             "    add_rules(\"revenant::swift\")",
-            "    add_packages(\"backports\")",
+            "    add_packages(\"platform\")",
             "    add_files(\"flags.c\")",
             "target_end()"
         }
@@ -95,15 +95,15 @@ function main()
             "    add_packages(\"apple-support\", \"rules-apple\", \"lipo\", \"render-png\", \"resvg\")",
             "target_end()"
         }
-        -- The Metal compiler comes from an image which cannot be downloaded, and air2es builds LLVM's libraries, so
+        -- The Metal compiler comes from an image which cannot be downloaded, and the translator builds LLVM's libraries, so
         -- only a run which is given the image requires them.
         if os.getenv("REVENANT_METAL_TOOLCHAIN_DMG") then
             table.join2(apple, {
                 "add_requires(\"revenant@metal-toolchain\", {alias = \"metal-toolchain\", system = false})",
-                "add_requires(\"revenant@air2es\", {alias = \"air2es\", system = false})",
+                string.format("add_requires(%q, {alias = \"metal-translator\", system = false})", option.get("metal-translator")),
                 "target(\"metal\")",
                 "    set_kind(\"phony\")",
-                "    add_packages(\"metal-toolchain\", \"air2es\")",
+                "    add_packages(\"metal-toolchain\", \"metal-translator\")",
                 "target_end()"
             })
         end
@@ -119,14 +119,12 @@ function main()
         string.format("require_firmware(%q, %q)", arch, import("revenant.apple.bazel_toolchain", {anonymous = true}).checked_release()),
         -- Emulated TLS is in the libc++abi of this runtime alone, so every image links it, Swift or not.
         "add_requires(\"revenant@libcxx\", {alias = \"libcxx\"})",
-        -- The package reads the list as its config libraries, and refuses a name it does not build.
-        string.format("add_requires(\"revenant@backports\", {alias = \"backports\", configs = {libraries = %q}})",
-                      option.get("backports")),
+        string.format("add_requires(%q, {alias = \"platform\"%s})", option.get("platform"),
+                      option.get("platform-libraries") ~= "" and string.format(", configs = {libraries = %q}", option.get("platform-libraries")) or ""),
         "target(\"flags\")",
         "    set_kind(\"binary\")",
         "    add_rules(\"revenant::apple-ios\")",
-        -- The Backports come first: the runtime exports symbols they provide too, and the linker takes the first.
-        "    add_packages(\"backports\", \"libcxx\")",
+        "    add_packages(\"platform\", \"libcxx\")",
         "    add_files(\"flags.c\", \"flags.cpp\", \"flags.m\", \"flags.mm\", \"flags.s\")",
         "target_end()",
         "set_defaultplat(\"iphoneos\")",

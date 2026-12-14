@@ -326,7 +326,7 @@ target("expo-app-modules")
     set_values("swift.module", "ExpoAppModules")
     add_deps("expo-core-probe")
     add_packages("swift-runtime", "libcxx", "combine", "cryptokit", "swiftui", "uniformtypeidentifiers")
-    add_packages("folly")
+    add_packages("backports", "folly")
     for _, pod in ipairs(POD_MODULES) do
         if pod_wanted(pod) then
             add_packages(pod.alias)

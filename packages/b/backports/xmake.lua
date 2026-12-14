@@ -70,4 +70,5 @@ package("backports")
             os.rm(library)
         end
         package:setenv("REVENANT_SHARED_PACKAGE", NAME)
+        package:setenv("REVENANT_LINK_FIRST", "1")
     end)

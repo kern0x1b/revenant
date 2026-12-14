@@ -33,5 +33,6 @@ package("cryptokit")
                 library = path.join(package:installdir("lib"), "libswiftCryptoKit.dylib"), title = "CryptoKit",
                 description = "libswiftCryptoKit.dylib of one build of Revenant's revenant@cryptokit,",
                 needs = {kind = "swift-crypto", package = package:dep("swift-crypto")}})
+            package:setenv("REVENANT_EMBEDDABLE", "1")
         end
     end)

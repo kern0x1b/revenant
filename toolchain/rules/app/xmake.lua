@@ -8,23 +8,21 @@ rule("app")
     end)
 
     before_link(function (target)
+        local linking = import("revenant.apple.linking")
         if #table.wrap(target:values("revenant.rebind")) > 0 then
-            local backports = import("revenant.apple.backports")
-            for _, framework in ipairs(backports.weak_frameworks(backports.linked_images(target))) do
+            for _, framework in ipairs(linking.weak_frameworks(linking.linked_images(target))) do
                 target:add("ldflags", "-Wl,-weak_framework," .. framework, {force = true})
             end
         end
-        local package = target:pkg("backports")
-        if not package then
+        local first = linking.link_first_libraries(target)
+        if #first == 0 then
             return
         end
         local links = {}
         for _, group in ipairs(target:get_from("links", "*") or {}) do
             table.join2(links, group)
         end
-        -- libc++ and libapple-compat.a provide symbols the Backports export too, and the linker takes the first provider
-        local backports = import("revenant.apple.backports")
-        for _, order in ipairs(backports.link_orders(table.wrap(package:get("links")), links)) do
+        for _, order in ipairs(linking.link_orders(first, links)) do
             target:add("linkorders", order)
         end
     end)

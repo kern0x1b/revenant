@@ -643,14 +643,14 @@ local MODULE_DIR = os.scriptdir()
 
 local DEVICE_EXPORT_FILES = {"device-globals.txt", "device-unlisted.txt"}
 
-local function device_export_file(file)
-    return path.absolute(path.join(MODULE_DIR, "..", "..", "..", "..", "frameworks", "Backports", "tools", file))
+local function lowering_file(file)
+    return path.absolute(path.join(MODULE_DIR, "..", "..", "..", "src", "lowering", file))
 end
 
 local function device_exports_text()
     local texts = {}
     for _, file in ipairs(DEVICE_EXPORT_FILES) do
-        table.insert(texts, io.readfile(device_export_file(file)))
+        table.insert(texts, io.readfile(lowering_file(file)))
     end
     return table.concat(texts, "\0")
 end
@@ -661,7 +661,7 @@ local function device_exports()
     if not DEVICE_EXPORTS then
         DEVICE_EXPORTS = {}
         for _, file in ipairs(DEVICE_EXPORT_FILES) do
-            for line in io.lines(device_export_file(file)) do
+            for line in io.lines(lowering_file(file)) do
                 if line ~= "" and line:sub(1, 1) ~= "#" then
                     local symbol = line:match("^([^\t]+)")
                     if symbol then
@@ -2029,7 +2029,7 @@ end
 local built = {}
 
 function members_file()
-    return path.absolute(path.join(MODULE_DIR, "..", "..", "..", "..", "frameworks", "Backports", "tools", "lowered-members.txt"))
+    return lowering_file("lowered-members.txt")
 end
 
 local MEMBERS_HEADER = table.concat({
@@ -2388,7 +2388,7 @@ function inventory_file()
 end
 
 function device_members_file()
-    return path.absolute(path.join(MODULE_DIR, "..", "..", "..", "..", "frameworks", "Backports", "tools", "device-members.txt"))
+    return lowering_file("device-members.txt")
 end
 
 function device_text(set)
@@ -2409,7 +2409,7 @@ local SHADOWED_HEADER = table.concat({
 }, "\n") .. "\n"
 
 function shadowed_file()
-    return path.absolute(path.join(MODULE_DIR, "..", "..", "..", "..", "frameworks", "Backports", "tools", "shadowed-classes.txt"))
+    return lowering_file("shadowed-classes.txt")
 end
 
 local function has_any(set)
@@ -2568,11 +2568,12 @@ local function members_key(src, sdk)
     local src_files = os.files(path.join(src, "**"))
     byteorder.sort(src_files)
     local shared = {path.join(MODULE_DIR, "..", "byteorder.lua"), path.join(MODULE_DIR, "..", "workspace.lua")}
-    local tools = {path.join(src, "..", "tools", "facts.lua"), path.join(src, "..", "tools", "ast.lua"), path.join(src, "..", "tools", "sdk.lua")}
+    local tools = {path.join(src, "..", "tools", "facts.lua"), path.join(src, "..", "tools", "ast.lua")}
     return hash.strhash128(table.concat({
         "generator=" .. digest_of(MODULE_DIR, generator_files()),
         "shared=" .. digest_of(path.join(MODULE_DIR, ".."), shared),
         "tools=" .. digest_of(path.join(src, ".."), tools),
+        "identity=" .. hash.sha256(path.join(MODULE_DIR, "sdk.lua")),
         "device=" .. hash.sha256(device_members_file()),
         "src=" .. digest_of(src, src_files),
         "sdk=" .. digest_of(sdk, sdk_files),
@@ -2809,8 +2810,7 @@ THIRD_PARTY_MODULES = {
 
 local function consulted_selectors()
     local found = {}
-    local src = path.absolute(path.join(path.directory(members_file()), "..", "src"))
-    for selector in corpus_of(src):gmatch("@selector%(%s*([%w_:]+)%s*%)") do
+    for selector in io.readfile(lowering_file("consulted-selectors.txt")):gmatch("[^\n]+") do
         found[selector] = true
     end
     return found
