@@ -1,10 +1,10 @@
 package("firmware-tools")
     set_kind("binary")
-    set_homepage("https://github.com/kern0x1b/revenant/tree/main/firmware-tools")
+    set_homepage("https://github.com/revenant-ios/revenant/tree/main/firmware-tools")
     set_description("revenant-firmware: decrypts the FileVault root filesystem images of iOS 2 to 9 with CommonCrypto and unwraps the wkms key of iOS 18's Apple Encrypted Archives with CryptoKit's HPKE, for the system's aea to decrypt, and decrypts and decompresses IMG3 and IM4P kernelcaches")
     set_license("MIT")
 
-    add_urls("https://github.com/kern0x1b/revenant.git")
+    add_urls("https://github.com/revenant-ios/revenant.git")
     add_versions("1.0.0", "f715dd7fd7ff8e1c9701c604e357fd8e643d2368")
     add_versions("1.1.0", "cef3fb5334faf4ae85594b0acbd8bbc542705586")
     add_versions("1.2.0", "bf223b78215ed412391003ad27c2a6f21688e12e")
