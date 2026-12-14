@@ -76,7 +76,7 @@ The fields that reach the server (bundle identifier, app version, key type) are 
 
 | Need | In this repository | Note |
 | --- | --- | --- |
-| Swift runtime, Concurrency, Dispatch overlay | `packages/s/swift-runtime/xmake.lua` (`swift`, `swiftCore`, `swift_Concurrency`, `swiftDarwin`, `swiftSynchronization`); overlay patches in `packages/s/swift-runtime/patches/overlays/` | the arm64 overlay block is still open (work split, block A) |
+| Swift runtime, Concurrency, Dispatch overlay | `packages/s/swift-runtime/xmake.lua` (`swift`, `swiftCore`, `swift_Concurrency`, `swiftDarwin`, `swiftSynchronization`); overlay changes are commits on `patched/swift-5.4.3-RELEASE` of `revenant-ios/swift` (head `6378e9214549`) | the arm64 overlay block is still open (work split, block A) |
 | Network | `frameworks/Backports/src/Network/` (`NWPathMonitor.swift`, `NWConnection.swift`) | the overlay runs over `SCNetworkReachability` ([Swift overlays](backports-loading.md#swift-overlays)) |
 | CryptoKit | `frameworks/Backports/src/CryptoKit/CryptoKit.swift`; `packages/s/swift-crypto` (`evolution` config) | |
 | WKWebView and script messages | `frameworks/Backports/src/WebKit/WKWebView.m`; `WKUserContentController.m` | the engine: [WebKit architecture](webkit/architecture.md) |

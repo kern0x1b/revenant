@@ -72,8 +72,8 @@ a fixture that builds a `URLRequest`, sets headers and a body, round-trips `Data
 `DispatchQueue` and `DispatchSemaphore`, prints all its lines on the device.
 
 Where: the overlay block of `packages/s/swift-runtime/xmake.lua` is under `if not package:is_arch("arm64")`; the armv7 build
-makes `ObjectiveC`, `Dispatch`, `CoreFoundation` and `Foundation` there (`build_overlay`), with patches in
-`packages/s/swift-runtime/patches/overlays/`. The work is the arm64 variant of those, then their translation as guest
+makes `ObjectiveC`, `Dispatch`, `CoreFoundation` and `Foundation` there (`build_overlay`), with the overlay changes as commits on
+`patched/swift-5.4.3-RELEASE` of `revenant-ios/swift` (head `6378e9214549`). The work is the arm64 variant of those, then their translation as guest
 images (each is one more `--replaces` or image argument). The simd overlay is the known trap: at SDK 26.2
 `_DarwinFoundation1` makes the overlay's own `sqrt` of Darwin ambiguous, which is why simd is skipped for arm64.
 
