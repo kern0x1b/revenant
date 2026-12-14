@@ -21,7 +21,7 @@ The `thread_local` probe is `toolchain_device/swift_cxx_thread_local_test`. arm6
   crashes the frontend (`ModularizationError` in `SILDeserializer`).
 - Emulated TLS: iOS 6 armv7 has no TLS, so the toolchain sets `emulated_tls` for it, as it does for the C and CMake builds.
   The value comes from `apple.architectures`' `emulated_tls`. The Swift rule passes `-Xcc -femulated-tls` through
-  `swift.runtime_flags`, which works only with the compiler patch in `packages/s/swift/patches` (see below).
+  `swift.runtime_flags`, which works only with the emulated TLS commit of the [llvm-project fork](https://github.com/revenant-ios/llvm-project) the `swift` package builds (see below).
 - C++ interop: `swift.runtime_flags` adds `-cxx-interoperability-mode=default` when `cxx_headers` is set. The Swift rule
   always sets `cxx_headers` for a target that carries the runtime. A plain Swift file and one with `import Foundation`
   compile the same with and without the flag. The overlay build sets the flag itself (`packages/s/swift-runtime/xmake.lua`).
@@ -66,8 +66,8 @@ Each row is a host compile (`-c`, no link) for armv7 iOS 6.0, with the flags `ap
 `cxx_headers` is set, `has_main` true and the module `probe`. Each compile gets a fresh `-module-cache-path`, because a
 shared clang module cache lets one compiler reuse modules the other has built.
 
-Compilers: the `swift` package without the patch, and with `packages/s/swift/patches/clang-emulated-tls-without-dyld.patch`
-applied.
+Compilers: the `swift` package without and with the emulated TLS commit of the
+[llvm-project fork](https://github.com/revenant-ios/llvm-project).
 
 | Compiler | `-femulated-tls` | Class template `Tls<int>::value` (`toolchain/tests/swift_cxx/thread_local`) | Plain struct `S::v` |
 | --- | --- | --- | --- |
@@ -96,9 +96,10 @@ same Swift type. The `+=` parameter is the iterator's `difference_type`, which i
 | armv7 iOS 6.0 (unpatched) | `Int32` | takes `Int` | not satisfied |
 | arm64 iOS 27.0 | `Int` | takes `Int` | satisfied |
 
-`patches/cxx-minus-keeps-the-difference-type.patch` makes `importFunctionReturnType` import an `operator-` result as the
+The commit "Import C++ operator- with the type's difference_type result" of the
+[swift fork](https://github.com/revenant-ios/swift) makes `importFunctionReturnType` import an `operator-` result as the
 `difference_type` typedef of its first parameter's record when the canonical types match. Targets whose `difference_type`
-already imports as `Int` do not change. The patch applies to the pinned tag `swift-6.4.0-RELEASE`. Its verification is the
+already imports as `Int` do not change. It sits on the tag `swift-6.4.0-RELEASE`. Its verification is the
 compiler build and the `std` probe in `toolchain/tests/swift_cxx/std` (the `std::vector<std::string>` lines).
 
 ## Open items
