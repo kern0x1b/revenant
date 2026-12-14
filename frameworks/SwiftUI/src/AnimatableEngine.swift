@@ -359,7 +359,7 @@ protocol AnimatedModifierMaking {
     func makeAnimatedNode(_ env: EnvironmentValues) -> Node?
 }
 
-extension ModifiedContent: AnimatedModifierMaking where Modifier: Animatable {
+extension ModifiedContent: AnimatedModifierMaking where Content: View, Modifier: ViewModifier & Animatable {
     func makeAnimatedNode(_ env: EnvironmentValues) -> Node? {
         if modifier is any GeometryEffect || Modifier.AnimatableData.self == EmptyAnimatableData.self { return nil }
         let node = AnimatedModifierNode<Content, Modifier>()

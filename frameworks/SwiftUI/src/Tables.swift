@@ -101,7 +101,7 @@ public struct TableColumnBuilder<RowValue: Identifiable, Sort> {
     public static func buildBlock<each C: TableColumnContent>(_ columns: repeat each C) -> TupleTableColumnContent<RowValue, Sort, (repeat each C)> {
         var all: [_AnyTableColumn<RowValue>] = []
         for column in repeat each columns {
-            for part in column._columns { if let typed = part as? _AnyTableColumn<RowValue> { all.append(typed) } }
+            all += column._columns.compactMap { $0 as? _AnyTableColumn<RowValue> }
         }
         return TupleTableColumnContent(value: (repeat each columns), _columns: all)
     }

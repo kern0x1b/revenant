@@ -181,13 +181,13 @@ public enum ContentMode { case fit, fill }
 
 extension View {
     public func aspectRatio(_ ratio: CGFloat? = nil, contentMode: ContentMode) -> some View {
-        _ModifiedView(content: self, modifier: AspectRatioModifier(ratio: ratio, mode: contentMode))
+        _ModifiedView(content: self, modifier: _AspectRatioLayout(ratio: ratio, mode: contentMode))
     }
     public func scaledToFit() -> some View { aspectRatio(contentMode: .fit) }
     public func scaledToFill() -> some View { aspectRatio(contentMode: .fill) }
 }
 
-struct AspectRatioModifier: NodeModifier {
+public struct _AspectRatioLayout: NodeViewModifier {
     let ratio: CGFloat?
     let mode: ContentMode
     func makeModifierNode(_ content: any View, _ env: EnvironmentValues) -> Node { AspectRatioNode() }
@@ -200,7 +200,7 @@ final class AspectRatioNode: ContainerNode {
     override func update(_ view: any View, _ env: EnvironmentValues) {
         super.update(view, env)
         let m = view as! ModifiedViewLike
-        let modifier = m.modifierValue as! AspectRatioModifier
+        let modifier = m.modifierValue as! _AspectRatioLayout
         ratio = modifier.ratio
         mode = modifier.mode
         content = adopt(reconcile(content, m.modifiedContent, env))
