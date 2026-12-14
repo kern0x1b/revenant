@@ -10,18 +10,6 @@ SPDX-FileCopyrightText = "2026 kern0x1b"
 SPDX-License-Identifier = "MIT"
 
 [[annotations]]
-path = "emulator/**"
-precedence = "closest"
-SPDX-FileCopyrightText = "2026 kern0x1b"
-SPDX-License-Identifier = "MPL-2.0"
-
-[[annotations]]
-path = "docs/**/emulator/**"
-precedence = "closest"
-SPDX-FileCopyrightText = "2026 kern0x1b"
-SPDX-License-Identifier = "MPL-2.0"
-
-[[annotations]]
 path = "frameworks/Combine/**"
 precedence = "closest"
 SPDX-FileCopyrightText = ["2019 Sergej Jaskiewicz", "2026 kern0x1b"]

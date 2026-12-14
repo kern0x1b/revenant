@@ -8,7 +8,7 @@ set_defaultmode("release")
 add_requireconfs("**.ninja", {override = true, kind = "binary", host = true, public = false})
 
 option("component", {type = "string", default = "", showmenu = true,
-                     description = "Configure only this component and what it needs, for example Backports or emulator; empty configures every component."})
+                     description = "Configure only this component and what it needs, for example Backports or Combine; empty configures every component."})
 option("apple_sdk", {type = "string", default = "", showmenu = true,
                      description = "The iPhoneOS SDK version, 16.4 or 26.2; empty takes 26.2, the one SDK every configure uses."})
 
@@ -44,10 +44,10 @@ end
 
 includes("frameworks/Backports")
 includes("frameworks/ReactNative")
-includes("emulator", "recompiler", "neon", "frameworks/Combine", "frameworks/SwiftUI", "frameworks/WebKit", "toolchain/src/render-png", "toolchain/tests")
+includes("recompiler", "neon", "frameworks/Combine", "frameworks/SwiftUI", "frameworks/WebKit", "toolchain/src/render-png", "toolchain/tests")
 on_config(function () import("revenant.binding", {anonymous = true}).check() end)
 
-if whole or component == "emulator" then
+if whole then
     target("repository")
         set_kind("phony")
         set_default(false)

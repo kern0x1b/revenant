@@ -28,7 +28,7 @@ local WHOLE = {
     {line = 'add_requires("revenant@swift-runtime", {alias = "swift-runtime"})', alias = "swift-runtime"},
     {line = 'add_requires("revenant@libcxx", {alias = "libcxx"})', alias = "libcxx"},
     {line = 'add_requires("webkit-engine", {alias = "webkit-engine-prefixed", configs = {variant = "prefixed"}})', emit = 'if not os.getenv("RN_WEBKIT") and not os.getenv("RN_HERMES") then add_requires("webkit-engine", {alias = "webkit-engine-prefixed", configs = {variant = "prefixed"}}) end'},
-    {line = 'option("component", {type = "string", default = "", showmenu = true, description = "Configure only this component and what it needs, for example Backports or emulator; empty configures every component."})'}
+    {line = 'option("component", {type = "string", default = "", showmenu = true, description = "Configure only this component and what it needs, for example Backports or Combine; empty configures every component."})'}
 }
 
 local POD_REQUIRES = {
