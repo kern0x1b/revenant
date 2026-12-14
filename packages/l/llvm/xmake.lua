@@ -4,8 +4,8 @@ package("llvm")
     set_description("clang of the LLVM that Swift is built with, from the patched branch of revenant-ios/llvm-project: thread-local variables for an iOS whose dyld has none, through emulated TLS, atomics of any size for an iOS whose libSystem has no __atomic_* calls, and the availability version of the application; with compiler-rt's iOS builtins in its resource folder, and the LLVM and clang libraries, their headers and llvm-config")
     set_license("Apache-2.0 WITH LLVM-exception")
 
-    add_urls("https://github.com/revenant-ios/llvm-project/releases/download/llvm-swift-6.4.0-RELEASE-3f794d3-macos-arm64/llvm-swift-6.4.0-RELEASE-3f794d3-macos-arm64.tar.xz")
-    add_versions("21.1.6", "08b1a2f4593f5763b45b860fc57df34a9c1d02e3a953427e8bffe73ffc23c805")
+    add_urls("https://github.com/revenant-ios/llvm-project/releases/download/llvm-swift-6.4.0-RELEASE-c990299-macos-arm64/llvm-swift-6.4.0-RELEASE-c990299-macos-arm64.tar.xz")
+    add_versions("21.1.6", "451de3095d9e19ac3c8fc19a15e54a91b2fd1823c805278dabf5f059660d1b64")
 
     on_install("@macosx|arm64", function (package)
         os.vcp("*", package:installdir())
