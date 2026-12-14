@@ -6,8 +6,6 @@ package("farmdec")
     local commit = "fff2f4bbdcf831f171f3809f50b24f7dfd3db64a"
     add_urls("https://github.com/revenant-ios/farmdec/archive/" .. commit .. ".tar.gz")
     add_versions("2022.02.08", "5885248af02c480c3847fe962db98a8960ef3b0b31b8d2a3b242bb4a301d90fb")
-    local digests = {"xmake.lua=" .. hash.sha256(path.join(os.scriptdir(), "xmake.lua"))}
-    add_configs("recipe", {description = "The digest of this recipe, so a changed recipe is a different build.", default = hash.strhash128(table.concat(digests, ";")), type = "string", readonly = true})
 
     on_install(function (package)
         io.writefile("xmake.lua", [[
