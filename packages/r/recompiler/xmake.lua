@@ -1,0 +1,21 @@
+package("recompiler")
+    set_kind("binary")
+    set_homepage("https://github.com/revenant-ios/recompiler")
+    set_description("The recompiler's tools: a static recompiler of arm64 iOS applications into armv7 binaries for iOS 6, its xlate and xlgen built for macOS arm64 from its own repository at a commit")
+    set_license("MIT")
+
+    add_urls("https://github.com/revenant-ios/recompiler.git")
+    add_versions("2026.12.14", "c07fff81cddc5e67f93e17f1bb7fa58c63b5e736")
+
+    on_install("macosx|arm64", function (package)
+        os.vcp(path.join(package:sourcedir(), "LICENSE"), package:installdir("licenses"))
+        local project = package:sourcedir()
+        os.vrunv(os.programfile(), {"f", "-P", project, "-p", "macosx", "-a", "arm64", "-m", "release", "-y"})
+        os.vrunv(os.programfile(), {"build", "-P", project, "-y", "xlate", "xlgen"})
+        os.vrunv(os.programfile(), {"install", "-P", project, "-o", package:installdir(), "-y", "xlate", "xlgen"})
+    end)
+
+    on_test(function (package)
+        assert(os.isexec(path.join(package:installdir("bin"), "xlate")))
+        assert(os.isexec(path.join(package:installdir("bin"), "xlgen")))
+    end)
