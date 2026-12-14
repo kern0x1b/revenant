@@ -69,7 +69,7 @@ end
 
 local function provision(device, settings, file, remote)
     if not os.isfile(file) then
-        raise("%s was not built: it is a target of the SwiftUIDemo component", file)
+        raise("%s was not built: xmake build of the guest targets did not produce it", file)
     end
     local current = (on_device(device, settings, "sha256sum " .. remote .. " | cut -d' ' -f1") or ""):match("%x+")
     if current ~= hash.sha256(file) then

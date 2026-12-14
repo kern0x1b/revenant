@@ -94,6 +94,8 @@ if is_plat("iphoneos") then
             add_values("app.plist", "SwiftUISnapshotOnly=" .. only)
         end
 
+    includes("examples/showcase/device")
+
     if component == "SwiftUIDemo" then
         return
     end
