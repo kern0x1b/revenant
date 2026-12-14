@@ -26,11 +26,11 @@ package("uniformtypeidentifiers")
             "    add_shflags(\"-lswiftFoundation\", {force = true})",
             "target_end()",
             ""}, "\n"))
-        local lines = package:config("shared") and import("@addon.revenant.apple.shared_requires", {anonymous = true}).lines(package:config("apple_sdk")) or nil
-        import("@addon.revenant.apple.wrapper", {anonymous = true}).install(package, {root = root, lines = lines,
+        local lines = package:config("shared") and import("revenant.apple.shared_requires", {anonymous = true}).lines(package:config("apple_sdk")) or nil
+        import("revenant.apple.wrapper", {anonymous = true}).install(package, {root = root, lines = lines,
             includes = {path.join(root, "frameworks", "Backports", "src", "Swift"), extra}, targets = {"swiftUniformTypeIdentifiers"}, modules = true})
         if package:config("shared") then
-            import("@addon.revenant.apple.shared_library", {anonymous = true}).publish(package, {kind = "uniformtypeidentifiers",
+            import("revenant.apple.shared_library", {anonymous = true}).publish(package, {kind = "uniformtypeidentifiers",
                 library = path.join(package:installdir("lib"), "libswiftUniformTypeIdentifiers.dylib"), title = "UniformTypeIdentifiers",
                 description = "libswiftUniformTypeIdentifiers.dylib of one build of Revenant's revenant@uniformtypeidentifiers,",
                 needs = {kind = "swift-runtime", package = package:dep("swift-runtime")}})

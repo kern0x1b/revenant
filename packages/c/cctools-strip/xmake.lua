@@ -28,7 +28,7 @@ package("cctools-strip")
         local cctools = path.absolute("cctools")
         os.vrunv("./configure", {"--target=arm-apple-darwin11", "--disable-lto-support", "--disable-xar-support",
                                  "--disable-tapi-support", "CC=cc", "CXX=c++"}, {curdir = cctools})
-        local parallel = import("@addon.revenant.parallel", {anonymous = true})
+        local parallel = import("revenant.parallel", {anonymous = true})
         for _, part in ipairs({{"libstuff"}, {"libmacho"}, {"misc", "strip"}}) do
             parallel.hold(nil, function (width)
                 os.vrunv("make", table.join({"-C"}, part, {"-j" .. width}), {curdir = cctools})

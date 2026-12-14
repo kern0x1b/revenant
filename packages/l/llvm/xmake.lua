@@ -23,7 +23,7 @@ package("llvm")
     add_configs("sdk", {description = "The digest of the iPhoneOS SDK's recipe and the files it adds, which the iOS builtins are compiled against, so a changed SDK is a different compiler.", default = hash.strhash128(table.concat(sdk, ";")), type = "string", readonly = true})
 
     on_source(function (package)
-        import("@addon.revenant.package_recipes", {anonymous = true}).own_cache(package)
+        import("revenant.package_recipes", {anonymous = true}).own_cache(package)
     end)
 
     on_install("@macosx", function (package)
@@ -40,7 +40,7 @@ package("llvm")
             os.vrunv("git", expand(inputs.apply, {patch = path.join(package:scriptdir(), "patches", patch)}))
         end
         local major = package:version():major()
-        local parallel = import("@addon.revenant.parallel", {anonymous = true})
+        local parallel = import("revenant.parallel", {anonymous = true})
 
         local compiler = path.absolute("build-clang")
         os.tryrm(compiler)

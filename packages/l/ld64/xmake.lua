@@ -33,7 +33,7 @@ package("ld64")
             raise("ld64 links libLTO, and cctools' configure finds it through llvm-config; install a full LLVM, such as brew install llvm")
         end
         local llvm = os.iorunv(llvm_config.program, {"--prefix"}):trim()
-        local recipes = import("@addon.revenant.package_recipes", {anonymous = true})
+        local recipes = import("revenant.package_recipes", {anonymous = true})
         local tapi = assert(os.dirs(path.join(recipes.take_resource(package, "libtapi"), "apple-libtapi-*"))[1])
         os.vrunv("patch", {"-p2", "-d", tapi, "-i", path.join(package:scriptdir(), "patches", "libtapi-without-darwin-linker-version-helper.patch")})
         os.vrunv("patch", {"-p2", "-i", path.join(package:scriptdir(), "patches", "inlined-text-stub-before-search-paths.patch")})
@@ -61,7 +61,7 @@ package("ld64")
         os.vrunv("./configure", {"--prefix=" .. install, "--target=arm-apple-darwin11", "--with-libtapi=" .. tapi_install,
                                  "--with-llvm-config=" .. llvm_config.program},
                  {curdir = cctools, envs = {CPPFLAGS = "-I" .. path.join(llvm, "include")}})
-        local parallel = import("@addon.revenant.parallel", {anonymous = true})
+        local parallel = import("revenant.parallel", {anonymous = true})
         for _, part in ipairs({"ld64/src/3rd", "ld64/src/mach_o", "ld64/src/ld"}) do
             parallel.hold(nil, function (width)
                 os.vrunv("make", {"-C", part, "-j" .. width}, {curdir = cctools})

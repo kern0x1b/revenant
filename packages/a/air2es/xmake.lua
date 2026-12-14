@@ -23,7 +23,7 @@ package("air2es")
     end)
 
     on_install("@macosx", function (package)
-        local recipes = import("@addon.revenant.package_recipes", {anonymous = true})
+        local recipes = import("revenant.package_recipes", {anonymous = true})
         local project = path.join(recipes.build_folder(package), "project")
         os.mkdir(project)
         local root = path.normalize(path.join(package:scriptdir(), "..", "..", ".."))

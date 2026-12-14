@@ -73,7 +73,7 @@ package("webkit-engine")
             local identity = "@executable_path/Frameworks/JavaScriptCore.framework/JavaScriptCore"
             assert(os.iorunv("otool", {"-D", jsc}):find(identity, 1, true), "the prefixed JavaScriptCore is not installed as " .. identity)
         else
-            local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
+            local layout = import("revenant.apple.device_layout", {anonymous = true})
             for _, framework in ipairs({"JavaScriptCore", "WebCore", "WebKit"}) do
                 assert(os.isfile(path.join(layout.within(package:installdir("stage"), layout.lib("rev-fw")), framework .. ".framework", framework)), framework .. " is not staged")
             end

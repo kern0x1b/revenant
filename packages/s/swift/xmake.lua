@@ -48,14 +48,14 @@ package("swift")
     add_configs("recipe", {description = "The digest of this recipe and the changes it makes to the compiler's sources, so a changed flag or patch is a different compiler.", default = hash.strhash128(table.concat(digests, ";")), type = "string", readonly = true})
 
     on_source(function (package)
-        import("@addon.revenant.package_recipes", {anonymous = true}).own_cache(package)
+        import("revenant.package_recipes", {anonymous = true}).own_cache(package)
     end)
 
     on_install("@macosx", function (package)
         -- The release's builds look for each other as sibling folders, so the
         -- unpacked swift moves into a tree of this build beside the others;
         -- xmake removes the tree when the install succeeds
-        local recipes = import("@addon.revenant.package_recipes", {anonymous = true})
+        local recipes = import("revenant.package_recipes", {anonymous = true})
         local unpacked = os.curdir()
         local tree = path.join(path.directory(unpacked), "tree_" .. package:buildhash())
         os.tryrm(tree)
@@ -67,11 +67,11 @@ package("swift")
         for _, name in ipairs(siblings) do
             recipes.place_resource(package, name, path.join(tree, name))
         end
-        local swift = import("@addon.revenant.apple.swift", {anonymous = true})
+        local swift = import("revenant.apple.swift", {anonymous = true})
         local bootstrap = assert(package:dep("swift-bootstrap"), "revenant@swift is built with the swift.org toolchain of the same release")
         local build = path.absolute("build")
         local prefix = package:installdir()
-        local parallel = import("@addon.revenant.parallel", {anonymous = true})
+        local parallel = import("revenant.parallel", {anonymous = true})
         local compile_jobs = 8
 
         for _, patch in ipairs({{"swift", "a-runtime-the-program-brings-with-it.patch"},

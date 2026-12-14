@@ -35,7 +35,7 @@ package("socketrocket")
     }
 
     on_install("iphoneos", function (package)
-        local sources = import("@addon.revenant.apple.sources", {anonymous = true})
+        local sources = import("revenant.apple.sources", {anonymous = true})
         os.mkdir(package:installdir("lib"))
         sources.static(package, {
             files = SOURCES,
@@ -51,9 +51,9 @@ package("socketrocket")
         for _, file in ipairs({"lib/libSocketRocket.a", "include/SocketRocket/SRWebSocket.h", "include/SocketRocket/SocketRocket.h"}) do
             assert(os.isfile(path.join(package:installdir(), file)), file .. " is not installed")
         end
-        local probe = import("@addon.revenant.apple.probe", {anonymous = true})
+        local probe = import("revenant.apple.probe", {anonymous = true})
         local libcxx = package:dep("libcxx")
-        local shared = import("@addon.revenant.apple.shared_runtime", {anonymous = true})
+        local shared = import("revenant.apple.shared_runtime", {anonymous = true})
         local runtime = libcxx:config("packaged") and shared.folder_of(shared.package_name("libcxx", shared.identity(libcxx))) .. "/libc++.1.dylib" or "@rpath/libc++.1.dylib"
         local ok, output = probe.check(package, {name = "probe.m", source = [[
 #import <Foundation/Foundation.h>

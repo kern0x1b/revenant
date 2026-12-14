@@ -20,11 +20,11 @@ package("swift-system")
     end)
 
     on_install("iphoneos", function (package)
-        local swift = import("@addon.revenant.apple.swift", {anonymous = true})
+        local swift = import("revenant.apple.swift", {anonymous = true})
         local toolchain = assert(package:toolchains(), "swift-system is built with the apple-ios toolchain")[1]
         toolchain:load()
         local runtime = assert(package:dep("swift-runtime"), "swift-system is compiled against revenant@swift-runtime")
-        local compat = import("@addon.revenant.data", {anonymous = true}).src("apple-compat")
+        local compat = import("revenant.data", {anonymous = true}).src("apple-compat")
         local swiftc = assert(table.wrap((runtime:envs() or {}).SWIFT_EXEC)[1], "swift-runtime names no compiler; reinstall it")
         local minimum = toolchain:config("deployment")
         local triple = package:arch() .. "-apple-ios" .. minimum
@@ -85,7 +85,7 @@ package("swift-system")
     end)
 
     on_test(function (package)
-        local dyld = import("@addon.revenant.apple.dyld", {anonymous = true})
+        local dyld = import("revenant.apple.dyld", {anonymous = true})
         local toolchain = assert(package:toolchains(), "swift-system is built with the apple-ios toolchain")[1]
         toolchain:load()
         local runtime = assert(package:dep("swift-runtime"), "swift-system is compiled against revenant@swift-runtime")
@@ -99,7 +99,7 @@ package("swift-system")
         end
         local found = {["libswiftSystem.dylib"] = table.orderkeys(names)}
         local minimum = toolchain:config("deployment")
-        local differs = import("@addon.revenant.apple.runtime_guards", {anonymous = true}).compare(found, {
+        local differs = import("revenant.apple.runtime_guards", {anonymous = true}).compare(found, {
             imports = read.imports, exported = read.exported, minimum = minimum, exact = true})
         assert(#differs == 0, "libswiftSystem.dylib's weak imports and its guard rows differ at " .. minimum .. ":\n  " .. table.concat(differs, "\n  "))
     end)

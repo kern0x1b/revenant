@@ -16,14 +16,14 @@ package("fast_float")
     end)
 
     on_install("iphoneos", function (package)
-        local cmake = import("@addon.revenant.apple.cmake", {anonymous = true})
+        local cmake = import("revenant.apple.cmake", {anonymous = true})
         cmake.install(package, {"-DCMAKE_POLICY_VERSION_MINIMUM=3.5", "-DFASTFLOAT_TEST=OFF","-DFASTFLOAT_BENCHMARKS=OFF", "-DFASTFLOAT_INSTALL=ON", "-DFASTFLOAT_SANITIZE=OFF"},
                       {deps = {"libcxx"}, licenses = {"LICENSE-MIT", "LICENSE-APACHE", "LICENSE-BOOST"}, prune = {"lib/cmake", "lib/pkgconfig", "share"}})
     end)
 
     on_test(function (package)
         assert(os.isfile(path.join(package:installdir("include"), "fast_float", "fast_float.h")), "fast_float/fast_float.h is not installed")
-        local probe = import("@addon.revenant.apple.probe", {anonymous = true})
+        local probe = import("revenant.apple.probe", {anonymous = true})
         local ok, output = probe.check(package, {source = [[
 #include <fast_float/fast_float.h>
 #include <cstring>

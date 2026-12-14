@@ -17,6 +17,6 @@ package("activitykit")
 
     on_install("iphoneos", function (package)
         local root = path.translate(path.join(package:scriptdir(), "..", "..", ".."))
-        import("@addon.revenant.apple.wrapper", {anonymous = true}).install(package, {root = root,
+        import("revenant.apple.wrapper", {anonymous = true}).install(package, {root = root,
             includes = {path.join(root, "frameworks", "Backports", "src", "Swift")}, targets = {"ActivityKit"}, modules = true})
     end)

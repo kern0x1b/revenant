@@ -15,7 +15,7 @@ package("spatial")
 
     on_install("iphoneos", function (package)
         local root = path.translate(path.join(package:scriptdir(), "..", "..", ".."))
-        import("@addon.revenant.apple.wrapper", {anonymous = true}).install(package, {root = root,
+        import("revenant.apple.wrapper", {anonymous = true}).install(package, {root = root,
             includes = {path.join(root, "frameworks", "Backports", "src", "Swift")}, targets = {"swiftSpatial"}, modules = true})
     end)
 
@@ -24,7 +24,7 @@ package("spatial")
         assert(os.isfile(library))
         assert(os.isdir(path.join(package:installdir("lib"), "swift", "iphoneos", "Spatial.swiftmodule")))
         local idle = {}
-        for _, name in ipairs(import("@addon.revenant.apple.shared_runtime", {anonymous = true}).unbound_dependencies(library, package:arch())) do
+        for _, name in ipairs(import("revenant.apple.shared_runtime", {anonymous = true}).unbound_dependencies(library, package:arch())) do
             if name:startswith("libswift") then
                 table.insert(idle, name)
             end

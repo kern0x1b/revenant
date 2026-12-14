@@ -11,7 +11,7 @@ package("apple-compat")
     on_load("iphoneos", function (package)
         local toolchain = assert(package:toolchains(), "apple-compat is built with the apple-ios toolchain")[1]
         toolchain:load()
-        local compat = import("@addon.revenant.apple.compat", {anonymous = true})
+        local compat = import("revenant.apple.compat", {anonymous = true})
         local symbols, sharing = compat.needed(toolchain:config("deployment"))
         package:data_set("provided", symbols)
         package:data_set("process_wide", sharing)
@@ -23,26 +23,23 @@ package("apple-compat")
     on_install("iphoneos", function (package)
         local toolchain = package:toolchains()[1]
         toolchain:load()
-        local data = import("@addon.revenant.data", {anonymous = true})
-        import("core.package.addon")
-        local revenant = addon.addons()[addon.dirname("revenant")] or raise("apple-compat is built with the revenant addon's rules, and no revenant addon is installed")
+        local data = import("revenant.data", {anonymous = true})
         local root = path.translate(path.join(package:scriptdir(), "..", "..", ".."))
-        local recipes = import("@addon.revenant.package_recipes", {anonymous = true})
+        local recipes = import("revenant.package_recipes", {anonymous = true})
         local project = recipes.compat_project(package)
         os.mkdir(project)
         io.writefile(path.join(project, "xmake.lua"), table.concat({
             "add_repositories(\"revenant " .. root .. "\")",
-            "add_addons(\"revenant\", {sourcedir = \"" .. path.join(root, "toolchain") .. "\"})",
+            "includes(\"" .. path.join(root, "toolchain") .. "\")",
             "set_config(\"apple_minimum\", \"" .. toolchain:config("deployment") .. "\")",
             "set_config(\"apple_sdk\", \"" .. package:config("apple_sdk") .. "\")",
             "set_config(\"apple_compat_only\", true)",
-            "includes(\"@addon/revenant/apple-ios\")",
+            "includes(\"" .. path.join(root, "toolchain", "includes", "apple-ios") .. "\")",
             "option(\"component\", {type = \"string\", default = \"\"})",
             "includes(\"" .. data.src("apple-compat") .. "\")",
             "set_defaultplat(\"iphoneos\")",
             "set_defaultarchs(\"iphoneos|" .. package:arch() .. "\")",
             ""}, "\n"))
-        io.save(path.join(project, "xmake-addons.lock"), {__meta__ = {version = "1.0"}, revenant = {version = revenant.version}})
         if #(package:data("provided") or {}) > 0 then
             os.vrunv(os.programfile(), {"f", "-P", project, "-p", "iphoneos", "-a", package:arch(), "-m", "release", "-y"}, {curdir = project})
             os.vrunv(os.programfile(), {"build", "-P", project, "-y", "apple-compat"}, {curdir = project, envs = {REVENANT_RELEASE = "1"}})

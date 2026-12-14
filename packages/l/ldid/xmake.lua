@@ -13,7 +13,7 @@ package("ldid")
     add_deps("revenant@openssl-host 4.0.2", {host = true})
 
     on_install("@macosx", function (package)
-        local recipes = import("@addon.revenant.package_recipes", {anonymous = true})
+        local recipes = import("revenant.package_recipes", {anonymous = true})
         local cflags, ldflags = {}, {}
         for _, name in ipairs({"libplist", "openssl-host"}) do
             local flags = recipes.dependency_flags(package:dep(name))

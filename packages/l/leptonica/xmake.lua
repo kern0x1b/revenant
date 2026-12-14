@@ -32,7 +32,7 @@ package("leptonica")
     end)
 
     on_install("iphoneos", function (package)
-        local cmake = import("@addon.revenant.apple.cmake", {anonymous = true})
+        local cmake = import("revenant.apple.cmake", {anonymous = true})
         cmake.install(package, configs, {deps = {"libcxx"}, licenses = "leptonica-license.txt"})
     end)
 
