@@ -194,7 +194,7 @@ its history.
 | `toolchain/tests` | `rewind/`, minus the tests of deleted modules | |
 | `emulator/` | `relic/` | |
 | [`recompiler`](https://github.com/revenant-ios/recompiler) | `downshift/` | minus `tools/recaptcha_build.lua` (one SDK of one app) and the relink against `BACKPORTS_DIR` |
-| `neon/` | `rewind/` | the AArch64 intrinsics on armv7 are a compiler header |
+| `toolchain/neon/` | `rewind/` | the AArch64 intrinsics on armv7 are a compiler header |
 | `frameworks/Backports`, `SwiftUI`, `Combine`, `WebKit` | `revenant/` | `src/air2es` goes to `rewind/` (a Metal shader compiler step) |
 | `frameworks/ReactNative` | `retronative/` (the build side); what is a system API goes to revenant | see [React Native](#retronative) |
 | `packages/` | `<product>/packages/` of the product whose code requires each package; a package nothing requires is deleted | decided by the `add_requires` graph, not by hand |

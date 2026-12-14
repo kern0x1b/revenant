@@ -1,4 +1,5 @@
 local timing = import("timing", {rootdir = os.scriptdir(), anonymous = true})
+local data = import("data", {rootdir = path.join(os.scriptdir(), ".."), anonymous = true})
 
 local function built_library(project, name)
     local found = {}
@@ -35,21 +36,38 @@ function reach(project, root, folders)
     return link, reached
 end
 
+function preamble(package, opt)
+    opt = opt or {}
+    local toolchain = assert(package:toolchains(), package:name() .. " is built with the apple-ios toolchain")[1]
+    local folder = opt.toolchain or data.toolchain()
+    local lines = {}
+    for _, repo in ipairs(import("core.package.repository").repositories()) do
+        if os.isdir(repo:url()) then
+            table.insert(lines, "add_repositories(\"" .. repo:name() .. " " .. repo:directory() .. "\")")
+        end
+    end
+    table.insert(lines, "includes(\"" .. folder .. "\")")
+    table.insert(lines, "set_config(\"apple_minimum\", \"" .. toolchain:config("deployment") .. "\")")
+    local sdk = package:config("apple_sdk")
+    if sdk then
+        table.insert(lines, "set_config(\"apple_sdk\", \"" .. sdk .. "\")")
+    end
+    table.join2(lines, opt.lines or {})
+    table.insert(lines, "includes(\"" .. path.join(folder, "includes", "apple-ios") .. "\")")
+    return lines
+end
+
 function install(package, opt)
     local toolchain = assert(package:toolchains(), package:name() .. " is built with the apple-ios toolchain")[1]
     toolchain:load()
     local recipes = import("revenant.package_recipes", {anonymous = true})
     local project = path.join(recipes.build_folder(package), package:name())
     os.mkdir(project)
-    local sdk = package:config("apple_sdk") or raise("%s names no iPhoneOS SDK: the apple-ios include gives every wrapper its SDK through add_requireconfs", package:name())
+    if not package:config("apple_sdk") then
+        raise("%s names no iPhoneOS SDK: the apple-ios include gives every wrapper its SDK through add_requireconfs", package:name())
+    end
     local root, includes = reach(project, opt.root, opt.includes)
-    local lines = {
-        "add_repositories(\"revenant " .. root .. "\")",
-        "includes(\"" .. path.join(root, "toolchain") .. "\")",
-        "set_config(\"apple_minimum\", \"" .. toolchain:config("deployment") .. "\")",
-        "set_config(\"apple_sdk\", \"" .. sdk .. "\")",
-        "includes(\"" .. path.join(root, "toolchain", "includes", "apple-ios") .. "\")",
-    }
+    local lines = preamble(package, {toolchain = path.join(root, "toolchain")})
     for _, folder in ipairs(includes) do
         table.insert(lines, "includes(\"" .. folder .. "\")")
     end

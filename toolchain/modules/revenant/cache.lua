@@ -8,18 +8,18 @@ local function checkout_of(from)
     if common and common ~= "" then
         return path.directory(common)
     end
-    return path.directory(path.directory(path.normalize(path.absolute(os.scriptdir()))))
+    return path.normalize(path.absolute(from))
 end
 
 function checkout(from)
     if from then
         return checkout_of(from)
     end
-    resolved.checkout = resolved.checkout or checkout_of(os.scriptdir())
+    resolved.checkout = resolved.checkout or checkout_of(os.projectdir())
     return resolved.checkout
 end
 
--- The top folder of the working tree that holds `from` (by default the one this file is in): a linked
+-- The top folder of the working tree that holds `from` (by default the project's): a linked
 -- worktree is its own checkout here, not the main one.
 local function working_tree_of(from)
     local top = try { function () return os.iorunv("git", {"-C", from, "rev-parse", "--show-toplevel"}):trim() end }
@@ -36,7 +36,7 @@ function root_of(from)
     if named and named ~= "" then
         return path.absolute(named)
     end
-    return path.join(working_tree_of(from or os.scriptdir()), ".cache")
+    return path.join(working_tree_of(from or os.projectdir()), ".cache")
 end
 
 function root()
@@ -89,8 +89,8 @@ function build_outputs(from)
         for _, member in ipairs(os.dirs(path.join(root, "*"))) do
             table.insert(parents, member)
         end
-        for _, framework in ipairs(os.dirs(path.join(root, "frameworks", "*"))) do
-            table.insert(parents, framework)
+        for _, nested in ipairs(os.dirs(path.join(root, "*", "*"))) do
+            table.insert(parents, nested)
         end
         for _, parent in ipairs(parents) do
             for _, name in ipairs(BUILD_OUTPUTS) do
