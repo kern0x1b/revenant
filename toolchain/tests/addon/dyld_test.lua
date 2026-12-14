@@ -276,8 +276,7 @@ function failures(opt)
         table.insert(found, "apple.runtime_guards must record UIMenuAutoFill for the TelegramUIFramework image and cite the guarded use in its wallet send amount field")
     end
     local root = path.absolute(path.join(opt.modules, "..", "..", ".."))
-    local source_roots = {packages = true, toolchain = true, frameworks = true, docs = true, tools = true,
-                          addons = true, emulator = true, ["agent-skills"] = true}
+    local source_roots = {packages = true, toolchain = true, frameworks = true, docs = true, tools = true}
     for library, rows in pairs(declared) do
         for symbol, citation in pairs(rows) do
             if type(citation) ~= "string" or citation:match("^%s*$") then
