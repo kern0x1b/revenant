@@ -1,6 +1,6 @@
 package("render-png")
     set_kind("binary")
-    set_homepage("https://github.com/kern0x1b/revenant/tree/main/toolchain")
+    set_homepage("https://github.com/revenant-ios/revenant/tree/main/toolchain")
     set_description("render-png: draws a PDF page or a bitmap into an sRGB PNG with an alpha channel, through this machine's CoreGraphics")
     set_license("MIT")
 
