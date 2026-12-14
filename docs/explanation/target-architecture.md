@@ -155,7 +155,7 @@ Today "port" means four different things, and none of them is a concept the targ
 | --- | --- | --- |
 | `packages/*/port/digest.lua` (30 files) | a digest of our sources so a package of our code rebuilds when they change | gone with our code as packages (rule 2) |
 | `packages/e/emulator/port/sources.lua` | the list of the emulator's source files | gone: the emulator is our code, a target with `add_files` |
-| `packages/l/llvm/port/inputs.lua`, `packages/s/swiftshader/port/spirv_tools_generated.lua`, `packages/x/xz/port/config.h` | files we wrote in place of what the upstream's own build makes (its file lists, generated sources, its configured `config.h`) | gone: each upstream builds with its own CMake or configure, as shipped (rule 3) |
+| `packages/s/swiftshader/port/spirv_tools_generated.lua`, `packages/x/xz/port/config.h` | files we wrote in place of what the upstream's own build makes (its file lists, generated sources, its configured `config.h`) | gone: each upstream builds with its own CMake or configure, as shipped (rule 3). `packages/l/llvm/port/inputs.lua` is gone too: llvm is no longer built here but downloaded as the release archive of its fork, and its archive's url and checksum are in `packages/l/llvm/xmake.lua` |
 | `packages/m/metal-toolchain/port/image.lua` | where the Metal compiler's disk image is | gone: a configuration option naming the user's file |
 | `packages/l/libcxx/port/operators-not-weak.exp` | a link list for our own libc++ | gone with the `libcxx` package |
 | "a port" of an app, as in the tutorial "Write a port" and "run a port on the emulator" | an app built for iOS 6 | an **app**: it is built, not ported, since nothing in it changes |

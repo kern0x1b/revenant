@@ -198,19 +198,10 @@ leaves it stale, and `toolchain/tools/recipe_digests.lua` rewrites it. The packa
 | Package | Digest config | Made from |
 | --- | --- | --- |
 | `swift-runtime`, `libcxx` | `recipe` | `port/digest.lua` in each recipe folder, which `toolchain/tools/recipe_digests.lua` writes from the recipe and the modules it runs |
-| `llvm` | `recipe` | `packages/l/llvm/port/inputs.lua` (the archive's url and sha256, the version, every flag of git and cmake, the cmake targets) and the bytes of the patches it lists; not the recipe text |
 | `swift` | `recipe` | the recipe and its patches |
 | `dynarmic` | `recipe` | the recipe; its patches are in the build hash |
 | `swift-bootstrap` | `recipe` | the recipe; the swift.org package is held by the version's sha256, outside the digest |
 | `iphoneos-sdk` | `additions` | what the recipe adds to the SDK |
-
-`llvm`'s recipe takes every value from `port/inputs.lua` and only expands it. A change to what the build installs
-that is no flag (a step added, removed or reordered) raises `procedure` in the table by hand. The values in braces are
-filled in by the build: `{build}`, `{install}`, `{arch}`, `{link_jobs}`, `{patch}`, `{clang}`, `{host_linker}`,
-`{llvm_cmake_dir}`, `{resource_install}`, `{sysroot}` and `{sdk_version}`.
-
-`llvm_recipe_aliases` in `port/inputs.lua` keeps installs made before the digest came from the table. An entry is used only
-when the digest of the inputs is exactly its key. Delete an entry in the change that first alters an input.
 
 `swift-runtime`'s digest does not take the whole member set (`lowered-members.txt`, `device-members.txt`). It holds what the
 build reads: `toolchain/src/swift-runtime/reads/lowered-reads.txt` lists every SDK header the runtime build reads, and the
@@ -232,7 +223,7 @@ The emulator's golden images under `golden.noindex` are published by swapping a 
 (`toolchain/modules/revenant/generations.lua`): a new image is built beside the old one, the name is swapped to it in one rename,
 and the replaced generation stays for `REVENANT_GENERATION_GRACE` seconds (an hour by default) and while something holds it.
 
-LLVM and Swift cap their link jobs at one for each 10 GiB of memory (`toolchain/modules/revenant/parallel.lua`;
+Swift caps its link jobs at one for each 10 GiB of memory (`toolchain/modules/revenant/parallel.lua`;
 `REVENANT_LINK_JOBS` overrides it).
 
 ## The compile cache

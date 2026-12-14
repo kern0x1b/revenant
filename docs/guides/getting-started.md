@@ -26,7 +26,7 @@ says what the three layers are and which placement rules a check enforces. Neith
 
 The first run of `xmake` on a machine builds the pinned xmake into the shared store, `~/.revenant/store/xmake/`, which takes a few
 minutes; later runs and other checkouts reuse it. Packages are
-built on the host and kept in the same store: the first configure on a machine builds LLVM, Swift and ld64 from
+built on the host and kept in the same store: the first configure on a machine downloads LLVM and builds Swift and ld64 from
 source, which takes hours. `--emulator_vulkan=n` leaves the emulator's Vulkan
 backend off, as CI does.
 
@@ -65,8 +65,7 @@ lists what each library provides.
 - `package(<name>) is being accessed by other processes, please wait!` means another install holds that
   package's lock. It goes on when that install finishes. It can also appear within one run, when two installs
   of the same package meet. If it does not clear, look for a stuck xmake with `pgrep -fl xmake`.
-- `Building CXX object` lines for LLVM mean the store does not hold this build of it, and it is being built from
-  source, which takes hours. A later configure takes it from the store.
+- `llvm` is downloaded as one archive, so the first configure needs the network for it. No LLVM compile line appears, since LLVM is not built here.
 - To keep a trial apart from your own cache and packages, export `REVENANT_CACHE` and `REVENANT_STORE` (an absolute path)
   to empty folders before step 3. The trial then builds its own xmake and every package it needs.
 - To give the cache back, see [the machine guide](machine.md).

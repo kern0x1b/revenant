@@ -32,7 +32,7 @@ xmake f -P . -y
 xmake test -P .
 ```
 
-Packages are built on this machine and reused from the shared store. The first configure on a machine builds LLVM,
+Packages are built on this machine and reused from the shared store. The first configure on a machine downloads LLVM and builds
 Swift and ld64 from source, which takes hours. `xmake test -P .` runs every host test. The repository checks run in
 seconds; the light toolchain suites need no package builds. `xmake test -P . 'repository/*'` runs the
 copied-text and credential checks. The suites and what runs where:
