@@ -11,13 +11,10 @@ package("react-native-view-shot")
     local patches = {
         {"0001-Capture-through-the-CoreGraphics-context-and-the-layer-path.patch", "be8ffd661e0ef67373c54c2c48a319a12e6eac16819e1b18a111104d0f19664e"}}
 
-    local digests = {"xmake.lua=" .. hash.sha256(path.join(os.scriptdir(), "xmake.lua"))}
     for _, patch in ipairs(patches) do
         local file = path.join(os.scriptdir(), "patches", patch[1])
         add_patches("5.1.0", file, patch[2])
-        table.insert(digests, patch[1] .. "=" .. hash.sha256(file))
     end
-    add_configs("revision", {description = "Raised when the install script changes, since the script is not part of the install path.", default = hash.strhash128(table.concat(digests, ";")), type = "string", readonly = true})
 
     on_install(function (package)
         os.cp("*", package:installdir() .. "/")
