@@ -9,8 +9,8 @@ package("ld64")
     end})
     add_versions("956.6", "068b3e05ddb3b27a04968fea25cdaff5a5dcf9dbc14fd47b38c33f65e3be8f7a")
     add_resources("956.6", "libtapi",
-                  "https://github.com/tpoechtrager/apple-libtapi/archive/fa9443738c1a18accef4244732ec6d6ee97a8133.tar.gz",
-                  "cf939c661aa288da773e59acf8ab916bb6c322bf7abe9130c09a66bcc98fdc5a")
+                  "https://github.com/revenant-ios/apple-libtapi/archive/ce18db71fff24180f7baad669d4f78b7b29d360b.tar.gz",
+                  "906b4f2eb845436b3ad966d53432d5f5456eb7104f07225e897a87bcc5274b5a")
     add_deps("cmake", "ninja", {kind = "binary"})
 
     local digests = {"xmake.lua=" .. hash.sha256(path.join(os.scriptdir(), "xmake.lua"))}
@@ -35,7 +35,6 @@ package("ld64")
         local llvm = os.iorunv(llvm_config.program, {"--prefix"}):trim()
         local recipes = import("revenant.package_recipes", {anonymous = true})
         local tapi = assert(os.dirs(path.join(recipes.take_resource(package, "libtapi"), "apple-libtapi-*"))[1])
-        os.vrunv("patch", {"-p2", "-d", tapi, "-i", path.join(package:scriptdir(), "patches", "libtapi-without-darwin-linker-version-helper.patch")})
 
         local tapi_version = "1600.0.11.8"
         local tapi_build = path.absolute("tapi-build")
