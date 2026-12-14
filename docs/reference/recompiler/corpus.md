@@ -18,8 +18,8 @@ crypto, objectsplit, segmentlimit, absolutes, rebasetag, flagflow, proxytable, s
 
 With `--tests=device`, two more groups are declared (`recompiler/xmake.lua`):
 
-- `recompiler_firmware` runs the host part of the checks that translate with the iOS 6.0 dyld cache (`xmake firmware --arch=armv7
-  fetch 6.0`): library, exceptions, libexceptions, hostbridges, libcxxexceptions, llscpair, switchtail, tailcalls and systemclasses.
+- `recompiler_firmware` runs the host part of the checks that translate with the iOS 6.0 dyld cache (the `iphoneos-firmware` package
+  `6.0+iPod4.1`, which the recompiler project requires): library, exceptions, libexceptions, hostbridges, libcxxexceptions, llscpair, switchtail, tailcalls and systemclasses.
 - `recompiler_device` runs classpair and ordinal, and the device part of exceptions, libexceptions, libcxxexceptions and hostbridges.
 
 The output of a corpus run goes to the target's build folder (`build/.gens/recompiler_corpus/.../tests/<name>`).

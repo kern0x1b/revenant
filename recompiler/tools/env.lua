@@ -86,6 +86,7 @@ function main()
         config.load()
     end
     local root = os.projectdir()
+    local firmware = import("revenant.apple.firmware", {anonymous = true})
     local llvm = installdir("llvm")
     local resources = os.dirs(path.join(llvm, "lib", "clang", "*"))
     if #resources ~= 1 then
@@ -109,7 +110,8 @@ function main()
         ld = path.join(installdir("ld64"), "bin", "ld"),
         ldid = path.join(installdir("ldid"), "bin", "ldid"),
         blocks = path.join(installdir("blocksruntime"), "src"),
-        dyld = path.join(import("revenant.workspace", {anonymous = true}).home(), "dyld", "6.0")
+        cache = firmware.cache_of("armv7", "6.0"),
+        classes = firmware.classes(firmware.rootfs(firmware.required("armv7", "6.0")), "armv7")
     }
     _g.env = env
     return env

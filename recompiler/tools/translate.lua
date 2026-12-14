@@ -40,9 +40,9 @@ end
 
 -- The iOS 6.0 cache's own definition of each symbol the link could not find: one text stub per library that defines
 -- some of them, named by its install name. A symbol no library of the cache defines is an error, not a runtime lookup.
-local function cache_stubs(folder, stubdir, symbols, binary)
+local function cache_stubs(cachefile, stubdir, symbols, binary)
     local dyld = import("revenant.apple.dyld", {anonymous = true})
-    local cache = dyld.load(path.join(folder, "dyld_shared_cache_armv7"))
+    local cache = dyld.load(cachefile)
     local names = {}
     for install in pairs(cache.libraries) do
         table.insert(names, install)
@@ -585,7 +585,7 @@ function translate(input, includes, out, images, opt)
     writelines(o("linked-exports.txt"), unique(table.join(exports, readlines(o("provided.txt")))))
     writelines(o("weak-absent.txt"), {})
     if filesize(o("weak-only.txt")) > 0 then
-        local absent = absent_on_target.absent(path.join(e.dyld, "dyld_shared_cache_armv7"), o("weak-only.txt"), o("linked-exports.txt"))
+        local absent = absent_on_target.absent(e.cache, o("weak-only.txt"), o("linked-exports.txt"))
         writelines(o("weak-absent.txt"), absent)
         imported = without(absent, imported)
         writelines(o("imports.txt"), imported)
@@ -766,8 +766,7 @@ function translate(input, includes, out, images, opt)
         end
     end
 
-    local stock_classes = path.join(e.dyld, "classes_armv7.json")
-    local stock = os.isfile(stock_classes) and json.loadfile(stock_classes).classes or nil
+    local stock = json.loadfile(e.classes).classes
     local stock_names = {}
     for class in pairs(stock or {}) do
         table.insert(stock_names, class)
@@ -830,7 +829,7 @@ function translate(input, includes, out, images, opt)
         end
         -- The SDK lacks these symbols but the iOS 6.0 cache defines them: each library that defines some gets a stub that names
         -- it, so the link still checks every other undefined symbol and the image loads the library the device has.
-        local stubs = cache_stubs(e.dyld, o("stubs"), undefined, binary)
+        local stubs = cache_stubs(e.cache, o("stubs"), undefined, binary)
         print("linking %s against the iOS 6.0 stubs of %d symbol(s): %s", binary, #undefined, table.concat(stubs, " "))
         if not link(stubs) then
             io.stderr:write(io.readfile(o("link.err")))
@@ -852,7 +851,7 @@ function translate(input, includes, out, images, opt)
         else
             print("warning: %s is missing, so no class counts as shadowed and every class of the iOS 6 cache binds to the system", shadow_list)
         end
-        bind_system_classes(e, out, binary, path.join(e.dyld, "dyld_shared_cache_armv7"), stock, exports, shadowed,
+        bind_system_classes(e, out, binary, e.cache, stock, exports, shadowed,
                             table.join(framework_flags, {"-framework", "Foundation", "-framework", "CoreGraphics", "-framework", "UIKit", "-lobjc", "-lz"}, extra_libs),
                             getenv("XL_PROXY_CLASSES") == "1")
     end
@@ -861,7 +860,7 @@ function translate(input, includes, out, images, opt)
         local wanted = unique(classes_of(nm_undefined(binary)))
         writelines(o("imported-classes.txt"), wanted)
         local dyld = import("revenant.apple.dyld", {anonymous = true})
-        local cache = dyld.load(path.join(e.dyld, "dyld_shared_cache_armv7"))
+        local cache = dyld.load(e.cache)
         local from = nm_import_libraries(binary)
         local installs = library_installs(binary)
         local covered, uncovered = {}, {}
@@ -920,7 +919,7 @@ function translate(input, includes, out, images, opt)
     if bad then
         raise("%s fails the layout checks above", binary)
     end
-    for _, line in ipairs(imports.report(path.join(e.dyld, "dyld_shared_cache_armv7"), {binary})) do
+    for _, line in ipairs(imports.report(e.cache, {binary})) do
         print("%s", line)
     end
     return binary

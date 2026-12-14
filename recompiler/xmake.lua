@@ -11,6 +11,7 @@ add_requires("revenant@blocksruntime 2017.10.27", table.join(host, {alias = "blo
 add_requires("revenant@iphoneos-sdk 26.2", {alias = "iphoneos-sdk"})
 add_requires("revenant@ld64 956.6", {alias = "ld64"})
 add_requires("revenant@ldid", {alias = "ldid"})
+add_requires("revenant@iphoneos-firmware 6.0+iPod4.1", {alias = "iphoneos-firmware-armv7-6.0", host = true})
 add_requireconfs("llvm.iphoneos-sdk", {override = true, version = "26.2"})
 add_requireconfs("rellume.llvm.iphoneos-sdk", {override = true, version = "26.2"})
 
