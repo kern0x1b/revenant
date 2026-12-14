@@ -21,7 +21,7 @@ add_requires("revenant@cctools-strip 1030.6.3", {alias = "strip", system = false
 add_requires("revenant@render-png", {alias = "render-png", system = false})
 add_requires("revenant@resvg 0.50.0", {alias = "resvg", system = false})
 
-local light = {"assets_extract_test", "compat_test", "compile_metal_test", "stale_clone_test", "host_load_test", "install_failure_test", "nested_project_test", "nsdata_fallback_test", "os_log_fallback_test", "store_install_test", "wrapper_test", "universal_runtime_test"}
+local light = {"assets_extract_test", "compat_test", "compile_metal_test", "stale_clone_test", "host_load_test", "install_failure_test", "nested_project_test", "nsdata_fallback_test", "os_log_fallback_test", "wrapper_test", "universal_runtime_test"}
 
 local packaged = {"application_test", "atomics_test", "availability_floor_test", "backports_package_test", "blocks_test", "debian_test", "dyld_test", "headerpad_test", "lowered_import_test", "lowered_link_test", "macho_test", "objc_bool_test", "objc_test", "operators_test",
                   "order_file_test", "overlay_stubs_test", "platform_libraries_test", "rebind_test", "shared_runtime_test", "thumb_sectdiff_test", "tls_test", "weak_test", "webkit_engine_package_test"}

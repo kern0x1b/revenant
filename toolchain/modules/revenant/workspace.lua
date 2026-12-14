@@ -1,12 +1,8 @@
-import("core.base.json")
 import("cache")
 
-local SDK_VERSION = "26.2"
 local SDK_VARIABLE = "REVENANT_GEN_SDK"
 local CORPUS_VARIABLE = "REVENANT_CORPUS_ROOT"
 local TASK_VARIABLE = "REVENANT_TASK"
-
-local resolved = {}
 
 function root()
     return path.directory(path.directory(path.normalize(path.absolute(os.scriptdir()))))
@@ -80,86 +76,21 @@ function corpus(...)
     return wanted
 end
 
-local function sdk_in(installdir, version)
-    return import("apple.sdk", {rootdir = os.scriptdir()}).folder(installdir, version)
-end
-
-local function installdir_of(scratch, requirement)
-    local output = os.iorunv(os.programfile(), {"require", "-P", scratch, "--info", "--format=json"}, {curdir = scratch})
-    local start = output:sub(1, 2) == "[\n" and 1 or output:find("\n[\n", 1, true)
-    local entries = start and json.decode(output:sub(start)) or {}
-    for _, entry in ipairs(entries) do
-        if entry.require == requirement and entry.installdir then
-            return entry.installdir
-        end
-    end
-end
-
-function package_of(requirement, install)
-    local scratch = fresh("package-resolve")
-    local lines = {string.format("add_repositories(%q)", "revenant " .. root()),
-                   string.format("add_requires(%q, {system = false})", requirement)}
-    if install then
-        table.insert(lines, string.format("includes(%q)", path.join(root(), "toolchain")))
-    end
-    io.writefile(path.join(scratch, "xmake.lua"), table.concat(lines, "\n") .. "\n")
-    local failure
-    local result = try {
-        function ()
-            local folder = installdir_of(scratch, requirement)
-            if install and not (folder and os.isfile(path.join(folder, "manifest.txt"))) then
-                os.execv(os.programfile(), {"require", "-P", scratch, "-y"}, {curdir = scratch})
-                folder = installdir_of(scratch, requirement)
-            end
-            return folder
-        end,
-        catch {
-            function (errors)
-                failure = tostring(errors)
-            end
-        }
-    }
-    os.tryrm(scratch)
-    if failure then
-        raise("workspace: xmake could not resolve revenant's %s package: %s", requirement, failure)
-    end
-    if not result then
-        raise("workspace: xmake named no install folder for revenant's %s package", requirement)
-    end
-    return result
-end
-
-function sdk_package(version)
-    local key = "package " .. version
-    if resolved[key] then
-        return resolved[key]
-    end
-    local installdir = package_of("iphoneos-sdk " .. version, true)
-    local folder = sdk_in(installdir, version)
-    if not os.isfile(path.join(folder, "SDKSettings.json")) then
-        raise("workspace: the iphoneos-sdk install is incomplete even after xmake installed it: %s has no SDKSettings.json", folder)
-    end
-    resolved[key] = folder
-    return folder
-end
-
 function sdk()
     local named = os.getenv(SDK_VARIABLE)
-    if named and named ~= "" then
-        if not os.isfile(path.join(named, "SDKSettings.json")) then
-            raise("workspace: %s is %s, which holds no SDKSettings.json, so it is not an iPhoneOS SDK", SDK_VARIABLE, named)
-        end
-        return path.absolute(named)
+    if not named or named == "" then
+        raise("workspace: %s is unset; the xmake test target that runs this script sets it from its iphoneos-sdk package", SDK_VARIABLE)
     end
-    return sdk_package(SDK_VERSION)
+    if not os.isfile(path.join(named, "SDKSettings.json")) then
+        raise("workspace: %s is %s, which holds no SDKSettings.json, so it is not an iPhoneOS SDK", SDK_VARIABLE, named)
+    end
+    return path.absolute(named)
 end
 
 function main(command, ...)
     local arguments = {...}
     if command == "sdk" then
         print(sdk())
-    elseif command == "sdk-package" and arguments[1] then
-        print(sdk_package(arguments[1]))
     elseif command == "corpus" then
         print(corpus(table.unpack(arguments)))
     elseif command == "task" then
@@ -169,6 +100,6 @@ function main(command, ...)
     elseif command == "fresh" and arguments[1] then
         print(fresh(arguments[1]))
     else
-        raise("usage: xmake l toolchain/modules/revenant/workspace.lua sdk | sdk-package <version> | corpus [path ...] | task | run [path ...] | fresh <name>")
+        raise("usage: xmake l toolchain/modules/revenant/workspace.lua sdk | corpus [path ...] | task | run [path ...] | fresh <name>")
     end
 end

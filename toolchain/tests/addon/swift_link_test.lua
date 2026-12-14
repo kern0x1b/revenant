@@ -72,7 +72,7 @@ local PROVIDERS = {
 function failures(opt)
     local found = {}
     local folder = fixtures.scratch()
-    local root = path.absolute(path.join(opt.modules, "..", ".."))
+    local root = path.absolute(path.join(opt.modules, "..", "..", ".."))
     io.writefile(path.join(folder, "xmake.lua"), string.format(PROJECT, root, path.join(root, "toolchain")))
     io.writefile(path.join(folder, "main.swift"), MAIN)
     io.writefile(path.join(folder, "signpost.h"), HEADER)

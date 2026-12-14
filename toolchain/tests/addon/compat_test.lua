@@ -662,7 +662,7 @@ local function overlay_failures(opt)
     local found = {}
     local compat_module = import("apple.compat", {rootdir = opt.modules, anonymous = true})
     local provided = compat_module.provided("iOS")
-    local overlays = path.join(opt.modules, "..", "..", "packages", "s", "swift-runtime", "patches", "overlays")
+    local overlays = path.join(opt.modules, "..", "..", "..", "packages", "s", "swift-runtime", "patches", "overlays")
     local called = {}
     for _, patch in ipairs(os.files(path.join(overlays, "*.patch"))) do
         for line in io.readfile(patch):gmatch("[^\n]+") do
@@ -701,7 +701,7 @@ local function overlay_failures(opt)
 end
 
 function failures(opt)
-    local compat = opt.compat or path.join(opt.modules, "..", "..", "toolchain", "src", "apple-compat")
+    local compat = opt.compat or path.join(opt.modules, "..", "..", "..", "toolchain", "src", "apple-compat")
     local shims = path.absolute(path.join(compat, "src"))
     local headers = path.absolute(path.join(compat, "include", "revenant"))
     local folder = fixtures.scratch()

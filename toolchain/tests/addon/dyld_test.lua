@@ -275,7 +275,7 @@ function failures(opt)
     if not autofill:find("WalletSendAmountField.swift:243%-244", 1) or not autofill:find("#available(iOS 17.0", 1, true) then
         table.insert(found, "apple.runtime_guards must record UIMenuAutoFill for the TelegramUIFramework image and cite the guarded use in its wallet send amount field")
     end
-    local root = path.absolute(path.join(opt.modules, "..", ".."))
+    local root = path.absolute(path.join(opt.modules, "..", "..", ".."))
     local source_roots = {packages = true, toolchain = true, frameworks = true, docs = true, tools = true,
                           addons = true, emulator = true, ["agent-skills"] = true}
     local local_citations, external_citations = 0, 0
