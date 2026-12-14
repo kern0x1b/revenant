@@ -14,6 +14,7 @@ if get_config("component") ~= "" then
 end
 
 includes("src/device-tools")
+includes("tests/packaging")
 
 local stubs = path.join(os.scriptdir(), "src", "compat", "stubs")
 local version = "0.1.0"

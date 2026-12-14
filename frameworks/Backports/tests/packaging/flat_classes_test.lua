@@ -60,7 +60,7 @@ local function function_failures(arguments, output, stubs, found)
 end
 
 local function shim_failures(arguments, output, stubs, overlay, include, found)
-    local shim = path.join(os.scriptdir(), "..", "..", "src", "swift-runtime", "overlay", "UIKit")
+    local shim = path.join(arguments.toolchain, "src", "swift-runtime", "overlay", "UIKit")
     local source = path.join(output, "shim.m")
     io.writefile(source, "#include \"RevenantUIKitOverlayShims.h\"\nint main(void) { return revenant_pointer_shape_class() == Nil ? 0 : 1; }\n")
     local object = path.join(output, "shim.o")

@@ -3,7 +3,7 @@ local layout = import("revenant.apple.device_layout", {anonymous = true})
 
 local TRIPLE = "armv7-apple-ios6.0"
 local DEP_COUNT = 20
-local PROVIDER = layout.lib("org.revenant.backports") .. "/lib" .. string.rep("x", 15000) .. ".dylib"
+local PROVIDER = layout.lib("org.revenant.fixtures") .. "/lib" .. string.rep("x", 15000) .. ".dylib"
 local IMPORT = "_mdep1"
 
 local function room(macho, file)
@@ -41,7 +41,7 @@ local function build_step(opt, folder)
     for index = 1, DEP_COUNT do
         io.writefile(path.join(folder, "mdep" .. index .. ".c"), string.format("int mdep%d(void) { return %d; }\n", index, index))
         fixtures.link(folder, opt.ld64, "libmdep" .. index .. ".dylib", TRIPLE, "mdep" .. index .. ".c",
-                      {"-dynamiclib", "-install_name", layout.lib("org.revenant.backports") .. "/libmdep" .. index .. ".dylib"})
+                      {"-dynamiclib", "-install_name", layout.lib("org.revenant.fixtures") .. "/libmdep" .. index .. ".dylib"})
         table.insert(links, "-lmdep" .. index)
     end
     io.writefile(path.join(folder, "payload.c"), "extern int mdep1(void);\nint use(void) { return mdep1(); }\n")

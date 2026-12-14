@@ -1,6 +1,6 @@
 package("emulator-guest")
     set_homepage("https://github.com/revenant-ios/revenant/tree/main/toolchain")
-    set_description("revenant-runner, the daemon that starts a test inside an emulated device and writes its verdict, and revenant-sblaunch, which has SpringBoard launch an application, built by Revenant's own rules for the port's architecture and minimum release")
+    set_description("revenant-runner, the daemon that starts a test inside an emulated device and writes its verdict, and revenant-sblaunch, which has SpringBoard launch an application, and revenant-shot, which writes the screen as a PNG, built by Revenant's own rules for the port's architecture and minimum release")
     set_license("MIT")
 
     local digests = {}
@@ -28,7 +28,7 @@ package("emulator-guest")
             ""})
         io.writefile(path.join(project, "xmake.lua"), table.concat(lines, "\n"))
         os.vrunv(os.programfile(), {"f", "-P", project, "-p", "iphoneos", "-a", package:arch(), "-m", "release", "-y"}, {curdir = project})
-        os.vrunv(os.programfile(), {"build", "-P", project, "-y", "revenant-runner", "revenant-sblaunch"}, {curdir = project, envs = {REVENANT_RELEASE = "1"}})
-        os.vrunv(os.programfile(), {"install", "-P", project, "-y", "-o", package:installdir(), "revenant-runner", "revenant-sblaunch"}, {curdir = project})
+        os.vrunv(os.programfile(), {"build", "-P", project, "-y", "revenant-runner", "revenant-sblaunch", "revenant-shot"}, {curdir = project, envs = {REVENANT_RELEASE = "1"}})
+        os.vrunv(os.programfile(), {"install", "-P", project, "-y", "-o", package:installdir(), "revenant-runner", "revenant-sblaunch", "revenant-shot"}, {curdir = project})
         os.vcp(import("revenant.data", {anonymous = true}).licence(), package:installdir("licenses"))
     end)

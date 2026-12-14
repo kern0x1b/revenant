@@ -1,7 +1,8 @@
 local workspace = import("revenant.workspace", {anonymous = true})
-local backports = path.absolute(path.join(os.scriptdir(), ".."))
-local source = path.absolute(path.join(backports, "..", "..", "toolchain", "src", "swift-runtime", "overlay", "Foundation", "FileHandle.swift"))
-local fixture = path.join(backports, "tests", "Foundation", "file_handle", "main.swift")
+local swift_runtime = path.absolute(os.scriptdir())
+local toolchain = path.directory(path.directory(swift_runtime))
+local source = path.join(toolchain, "src", "swift-runtime", "overlay", "Foundation", "FileHandle.swift")
+local fixture = path.join(swift_runtime, "Foundation", "file_handle", "main.swift")
 
 local SHIM = [[
 import Foundation

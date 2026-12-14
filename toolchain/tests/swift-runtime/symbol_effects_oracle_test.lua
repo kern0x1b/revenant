@@ -1,7 +1,7 @@
 local workspace = import("revenant.workspace", {anonymous = true})
 local TESTS = path.absolute(os.scriptdir())
 local PROBE = path.join(TESTS, "symbol_effects", "main.swift")
-local RUNTIME = path.absolute(path.join(TESTS, "..", "..", "..", "toolchain", "src", "swift-runtime", "overlay", "Symbols"))
+local RUNTIME = path.absolute(path.join(TESTS, "..", "..", "src", "swift-runtime", "overlay", "Symbols"))
 local MUTATED_LINE = "options.repetition = .count(1)"
 local MUTATED_TO = "options.repetition = .count(2)"
 

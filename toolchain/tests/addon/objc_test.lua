@@ -272,7 +272,7 @@ local function selector_failures(folder, opt)
                                                     "-mlinker-version=" .. fixtures.linker_version(opt.ld64), "-fuse-ld=" .. opt.ld64, "-dynamiclib", "-framework", "Foundation",
                                                     "selectors.m", "-o", library}, case[4] or {}))
         if case[4] and fixtures.run(folder, "xcrun", {"otool", "-l", library}):find("__objc_catlist", 1, true) then
-            table.insert(found, "ld64 kept __objc_catlist under -rename_section, which the backports rely on")
+            table.insert(found, "ld64 kept __objc_catlist under -rename_section, which the library packages rely on")
         end
         local selectors = objc.binary_selectors(path.join(folder, library), case[1])
         for _, name in ipairs({"probe_reversed", "probeDidFinishWithCount:"}) do

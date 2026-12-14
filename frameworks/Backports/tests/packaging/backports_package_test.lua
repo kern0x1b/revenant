@@ -1,4 +1,4 @@
-import("fixtures")
+local fixtures
 local layout = import("revenant.apple.device_layout", {anonymous = true})
 
 local NAME = "org.revenant.backports"
@@ -50,6 +50,7 @@ local function tree_files(tree)
 end
 
 function failures(opt)
+    fixtures = import("fixtures", {rootdir = opt.addon, anonymous = true})
     local backports = import("apple.backports_package", {rootdir = opt.modules, anonymous = true})
     local shared = import("apple.shared_runtime", {rootdir = opt.modules, anonymous = true})
     local found = {}

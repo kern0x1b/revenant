@@ -1,9 +1,10 @@
 local workspace = import("revenant.workspace", {anonymous = true})
-local backports = path.absolute(path.join(os.scriptdir(), ".."))
-local source = path.absolute(path.join(backports, "..", "..", "toolchain", "src", "swift-runtime", "overlay", "Foundation", "URLPercentEncoded.swift"))
-local directories_source = path.absolute(path.join(backports, "..", "..", "toolchain", "src", "swift-runtime", "overlay", "Foundation", "URLDirectories.swift"))
-local fixture = path.join(backports, "tests", "Foundation", "url_percent_encoded", "main.swift")
-local corpus = path.join(backports, "tests", "url_components", "corpus.txt")
+local swift_runtime = path.absolute(os.scriptdir())
+local toolchain = path.directory(path.directory(swift_runtime))
+local source = path.join(toolchain, "src", "swift-runtime", "overlay", "Foundation", "URLPercentEncoded.swift")
+local directories_source = path.join(toolchain, "src", "swift-runtime", "overlay", "Foundation", "URLDirectories.swift")
+local fixture = path.join(swift_runtime, "Foundation", "url_percent_encoded", "main.swift")
+local corpus = path.join(swift_runtime, "url_components", "corpus.txt")
 
 local ACCESSORS = {"host", "user", "password", "path", "query", "fragment"}
 

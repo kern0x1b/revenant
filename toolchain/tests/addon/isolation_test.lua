@@ -2,9 +2,7 @@ local PRODUCTS = {Backports = true, SwiftUI = true, WebKit = true, ReactNative =
 local SELF = "toolchain/tests/addon/isolation_test.lua"
 
 local ALLOWED = {
-    "frameworks/Backports/tests/attributed_string_markdown_test.lua|toolchain",
     "frameworks/Backports/tests/compression_roundtrip_test.lua|packages",
-    "frameworks/Backports/tests/date_format_style_test.lua|toolchain",
     "frameworks/Backports/tests/emulate/networktls/networktls.lua|toolchain",
     "frameworks/Backports/tests/emulate/networktls/xmake.lua|toolchain",
     "frameworks/Backports/tests/emulate/networktls/xmake.lua|toolchain",
@@ -12,12 +10,6 @@ local ALLOWED = {
     "frameworks/Backports/tests/emulate/tlsprobe/xmake.lua|toolchain",
     "frameworks/Backports/tests/emulate/tlsprobe/xmake.lua|toolchain",
     "frameworks/Backports/tests/emulate/tlsprobe/xmake.lua|toolchain",
-    "frameworks/Backports/tests/file_handle_swift_test.lua|toolchain",
-    "frameworks/Backports/tests/locale_language_test.lua|toolchain",
-    "frameworks/Backports/tests/presentation_intent_test.lua|toolchain",
-    "frameworks/Backports/tests/symbol_effects_oracle_test.lua|toolchain",
-    "frameworks/Backports/tests/url_percent_encoded_test.lua|toolchain",
-    "frameworks/Backports/tests/url_percent_encoded_test.lua|toolchain",
     "frameworks/Backports/tools/memo.lua|toolchain/modules",
     "frameworks/ReactNative/examples/host.lua|toolchain",
     "frameworks/ReactNative/examples/host.lua|toolchain",
@@ -125,23 +117,10 @@ local ALLOWED = {
     "toolchain/modules/revenant/digest.lua|frameworks/SwiftUI/xmake.lua",
     "toolchain/rules/apple-ios/xmake.lua|Backports",
     "toolchain/rules/apple-ios/xmake.lua|frameworks",
-    "toolchain/src/guest/xmake.lua|Backports",
-    "toolchain/src/guest/xmake.lua|SwiftUI",
-    "toolchain/src/guest/xmake.lua|frameworks",
-    "toolchain/src/guest/xmake.lua|frameworks",
-    "toolchain/tests/addon/callkit_screen_test.lua|Backports",
-    "toolchain/tests/addon/callkit_screen_test.lua|frameworks",
     "toolchain/tests/addon/nested_project_test.lua|frameworks",
-    "toolchain/tests/addon/webkit_engine_package_test.lua|WebKit",
-    "toolchain/tests/addon/webkit_engine_package_test.lua|frameworks",
     "toolchain/tests/addon/wrapper_test.lua|frameworks",
     "toolchain/tests/addon/wrapper_test.lua|frameworks",
     "toolchain/tests/addon/wrapper_test.lua|frameworks",
-    "toolchain/tests/emulate/baseline/xmake.lua|../../../../frameworks/Backports/src/CoreText/CTDrawBaselineOffset7.m",
-    "toolchain/tests/emulate/baseline/xmake.lua|../../../../frameworks/Backports/src/UIKit/NSAttributedString+BaselineOffset7.m",
-    "toolchain/tests/packages/backports_install.lua|frameworks/Backports/README.md",
-    "toolchain/tests/swiftui/consumer/run.lua|SwiftUI.swiftinterface",
-    "toolchain/tests/swiftui/consumer/run.lua|SwiftUI.swiftmodule",
 }
 
 local function literals(source)

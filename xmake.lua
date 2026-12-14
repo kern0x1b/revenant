@@ -42,6 +42,7 @@ if is_plat("iphoneos") then
     add_requires("revenant@apple-compat", {alias = "apple-compat"})
 end
 
+includes("toolchain/tests/suites.lua")
 includes("frameworks/Backports")
 includes("frameworks/ReactNative")
 includes("toolchain/neon", "frameworks/Combine", "frameworks/SwiftUI", "frameworks/WebKit", "toolchain/src/render-png", "toolchain/tests")

@@ -1,14 +1,8 @@
 local workspace = import("revenant.workspace", {anonymous = true})
-local backports = path.absolute(path.join(os.scriptdir(), ".."))
-local source = path.absolute(path.join(backports, "..", "..", "toolchain", "src", "swift-runtime", "overlay", "Foundation", "DateFormatStyle.swift"))
-local fixture = path.join(backports, "tests", "Foundation", "date_format_style", "main.swift")
-
-local NAMES = {
-    {"FormatStyleCapitalizationContext", "RevFormatStyleCapitalizationContext"},
-    {"FormatStyle", "RevFormatStyle"},
-    {"formatted", "revFormatted"},
-    {"dateTime", "revDateTime"},
-}
+local swift_runtime = path.absolute(os.scriptdir())
+local toolchain = path.directory(path.directory(swift_runtime))
+local source = path.join(toolchain, "src", "swift-runtime", "overlay", "Foundation", "AttributedStringMarkdown.swift")
+local fixture = path.join(swift_runtime, "Foundation", "attributed_string_markdown", "main.swift")
 
 local function renamed(text)
     local literals = {}
@@ -16,9 +10,7 @@ local function renamed(text)
         table.insert(literals, literal)
         return "\1" .. #literals .. "\2"
     end)
-    for _, pair in ipairs(NAMES) do
-        masked = masked:gsub("%f[%w_]" .. pair[1] .. "%f[^%w_]", pair[2])
-    end
+    masked = masked:gsub("%f[%w_]AttributedString%f[^%w_]", "RevAttributedString")
     return (masked:gsub("\1(%d+)\2", function (index) return literals[tonumber(index)] end))
 end
 
@@ -27,10 +19,10 @@ local function swiftc(args)
 end
 
 function main()
-    local out = workspace.run("backports-tests", "DateFormatStyle")
+    local out = workspace.run("backports-tests", "AttributedStringMarkdown")
     local host = path.join(out, "host")
     local backport = path.join(out, "backport")
-    local overlay = path.join(out, "RevDateFormatStyle.swift")
+    local overlay = path.join(out, "RevAttributedStringMarkdown.swift")
     local backport_dir = path.join(out, "backport-src")
     os.mkdir(backport_dir)
     local backport_fixture = path.join(backport_dir, "main.swift")
@@ -42,6 +34,6 @@ function main()
     os.execv(backport, {}, {stdout = backport .. ".out"})
     local expected = io.readfile(host .. ".out")
     local got = io.readfile(backport .. ".out")
-    assert(#expected > 0, "the host Date.FormatStyle program printed nothing")
-    assert(got == expected, "the backport Date.FormatStyle differs from the host in " .. out)
+    assert(#expected > 0, "the host markdown program printed nothing")
+    assert(got == expected, "the backport markdown differs from the host in " .. out)
 end
