@@ -3,10 +3,10 @@ package("apple-support")
     set_description("The Bazel helpers and platforms of Apple builds, with what bazel-toolchain needs and the rules give no setting for as patches")
     set_license("Apache-2.0")
 
-    add_urls("https://github.com/bazelbuild/apple_support/archive/$(version).tar.gz", {version = function (version)
-        return ({["2026.08.21"] = "872de7149cfbcaaf854c7867e98b6d4798ba0d27"})[tostring(version)]
+    add_urls("https://github.com/revenant-ios/apple_support/archive/$(version).tar.gz", {version = function (version)
+        return ({["2026.08.21"] = "3750057e2820468e3dc34a69a28035ac17206a80"})[tostring(version)]
     end})
-    add_versions("2026.08.21", "2017d9a9b75db491b1fb8bd7ffc6a1f1b53dc10a6d2f84a929edd4fd526d8f76")
+    add_versions("2026.08.21", "5d82f865de848818d0d7bad35c000cbd0dd103290a439fb0a979d4a953e5e69a")
 
     local digests = {"xmake.lua=" .. hash.sha256(path.join(os.scriptdir(), "xmake.lua"))}
     for _, file in ipairs(os.files(path.join(os.scriptdir(), "patches", "*.patch"))) do
@@ -22,10 +22,5 @@ package("apple-support")
     end)
 
     on_install(function (package)
-        local patches = os.files(path.join(package:scriptdir(), "patches", "*.patch"))
-        table.sort(patches)
-        for _, patch in ipairs(patches) do
-            os.vrunv("patch", {"-p1", "-i", patch})
-        end
         os.vcp("*", package:installdir() .. "/", {symlink = true})
     end)
