@@ -8,14 +8,14 @@ package("swift-runtime")
     set_policy("package.strict_compatibility", true)
 
     -- The version names the Swift of the runtime, whose sources come installed with
-    -- revenant@swift. The archive is swift-6.2-RELEASE, the last to carry the
-    -- Platform overlay; the overlays of Swift 5.4.3 and 5.2.5 are resources.
-    add_urls("https://github.com/swiftlang/swift/archive/1ff1cc1170617ab23ab74aa8b741c8daca1903f6.tar.gz")
-    add_versions("6.4.0", "815d70be2fcc5a0a9afc15a31c91838be514654f06bba812a8ca378584c0e480")
-    add_resources("6.4.0", "overlays", "https://github.com/swiftlang/swift/archive/282fe25d1757ff9974ade028d92111acdae6876a.tar.gz",
-                  "03be04aa64e93092d23eccb5ef768682c110fb6c7d557907ec12c4e863328ad1")
-    add_resources("6.4.0", "uikit", "https://github.com/swiftlang/swift/archive/71d85a7c28eed8f46241649a723ddf23989139c6.tar.gz",
-                  "dd1e89cc0312e3a482ea7ec058c784934b5e918c0d1521bc7326453a5201f4f0")
+    -- revenant@swift. The archive is patched/swift-6.2-RELEASE, the last to carry the
+    -- Platform overlay; patched/swift-5.4.3-RELEASE and 5.2.5-RELEASE are resources.
+    add_urls("https://github.com/revenant-ios/swift/archive/fe26ad06b5690d1eee43b46af77d1cbab022d2c4.tar.gz")
+    add_versions("6.4.0", "b4aa689d1797c724c4d5b9729d03872357102259d7b471b8d0c1bab4d58c0978")
+    add_resources("6.4.0", "overlays", "https://github.com/revenant-ios/swift/archive/6378e9214549c96539a0667950beab78c505a668.tar.gz",
+                  "ce2fc6ce04517d06b7abb73d1672e3ab36850a92f6ae7f814b9584d375bb85b1")
+    add_resources("6.4.0", "uikit", "https://github.com/revenant-ios/swift/archive/2747f783c253cafd3ceec914a4e91c809f093e36.tar.gz",
+                  "fa740dc578ff9bbcec7b592b57f0e573fb3e07a051ca5155e649be9b2e7e2952")
 
     add_deps("revenant@swift 6.4.0", {alias = "swift", host = true, private = true, system = false})
 
@@ -101,11 +101,6 @@ package("swift-runtime")
             return output
         end
         os.vcp(path.join(compiler:installdir("share"), "swift-source"), source)
-        local patches = os.files(path.join(package:scriptdir(), "patches", "*.patch"))
-        table.sort(patches)
-        for _, patch in ipairs(patches) do
-            os.vrunv("patch", {"-p1", "-i", patch}, {curdir = source})
-        end
 
         io.writefile(path.join(source, "utils", "availability-macros.def"), swift.current_availability(source))
 
@@ -217,11 +212,6 @@ package("swift-runtime")
         offer(path.join(install, "*.swiftmodule"))
         offer(path.join(install, "*.dylib"))
 
-        local platform_patches = os.files(path.join(package:scriptdir(), "patches", "platform", "*.patch"))
-        table.sort(platform_patches)
-        for _, patch in ipairs(platform_patches) do
-            os.vrunv("patch", {"-p1", "-i", patch}, {curdir = platform_root})
-        end
         local platform_source = path.join(platform_root, "stdlib", "public", "Platform")
         local generated = path.absolute(path.join("build", "overlay"))
         local module_cache = path.join(generated, "module-cache")
@@ -295,11 +285,6 @@ package("swift-runtime")
             local arm64 = package:is_arch("arm64")
             local runtime_reads = import("revenant.apple.runtime_reads", {anonymous = true})
             local lookup_check = runtime_reads.lookup_check()
-            local overlay_patches = os.files(path.join(package:scriptdir(), "patches", "overlays", "*.patch"))
-            table.sort(overlay_patches)
-            for _, patch in ipairs(overlay_patches) do
-                os.vrunv("patch", {"-p1", "-i", patch}, {curdir = overlays})
-            end
             import("revenant.apple.lowered", {anonymous = true}).swift_overlays(overlays, nil, lookup_check.note)
 
             local installed_shims = path.join(install, "shims")
@@ -320,11 +305,6 @@ package("swift-runtime")
             os.vcp(path.join(overlays, "stdlib", "public", "SwiftShims", "FoundationShimSupport.h"), installed_shims .. "/")
             local revenant_overlay = path.join(package:scriptdir(), "..", "..", "..", "toolchain", "src", "swift-runtime", "overlay")
             if not arm64 then
-                local uikit_patches = os.files(path.join(package:scriptdir(), "patches", "uikit", "*.patch"))
-                table.sort(uikit_patches)
-                for _, patch in ipairs(uikit_patches) do
-                    os.vrunv("patch", {"-p1", "-i", patch}, {curdir = uikit})
-                end
                 import("revenant.apple.lowered", {anonymous = true}).lower_swift_overlay_folder(uikit, "AVFoundation", nil, lookup_check.note)
                 os.vcp(path.join(uikit, "stdlib", "public", "SwiftShims", "UIKitOverlayShims.h"), installed_shims .. "/")
                 if not io.readfile(shim_modules):find("_SwiftUIKitOverlayShims", 1, true) then
