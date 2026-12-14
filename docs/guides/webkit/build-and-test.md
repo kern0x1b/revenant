@@ -79,8 +79,8 @@ built by the engine package before the engine itself. The shims are listed in
 [compatibility.md](../../reference/webkit/compatibility.md). The engine links OpenSSL and libpsl
 from their packages.
 
-`frameworks/WebKit/tools/check_cacert.lua` builds nothing. It verifies the trust store that the
-standalone application carries against the hash this project reviewed. The check is `xmake check -P . webkit-cacert`.
+The trust store of the standalone application is the pinned package `cacert`, which the application
+links as a resource; its sha256 is the package's own.
 
 ## 3. The engine
 

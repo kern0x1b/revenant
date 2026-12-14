@@ -54,9 +54,9 @@ it is packaged.
 
 | File | What it is | License |
 | --- | --- | --- |
-| `examples/webview-host/cacert.pem` | the CA certificate bundle the TLS backend verifies against: the public root certificates extracted from Mozilla's `certdata.txt` by the curl project's `mk-ca-bundle.pl` | The certificates are the certificate authorities' own, published to be distributed. Mozilla's `certdata.txt`, which they are extracted from, is MPL-2.0; the extract carries no license header of its own, only its provenance, date and SHA-256 |
+| `cacert` (package, `packages/c/cacert`) | the CA certificate bundle the TLS backend verifies against: the curl extract of Mozilla's trust store, `cacert-2026-08-13.pem`, downloaded from curl.se and checked by its sha256 | Mozilla's `certdata.txt`, which the extract is made from, is MPL-2.0; the extract carries no license header of its own |
 
-The file is kept in the repository, not fetched: a change to the trust store is read before it is committed.
+The bundle is a pinned package, not a copy in the repository: a new bundle is a new version of `packages/c/cacert` with its sha256, reviewed in the same commit.
 
 What it is for: the standalone application does HTTPS itself, through OpenSSL,
 because this system's CFNetwork cannot speak modern TLS. OpenSSL verifies chains
@@ -65,8 +65,7 @@ so the roots travel with the application. The Safari substitution does not use
 this file at all - there the chain is handed back as a `SecTrustRef` and the
 system evaluates it against its own store.
 
-`frameworks/WebKit/tools/check_cacert.lua` verifies the file against the SHA-256 this project
-reviewed - `f66dff1b…480bc9`. A new bundle is a reviewed change: its hash goes into the tool in the same commit.
+The package pins the SHA-256 of the bundle it downloads (`f66dff1b…480bc9`).
 
 ## Things this project deliberately does not carry
 
