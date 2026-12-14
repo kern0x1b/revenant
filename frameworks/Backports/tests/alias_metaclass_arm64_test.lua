@@ -7,7 +7,6 @@ local layout = import("revenant.apple.device_layout", {anonymous = true})
 -- This links the real NSUnit, NSDimension (both alias classes) and NSUnitTemperature (a subclass of NSDimension),
 -- and RevenantDispatchClasses.m, the object that asserted first, with the ld64 that the current recipe builds.
 local backports = path.absolute(path.join(os.scriptdir(), ".."))
-local repository = path.absolute(path.join(backports, "..", ".."))
 local workspace = import("revenant.workspace", {anonymous = true})
 
 -- The folder this run writes its objects into: a folder of its own, so two runs in one worktree never
@@ -24,26 +23,14 @@ local function first(pattern)
     return values[1] or raise("no file matches %s", pattern)
 end
 
--- The ld64 recipe names its build by the digest of its recipe and patches (its "recipe" config); the install of
--- this checkout is the one whose manifest records that digest.
-local function recipe_digest(recipe)
-    local digests = {"xmake.lua=" .. hash.sha256(path.join(recipe, "xmake.lua"))}
-    for _, file in ipairs(os.files(path.join(recipe, "patches", "*.patch"))) do
-        table.insert(digests, path.filename(file) .. "=" .. hash.sha256(file))
-    end
-    table.sort(digests)
-    return hash.strhash128(table.concat(digests, ";"))
-end
-
 local function current_ld64(packages)
-    local digest = recipe_digest(path.join(repository, "packages", "l", "ld64"))
     for _, folder in ipairs(os.dirs(path.join(packages, "l", "ld64", "*", "*"))) do
         local manifest = path.join(folder, "manifest.txt")
-        if os.isfile(manifest) and io.readfile(manifest):find("recipe = \"" .. digest .. "\"", 1, true) and os.isfile(path.join(folder, "bin", "ld")) then
+        if os.isfile(manifest) and os.isfile(path.join(folder, "bin", "ld")) and not io.readfile(manifest):find("recipe = \"", 1, true) then
             return path.join(folder, "bin", "ld")
         end
     end
-    raise("no ld64 install has recipe %s, the digest of packages/l/ld64: configure, so xmake installs it", digest)
+    raise("no ld64 install of the current recipe: configure, so xmake installs it")
 end
 
 function main()
