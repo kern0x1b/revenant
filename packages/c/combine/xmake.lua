@@ -69,7 +69,7 @@ package("combine")
         local swiftmodule = path.join(swiftdir, "Combine.swiftmodule")
         os.mkdir(swiftmodule)
         local argv = table.join(swift.runtime_flags({
-            architecture = package:arch(), deployment = minimum, availability = toolchain:config("availability"), sdk = sdk,
+            architecture = package:arch(), deployment = minimum, sdk = sdk,
             resources = path.join(runtime:installdir(), "lib", "swift"),
             plugins = table.wrap((runtime:envs() or {}).SWIFT_PLUGIN_PATH)[1],
             module = "Combine", optimize = "fastest", prefix_map = src .. "=/combine"}),

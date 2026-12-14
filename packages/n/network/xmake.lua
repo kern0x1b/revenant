@@ -40,7 +40,7 @@ package("network")
             for _, name in ipairs(EVOLUTION_SOURCES) do
                 table.insert(sources, path.join(root, "frameworks", "Backports", "src", "Network", name .. ".swift"))
             end
-            local argv = swift.runtime_flags({architecture = package:arch(), deployment = "7.0", availability = toolchain:config("availability"), sdk = sdk, resources = resources, module = "Network"})
+            local argv = swift.runtime_flags({architecture = package:arch(), deployment = "7.0", sdk = sdk, resources = resources, module = "Network"})
             table.join2(argv, {"-swift-version", "5", "-parse-as-library", "-O", "-wmo", "-c", "-enable-library-evolution",
                                "-module-name", "Network", "-I", path.join(resources, "iphoneos"),
                                "-module-cache-path", path.join(objects, "modulecache"),
