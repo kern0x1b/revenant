@@ -1,5 +1,5 @@
 package("authenticationservices")
-    set_homepage("https://github.com/kern0x1b/revenant/tree/main/frameworks/Backports")
+    set_homepage("https://github.com/revenant-ios/revenant/tree/main/frameworks/Backports")
     set_description("The AuthenticationServices Swift overlay as one dylib a port writes `import AuthenticationServices` for, built against the revenant@swift-runtime a port carries: ASCredentialUpdater, whose reports throw the failed authorization error")
     set_license("MIT")
     set_policy("package.strict_compatibility", true)
