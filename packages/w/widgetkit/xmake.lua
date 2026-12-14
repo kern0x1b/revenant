@@ -1,5 +1,5 @@
 package("widgetkit")
-    set_homepage("https://github.com/kern0x1b/revenant/tree/main/frameworks/Backports")
+    set_homepage("https://github.com/revenant-ios/revenant/tree/main/frameworks/Backports")
     set_description("The WidgetKit framework, as one Swift module a port writes `import WidgetKit` for, built against the revenant@swift-runtime a port carries")
     set_license("MIT")
     set_policy("package.strict_compatibility", true)
