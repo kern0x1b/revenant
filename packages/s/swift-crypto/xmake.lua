@@ -6,8 +6,8 @@ package("swift-crypto")
 
     add_urls("https://github.com/revenant-ios/swift-crypto/archive/812a1d33f0d0d00a8abda824f4aabfbb9d51132e.tar.gz")
     add_versions("5.0.1", "63a1fb20f644dc7338802778c37a30715018e3c6a0ef0b739b8dcb3d5e35996a")
-    add_resources("5.0.1", "swift-asn1", "https://github.com/apple/swift-asn1/archive/refs/tags/1.7.3.tar.gz",
-                  "77add3684fd75a586529893288af51ed092c565ec0c154d2b4eedb3a6bdc294c")
+    add_resources("5.0.1", "swift-asn1", "https://github.com/revenant-ios/swift-asn1/archive/4fe43816925ffabe8fad2cee3f531b78762e0b8d.tar.gz",
+                  "b6151d4a6377279992d3087bdfc67bc97185cf0cd52eddced9a509793490453c")
 
     add_configs("shared", {description = "Publish the result as a shared package of its own, org.revenant.swift-crypto-<hash>, which depends on the packages it binds and installs its library under an absolute install name.", default = false, type = "boolean"})
     includes(path.join(os.scriptdir(), "port", "digest.lua"))
@@ -161,9 +161,6 @@ package("swift-crypto")
 
         local recipes = import("revenant.package_recipes", {anonymous = true})
         local asn1tree = assert(os.dirs(path.join(recipes.take_resource(package, "swift-asn1"), "swift-asn1-*"))[1], "swift-asn1 is not fetched")
-        for _, patch in ipairs(os.files(path.join(package:scriptdir(), "patches", "swift-asn1", "*.patch"))) do
-            os.vrunv("patch", {"-d", asn1tree, "-p1", "-s", "-i", patch})
-        end
         local function swiftfiles(dir)
             local files = {}
             for _, file in ipairs(os.files(path.join(dir, "**.swift"))) do
