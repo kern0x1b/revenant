@@ -261,15 +261,15 @@ The documents of revenant, by kind ([Diátaxis](https://diataxis.fr)): tutorials
 
 | Document | About |
 | --- | --- |
-| [Build and translate](guides/recompiler/build-and-translate.md) | the commands, the guest libraries, what a bind names, and how to translate a library |
-| [Contributor guide](guides/recompiler/contributing.md) | the layout, the conventions, the devices |
-| [How it works](explanation/recompiler/how-it-works.md) | the pipeline, the status, the Swift runtime's classes, the scope |
-| [Library mode](explanation/recompiler/library-mode.md) | a translated library inside an app's process: the address constraint, the loader, the runtime in a foreign process |
-| [Library mode](reference/recompiler/library-mode.md) | the library mode: the loader, the bases that link and run, and the runtime's checks |
-| [Corpus and benchmark](reference/recompiler/corpus.md) | what each check proves |
-| [Extra inhabitants of a pointer](reference/recompiler/extra-inhabitants.md) | the 4 GB rule of arm64 Swift against 32-bit host pointers: the contract (get, store, count), the idiom the lift rewrites, an inventory of every guest image, and the limit of 4096 |
-| [The reCAPTCHA helper: the app side's contract](reference/recompiler/recaptcha-helper.md) | how an app starts the helper process of the translated reCAPTCHA SDK and talks to it: the spawn, the lines of the protocol with their names, what the app side must do on each end of the pipe, where the helper's output and a crash go, its state |
-| [Runtime helpers of the lifted code](reference/recompiler/lifted-helpers.md) | the C helpers that the AES, SHA-1, SHA-256, PMULL and half-precision FCVT instructions are lifted to: symbols, prototypes, the buffer contract, what is left unlifted and why |
+| [Build and translate](https://github.com/revenant-ios/recompiler/blob/main/docs/guides/build-and-translate.md) | the commands, the guest libraries, what a bind names, and how to translate a library |
+| [Contributor guide](https://github.com/revenant-ios/recompiler/blob/main/docs/guides/contributing.md) | the layout, the conventions, the devices |
+| [How it works](https://github.com/revenant-ios/recompiler/blob/main/docs/explanation/how-it-works.md) | the pipeline, the status, the Swift runtime's classes, the scope |
+| [Library mode](https://github.com/revenant-ios/recompiler/blob/main/docs/explanation/library-mode.md) | a translated library inside an app's process: the address constraint, the loader, the runtime in a foreign process |
+| [Library mode](https://github.com/revenant-ios/recompiler/blob/main/docs/reference/library-mode.md) | the library mode: the loader, the bases that link and run, and the runtime's checks |
+| [Corpus and benchmark](https://github.com/revenant-ios/recompiler/blob/main/docs/reference/corpus.md) | what each check proves |
+| [Extra inhabitants of a pointer](https://github.com/revenant-ios/recompiler/blob/main/docs/reference/extra-inhabitants.md) | the 4 GB rule of arm64 Swift against 32-bit host pointers: the contract (get, store, count), the idiom the lift rewrites, an inventory of every guest image, and the limit of 4096 |
+| [The reCAPTCHA helper: the app side's contract](https://github.com/revenant-ios/recompiler/blob/main/docs/reference/recaptcha-helper.md) | how an app starts the helper process of the translated reCAPTCHA SDK and talks to it: the spawn, the lines of the protocol with their names, what the app side must do on each end of the pipe, where the helper's output and a crash go, its state |
+| [Runtime helpers of the lifted code](https://github.com/revenant-ios/recompiler/blob/main/docs/reference/lifted-helpers.md) | the C helpers that the AES, SHA-1, SHA-256, PMULL and half-precision FCVT instructions are lifted to: symbols, prototypes, the buffer contract, what is left unlifted and why |
 
 ## Agent skills
 

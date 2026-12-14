@@ -32,7 +32,7 @@ are never times.
 | Dead stripping | `-Wl,-dead_strip` on release binaries and shared libraries; the rule then sets `strip` to `none` | `toolchain/rules/apple-ios/xmake.lua`, `frameworks/WebKit/xmake.lua` |
 | Hot-cold splitting | off in libcxx and WebKit | `packages/l/libcxx/xmake.lua` |
 | `-fomit-frame-pointer` | not set; clang's default for the target applies | none |
-| `-mthumb`, `-marm` | not set by the toolchain. The recompiler compiles the lifted code in the mode `XL_LIFTED_MODE` names (`arm` or `thumb`, default `thumb`); its runtime and helpers stay `-marm` | `recompiler/tools/env.lua`, `recompiler/tools/translate.lua`, `recompiler/tests/perf/build.lua` |
+| `-mthumb`, `-marm` | not set by the toolchain. The recompiler compiles the lifted code in the mode `XL_LIFTED_MODE` names (`arm` or `thumb`, default `thumb`); its runtime and helpers stay `-marm` | [`recompiler/tools/env.lua`](https://github.com/revenant-ios/recompiler/blob/main/tools/env.lua), [`recompiler/tools/translate.lua`](https://github.com/revenant-ios/recompiler/blob/main/tools/translate.lua), [`recompiler/tools/perf/build.lua`](https://github.com/revenant-ios/recompiler/blob/main/tools/perf/build.lua) |
 | ARC | per target (`-fobjc-arc` in the Backports rows); no toolchain flag | `frameworks/Backports/xmake.lua` |
 | Objective-C `BOOL` | `-D__OBJC_BOOL_IS_BOOL=1` when a target names `apple.objc_bool` | `toolchain/rules/apple-ios/xmake.lua` |
 

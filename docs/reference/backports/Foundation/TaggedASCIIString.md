@@ -32,7 +32,7 @@ a 32-bit process has no tagged pointers at all, so no input can be, and nothing 
 
 The method exists in a process only after `libFoundationBackports.dylib` has loaded (see the reachability section of
 [NSData base64](NSData-base64.md)): a process that links no Backports library, such as a test host built against the plain SDK,
-does not have it, and a Swift library that bridges a short string there stops as above. `recompiler/tests/libgenerics/check.lua`
+does not have it, and a Swift library that bridges a short string there stops as above. [`recompiler/tests/libgenerics/check.lua`](https://github.com/revenant-ios/recompiler/blob/main/tests/libgenerics/check.lua)
 runs `stepShortString` on two hosts for that reason: `host` has the category compiled in and must report `ok short.string`, and
 `host_bare` has not and must not run to its end.
 

@@ -1,7 +1,7 @@
 # The reCAPTCHA SDK in a helper process: design
 
 The translated SDK runs in a helper process that the app starts, not in the app's own process. The helper is
-`recompiler/tests/recaptchahelper/helper.m`; the rules an app keeps towards it are [the contract](../reference/recompiler/recaptcha-helper.md),
+[`recompiler/tests/recaptchahelper/helper.m`](https://github.com/revenant-ios/recompiler/blob/main/tests/recaptchahelper/helper.m); the rules an app keeps towards it are [the contract](https://github.com/revenant-ios/recompiler/blob/main/docs/reference/recaptcha-helper.md),
 which is the page for the protocol as built. This page gives the reasons and the rules that follow from them. What is
 not established is listed at the end.
 
@@ -27,7 +27,7 @@ one client per site key.
 ## Protocol
 
 The app and the helper talk over two pipes with one line per message; the line formats, the failure names and the
-exit rules are in [the contract](../reference/recompiler/recaptcha-helper.md). The choices that the contract does not
+exit rules are in [the contract](https://github.com/revenant-ios/recompiler/blob/main/docs/reference/recaptcha-helper.md). The choices that the contract does not
 explain:
 
 - Descriptor 2 of the helper is a log file, not `/dev/null`: the last lines of a helper that died are the only account of

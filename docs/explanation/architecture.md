@@ -4,7 +4,7 @@ revenant has three layers. Every top-level folder belongs to one of them, and ev
 
 ## The three layers
 
-**Components** are our code. Each component is a folder with its own `xmake.lua`, which defines its targets and its tests: `emulator/`, `recompiler/`, `frameworks/<Framework>` (Backports, Combine, SwiftUI, WebKit), and the `src/` of `toolchain/`. `agent-skills/` is a component of another shape: it holds skills and their tests, and no target of its own. A component builds its own sources and uses another component only through the build graph: `add_deps` for a target of the same checkout, or `add_packages` for a package. It never reaches into another component's folder by a path.
+**Components** are our code. Each component is a folder with its own `xmake.lua`, which defines its targets and its tests: `emulator/`, [`recompiler`](https://github.com/revenant-ios/recompiler), `frameworks/<Framework>` (Backports, Combine, SwiftUI, WebKit), and the `src/` of `toolchain/`. `agent-skills/` is a component of another shape: it holds skills and their tests, and no target of its own. A component builds its own sources and uses another component only through the build graph: `add_deps` for a target of the same checkout, or `add_packages` for a package. It never reaches into another component's folder by a path.
 
 **The package repository** holds external code and nothing else. A package is `packages/<letter>/<name>/`: the upstream by url and version or commit, our changes as `patches/` applied in order, and the build glue of an upstream that has no build files of its own (`port/`). The toolchain's inputs are packages too: llvm, swift, the iPhoneOS SDK, ld64 and the rest. `addons/<letter>/<name>/` is the one recipe that installs the addon itself.
 
@@ -19,7 +19,7 @@ revenant has three layers. Every top-level folder belongs to one of them, and ev
 | `xmake.lua`, `xmakew` | | the one build graph, and the pinned xmake that runs it |
 | `tools/` | | the repository's Lua tools: layout, keys, clean, publish |
 | `docs/` | | all documentation, by kind and then by component |
-| `emulator/`, `recompiler/`, `frameworks/`, `agent-skills/` | components | our code |
+| `emulator/`, [`recompiler`](https://github.com/revenant-ios/recompiler), `frameworks/`, `agent-skills/` | components | our code |
 | `toolchain/` | addon | the addon `revenant`, and the `src/` of the tools and shims it builds |
 | `packages/` | package repository | external code, by letter and name |
 | `addons/` | package repository | the recipe that installs the addon |
@@ -27,7 +27,7 @@ revenant has three layers. Every top-level folder belongs to one of them, and ev
 ## How it fits together
 
 ```
-  components (our code)     emulator/  recompiler/  frameworks/*  toolchain/src/*
+  components (our code)     emulator/  frameworks/*  toolchain/src/*
         |                   each folder: xmake.lua defines its targets
         |  add_deps (a target of this checkout)
         |  add_packages (a package, by name)

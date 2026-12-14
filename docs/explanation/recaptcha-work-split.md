@@ -21,10 +21,10 @@ so no block below concerns loading the SDK into the app's own process.
 
 - The guest runtime is the arm64 build of `revenant@swift-runtime` (`-p iphoneos -a arm64`, `apple_minimum` 7.0), the
   recipe `packages/s/swift-runtime/xmake.lua`. Its guest images are translated together with the program
-  (`recompiler/tools/translate.lua`, the images as arguments or as `XL_REPLACES`). The program's own Swift classes with a
+  ([`recompiler/tools/translate.lua`](https://github.com/revenant-ios/recompiler/blob/main/tools/translate.lua), the images as arguments or as `XL_REPLACES`). The program's own Swift classes with a
   host ancestor need `XL_SWIFT_HOST_ANCESTORS=1`. See "Classes the Swift runtime lays out" in
-  [how the recompiler works](../explanation/recompiler/how-it-works.md#classes-the-swift-runtime-lays-out).
-- The check of the object model is `recompiler/tests/swiftobjc` (device, see [the corpus](../reference/recompiler/corpus.md)).
+  [how the recompiler works](https://github.com/revenant-ios/recompiler/blob/main/docs/explanation/how-it-works.md#classes-the-swift-runtime-lays-out).
+- The check of the object model is [`recompiler/tests/swiftobjc`](https://github.com/revenant-ios/recompiler/tree/main/tests/swiftobjc) (device, see [the corpus](https://github.com/revenant-ios/recompiler/blob/main/docs/reference/corpus.md)).
   A block's own check is a fixture beside it, in the same shape: a Swift program compiled for `arm64-apple-ios12.0`,
   translated with the guest images, run on the device, and a list of `ok <name>` lines that the check expects.
 - The repository's rules hold: forward-only git, one commit per component, the host tests before a push, scratch and
@@ -106,7 +106,7 @@ image). The fixtures on the device are still to do.
 The path monitor calls `SCNetworkReachabilityCreateWithAddress`, `GetFlags`, `SetCallback` and `SetDispatchQueue`. A
 translation whose includes file lacks `SystemConfiguration` has no declaration for them, so `xlate` reports them as
 `UNSUPPORTED: no declaration in the SDK headers`, and the first `NWPathMonitor` aborts with
-`xlate: unsupported: SCNetworkReachabilityCreateWithAddress`. `recompiler/include/recaptcha-includes.h` imports
+`xlate: unsupported: SCNetworkReachabilityCreateWithAddress`. [`recompiler/include/recaptcha-includes.h`](https://github.com/revenant-ios/recompiler/blob/main/include/recaptcha-includes.h) imports
 `SystemConfiguration/SystemConfiguration.h` for that reason; a fixture that starts a path monitor needs the same line.
 
 ### Measuring the unresolved names without a lift
@@ -136,7 +136,7 @@ standard library 93) resolve. The 113 left are host C and Objective-C runtime sy
 Security, `CC_SHA256`, `Block_*`, `dispatch_once`, `os_unfair_lock_*`), which block E covers. Three weak `Locale.Language`
 names bind to `Foundation.framework` and stay unbound; the SDK takes its fallback for them.
 
-To tell which of the 113 have a bridge, run `xlgen` (`recompiler/src/xlate/xlgen.cpp`) with the names as `--symbols`, the
+To tell which of the 113 have a bridge, run `xlgen` ([`recompiler/src/xlate/xlgen.cpp`](https://github.com/revenant-ios/recompiler/blob/main/src/xlate/xlgen.cpp)) with the names as `--symbols`, the
 `manifest.json` of an analysis pass of the same images as `--objc-manifest`, and an includes file that imports Foundation,
 UIKit, WebKit, DeviceCheck, Security, CoreMotion, CoreTelephony, AdSupport, SystemConfiguration and
 `CommonCrypto/CommonDigest.h`. Without Foundation, six `NS*` functions read "no declaration in the SDK headers". Six symbols
@@ -155,8 +155,8 @@ Criterion: the 14 `objc_begin_catch` sites of the SDK are reachable without the 
 `NSException` in a guest frame under a guest `@try`, and one in a host method called from a guest `@try`, and both are
 caught, with the unwind through at least two guest frames and one translated C++ frame.
 
-Where: `recompiler/src/xlate/` lifts `__Unwind_Resume`, `objc_begin_catch` and `__gxx_personality_v0`
-(`recompiler/tests/cxxinit` is the regression test for the C++ static-initialiser case).
+Where: [`recompiler/src/xlate/`](https://github.com/revenant-ios/recompiler/tree/main/src/xlate/) lifts `__Unwind_Resume`, `objc_begin_catch` and `__gxx_personality_v0`
+([`recompiler/tests/cxxinit`](https://github.com/revenant-ios/recompiler/tree/main/tests/cxxinit) is the regression test for the C++ static-initialiser case).
 
 Current state: each lifted call that has a landing pad is an `invoke` whose pad names the host personality, so the host's own
 unwinder runs through translated frames. The SDK's 14 catch sites and 15 resume sites are among 349 call sites in 60
@@ -165,12 +165,12 @@ functions that unwind to 54 landing pads.
 Test: the corpus fixture above; the SDK's catch sites by the coverage count of `xlate --coverage`.
 
 Build on: libunwind's sources for the LSDA and compact unwind formats (read for the format; not copied where the licence
-forbids), and `xl_walk_guest` in `recompiler/src/runtime/runtime.c`.
+forbids), and `xl_walk_guest` in [`recompiler/src/runtime/runtime.c`](https://github.com/revenant-ios/recompiler/blob/main/src/runtime/runtime.c).
 
 ## D. Library mode
 
 The tree builds the SDK as a library (`XL_LIBRARY=1`: the library, a registry of the guest's Objective-C classes and
-`xl_loader`, see [the library mode reference](../reference/recompiler/library-mode.md)). The app does not load it: the
+`xl_loader`, see [the library mode reference](https://github.com/revenant-ios/recompiler/blob/main/docs/reference/library-mode.md)). The app does not load it: the
 helper process does ([the design](recaptcha-helper-process.md)). The open items for this mode are the ones the helper
 design lists.
 
@@ -180,12 +180,12 @@ Goal: the host functions the SDK and the guest runtime import have generated bri
 
 Criterion: `xlgen` reports no `UNSUPPORTED: no declaration in the SDK headers` for the names in `out/unresolved.txt` that are
 host functions; the names the SDK headers lack (`NSClassFromString` at the include level of the corpus, `_NSGetArgc`,
-`_Unwind_*`) get an include or a hand-written bridge in `recompiler/src/runtime/`.
+`_Unwind_*`) get an include or a hand-written bridge in [`recompiler/src/runtime/`](https://github.com/revenant-ios/recompiler/tree/main/src/runtime/).
 
-Where: `recompiler/src/xlate/xlgen.cpp` and the include header `recompiler/include/swiftdemo-includes.h`.
+Where: [`recompiler/src/xlate/xlgen.cpp`](https://github.com/revenant-ios/recompiler/blob/main/src/xlate/xlgen.cpp) and the include header [`recompiler/include/swiftdemo-includes.h`](https://github.com/revenant-ios/recompiler/blob/main/include/swiftdemo-includes.h).
 
 Current state: the bridges exist, and the `hostbridges` corpus program passes on the device (see
-[the corpus reference](../reference/recompiler/corpus.md)). The one function the iOS 6 host lacks that the SDK imports,
+[the corpus reference](https://github.com/revenant-ios/recompiler/blob/main/docs/reference/corpus.md)). The one function the iOS 6 host lacks that the SDK imports,
 `SecKeyCreateWithData`, is a Backports implementation (see [Security](../reference/backports/Security/README.md), "Keys made
 from data").
 

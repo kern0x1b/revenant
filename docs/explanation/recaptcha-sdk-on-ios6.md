@@ -5,9 +5,9 @@ the client needs a token from Google's reCAPTCHA Enterprise iOS SDK, and the tok
 running in the app on the device. The stand-in package `telegram-build/bazel/packages/third-party/recaptcha` (UIWebView
 plus the web `enterprise.js`) does not give the server an accepted token.
 
-The route: the SDK's arm64 object code is translated by the recompiler (`docs/explanation/recompiler/`) and runs in a
+The route: the SDK's arm64 object code is translated by the recompiler ([`docs/explanation/`](https://github.com/revenant-ios/recompiler/tree/main/docs/explanation)) and runs in a
 helper process of its own. The design is in [the helper design](recaptcha-helper-process.md), the app side's rules in
-[the helper contract](../reference/recompiler/recaptcha-helper.md), the remaining engineering blocks in
+[the helper contract](https://github.com/revenant-ios/recompiler/blob/main/docs/reference/recaptcha-helper.md), the remaining engineering blocks in
 [the work split](recaptcha-work-split.md). The SDK is not run off the device (App Attest keys are bound to the device,
 and the simulator has no App Attest), and its protocol is not re-implemented.
 
@@ -44,7 +44,7 @@ and the simulator has no App Attest), and its protocol is not re-implemented.
 Base ARMv8.0 integer code; `ldar`/`stlr`; 87 exclusive pairs (`ldaxr`/`stlxr`). No LSE atomics, no pointer
 authentication, no `svc`, no `mrs`, no `dc zva`. NEON use is minor. Traps: `brk` (904 sites) and `udf` (45 sites) must
 lower to traps. The recompiler makes the exclusive forms atomic (the `llsc` and `llscpair` checks in
-[the corpus reference](../reference/recompiler/corpus.md)).
+[the corpus reference](https://github.com/revenant-ios/recompiler/blob/main/docs/reference/corpus.md)).
 
 ## Imports
 
@@ -90,10 +90,10 @@ The fields that reach the server (bundle identifier, app version, key type) are 
 
 A guest Swift object has an 8-byte `isa`; the host Objective-C runtime is 32-bit. Classes with a host ancestor
 (`NSObject`, `NSError`, `NSOperation`) are translated as twin pairs: the guest's own class and a host-layout class that
-the host sees (see [how the recompiler works](../explanation/recompiler/how-it-works.md#classes-the-swift-runtime-lays-out)).
-The recompiler's `--swift-host-ancestors` option (`XL_SWIFT_HOST_ANCESTORS=1` in `recompiler/tools/translate.lua`)
+the host sees (see [how the recompiler works](https://github.com/revenant-ios/recompiler/blob/main/docs/explanation/how-it-works.md#classes-the-swift-runtime-lays-out)).
+The recompiler's `--swift-host-ancestors` option (`XL_SWIFT_HOST_ANCESTORS=1` in [`recompiler/tools/translate.lua`](https://github.com/revenant-ios/recompiler/blob/main/tools/translate.lua))
 turns this on; the SDK has 13 Swift classes with a host ancestor. The guest runtime's raw `isa` reads are patched to ask
-`object_getClass` when the `isa` is not a class metadata pointer. `recompiler/tests/swiftobjc` is the device check.
+`object_getClass` when the `isa` is not a class metadata pointer. [`recompiler/tests/swiftobjc`](https://github.com/revenant-ios/recompiler/tree/main/tests/swiftobjc) is the device check.
 
 Not fixed (last run of the checks): `Mirror(reflecting:)`, `String(describing:)` of a struct, an enum or a class, and
 `AnyCollection` fail in the guest `libswiftCore`. The failing paths look a type up by its mangled name
@@ -106,7 +106,7 @@ is zero).
 The archive has 14 Objective-C catch sites (`objc_begin_catch`) and 15 `__Unwind_Resume` sites. With the 319 objects in one
 image, `xlate` turns 349 call sites in 60 functions into calls that unwind to 54 landing pads, and leaves none as a plain
 call. The landing pads name the host personality. Swift `throws` is not affected: `swift_willThrow` and `swift_errorRetain`
-are ordinary returns. The `exceptions` and `libexceptions` checks in [the corpus reference](../reference/recompiler/corpus.md)
+are ordinary returns. The `exceptions` and `libexceptions` checks in [the corpus reference](https://github.com/revenant-ios/recompiler/blob/main/docs/reference/corpus.md)
 cover the mechanism.
 
 ## App Attest and the token
