@@ -7,11 +7,6 @@ package("dynarmic")
     add_urls("https://github.com/revenant-ios/dynarmic/archive/" .. commit .. ".tar.gz")
     add_versions("6.7.0", "ea176c38e892319882578b18878f843d45638b1000aa83e5bc30cc6f5526bdd7")
 
-    local identity = {commit}
-    local digests = {"xmake.lua=" .. hash.sha256(path.join(os.scriptdir(), "xmake.lua"))}
-    add_defines("DYNARMIC_BUILD_FINGERPRINT=0x" .. hash.strhash128(table.concat(identity, "\n")):sub(1, 16) .. "ULL")
-    add_configs("recipe", {description = "The digest of this recipe, so a changed flag is a different build; the patches it applies are in the build hash.", default = hash.strhash128(table.concat(digests, ";")), type = "string", readonly = true})
-
     add_configs("test_emit_failure", {description = "Compile the fault-injection hooks of the portable emitter, for tests.", default = false, type = "boolean"})
 
     add_deps("cmake", "ninja", {kind = "binary", host = true})
