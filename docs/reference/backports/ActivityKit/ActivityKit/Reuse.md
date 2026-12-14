@@ -5,7 +5,7 @@ No open-source implementation of the framework is taken.
 **What this module reuses:**
 
 * **`revenant@swift-runtime`**: the runtime a port carries; the recipe declares it, and
-  `toolchain/modules/revenant/apple/swift.lua` supplies the compile flags rather than this package re-deriving them.
+  `toolchain:modules/revenant/apple/swift.lua` supplies the compile flags rather than this package re-deriving them.
 * **`revenant@appintents`**: for `LocalizedStringResource`, which the Swift target probes for and this
   release's Foundation does not have, and which therefore comes from the AppIntents module. Nothing
   here reimplements it.

@@ -12,7 +12,7 @@ system classes in charge where they exist.
 | `frameworks/Backports/src/UIKit/UICornerConfiguration.m` | the two classes, the factories, the concentric rule and the view's property |
 | `frameworks/Backports/src/UIKit/RevenantCornerPath.h`, `.c` | the radius fitting and the rounded path with four different radii |
 | `frameworks/Backports/src/UIKit/RevenantUICorner.h` | the declarations of the two classes where the SDK has none |
-| `toolchain/src/swift-runtime/overlay/UIKit/UIKitRevenant.swift` | the Swift spelling: `UICornerRadius`, `UICornerConfiguration` and the factories |
+| `toolchain:src/swift-runtime/overlay/UIKit/UIKitRevenant.swift` | the Swift spelling: `UICornerRadius`, `UICornerConfiguration` and the factories |
 | `frameworks/Backports/tests/UIKit/corner_path_test.m` | the host test of the geometry against an analytic oracle |
 
 **The overlay and the class symbol.** The headers the overlay is built against carry no release mark for these two classes

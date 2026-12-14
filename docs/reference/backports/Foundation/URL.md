@@ -3,7 +3,7 @@
 The Foundation of iOS 16 added `URL.host(percentEncoded:)`, `user(percentEncoded:)`, `password(percentEncoded:)`,
 `path(percentEncoded:)`, `query(percentEncoded:)` and `fragment(percentEncoded:)`, and `URL(filePath:directoryHint:relativeTo:)` with
 `URL.DirectoryHint`. The Foundation overlay of this port is the Swift 5.4 one plus
-`toolchain/src/swift-runtime/overlay/Foundation/URLPercentEncoded.swift`, which adds them. Telegram's `UrlHandling.swift`
+`toolchain:src/swift-runtime/overlay/Foundation/URLPercentEncoded.swift`, which adds them. Telegram's `UrlHandling.swift`
 (`parsedUrl.host(percentEncoded: true)`) and `DrawingScreen.swift` (`URL(filePath:)`) call them under `#available(iOS 16.0, *)`.
 
 The accessors split `absoluteURL.absoluteString` as RFC 3986 does (scheme, authority with user information, host and port, path,
@@ -19,9 +19,9 @@ Swift availability is iOS 9 and which the lowering does not touch.
 
 ## Checked
 
-`toolchain/tests/swift-runtime/url_percent_encoded_test.lua` compiles the overlay with its names changed on the host,
-runs the same program (`toolchain/tests/swift-runtime/Foundation/url_percent_encoded/main.swift`) against the host's `URL` and against ours, and requires identical output for the ASCII URLs with a scheme in
-`toolchain/tests/swift-runtime/url_components/corpus.txt` (the set a CoreFoundation `NSURL` can represent), for eleven percent-encoded hosts and
+`toolchain:tests/swift-runtime/url_percent_encoded_test.lua` compiles the overlay with its names changed on the host,
+runs the same program (`toolchain:tests/swift-runtime/Foundation/url_percent_encoded/main.swift`) against the host's `URL` and against ours, and requires identical output for the ASCII URLs with a scheme in
+`toolchain:tests/swift-runtime/url_components/corpus.txt` (the set a CoreFoundation `NSURL` can represent), for eleven percent-encoded hosts and
 credentials, and for the initialiser with the default, the four hints and a base directory, over a set of paths.
 
 Not covered: a URL string with non-ASCII characters. An iOS 6 `NSURL` cannot be made from one, so the accessors never see one there;
@@ -33,7 +33,7 @@ The Foundation of iOS 16 added `URLComponents.encodedHost` (`NSURLComponents.enc
 `URL(string:encodingInvalidCharacters:)` and `URLComponents(string:encodingInvalidCharacters:)`. Telegram's `ListMessageSnippetItemNode.swift`
 reads `components.encodedHost` under `#available(iOS 16.0, *)` in three places, and the Swift 5.4 overlay has no such member.
 
-`toolchain/src/swift-runtime/overlay/Foundation/URLComponentsEncoded.swift` adds the Swift members as thin calls: `encodedHost` reads and writes the
+`toolchain:src/swift-runtime/overlay/Foundation/URLComponentsEncoded.swift` adds the Swift members as thin calls: `encodedHost` reads and writes the
 `NSURLComponents` property through the struct's own handle, and the two initialisers call the Objective-C ones. The Objective-C side is in
 `frameworks/Backports/src/Foundation`: `NSURLComponents.m` gives `encodedHost` (the host as the components hold it: the IDNA form of an international host,
 the percent-encoded text otherwise) and a setter that validates the host the way `setPercentEncodedHost:` does, and `NSURLComponents+Encoding17.m` gives the
@@ -51,7 +51,7 @@ accepts a host with a space; `revenant_url_reference(string, base)` is the form 
 
 ## URL's directory properties
 
-`toolchain/src/swift-runtime/overlay/Foundation/URLDirectories.swift` adds `URL.homeDirectory`, `homeDirectory(forUser:)`, `temporaryDirectory`, `cachesDirectory`, `applicationSupportDirectory`,
+`toolchain:src/swift-runtime/overlay/Foundation/URLDirectories.swift` adds `URL.homeDirectory`, `homeDirectory(forUser:)`, `temporaryDirectory`, `cachesDirectory`, `applicationSupportDirectory`,
 `libraryDirectory`, `documentsDirectory`, `desktopDirectory`, `downloadsDirectory`, `moviesDirectory`, `musicDirectory`, `picturesDirectory`,
 `sharedPublicDirectory`, `applicationDirectory`, `userDirectory` and `currentDirectory()` (iOS 16), which Telegram's `WebAppController.swift` uses
 (`URL.documentsDirectory.path(percentEncoded: false)`). Each is `NSSearchPathForDirectoriesInDomains` for the user domain (the local domain for the application

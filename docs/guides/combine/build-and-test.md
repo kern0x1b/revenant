@@ -62,7 +62,7 @@ On the device the binary and the Swift runtime dylibs it names go into one folde
 the Backports with `add_deps`, whose libraries follow the runtime's in the link line, so its `os_unfair_lock_lock`
 and `os_unfair_lock_unlock` bind to libc++; the import check accepts that, because it compares only a weak import
 bound to a library of the device's shared cache
-([the link order](../toolchain/frameworks-and-link-order.md)). The Backports libraries the binary links,
+([the link order](https://github.com/revenant-ios/toolchain/blob/main/docs/guides/toolchain/frameworks-and-link-order.md)). The Backports libraries the binary links,
 `libFoundationBackports.dylib`, `libCoreFoundationBackports.dylib` and `libSystemBackports.dylib`, come from the
 same build, because the binary binds to the classes that build exports:
 
