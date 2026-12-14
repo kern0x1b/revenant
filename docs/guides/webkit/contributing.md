@@ -24,7 +24,7 @@ launch loads the port's engine.
 | --- | --- | --- | --- |
 | `src/platform/safari/rev-safari-tweak.c` | target `RevSafari`, in `src/platform/safari/xmake.lua` | `/Library/MobileSubstrate/DynamicLibraries/RevSafari.dylib` | The **loader**: re-execs enabled apps, skips SpringBoard. |
 | `src/platform/safari/safari-compat.mm` | target `rev-safari-compat` | `/private/var/revenant/lib/rev-safari/rev-safari-compat.dylib` | **Compat and hooks**: iOS 6 ABI stubs, bookmarks start page, WebAssembly, preference reads. Inserted by the loader. |
-| `packages/w/webkit` and its patches | package `webkit-engine`, its `stage/private/var/revenant/lib/rev-fw` | `/private/var/revenant/lib/rev-fw/*.framework` | The WebKit engine. |
+| `packages/w/webkit` and the fork's patched branch | package `webkit-engine`, its `stage/private/var/revenant/lib/rev-fw` | `/private/var/revenant/lib/rev-fw/*.framework` | The WebKit engine. |
 
 The loader and the compat dylib are different files, and the package installs each in its own
 place. Installing the compat dylib under the loader's name, or the reverse, makes Safari use the
@@ -46,7 +46,7 @@ All paths in this table are relative to `frameworks/WebKit/`.
   header, deployed with only the rebuilt WebCore, makes those two frameworks read the old layout.
   The symptom is not a crash log: the engine initialises, Safari's chrome draws without text, and the
   process ends with no `REVCRASH` line and no crash report. After any header change, rebuild the
-  whole `webkit-engine` package, which a change to the patch series also does, then deploy.
+  whole `webkit-engine` package, which a change to the series of commits also does, then deploy.
 - **Check load-time undefined symbols.** A dylib that links cleanly can still fail to load on iOS 6,
   silently: dyld stops, and in the Safari case Safari falls back to the system engine. After building
   an injected dylib, run `nm -u <dylib> | c++filt` and compare the linkage with the copy proven on
@@ -72,9 +72,9 @@ All paths in this table are relative to `frameworks/WebKit/`.
 - **Iterating on the Settings pane** needs no respring: redeploy the bundle, then `killall Preferences`
   and reopen it. A respring re-locks the device.
 - **`/usr/bin/shot` always writes `/tmp/screenshot.png`** and ignores any path argument.
-- **The engine is upstream plus a patch series** (`packages/w/webkit`). A change to the engine is a change
-  to one of its patches. Make it in a scratch clone of WebKit at the base commit with the series
-  applied, export it with `git format-patch`, and update its sha256 in the recipe. Never edit the
+- **The engine is upstream plus a series of commits** (`packages/w/webkit`). A change to the engine is a commit
+  on branch `patched/2026.09.14` of `revenant-ios/WebKit`. Make it in a clone of that fork on the branch,
+  push the branch, and update the head commit and the archive sha256 in the recipe. Never edit the
   fetched source in the package cache: the next fetch discards it.
 
 ## Conventions
@@ -137,4 +137,4 @@ xmake.lua       The member: its packages, targets, checks and host tests
 ```
 
 The documentation is in `docs/`, at the top of revenant. The engine is `packages/w/webkit`: an
-upstream commit and the patch series. The libraries that iOS 6 cannot supply are packages beside it.
+upstream commit and the series of commits. The libraries that iOS 6 cannot supply are packages beside it.

@@ -14,8 +14,8 @@ early** when an upstream change breaks it, because upstream does not report it.
 | | |
 | --- | --- |
 | `packages/w/webkit/xmake.lua` | the base: one commit of upstream `WebKit/WebKit` `main`, fetched by hash |
-| `packages/w/webkit/patches/` | the product: this port as an ordered series of patches, one per concern, each explaining in its message what it changes and why |
-| the recipe's checksums | one sha256 per patch, so the series that builds is the series that was reviewed |
+| branch `patched/2026.09.14` of `revenant-ios/WebKit` | the product: this port as an ordered series of commits, one per concern, each explaining in its message what it changes and why |
+| the recipe's pin | the branch's head commit and the sha256 of its archive, so the series that builds is the series that was reviewed |
 
 Base plus series is the whole engine. Applying the series to its base reproduces the
 tree the port builds from. Split the series by concern, so that a conflict lands in one
@@ -124,20 +124,20 @@ numbers rather than screenshots.
 
 ## How an update runs
 
-Moving the base happens in a scratch clone of WebKit, never in the package cache:
+Moving the base happens in a clone of the fork, never in the package cache. A new upstream base is a new `patched/<date>` branch with the commits carried over, as the swift and llvm-project forks do:
 
 ```sh
-git clone --filter=blob:none https://github.com/WebKit/WebKit.git webkit && cd webkit
-git switch -c series <new base commit>
-git am <revenant>/packages/w/webkit/patches/*.patch
-git format-patch -N -o <revenant>/packages/w/webkit/patches <new base>..series
+git clone --filter=blob:none https://github.com/revenant-ios/WebKit.git webkit && cd webkit
+git switch -c patched/<date> <new base commit>
+git cherry-pick c70a794b03410d0a7e8e134d35441139dfc5d502..origin/patched/2026.09.14
+git push -u origin patched/<date>
 ```
 
 In order, stopping at the first failure that matters:
 
-1. Apply the series onto the new base, one patch at a time, so each conflict lands in
-   the concern its patch is about.
-2. Re-export the series, and put the new base commit and every patch's sha256 in the
+1. Cherry-pick the series onto the new base, one commit at a time, so each conflict lands in
+   the concern its commit is about.
+2. Push the branch, and put the new base commit, the branch's head commit and the archive's sha256 in the
    recipe.
 3. `frameworks/WebKit/tools/carry_check.lua` on the rebased tree, before a single file is compiled.
 4. `frameworks/WebKit/tools/port_delta.lua` and `frameworks/WebKit/tools/carry_audit.lua` against the old tree: the delta,
@@ -164,14 +164,14 @@ against a reference tree.
 ### Cadence
 
 - **Per upstream release or release candidate**: move the base, tiers 1 to 4. Move at
-  release points and keep each patch narrow, so that it moves independently.
+  release points and keep each commit narrow, so that it moves independently.
 - **Weekly**: upstream security fixes picked onto the series, then the full pyramid,
   with the device.
 - **Before anything is published**: tier 5 as well.
 
-How far the series is from upstream can be measured without moving it: apply each patch
-in turn to a tree of the current `main` with `git apply --3way`, and count the files
-each patch would conflict in.
+How far the series is from upstream can be measured without moving it: cherry-pick each commit
+in turn to a tree of the current `main` with `git cherry-pick --no-commit`, and count the files
+each commit would conflict in.
 
 A change that moves the base does not push on its own. Nobody has read a series that
 has not been read, and only a device check makes it shippable.
@@ -181,5 +181,5 @@ has not been read, and only a device check makes it shippable.
 `git merge-tree` computes a merge without touching a working tree, so the cost of a
 merge can be read before it is committed to. The base is one commit named in the
 recipe, fetched from upstream. Every piece of the port, the 32-bit engine world
-included, is a patch in this repository. What a base change costs and the traps it
+included, is a commit on the fork's branch. What a base change costs and the traps it
 hits are in [core-update.md](../../explanation/webkit/core-update.md).

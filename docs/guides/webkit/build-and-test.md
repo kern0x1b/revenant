@@ -46,12 +46,11 @@ symbols are not in this release and the engine carries its own C++ runtime.
 ## 1. The engine source
 
 The engine is upstream WebKit at one commit of `main` with this port as an ordered series of
-patches in `packages/w/webkit/patches/`. The `webkit` package in `packages/w/webkit/xmake.lua`
-fetches that commit by hash, as a sparse checkout of the folders the build reads, and applies
-the series with `git apply`. Each patch is pinned by its sha256 in the recipe. Nothing of the
+commits on branch `patched/2026.09.14` of `revenant-ios/WebKit`. The `webkit` package in `packages/w/webkit/xmake.lua`
+fetches that branch's head commit as an archive, checked by its sha256, and the build reads the folders it needs. Nothing of the
 engine is vendored.
 
-Changing the engine means changing a patch, and the recipe's checksum with it. Moving the base
+Changing the engine means changing a commit on the branch, and the recipe's pin with it. Moving the base
 to a newer upstream commit is described in [maintaining.md](maintaining.md).
 
 ## 2. The libraries iOS 6 cannot supply

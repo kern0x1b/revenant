@@ -3,8 +3,8 @@
 This repository contains no third-party source. Every dependency below is an
 xmake package whose recipe names the upstream release, commit or archive checksum it
 fetches; nothing is vendored. The engine is upstream WebKit at one commit, fetched by
-the `webkit` package, with this port's changes as a series of patches in
-`packages/w/webkit/patches`, so WebKit's code and its licenses live upstream rather than here.
+the `webkit` package, with this port's changes as a series of commits on branch
+`patched/2026.09.14` of `revenant-ios/WebKit`, so WebKit's code and its licenses live upstream rather than here.
 
 The point of this file is that a reader can tell, without building anything,
 exactly what this project links against and under what terms.
@@ -13,7 +13,7 @@ exactly what this project links against and under what terms.
 
 | Component | Where it comes from | License |
 | --- | --- | --- |
-| WebKit, `main` at commit `c70a794b0341` | `packages/w/webkit`: upstream `https://github.com/WebKit/WebKit` at the commit the recipe names; this port's changes are the patches beside it, under WebKit's terms | LGPL-2.1-or-later and BSD-2-Clause, as WebKit ships them: `Source/WebCore/LICENSE-LGPL-2.1`, `Source/WebCore/LICENSE-APPLE`, `Source/JavaScriptCore/COPYING.LIB` |
+| WebKit, `main` at commit `c70a794b0341` | `packages/w/webkit`: upstream `https://github.com/WebKit/WebKit` at the commit the recipe names; this port's changes are the commits on the fork's branch, under WebKit's terms | LGPL-2.1-or-later and BSD-2-Clause, as WebKit ships them: `Source/WebCore/LICENSE-LGPL-2.1`, `Source/WebCore/LICENSE-APPLE`, `Source/JavaScriptCore/COPYING.LIB` |
 | ANGLE | inside the WebKit tree, `Source/ThirdParty/ANGLE`; the EAGL backend this port adds lives there under the same terms | BSD-3-Clause, `Source/ThirdParty/ANGLE/LICENSE` |
 
 ## Libraries this operating system cannot supply

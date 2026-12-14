@@ -14,7 +14,7 @@ engine package `webkit-engine`. Map: `docs/guides/webkit/contributing.md`. Full 
 - `xmake f -P . -p iphoneos -a armv7`, then `xmake -P .`.
 - `xmake deb -P .` writes the root package `space.kern0x1b.rev` (compat, TLS, Settings pane).
   `xmake deb -P frameworks/WebKit/src/platform/safari` writes `space.kern0x1b.rev-safari` (loader, engine). Build the root first.
-- The engine is upstream WebKit plus `packages/w/webkit/patches/`. Change a patch, never the fetched source in the package cache.
+- The engine is upstream WebKit plus the port's commits on branch `patched/2026.09.14` of `revenant-ios/WebKit`. Change a commit on that branch, never the fetched source in the package cache.
 - Check a dylib before deploying: `otool -L` and `nm -u FILE | c++filt`. Each install name equals its deployed path.
 
 ## Deploy
