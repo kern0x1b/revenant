@@ -1,5 +1,5 @@
 package("swiftui")
-    set_homepage("https://github.com/kern0x1b/revenant/tree/main/frameworks/SwiftUI")
+    set_homepage("https://github.com/revenant-ios/revenant/tree/main/frameworks/SwiftUI")
     set_description("Revenant's SwiftUI for iOS 6 as a module and a static library a port imports, with Apple's module name, built against the revenant@swift-runtime and revenant@combine a port carries")
     set_license("MIT")
     set_policy("package.strict_compatibility", true)
