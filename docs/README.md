@@ -8,6 +8,7 @@ The documents of revenant, by kind ([Diátaxis](https://diataxis.fr)): tutorials
 | --- | --- |
 | [What revenant is for](explanation/platform.md) | the platform, its first targets and its limits |
 | [Architecture](explanation/architecture.md) | the three layers, what each top-level folder is, and how an app built outside gets our libraries |
+| [Target architecture](explanation/target-architecture.md) | the architecture the rebuild moves to: stock xmake, our code as targets, packages for upstream code only, generation by reading, and the order of work |
 | [Loading the backports](explanation/backports-loading.md) | how the backport libraries are loaded |
 | [Vision text recognition on iOS 6](explanation/backports/vision-text.md) | `VNRecognizeTextRequest` on Tesseract: the languages, the differences from Vision, the measurements, and the packaging |
 | [Open Backports members](explanation/backports-open-members.md) | the larger framework members that remain open |
