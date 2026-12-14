@@ -23,6 +23,9 @@ if component == "ReactNative" or os.isdir(os.getenv("RN_SRC") or path.join(input
         add_requires("revenant@folly 2024.11.18.00", {alias = "folly"})
         add_requires("revenant@socketrocket 0.7.1", {alias = "socketrocket"})
     end
+    if not (os.getenv("RN_DEPS_REPO") and os.getenv("RN_BACKPORTS")) then
+        add_requires("revenant@backports", {alias = "backports"})
+    end
     includes("src/core")
     includes("src/expo")
     includes("tests")
