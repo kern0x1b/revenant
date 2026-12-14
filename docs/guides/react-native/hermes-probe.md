@@ -1,6 +1,6 @@
 # Running Hermes bytecode on an armv7 iOS 6 device
 
-The probe loads a Hermes bytecode file, runs it, and prints the time and memory of each step. It is built from `toolchain/tests/packages/hermes/probe.cpp` against `packages/h/hermes`, for armv7 iOS 6.0. The reference of the package is [the Hermes reference](../../reference/react-native/hermes.md).
+The probe loads a Hermes bytecode file, runs it, and prints the time and memory of each step. It is built from `frameworks/ReactNative/tests/packages/hermes/probe.cpp` against `packages/h/hermes`, for armv7 iOS 6.0. The reference of the package is [the Hermes reference](../../reference/react-native/hermes.md).
 
 ## 1. Configure and install the package
 
@@ -26,7 +26,7 @@ The binary is `build/iphoneos/armv7/release/hermes_probe`.
 Compile with the `hermesc` of the same package, so that the bytecode version matches the engine. The host `hermesc` is in `build_host_hermesc/bin/` of the package's source tree in the private cache.
 
 ```sh
-hermesc -O -emit-binary -out bench.hbc toolchain/tests/packages/hermes/bench.js
+hermesc -O -emit-binary -out bench.hbc frameworks/ReactNative/tests/packages/hermes/bench.js
 ```
 
 ## 4. Stage the device folder
