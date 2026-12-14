@@ -304,7 +304,7 @@ function main(out, ...)
         runtime = corpus.swift_armv7()
         os.execv(path.join(swift, "bin", "swiftc"), table.join({"-target", "armv7-apple-ios6.0", "-clang-target", "armv7-apple-ios6.0", "-sdk", e.sdk,
                                                      "-resource-dir", path.join(runtime, "lib", "swift"), "-I", path.join(runtime, "lib", "swift", "iphoneos"),
-                                                     "-Xfrontend", "-bundled-swift-runtime",
+                                                     "-Xfrontend", "-current-swift-runtime",
                                                      "-runtime-compatibility-version", "none", "-plugin-path", path.join(swift, "lib", "swift", "host", "plugins"),
                                                      "-Xfrontend", "-disable-implicit-concurrency-module-import", "-Xfrontend", "-disable-implicit-string-processing-module-import",
                                                      "-parse-as-library", "-wmo", "-O", "-module-name", "RCHost", "-emit-object", "-o", o("hostswift.o")},
