@@ -5,8 +5,8 @@ package("metal-toolchain")
     set_policy("package.strict_compatibility", true)
     add_deps("revenant@7zip 25.01", {alias = "7zip", host = true})
 
-    local image = path.join(os.scriptdir(), "port", "image.lua")
-    add_configs("image", {description = "The digest of the file which pins the image, so another pin is a different package.", default = hash.sha256(image), type = "string", readonly = true})
+    local pin = import("image", {rootdir = path.join(os.scriptdir(), "port"), anonymous = true}).pin()
+    add_configs("image", {description = "The sha256 of the Apple image the package unpacks, as port/image.lua pins it, so another pin is a different package.", default = pin.sha256, type = "string", readonly = true})
 
     on_fetch(function (package, opt)
         if opt.system then
