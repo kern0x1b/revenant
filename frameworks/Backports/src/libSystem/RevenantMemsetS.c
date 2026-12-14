@@ -4,7 +4,7 @@
 
 #if __IPHONE_OS_VERSION_MIN_REQUIRED < 70000
 
-// Below iOS 7 the system has no memset_s: apple-compat ships the shim (toolchain/modules/revenant/apple/compat.lua).
+// Below iOS 7 the system has no memset_s: apple-compat ships the shim (frameworks/AppleCompat).
 #include <revenant/memset_s.h>
 
 __attribute__((visibility("default"))) int BACKPORT_IMPL(memset_s)(void *bytes, size_t capacity, int value, size_t count)
