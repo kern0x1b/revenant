@@ -7,8 +7,8 @@ package("libcxx")
     end
     set_policy("package.strict_compatibility", true)
 
-    add_urls("https://github.com/llvm/llvm-project/archive/6dfe1677ab8dffbc6ec13d53a1e0215d75147689.tar.gz")
-    add_versions("23.1.1", "16bb7789e3721de2a36284b2cdcf15b36ba3b62033145807b8a9e189c898b26d")
+    add_urls("https://github.com/revenant-ios/llvm-project/archive/7769637435e648222c0f9d3bcdb96ac6409fedcf.tar.gz")
+    add_versions("21.1.6", "3769766081f473cf1b87a733651102ee9c0e9e5f2f84d516d701c3f0b06d716d")
     add_deps("cmake", "ninja", {kind = "binary"})
 
     includes(path.join(os.scriptdir(), "port", "digest.lua"))
@@ -36,9 +36,6 @@ package("libcxx")
         import("core.base.semver")
         local cmake = import("revenant.apple.cmake", {anonymous = true})
         local macho = import("revenant.apple.macho", {anonymous = true})
-        for _, patch in ipairs({"utimensat-told-no.patch", "reexport-when-dyld-can.patch", "one-emulated-tls-runtime.patch", "one-atomic-runtime.patch", "process-wide-compat.patch", "keep-apple-transitive-includes.patch"}) do
-            os.vrunv("git", {"apply", path.join(package:scriptdir(), "patches", patch), "-p2"})
-        end
         local compat = package:dep("apple-compat")
         local cxxflags = {"-mllvm", "-hot-cold-split=false", "-D_LIBCPP_NO_UTIMENSAT"}
         -- Each of the two libraries is marked dead strippable, so ld64 writes a load command for it into an image only
