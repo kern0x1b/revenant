@@ -1,5 +1,5 @@
 package("emulator-guest")
-    set_homepage("https://github.com/kern0x1b/revenant/tree/main/toolchain")
+    set_homepage("https://github.com/revenant-ios/revenant/tree/main/toolchain")
     set_description("revenant-runner, the daemon that starts a test inside an emulated device and writes its verdict, and revenant-sblaunch, which has SpringBoard launch an application, built by Revenant's own rules for the port's architecture and minimum release")
     set_license("MIT")
 
