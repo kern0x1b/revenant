@@ -700,8 +700,16 @@ local function overlay_failures(opt)
     return found
 end
 
+local function sources_failures(opt)
+    local folder = import("apple.compat", {rootdir = opt.modules, anonymous = true}).sources()
+    if not os.isfile(path.join(folder, "xmake.lua")) or not os.isdir(path.join(folder, "src")) or not os.isdir(path.join(folder, "include", "revenant")) then
+        return {"apple.compat.sources() names " .. folder .. ", which is not the apple-compat sources"}
+    end
+    return {}
+end
+
 function failures(opt)
-    local compat = opt.compat or path.join(opt.modules, "..", "..", "..", "toolchain", "src", "apple-compat")
+    local compat = opt.compat or import("apple.compat", {rootdir = opt.modules, anonymous = true}).sources()
     local shims = path.absolute(path.join(compat, "src"))
     local headers = path.absolute(path.join(compat, "include", "revenant"))
     local folder = fixtures.scratch()
@@ -744,6 +752,7 @@ function failures(opt)
         end
     end
     table.join2(found, overlay_failures(opt))
+    table.join2(found, sources_failures(opt))
     os.tryrm(folder)
     return found
 end
