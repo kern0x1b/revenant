@@ -16,7 +16,7 @@ end
 local function installed()
     local packages = path.join(os.getenv("XMAKE_GLOBALDIR"), ".xmake", "packages")
     local runtime = newest(path.join(packages, "s", "swift-runtime", "6.4.0", "*", "lib", "swift", "iphoneos", "libswiftCxxStdlib.dylib"))
-    local libcxx = newest(path.join(packages, "l", "libcxx", "23.1.1", "*", "include", "c++", "v1", "__config"))
+    local libcxx = newest(path.join(packages, "l", "libcxx", "21.1.6", "*", "include", "c++", "v1", "__config"))
     return runtime and path.directory(path.directory(runtime)),
            libcxx and path.directory(path.directory(path.directory(path.directory(libcxx))))
 end

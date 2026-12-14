@@ -163,12 +163,12 @@ function failures(opt)
     fixtures.link(folder, opt.ld64, "libc++.1.0.dylib", "armv7-apple-ios6.0", "cxx.c", {"-dynamiclib", "-install_name", CXX_FOLDER .. "/libc++.1.dylib", "-L.", "-lc++abi.1.0"})
     local vision = path.join(folder, "libVisionFixture.dylib")
     fixtures.link(folder, opt.ld64, "libVisionFixture.dylib", "armv7-apple-ios6.0", "vision.c", {"-dynamiclib", "-install_name", "@rpath/libVisionFixture.dylib", "-L.", "-lc++.1.0"})
-    local libcxx = {name = CXX_PACKAGE, version = "23.1.1+33333333",
+    local libcxx = {name = CXX_PACKAGE, version = "21.1.6+33333333",
                     held = {[CXX_FOLDER .. "/libc++.1.dylib"] = true, [CXX_FOLDER .. "/libc++abi.1.dylib"] = true}}
     local withCxx = backports.write({targets = {target("VisionBackports", vision)}, ldid = opt.ldid, packages = {libcxx}, provided = {},
                                      workdir = path.join(folder, "cxx-work"), outputdir = path.join(folder, "cxx-debs")})
     local cxx_tree = unpack(withCxx.deb, path.join(folder, "cxx-unpacked"))
-    if table.concat(withCxx.depends, ",") ~= CXX_PACKAGE .. " (= 23.1.1+33333333)" then
+    if table.concat(withCxx.depends, ",") ~= CXX_PACKAGE .. " (= 21.1.6+33333333)" then
         table.insert(found, "a Backports library that links the C++ runtime depends on the package that holds it: " .. table.concat(withCxx.depends, ","))
     end
     local cxx_listed = tree_files(cxx_tree)

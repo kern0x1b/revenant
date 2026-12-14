@@ -32,18 +32,18 @@ function failures(opt)
     local found = {}
 
     local configs = {recipe = "b52ce8ce", toolchains = toolchains("6.0")}
-    local armv7 = shared_runtime.identity(package_of("libcxx", "23.1.1", configs))
-    local arm64 = shared_runtime.identity(package_of("libcxx", "23.1.1", table.join(configs, {toolchains = toolchains("7.0")})))
+    local armv7 = shared_runtime.identity(package_of("libcxx", "21.1.6", configs))
+    local arm64 = shared_runtime.identity(package_of("libcxx", "21.1.6", table.join(configs, {toolchains = toolchains("7.0")})))
     if armv7 ~= arm64 then
         table.insert(found, "one build of a runtime has one identity on every architecture, whose deployment minimum differs: " .. armv7 .. " and " .. arm64)
     end
     for _, case in ipairs({{"a changed recipe digest", {recipe = "00000000"}}, {"another SDK", {toolchains = toolchains("6.0"):gsub("sdk=26.2", "sdk=26.1")}},
                            {"another config", {operators = false}}}) do
-        if shared_runtime.identity(package_of("libcxx", "23.1.1", table.join(configs, case[2]))) == armv7 then
+        if shared_runtime.identity(package_of("libcxx", "21.1.6", table.join(configs, case[2]))) == armv7 then
             table.insert(found, case[1] .. " must give another identity")
         end
     end
-    if shared_runtime.identity(package_of("libcxx", "23.1.2", configs)) == armv7 then
+    if shared_runtime.identity(package_of("libcxx", "21.1.7", configs)) == armv7 then
         table.insert(found, "another version must give another identity")
     end
 
