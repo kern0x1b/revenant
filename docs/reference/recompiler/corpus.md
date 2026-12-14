@@ -455,8 +455,7 @@ subclass of `Client` that overrides `bump` and calls `super`; and `Token`, a fin
 `FixtureError` and `Trio`. It prints `ok <name>` or `FAIL <name>` for 37 checks, among them:
 
 - an `Error` that is an `NSError` the host made becomes an `NSError` again (`error.bridge*`), with its code, domain and user info unchanged. The guest runtime reads the
-  domain of the error at the offset the Swift error box keeps it; the recipe's patch `a-real-nserror-is-not-read-through-the-layout-of-the-swift-error-box.patch`
-  (`packages/s/swift-runtime/patches/`) makes it first ask whether the object is a real `NSError`. The host part reads the disassembly of the runtime that
+  domain of the error at the offset the Swift error box keeps it; the recipe's change, commit 50861bc1a425 of `revenant-ios/swift` (`patched/swift-6.4.0-RELEASE`), makes it first ask whether the object is a real `NSError`. The host part reads the disassembly of the runtime that
   `XL_SWIFTOBJC_LIBS` names and requires the class check before the first load-acquire of that function;
 - construction through `Client()`, `super` calls through the guest vtable, and an `as?` cast of an `AnyObject`;
 - `respondsToSelector:`, `performSelector:` and `isKindOfClass:` from the host side;

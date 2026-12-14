@@ -119,10 +119,8 @@ arm64 runtime therefore answers `isTypeMetadata()` with `false` for a class that
 (`xl_guest_arena_low`, `xl_guest_arena_high`). The generated bridge copies the four words into the guest
 (`common-includes.h` and `uikit-includes.h` declare them). The arena is the part of the loader's reservation right after the
 guest images. Every other read of the word and `isPureObjC()` goes through `isTypeMetadata()`. The superclass is read by
-layout as well: a class that `isPureObjC()` answers through `class_getSuperclass`, any other through its field. The patches
-are `packages/s/swift-runtime/patches/a-class-outside-the-guest-images-is-not-class-metadata.patch`,
-`.../the-metadata-allocator-takes-the-guests-metadata-from-the-hosts-arena.patch` and
-`.../the-superclass-of-a-class-of-the-host-comes-from-the-host.patch`.
+layout as well: a class that `isPureObjC()` answers through `class_getSuperclass`, any other through its field. The changes
+are commits 311ad70fa9fd, e859c7035a85 and 5e15b0d6b45d of `revenant-ios/swift` on `patched/swift-6.4.0-RELEASE`.
 
 **`for … in` of the guest over a host collection.** The guest's `NSFastEnumerationState` is 64 bytes with 64-bit items; the
 host's is 32 bytes with 32-bit items. `xl_manual_fast_enumeration` keeps the host's state in four of the five `extra`

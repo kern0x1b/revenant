@@ -17,10 +17,10 @@ Three things must agree for a pointer type:
 | **count** | how many extra inhabitants the type has | `numExtraInhabitants` of the value witness table, `swift_getHeapObjectExtraInhabitantCount` | `0x7FFFFFFF` for a pointer, as the compiler writes it |
 
 - The runtime is built with `LeastValidPointerValue = 0x1000`
-  (`packages/s/swift-runtime/patches/the-least-valid-pointer-of-the-arm64-guest-is-the-first-page.patch`). That changes the XI
+  (commit b03c4d8f991d of `revenant-ios/swift`, `patched/swift-6.4.0-RELEASE`). That changes the XI
   test of the runtime's own witnesses and `_isValidAddress` of the standard library.
 - The count is not that value. The runtime reports `0x7FFFFFFF` for a heap object pointer and a function pointer, as the compiler
-  does (`packages/s/swift-runtime/patches/the-extra-inhabitant-count-of-a-pointer-is-the-compilers-not-the-first-pages.patch`). The
+  does (commit 272fb621d8ac of `revenant-ios/swift`, `patched/swift-6.4.0-RELEASE`). The
   count decides which element of a tuple, which payload of an optional, which field of a structure provides the extra inhabitants,
   and the compiled code and the runtime must make the same choice.
 - The lift (`xlate`) rewrites the compare of the *compiled* code from `0xFFFFFFFF` to `0x1000`, below.
