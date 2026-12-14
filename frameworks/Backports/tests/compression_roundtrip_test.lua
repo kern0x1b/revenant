@@ -6,8 +6,8 @@ local TESTS = path.absolute(os.scriptdir())
 local BACKPORTS = path.absolute(path.join(TESTS, ".."))
 local SRC = path.join(BACKPORTS, "src", "Compression")
 
-local function pinned(name, version, url, sparse)
-    local folder, repo = import("private.action.require.impl.repository").packagedir(name, {name = "toolchain"})
+local function pinned(owner, name, version, url, sparse)
+    local folder, repo = import("private.action.require.impl.repository").packagedir(name, {name = owner})
     local package = import("core.package.package").load_from_repository(name, folder, {repo = repo})
     assert(table.contains(package:versions(), version), name .. " names no version " .. version)
     local commit = package:urls()[1]:match("/archive/(%x+)%.tar%.gz$")
@@ -27,9 +27,9 @@ local function sources()
     clones = path.join(workspace.fresh("compression-sources"), "sources")
     local into = clones
     checkout.pinned(into, {
-        pinned("lzfse", "lzfse-1.0", "https://github.com/lzfse/lzfse.git", {"src"}),
-        pinned("lz4", "v1.9.2", "https://github.com/lz4/lz4.git", {"lib"}),
-        pinned("xz", "v5.8.4", "https://github.com/tukaani-project/xz.git", {"src/liblzma/api"}),
+        pinned("toolchain", "lzfse", "lzfse-1.0", "https://github.com/lzfse/lzfse.git", {"src"}),
+        pinned("revenant", "lz4", "v1.9.2", "https://github.com/lz4/lz4.git", {"lib"}),
+        pinned("toolchain", "xz", "v5.8.4", "https://github.com/tukaani-project/xz.git", {"src/liblzma/api"}),
     })
     return path.join(into, "lzfse"), path.join(into, "lz4"), path.join(into, "xz")
 end
