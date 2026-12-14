@@ -1,5 +1,5 @@
 package("uniformtypeidentifiers")
-    set_homepage("https://github.com/kern0x1b/revenant/tree/main/frameworks/Backports")
+    set_homepage("https://github.com/revenant-ios/revenant/tree/main/frameworks/Backports")
     set_description("The UniformTypeIdentifiers framework of iOS 14, as one Swift module and dylib a port writes `import UniformTypeIdentifiers` for, over the MobileCoreServices UTI functions of iOS 3 and a table of the standard types, built against the revenant@swift-runtime a port carries")
     set_license("MIT")
     set_policy("package.strict_compatibility", true)
