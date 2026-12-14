@@ -4,7 +4,7 @@ package("air2es")
     set_description("air2es: translates the AIR of a Metal render library into the OpenGL ES 2 folder (<metallib>.es2/) which the Metal port loads")
     set_license("MIT")
     set_policy("package.strict_compatibility", true)
-    add_deps("revenant@llvm 23.1.3", {alias = "llvm", host = true, configs = {libraries = true}})
+    add_deps("revenant@llvm 21.1.6", {alias = "llvm", host = true})
 
     local sources = path.join(os.scriptdir(), "..", "..", "..", "frameworks", "Backports", "src", "air2es")
     local digests = {}
