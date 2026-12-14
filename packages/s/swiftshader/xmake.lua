@@ -4,15 +4,9 @@ package("swiftshader")
     set_description("A Vulkan implementation on the CPU, the ICD the emulator draws an old iOS's OpenGL ES through on a host without a usable GPU driver")
     set_license("Apache-2.0")
 
-    local patches = {"0001-Take-SPIRV-Tools-generated-sources-from-a-directory.patch"}
-    -- Google's mirror on GitHub: googlesource builds each archive anew, so its checksum does not hold.
     local commit = "1e80438d2b93ef36a7c05f8d2b81233bac0e3d16"
-    add_urls("https://github.com/google/swiftshader/archive/" .. commit .. ".tar.gz")
-    add_versions("2026.09.16", "1c3a1afc397c7aa4d3275790bc9b451e80b144a1db665135d5519838bacf44a8")
-    for _, name in ipairs(patches) do
-        local file = path.join(os.scriptdir(), "patches", name)
-        add_patches("2026.09.16", file, hash.sha256(file))
-    end
+    add_urls("https://github.com/revenant-ios/swiftshader/archive/3de7172ace4c290b9134d58a1cb4a5f72bb9c8ed.tar.gz")
+    add_versions("2026.09.16", "6ea9504ecab4b956f9d208f545203c21bb3adef0055c457197850dc978da51d2")
 
     add_deps("cmake", "ninja", {kind = "binary"})
 
