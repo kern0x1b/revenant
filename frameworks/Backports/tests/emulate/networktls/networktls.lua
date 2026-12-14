@@ -24,7 +24,7 @@ function main(device, release)
     for _, name in ipairs({"xmake.lua", "control", "main.swift"}) do
         os.cp(path.join(here, name), path.join(out, name))
     end
-    for _, name in ipairs({"toolchain", "packages", "frameworks", "emulator", "recompiler", "addons", "tools"}) do
+    for _, name in ipairs({"toolchain", "packages", "frameworks", "recompiler", "addons"}) do
         os.ln(path.join(root, name), path.join(out, name))
     end
     local identity = import("Network.tls.identity", {rootdir = path.join(backports, "tests"), anonymous = true}).write(out)

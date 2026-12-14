@@ -398,6 +398,7 @@ local RUNTIME_LINKS = table.join(RUNTIME_DIRECT, {"CoreFoundationBackports", "Co
 
 if is_plat("iphoneos") and get_config("tests") == "device" and not SELECTED then
     add_requires("revenant@emulator-guest", {alias = "emulator-guest"})
+    add_requires("revenant@emulator", {alias = "emulator"})
 
     target("backports_runtime_app")
         set_kind("binary")
@@ -486,7 +487,7 @@ if is_plat("iphoneos") and get_config("tests") == "device" and not SELECTED then
         set_default(false)
         set_group("device")
         add_deps("backports_runtime_app", "RevenantWeakProbe", "RevenantMissingProbe", "RevenantSystemProbe", "RevenantStaleUserProbe")
-        add_packages("emulator-guest")
+        add_packages("emulator-guest", "emulator")
         add_tests("foundation_url_components")
         add_tests("foundation_file_handle")
         add_tests("loader_class_backport")
