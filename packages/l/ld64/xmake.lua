@@ -13,13 +13,6 @@ package("ld64")
                   "906b4f2eb845436b3ad966d53432d5f5456eb7104f07225e897a87bcc5274b5a")
     add_deps("cmake", "ninja", {kind = "binary"})
 
-    local digests = {"xmake.lua=" .. hash.sha256(path.join(os.scriptdir(), "xmake.lua"))}
-    for _, file in ipairs(os.files(path.join(os.scriptdir(), "patches", "*.patch"))) do
-        table.insert(digests, path.filename(file) .. "=" .. hash.sha256(file))
-    end
-    table.sort(digests)
-    add_configs("recipe", {description = "The digest of this recipe and its patches, so a changed linker is a different package: every armv7 link in the fleet links with it, and a rebuild in place would change all of them at once.", default = hash.strhash128(table.concat(digests, ";")), type = "string", readonly = true})
-
     on_fetch(function (package, opt)
         if opt.system then
             return false
