@@ -36,7 +36,9 @@ if is_plat("iphoneos") then
         add_requireconfs("**." .. name, {configs = {apple_sdk = sdk}})
     end
     includes("frameworks/EmulatorGuest")
-    includes(path.join(toolchain_directory(), "src", "guest-memory"))
+    if toolchain_ready() then
+        includes(toolchain_path("src", "guest-memory"))
+    end
     if whole then
         add_requires("revenant@swift-runtime", {alias = "swift-runtime"})
         add_requires("revenant@libcxx", {alias = "libcxx"})
@@ -44,8 +46,10 @@ if is_plat("iphoneos") then
     add_requires("revenant@apple-compat", {alias = "apple-compat"})
 end
 
-includes("frameworks/SwiftRuntime", "frameworks/AppleCompat")
-includes("frameworks/Backports")
 includes("frameworks/ReactNative")
-includes(path.join(toolchain_directory(), "neon"), "frameworks/Combine", "frameworks/SwiftUI", "frameworks/WebKit", path.join(toolchain_directory(), "src", "render-png"), "tests/toolchain")
+includes("frameworks/Combine", "frameworks/SwiftUI")
+if toolchain_ready() then
+    includes("frameworks/SwiftRuntime", "frameworks/AppleCompat", "frameworks/Backports", "frameworks/WebKit")
+    includes(toolchain_path("neon"), toolchain_path("src", "render-png"), "tests/toolchain")
+end
 on_config(function () import("revenant.binding", {anonymous = true}).check() end)

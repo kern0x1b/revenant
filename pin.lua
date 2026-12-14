@@ -1,37 +1,41 @@
 local override = os.getenv("REVENANT_TOOLCHAIN")
+local pinned = "d5807edd44be56b1f9a91d5d881b80d27db15b48"
+local installed = path.join(os.getenv("XMAKE_GLOBALDIR") or os.getenv("HOME"), ".xmake", "addons", "toolchain", pinned)
+local root = override and path.absolute(override) or installed
+local ready = override ~= nil
 
 if override then
-    add_repositories("toolchain-index " .. path.absolute(override))
-    includes(path.join(path.absolute(override), "includes", "toolchain"))
+    add_repositories("toolchain-index " .. root)
+    includes(path.join(root, "includes", "toolchain"))
 else
-    add_repositories("toolchain-index https://github.com/revenant-ios/toolchain.git addon-index-0.8.18")
-    add_addons("toolchain d5807edd44be56b1f9a91d5d881b80d27db15b48")
-    includes("@addon/toolchain/toolchain")
+    add_repositories("toolchain-index https://github.com/revenant-ios/toolchain.git addon-index-0.8.21")
+    add_addons("toolchain " .. pinned)
+    ready = os.isdir(installed)
+    if ready then
+        includes("@addon/toolchain/toolchain")
+    end
 end
 
 add_repositories("revenant " .. os.scriptdir())
 
-function toolchain_directory()
-    for _, candidate in ipairs(import("core.package.repository").repositories()) do
-        if candidate:name() == "toolchain" then
-            return candidate:directory()
-        end
-    end
-    raise("the toolchain repository is not registered: pin it with add_addons, or set REVENANT_TOOLCHAIN to a checkout")
+function toolchain_ready()
+    return ready
+end
+
+function toolchain_path(...)
+    return path.join(root, ...)
 end
 
 function toolchain_include(name)
-    if override then
-        includes(path.join(path.absolute(override), "includes", name))
-    else
-        includes("@addon/toolchain/" .. name)
-    end
+    includes(path.join(root, "includes", name))
 end
 
-includes(path.join(toolchain_directory(), "tests", "suites.lua"))
-if is_plat("iphoneos") then
-    toolchain_include("apple-ios")
-end
-if has_config("emulate") then
-    toolchain_include("emulate")
+if ready then
+    includes(toolchain_path("tests", "suites.lua"))
+    if is_plat("iphoneos") then
+        toolchain_include("apple-ios")
+    end
+    if has_config("emulate") then
+        toolchain_include("emulate")
+    end
 end
