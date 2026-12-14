@@ -1,7 +1,7 @@
 local NAME = "org.revenant.backports"
 
 package("backports")
-    set_homepage("https://github.com/kern0x1b/revenant/tree/main/frameworks/Backports")
+    set_homepage("https://github.com/revenant-ios/revenant/tree/main/frameworks/Backports")
     set_description("The Backports libraries of revenant as the shared libraries of org.revenant.backports, which an application built outside the checkout links and depends on: each library an application uses by name, and the libraries it links from the same package, under the absolute names the device's package holds them under")
     set_license("MIT")
     set_policy("package.strict_compatibility", true)
