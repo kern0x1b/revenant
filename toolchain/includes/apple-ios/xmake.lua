@@ -25,9 +25,6 @@ local minimum = get_config("apple_minimum")
 
 includes(path.join(os.scriptdir(), "..", "..", "modules", "revenant", "apple", "firmware_pins.lua"))
 if minimum then
-    if get_config("arch") == "armv7" and import("core.base.semver").compare(minimum, sdk.version) > 0 then
-        raise("apple_minimum %s is newer than the revenant version %s: the armv7 slice is not built for it, so configure the application for arm64", minimum, sdk.version)
-    end
     if not compat_only then
         require_firmware(get_config("arch"), import("revenant.apple.architectures", {anonymous = true}).slice_deployment(get_config("arch"), minimum))
     end

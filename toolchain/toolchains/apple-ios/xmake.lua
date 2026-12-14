@@ -50,6 +50,9 @@ toolchain("apple-ios")
         if not os.isfile(path.join(found.sdk, "SDKSettings.json")) then
             raise("the iphoneos-sdk %s package is incomplete: %s has no SDKSettings.json, so configure again and xmake installs it", toolchain:config("sdk"), found.sdk)
         end
+        if toolchain:is_arch("armv7") and semver.compare(declared, toolchain:config("sdk")) > 0 then
+            raise("apple_minimum %s is newer than the revenant version %s: the armv7 slice is not built for it, so configure the application for arm64", declared, toolchain:config("sdk"))
+        end
         local minimum = import("revenant.apple.architectures").slice_deployment(toolchain:arch(), declared)
         local clangxx = found.clang .. "++"
         toolchain:set("toolset", "cc", found.clang)
