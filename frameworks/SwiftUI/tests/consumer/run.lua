@@ -27,7 +27,7 @@ end
 
 local function xmake(project, argv, log)
     return os.execv(os.programfile(), argv, {curdir = project, stdin = os.nuldev(), stdout = log, stderr = log, try = true,
-                                             envs = {SWIFTUI_ROOT = revenant}})
+                                             envs = {REVENANT_REPO = revenant}})
 end
 
 local function consume(build)

@@ -1,5 +1,6 @@
 set_project("swiftui-surface")
-add_repositories("revenant " .. path.join(os.scriptdir(), "..", "..", "..", ".."))
+local root = path.absolute(os.getenv("REVENANT_REPO") or path.join(os.scriptdir(), "../../../.."))
+includes(path.join(root, "pin.lua"))
 add_requires("revenant@swift-syntax", {alias = "swift-syntax"})
 set_allowedplats("macosx")
 set_allowedarchs("macosx|arm64")

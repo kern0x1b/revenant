@@ -15,11 +15,9 @@ option("apple_sdk", {type = "string", default = "", showmenu = true,
 local component = get_config("component")
 local whole = component == ""
 
-add_repositories("revenant " .. (os.getenv("REVENANT_REPO") or "."))
 add_repositories("xmake-luals https://github.com/gabriel-andreescu/xmake-luals.git")
 add_addons("xmake-luals 0.1.1")
 includes("@addon/xmake-luals/luals")
-includes("toolchain")
 
 option("tests", {type = "string", default = "host", values = {"host", "device"}, showmenu = true,
                  description = "Which tests are declared: host, the default, is what a host can run once the packages are installed; device adds the tests that need a device, an emulator image or firmware."})
@@ -28,13 +26,11 @@ option("emulate", {default = false, showmenu = true,
                    description = "Require the emulator, so that xmake emulate installs this project's packages into an emulated device and runs them there."})
 
 set_config("apple_minimum", "6.0")
+includes("pin.lua")
+
 if is_plat("iphoneos") then
-    includes(path.join("toolchain", "includes", "apple-ios"))
     includes("toolchain/src/guest")
     includes("toolchain/src/guest-memory")
-    if has_config("emulate") then
-        includes(path.join("toolchain", "includes", "emulate"))
-    end
     if whole then
         add_requires("revenant@swift-runtime", {alias = "swift-runtime"})
         add_requires("revenant@libcxx", {alias = "libcxx"})
