@@ -11,9 +11,6 @@ package("libcxx")
     add_versions("21.1.6", "3769766081f473cf1b87a733651102ee9c0e9e5f2f84d516d701c3f0b06d716d")
     add_deps("cmake", "ninja", {kind = "binary"})
 
-    includes(path.join(os.scriptdir(), "port", "digest.lua"))
-    add_configs("recipe", {description = "The digest of this recipe, the patches it applies and the apple-compat shims it links, so a changed flag, patch or shim is a different runtime.", default = libcxx_sources_digest, type = "string", readonly = true})
-
     add_configs("operators", {description = "operator new and delete are ordinary definitions in libc++abi, so no image binds them weakly and dyld never coalesces them with another C++ runtime in the process.", default = "not-weak", type = "string", readonly = true})
 
     add_includedirs("include/c++/v1")
