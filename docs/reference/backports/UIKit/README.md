@@ -1,11 +1,10 @@
 # The UIKit Swift overlay: the surface's Swift constants and cases
 
 The UIKit overlay is the part of UIKit's API that exists only in Swift: constants and cases that no Objective-C file can
-declare. It is a series of patches in `packages/s/swift-runtime/patches/uikit/`, applied in name order to the `uikit` tree that
-`packages/s/swift-runtime/xmake.lua` fetches (version 6.4.0, commit `71d85a7c28eed8f46241649a723ddf23989139c6`) before the
-UIKit overlay is built.
+declare. It is a series of commits on the `patched/swift-5.2.5-RELEASE` branch of `revenant-ios/swift`, head `2747f783c253`, which the
+recipe in `packages/s/swift-runtime/xmake.lua` fetches (version 6.4.0) as the `uikit` tree before the UIKit overlay is built.
 
-**Where it goes.** The first patch, `a-uikit-surface-constants-and-cases.patch`, appends the constants and cases to
+**Where it goes.** The first commit of the series, `ec051e4d0b2a`, appends the constants and cases to
 `stdlib/public/Darwin/UIKit/UIKit.swift`. The overlay of the fetched tree declares none of these types, so nothing collides with
 what it already has.
 
@@ -22,14 +21,14 @@ the same shape:
 A typealias on a class that the headers do not carry does not compile, so the overlay declares only the names whose
 enclosing class the port's headers provide.
 
-**What is not claimed.** Only the cases the patch names. A type's `==`, its `hash(into:)` and its `init(rawValue:)` are
+**What is not claimed.** Only the cases the series names. A type's `==`, its `hash(into:)` and its `init(rawValue:)` are
 not part of it, and neither are the types its payloads point at (`UITextFormattingViewController.TextList`, `Highlight`,
 `TextAlignment`, `UITab`).
 
 **Source.** The case names and their payloads are the SDK's own, read from the SDK's
-`UIKit.framework/Modules/UIKit.swiftmodule/arm64e-apple-ios.swiftinterface`, not typed by hand. Each patch is generated with
-`git diff` against the file the recipe fetches, because the series applies in order, and a diff taken against a base the
-recipe has already patched would apply at an offset.
+`UIKit.framework/Modules/UIKit.swiftmodule/arm64e-apple-ios.swiftinterface`, not typed by hand. Each change is a commit, made with
+`git diff` against the commit before it, because the series applies in order, and a diff taken against a base the
+branch has already changed would apply at an offset.
 
 **Availability of `UIPointerEffect`.** The Swift declarations in `toolchain/src/swift-runtime/overlay/UIKit/UIKitPointer.swift`
 carry `@available(iOS 13.4, *)`. The Objective-C header of the SDK marks the type `API_AVAILABLE(ios(13.0))`, and the
