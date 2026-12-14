@@ -30,7 +30,7 @@ local PACKAGE_VERSIONS = {
     ["react-native-reanimated"] = "4.5.5",
     ["react-native-worklets"] = "0.10.4",
     ["node"] = "26.13.0",
-    ["libcxx"] = "23.1.1",
+    ["libcxx"] = "21.1.6",
     ["swift"] = "6.4.0"
 }
 
