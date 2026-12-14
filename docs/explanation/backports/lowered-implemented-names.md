@@ -4,7 +4,7 @@ The lowering removes the availability of an SDK declaration only for a name that
 missing from `frameworks/Backports/tools/lowered-members.txt` keeps its SDK availability, so a use of it fails to compile
 at the iOS 6 floor, even when `frameworks/Backports/src/` implements it.
 
-`lowered-members.txt` is read by `toolchain/modules/apple/lowered.lua`. The `MEMBERS` table in that file names exact
+`lowered-members.txt` is read by `toolchain/modules/revenant/apple/lowered.lua`. The `MEMBERS` table in that file names exact
 header text to change for C functions, which have no inventory entry.
 
 ## Marked C names

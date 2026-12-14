@@ -52,7 +52,7 @@ if is_plat("iphoneos") then
 
     rule("backports.cached")
         on_config(function (target)
-            import("@addon.revenant.apple.ccache", {anonymous = true}).enter(target)
+            import("revenant.apple.ccache", {anonymous = true}).enter(target)
         end)
     rule_end()
 
@@ -62,7 +62,7 @@ if is_plat("iphoneos") then
 
     target("RevenantCoding")
         set_kind("static")
-        add_rules("@addon/revenant/apple-ios", "backports.cached")
+        add_rules("revenant::apple-ios", "backports.cached")
         set_optimize("smallest")
         add_cflags("-Os", "-fvisibility=hidden")
         add_mflags("-fobjc-arc")
@@ -73,7 +73,7 @@ if is_plat("iphoneos") then
     if backports_uses(LIBRARIES, "RevenantCKWebAuth") then
         target("RevenantCKWebAuth")
             set_kind("static")
-            add_rules("@addon/revenant/apple-ios", "backports.cached")
+            add_rules("revenant::apple-ios", "backports.cached")
             set_optimize("smallest")
             add_cflags("-Os", "-fvisibility=hidden", "-fno-strict-aliasing")
             add_files(path.join(WEBAUTH, "RevenantCKWebAuth.c"))
@@ -84,7 +84,7 @@ if is_plat("iphoneos") then
 
     target("revenant-callkit-screen")
         set_default(false)
-        add_rules("@addon/revenant/tweak")
+        add_rules("revenant::tweak")
         add_files(path.join(TWEAK, "RevenantCallScreenTweak.m"))
         add_frameworks("UIKit", "Foundation", "QuartzCore", "CoreGraphics")
         set_values("tweak.filter", path.join(TWEAK, "springboard.plist"))
@@ -95,7 +95,7 @@ if is_plat("iphoneos") then
 
     target("revenant-alticon")
         set_default(false)
-        add_rules("@addon/revenant/tweak")
+        add_rules("revenant::tweak")
         add_files(path.join(ALTICON, "RevenantAlternateIconTweak.m"))
         add_frameworks("UIKit", "Foundation", "QuartzCore", "CoreGraphics")
         set_values("tweak.filter", path.join(ALTICON, "springboard.plist"))
@@ -105,7 +105,7 @@ if is_plat("iphoneos") then
     for _, library in ipairs(LIBRARIES) do
         target(library.name)
             set_kind("shared")
-            add_rules("@addon/revenant/apple-ios", "backports.cached")
+            add_rules("revenant::apple-ios", "backports.cached")
             if library.gap then
                 open_gap(table.unpack(library.gap))
             end
@@ -122,10 +122,10 @@ if is_plat("iphoneos") then
                 add_cxxflags("-std=c++17", "-fno-exceptions", "-fno-rtti", "-fvisibility=hidden", "-fvisibility-inlines-hidden")
             end
             on_load(function (target)
-                target:add("shflags", "-install_name", import("@addon.revenant.apple.device_layout", {anonymous = true}).lib("org.revenant.backports") .. "/lib" .. library.name .. ".dylib", "-Wno-incompatible-sysroot",
+                target:add("shflags", "-install_name", import("revenant.apple.device_layout", {anonymous = true}).lib("org.revenant.backports") .. "/lib" .. library.name .. ".dylib", "-Wno-incompatible-sysroot",
                            "-Wl,-no_encryption", "-Wl,-rename_section,__DATA,__objc_catlist,__DATA,__port_catlist", {force = true})
-                target:add("defines", "REVENANT_WEBKIT_ENGINE_ROOT=\"" .. import("@addon.revenant.apple.device_layout", {anonymous = true}).lib("webkit-engine") .. "\"")
-                target:add("shflags", table.unpack(import("@addon.revenant.apple.backports_versions", {anonymous = true}).flags()))
+                target:add("defines", "REVENANT_WEBKIT_ENGINE_ROOT=\"" .. import("revenant.apple.device_layout", {anonymous = true}).lib("webkit-engine") .. "\"")
+                target:add("shflags", table.unpack(import("revenant.apple.backports_versions", {anonymous = true}).flags()))
                 target:add("shflags", "-Wl,-unexported_symbols_list," .. STD_UNEXPORTED, {force = true})
                 local reexports = import("reexports", {rootdir = TOOLS, anonymous = true}).of(library)
                 if #reexports.symbols > 0 then
@@ -138,7 +138,7 @@ if is_plat("iphoneos") then
                 end
             end)
             after_build(function (target)
-                import("@addon.revenant.apple.backports_versions", {anonymous = true}).check(target:targetfile())
+                import("revenant.apple.backports_versions", {anonymous = true}).check(target:targetfile())
             end)
             add_syslinks("objc")
             if library.folder ~= "Vision" and (#os.files(path.join(SRC, library.folder, "*.mm")) > 0 or #os.files(path.join(SRC, library.folder, "*.cpp")) > 0) then
@@ -244,7 +244,7 @@ if is_plat("iphoneos") then
                 if not skeleton_generated then
                     if get_config("plat") == "iphoneos" then
                         -- generate.lua reads the iOS 6.1.3 inventory and dyld cache of this checkout: they are cloned in first
-                        import("@addon.revenant.apple.dyld_caches", {anonymous = true}).configure()
+                        import("revenant.apple.dyld_caches", {anonymous = true}).configure()
                     end
                     local started = os.mclock()
                     os.execv(os.programfile(), {"l", "-P", ROOT, path.join(TOOLS, "generate.lua")})
@@ -322,7 +322,7 @@ if is_plat("iphoneos") and not SELECTED then
     target("MarkdownDumpProbe")
         set_kind("binary")
         set_default(false)
-        add_rules("@addon/revenant/daemon")
+        add_rules("revenant::daemon")
         add_files("tests/device_probe/markdown_dump_main.m", "src/Foundation/NSAttributedStringMarkdown15.m", "src/Foundation/RevenantMarkdownParser.m", "src/Foundation/RevenantMarkdownEntities.m",
                   "src/Foundation/NSAttributedStringMarkdownSourcePosition.m", "src/Foundation/NSPresentationIntent15.m", "src/Foundation/NSURL+Encoding17.m",
                   "src/Foundation/NSURLComponents+Encoding17.m", "src/Foundation/NSURLComponents.m", "src/Foundation/RevenantURLGrammar.m", "src/Foundation/RevenantURLParser.m",
@@ -335,7 +335,7 @@ if is_plat("iphoneos") and not SELECTED then
     target("TrackFrameDurationTest")
         set_kind("binary")
         set_default(false)
-        add_rules("@addon/revenant/daemon")
+        add_rules("revenant::daemon")
         add_files("tests/AVFoundation/track_frame_duration_test.m", "src/AVFoundation/AVAssetTrackFrameDuration7.m")
         add_includedirs("tests/Foundation")
         add_mflags("-fobjc-arc", "-Wno-unguarded-availability-new", "-Wno-unguarded-availability")
@@ -393,9 +393,9 @@ if is_plat("iphoneos") and get_config("tests") == "device" and not SELECTED then
     target("backports_runtime_app")
         set_kind("binary")
         set_default(false)
-        add_rules("@addon/revenant/apple-ios")
+        add_rules("revenant::apple-ios")
         on_load(function (target)
-            target:add("defines", 'REVENANT_BACKPORTS_LIB="' .. import("@addon.revenant.apple.device_layout", {anonymous = true}).lib("org.revenant.backports") .. '"')
+            target:add("defines", 'REVENANT_BACKPORTS_LIB="' .. import("revenant.apple.device_layout", {anonymous = true}).lib("org.revenant.backports") .. '"')
         end)
         add_files(path.join(RUNTIME, "app", "main.m"), path.join(RUNTIME, "cases", "*.m"))
         add_includedirs(path.join(RUNTIME, "app"))
@@ -414,7 +414,7 @@ if is_plat("iphoneos") and get_config("tests") == "device" and not SELECTED then
     target("RevenantWeakProbe")
         set_kind("shared")
         set_default(false)
-        add_rules("@addon/revenant/apple-ios")
+        add_rules("revenant::apple-ios")
         add_files(path.join(RUNTIME, "probe", "weak_probe.c"))
         add_frameworks("Foundation")
     target_end()
@@ -422,17 +422,17 @@ if is_plat("iphoneos") and get_config("tests") == "device" and not SELECTED then
     target("RevenantInterposeProbe")
         set_kind("shared")
         set_default(false)
-        add_rules("@addon/revenant/apple-ios")
+        add_rules("revenant::apple-ios")
         add_files(path.join(RUNTIME, "probe", "interpose_probe.c"))
         on_load(function (target)
-            target:add("shflags", "-Wl,-install_name," .. import("@addon.revenant.apple.device_layout", {anonymous = true}).lib("org.revenant.backports") .. "/libRevenantInterposeProbe.dylib", {force = true})
+            target:add("shflags", "-Wl,-install_name," .. import("revenant.apple.device_layout", {anonymous = true}).lib("org.revenant.backports") .. "/libRevenantInterposeProbe.dylib", {force = true})
         end)
     target_end()
 
     target("RevenantMissingProbe")
         set_kind("shared")
         set_default(false)
-        add_rules("@addon/revenant/apple-ios")
+        add_rules("revenant::apple-ios")
         add_files(path.join(RUNTIME, "probe", "missing_probe.c"))
         add_frameworks("Foundation")
         add_shflags("-Wl,-U,_OBJC_CLASS_$_RevenantNoSuchClass", {force = true})
@@ -441,34 +441,34 @@ if is_plat("iphoneos") and get_config("tests") == "device" and not SELECTED then
     target("RevenantSystemProbe")
         set_kind("shared")
         set_default(false)
-        add_rules("@addon/revenant/apple-ios")
+        add_rules("revenant::apple-ios")
         add_files(path.join(RUNTIME, "probe", "system_stand_in.m"))
         add_frameworks("Foundation")
         on_load(function (target)
-            target:add("shflags", "-install_name", import("@addon.revenant.apple.device_layout", {anonymous = true}).lib("org.revenant.backports") .. "/libRevenantSystemProbe.dylib", "-Wno-incompatible-sysroot", {force = true})
+            target:add("shflags", "-install_name", import("revenant.apple.device_layout", {anonymous = true}).lib("org.revenant.backports") .. "/libRevenantSystemProbe.dylib", "-Wno-incompatible-sysroot", {force = true})
         end)
     target_end()
 
     target("RevenantStaleAVFoundationProbe")
         set_kind("shared")
         set_default(false)
-        add_rules("@addon/revenant/apple-ios")
+        add_rules("revenant::apple-ios")
         add_files(path.join(RUNTIME, "probe", "stale_avfoundation.m"))
         add_frameworks("Foundation")
         on_load(function (target)
-            target:add("shflags", "-install_name", import("@addon.revenant.apple.device_layout", {anonymous = true}).lib("org.revenant.backports") .. "/libAVFoundationBackports.dylib", "-Wno-incompatible-sysroot", {force = true})
+            target:add("shflags", "-install_name", import("revenant.apple.device_layout", {anonymous = true}).lib("org.revenant.backports") .. "/libAVFoundationBackports.dylib", "-Wno-incompatible-sysroot", {force = true})
         end)
     target_end()
 
     target("RevenantStaleUserProbe")
         set_kind("shared")
         set_default(false)
-        add_rules("@addon/revenant/apple-ios")
+        add_rules("revenant::apple-ios")
         add_files(path.join(RUNTIME, "probe", "stale_user.m"))
         add_deps("RevenantStaleAVFoundationProbe")
         add_frameworks("Foundation")
         on_load(function (target)
-            target:add("shflags", "-install_name", import("@addon.revenant.apple.device_layout", {anonymous = true}).lib("org.revenant.backports") .. "/libRevenantStaleUserProbe.dylib", "-Wno-incompatible-sysroot", {force = true})
+            target:add("shflags", "-install_name", import("revenant.apple.device_layout", {anonymous = true}).lib("org.revenant.backports") .. "/libRevenantStaleUserProbe.dylib", "-Wno-incompatible-sysroot", {force = true})
         end)
     target_end()
 
@@ -534,7 +534,7 @@ if is_plat("iphoneos") and not SELECTED then
     target("SecurityKeyDataProbe")
         set_kind("binary")
         set_default(false)
-        add_rules("@addon/revenant/apple-ios", "backports.aliased")
+        add_rules("revenant::apple-ios", "backports.aliased")
         add_deps("RevenantCKWebAuth")
         before_build(function (target)
             local fixtures = path.join(target:autogendir(), "keydata")
@@ -698,7 +698,7 @@ local function host_tests(folder, tests, library, frameworks, options)
             end
             if options.boringssl then
                 before_build(function (target)
-                    local boringssl = import("@addon.revenant.workspace", {anonymous = true}).package_of("boringssl", true)
+                    local boringssl = import("revenant.workspace", {anonymous = true}).package_of("boringssl", true)
                     local include = "-I" .. path.join(boringssl, "include")
                     target:add("cflags", include)
                     target:add("mflags", include)
@@ -713,7 +713,7 @@ local function host_tests(folder, tests, library, frameworks, options)
                 if options.arguments then
                     opt.runargs = table.join(opt.runargs or {}, options.arguments(target, TESTS))
                 end
-                return import("@addon.revenant.host_test", {anonymous = true}).run(target, opt)
+                return import("revenant.host_test", {anonymous = true}).run(target, opt)
             end)
         target_end()
     end

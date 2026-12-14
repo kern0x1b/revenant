@@ -9,7 +9,7 @@ the system implementation in charge wherever a selection exists.
 On iOS 6.1.3, in the runtime harness (case `uitextview_typing_attributes`) with the backport's source file removed from the
 build, the case dies on the first `typingAttributes` of a fresh view with signal 11 in `WebCore::Frame::styleAtSelectionStart() const` at
 `+0x9c`, `fault=0x4`, `r1=0x0`. The caller frame is `-[UIWebDocumentView typingAttributes]` at `+0x2b`. To reproduce, remove
-`frameworks/Backports/src/UIKit/UITextView+TypingAttributes6.m` and run `./xmakew test -P . backports_runtime/uitextview_typing_attributes`
+`frameworks/Backports/src/UIKit/UITextView+TypingAttributes6.m` and run `xmake test -P . backports_runtime/uitextview_typing_attributes`
 on a device-tests configuration.
 
 Crash reports from a jailbroken iOS 6 device show the same fault: `EXC_BAD_ACCESS`, `KERN_INVALID_ADDRESS at 0x4`, in WebCore, with a UIKit frame above it.

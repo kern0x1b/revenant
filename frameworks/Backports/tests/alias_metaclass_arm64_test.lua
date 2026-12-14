@@ -1,4 +1,4 @@
-local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
+local layout = import("revenant.apple.device_layout", {anonymous = true})
 -- The arm64 slice of an alias class, and of a class that subclasses it, must link with the pinned ld64.
 -- REVENANT_ALIAS_LINKAGE sets _OBJC_CLASS_$_X and _OBJC_METACLASS_$_X to the Revenant classes. A subclass names
 -- _OBJC_METACLASS_$_X as its metaclass's superclass, so without the metaclass alias it does not link; with it,
@@ -8,7 +8,7 @@ local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
 -- and RevenantDispatchClasses.m, the object that asserted first, with the ld64 that the current recipe builds.
 local backports = path.absolute(path.join(os.scriptdir(), ".."))
 local repository = path.absolute(path.join(backports, "..", ".."))
-local workspace = import("@addon.revenant.workspace", {anonymous = true})
+local workspace = import("revenant.workspace", {anonymous = true})
 
 -- The folder this run writes its objects into: a folder of its own, so two runs in one worktree never
 -- remove each other's objects. Made by workspace.fresh, which gives a new name on every call.

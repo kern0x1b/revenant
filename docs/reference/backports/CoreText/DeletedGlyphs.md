@@ -27,7 +27,7 @@ The marker has no ink and no advance: leaving it out of the drawing changes no p
 
 `frameworks/Backports/src/CoreText/CTDrawBaselineOffset7.m` defines `CTRunDraw`, `CTLineDraw`, `CTFrameDraw`, `CTLineGetTypographicBounds`,
 `CTLineGetBoundsWithOptions`, `CTLineGetImageBounds`, `CTFrameGetLineOrigins` and `CTFramesetterSuggestFrameSizeWithConstraints` in
-front of the system's. The eight are listed in `toolchain/modules/apple/flat_classes.lua`, so the application's references bind to the
+front of the system's. The eight are listed in `toolchain/modules/revenant/apple/flat_classes.lua`, so the application's references bind to the
 library. Each one asks what it is to draw or measure and calls the system's function unchanged when nothing is to be changed:
 
 - **A baseline offset.** `NSBaselineOffset` is a run attribute that CoreText of iOS 6 does not read. `revenant_needs_model()` probes

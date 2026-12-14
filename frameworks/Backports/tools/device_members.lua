@@ -1,5 +1,5 @@
-local lowered = import("@addon.revenant.apple.lowered", {anonymous = true})
-local workspace = import("@addon.revenant.workspace", {anonymous = true})
+local lowered = import("revenant.apple.lowered", {anonymous = true})
+local workspace = import("revenant.workspace", {anonymous = true})
 
 function main()
     local inventory = lowered.inventory_file()

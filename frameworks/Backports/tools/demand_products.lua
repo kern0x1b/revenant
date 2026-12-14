@@ -1,4 +1,4 @@
-local macho = import("@addon.revenant.apple.macho", {anonymous = true})
+local macho = import("revenant.apple.macho", {anonymous = true})
 local scanner = import("demand_scan", {rootdir = os.scriptdir(), anonymous = true})
 
 local ARCHIVE = "!<arch>\n"

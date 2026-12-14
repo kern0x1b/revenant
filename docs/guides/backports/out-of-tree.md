@@ -35,7 +35,7 @@ seven dylibs of its closure (`UIKitBackports`, `GraphicsBackports`, `CoreGraphic
 
 The subset rules are a host test, which needs no iOS SDK:
 
-    ./xmakew test -P . 'subset/*'
+    xmake test -P . 'subset/*'
 
 It checks the libraries and packages that `UIKitBackports` alone selects, the same two for `UserNotificationsUIBackports`
 with `UIKitBackports`, the target that `CloudKitBackports` alone needs, the full table's package list, and that an unknown

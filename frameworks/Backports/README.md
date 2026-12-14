@@ -121,19 +121,19 @@ proxy inherits too.
 
 ## Commands
 
-- `./xmakew l -P . frameworks/Backports/tools/generate.lua`: the facts (cached per SDK content and the digest of the facts
+- `xmake l -P . frameworks/Backports/tools/generate.lua`: the facts (cached per SDK content and the digest of the facts
   files) and the skeleton of every framework. The configure of the component runs it once; its last line counts the
   members that exist on iOS and are not stubbed (`unavailable on iOS`), the globals not copied and the C functions not
   stubbed.
 - `grep 'timing:'` on the log of a configure, a build or a package install: one `timing: <phase>: <seconds> s` line per
   phase.
-- `./xmakew l -P . frameworks/Backports/tools/exports.lua [libdir] [report]`: after a build, reads the objects in
+- `xmake l -P . frameworks/Backports/tools/exports.lua [libdir] [report]`: after a build, reads the objects in
   `build/.objs` and the dylibs in `build/iphoneos/armv7/release` once each, checks every key of the objects against them,
   and writes `exports.txt` (per kind: implemented, exported once, missing, duplicated, not public; then the missing,
   duplicated and not public lines) and `status.txt` (`implemented X of Y, reachable Z of W` per framework) beside
   `report`. It fails when a public symbol or method is missing, or when two libraries export the same class, function,
   global or method.
-- `./xmakew f -P . -p iphoneos -a armv7 --component=Backports` then `./xmakew build -P . FoundationBackports`: one shared
+- `xmake f -P . -p iphoneos -a armv7 --component=Backports` then `xmake build -P . FoundationBackports`: one shared
   library per library, `lib<Name>.dylib` with its install name under `/private/var/revenant/lib/org.revenant.backports`. Each
   compiles `frameworks/Backports/src/<Framework>`, `frameworks/Backports/src/attach.c` and the skeleton of its framework. The build's deployment target is the only
   minimum, with no bands. The component option configures only this component and what it needs; the build reads the
@@ -149,7 +149,7 @@ not public is counted and does not fail the check, and each class that is not pu
 
 - `__NSConcreteUUID` is the one class the report lists as not public among the Foundation keys of the objects. The
   iOS 26.2 SDK's `Foundation.tbd` exports `_OBJC_CLASS_$___NSConcreteUUID`, but no Foundation header declares it. The
-  iOS 6.1.3 shared cache, read with `toolchain/modules/apple/dyld.lua` (`exported_by`), does not export it from
+  iOS 6.1.3 shared cache, read with `toolchain/modules/revenant/apple/dyld.lua` (`exported_by`), does not export it from
   Foundation. The backport owes no export for it.
 - `CABackdropLayer` is the one private class the backports define. No SDK header declares it and no `.tbd` exports it, so
   the report has no key for it. `frameworks/Backports/src/UIKit/CABackdropLayer.m` provides it because consumer code looks it up by name
@@ -169,7 +169,7 @@ not public is counted and does not fail the check, and each class that is not pu
   fails installs the wrapper for that bit only, and the wrapper hands every other option to the system method. A probe
   answers yes when the system method is absent, because the category method is then the implementation.
 
-Methods are read from the libraries with `toolchain/modules/apple/objc.lua` (`binary_inventory`), which folds categories
+Methods are read from the libraries with `toolchain/modules/revenant/apple/objc.lua` (`binary_inventory`), which folds categories
 into their class, and from the objects with `nm`, which lists each method implementation as `-[Class sel]` or `+[Class sel]`.
 
 ## Limits
@@ -366,7 +366,7 @@ error.
 ## Lowering gaps
 
 These demand-map references are SDK declarations whose availability lowering belongs to
-`toolchain/modules/apple/lowered.lua`:
+`toolchain/modules/revenant/apple/lowered.lua`:
 
 - `Accelerate.kvImage420Yp8_Cb8_Cr8` and `Accelerate.kvImageARGB8888` are enum values used by a consumer's
   `OngoingCallContext.swift`.

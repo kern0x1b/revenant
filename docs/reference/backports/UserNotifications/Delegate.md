@@ -29,7 +29,7 @@ When the app sets no delegate, or its delegate does not implement the method, th
 `RevenantUserNotificationDefaultDelegate`, a class in the same file that adopts the protocol. Its
 `willPresent` completes with no options, so nothing is presented while the application is in front. Its
 `didReceiveNotificationResponse` completes at once. The protocol's members are lowered for an iOS 6 target by
-`protocol_status` in `toolchain/modules/apple/lowered.lua`.
+`protocol_status` in `toolchain/modules/revenant/apple/lowered.lua`.
 
 ## Checks
 

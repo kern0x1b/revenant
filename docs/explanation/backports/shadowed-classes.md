@@ -25,7 +25,7 @@ A row that matches none of these keeps its proxy. The generator prints `device c
 
 The device class inventory is `<workspace>/dyld/6.1.3/classes_armv7.json` (`DEVICE_GLOBALS_RELEASE`
 in `generate.lua`). Without it the generator stops with the error from `missing_inventory_error`
-(`toolchain/modules/package_recipes.lua`).
+(`toolchain/modules/revenant/package_recipes.lua`).
 
 `frameworks/Backports/tests/cf_cast_test.lua` asserts that no proxy in the generated skeleton aliases a class that the 6.1.3
 inventory has. The one exception the test names is `SKOverlay`, whose device class has another superclass.
@@ -37,7 +37,7 @@ line per class, after the `#` comment header, in this form:
 
     shadow <class> Revenant<class> _OBJC_CLASS_$_<class>
 
-A class is listed when all three of these hold (`shadowed_classes` in `toolchain/modules/apple/lowered.lua`):
+A class is listed when all three of these hold (`shadowed_classes` in `toolchain/modules/revenant/apple/lowered.lua`):
 
 1. `frameworks/Backports/tools/device-members.txt` has a `class` line for it.
 2. `frameworks/Backports/tools/lowered-members.txt` has member lines under its proxy `Revenant<class>`.
@@ -60,7 +60,7 @@ is described in [library mode](../../reference/recompiler/library-mode.md).
 
 ## Regenerating and testing
 
-    ./xmakew l -P . frameworks/Backports/tools/shadowed_classes.lua
+    xmake l -P . frameworks/Backports/tools/shadowed_classes.lua
 
 The generator reads the proxy sources, `lowered-members.txt`, `device-members.txt` and the `src/` aliases. It needs no SDK.
 A `GUARDED` entry names the function of the proxy that

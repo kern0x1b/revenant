@@ -1,7 +1,7 @@
 local tools = path.absolute(path.join(os.scriptdir(), "..", "tools"))
 local skeleton = import("skeleton", {rootdir = tools, anonymous = true})
 local sdkfiles = import("sdk", {rootdir = tools, anonymous = true})
-local workspace = import("@addon.revenant.workspace", {anonymous = true})
+local workspace = import("revenant.workspace", {anonymous = true})
 
 local SYSTEM = [[
 int FXValue = 42;

@@ -61,7 +61,7 @@ Refused by name, with the reason in the translator's message:
 
 ## Verification
 
-- `./xmakew l -P frameworks/Backports frameworks/Backports/tests/air2es_test.lua` runs the translator's checker
+- `xmake l -P frameworks/Backports frameworks/Backports/tests/air2es_test.lua` runs the translator's checker
   cases and the sampler checks. `frameworks/Backports/tools/air2es_check.lua` runs `glslangValidator` in ES 1.00 mode over
   translated folders.
 - The Telegram corpus is run by `frameworks/Backports/tools/metal_corpus.lua`. Its results are in

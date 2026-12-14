@@ -33,7 +33,7 @@ recipe has already patched would apply at an offset.
 
 **Availability of `UIPointerEffect`.** The Swift declarations in `toolchain/src/swift-runtime/overlay/UIKit/UIKitPointer.swift`
 carry `@available(iOS 13.4, *)`. The Objective-C header of the SDK marks the type `API_AVAILABLE(ios(13.0))`, and the
-Objective-C side is rewritten by the header rules in `toolchain/modules/apple/lowered.lua` (the `UIPointerEffect` entries add
+Objective-C side is rewritten by the header rules in `toolchain/modules/revenant/apple/lowered.lua` (the `UIPointerEffect` entries add
 the `automatic`, `highlight`, `lift` and `hover` constructors and drop the availability mark on the enum). Without that rewrite a
 program built for iOS 6 cannot name the type.
 

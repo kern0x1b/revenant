@@ -5,11 +5,11 @@ function root()
 end
 
 function workspace()
-    return import("@addon.revenant.workspace", {anonymous = true})
+    return import("revenant.workspace", {anonymous = true})
 end
 
 function retention()
-    return import("@addon.revenant.retention", {anonymous = true})
+    return import("revenant.retention", {anonymous = true})
 end
 
 function src_root()
@@ -84,7 +84,7 @@ end
 
 local FACTS = {"ast.lua", "facts.lua", "public.lua", "sdk.lua"}
 
-local FACTS_EXTERNAL = {["async.runjobs"] = true, ["core.base.json"] = true, ["@addon.revenant.workspace"] = true, ["@addon.revenant.retention"] = true, ["@addon.revenant.analysis_cache"] = true}
+local FACTS_EXTERNAL = {["async.runjobs"] = true, ["core.base.json"] = true, ["revenant.workspace"] = true, ["revenant.retention"] = true, ["revenant.analysis_cache"] = true}
 
 function facts_files()
     return table.clone(FACTS)
@@ -249,7 +249,7 @@ local analysis = nil
 
 local function shared()
     if analysis == nil then
-        analysis = import("@addon.revenant.analysis_cache", {anonymous = true})
+        analysis = import("revenant.analysis_cache", {anonymous = true})
     end
     return analysis
 end

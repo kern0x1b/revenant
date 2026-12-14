@@ -1,4 +1,4 @@
-local workspace = import("@addon.revenant.workspace", {anonymous = true})
+local workspace = import("revenant.workspace", {anonymous = true})
 local backports = path.absolute(path.join(os.scriptdir(), ".."))
 local folder = path.join(backports, "tests", "UIKit", "attachment_bounds")
 local fixture = path.join(folder, "main.m")

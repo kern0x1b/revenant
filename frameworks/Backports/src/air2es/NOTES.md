@@ -37,8 +37,8 @@ and why, so it is not rediscovered later.
   not read the compare function, so a constexpr compare is not refused.
 - The generator needs the toolchain's `metal` and `metallib`, from the package
   `revenant@metal-toolchain`, which pins the image. Set `REVENANT_METAL_TOOLCHAIN_DMG` to
-  the exported image, configure with `./xmakew f --metal_toolchain=y`, then run it with
-  `./xmakew l frameworks/Backports/tools/metal_sampler_table.lua build/macosx/arm64/release/air2es src/air2es/samplers.inc WORKDIR`.
+  the exported image, configure with `xmake f --metal_toolchain=y`, then run it with
+  `xmake l frameworks/Backports/tools/metal_sampler_table.lua build/macosx/arm64/release/air2es src/air2es/samplers.inc WORKDIR`.
 - The table's rows are checked against the Telegram constants 0x807bff0000080a49 and
   0x807bff0000084a92: the generator stops if the compiler does not produce them.
 - The reflection of a texture carries the decoded wrap and filter. The loader applies
@@ -104,7 +104,7 @@ and why, so it is not rediscovered later.
 
 ## Corpus check
 
-- `./xmakew l frameworks/Backports/tools/metal_corpus.lua build/macosx/arm64/release/air2es REFERENCE OUT.tsv`, after the
+- `xmake l frameworks/Backports/tools/metal_corpus.lua build/macosx/arm64/release/air2es REFERENCE OUT.tsv`, after the
   same configure as the sampler table's, compiles the Metal sources of a Telegram checkout to iOS AIR, links them per
   directory, translates each library and writes one verdict per entry point.
 - On Telegram-iOS-release-13.0.0 it gives 89 entry points: 43 fragment, 27 vertex and
@@ -198,7 +198,7 @@ and why, so it is not rediscovered later.
 
 ## Checks
 
-- `./xmakew l frameworks/Backports/tools/air2es_check.lua FOLDER [GLSLANG]` checks a
+- `xmake l frameworks/Backports/tools/air2es_check.lua FOLDER [GLSLANG]` checks a
   folder written by `air2es METALLIB FOLDER`. It checks `library.json`, every
   function's reflection against its source, and the Appendix A limits. It runs
   glslangValidator as a separate gate, and reports how many functions pass each. A
@@ -206,7 +206,7 @@ and why, so it is not rediscovered later.
 - `frameworks/Backports/tools/air2es_limits.lua` implements the Appendix A checks. The
   rules come from GLSL ES 1.00, Appendix A, section 4 (loops) and section 5 (indexing),
   revision 17.
-- `./xmakew l -P frameworks/Backports frameworks/Backports/tests/air2es_test.lua` runs 15
+- `xmake l -P frameworks/Backports frameworks/Backports/tests/air2es_test.lua` runs 15
   checker cases, the sampler checks, the capped-buffer test and the sampling test. The capped-buffer test translates
   `tests/air2es/capped_buffer.metallib` (compiled from `capped_buffer.metal` with the pinned Metal compiler), with the built
   `build/macosx/arm64/release/air2es`, and compares the folder with `capped_buffer.golden/`. It needs `callBlobVertex` to

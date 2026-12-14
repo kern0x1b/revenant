@@ -48,8 +48,8 @@ against it. Those ten rows belong to the SwiftUI band, not to this module.
 
 The Backports build does not include this package; the `Swift` component does:
 
-    ./xmakew f -P . -p iphoneos -a armv7 --component=Swift -y
-    ./xmakew require -P . -y revenant@tipkit
+    xmake f -P . -p iphoneos -a armv7 --component=Swift -y
+    xmake require -P . -y revenant@tipkit
 
 `require` builds the package and the packages its recipe declares (here `revenant@swift-runtime` and
 `revenant@appintents`), so that one command is enough. The first run also builds swift-runtime and libcxx from source when the store does not hold them.

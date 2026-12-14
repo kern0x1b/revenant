@@ -1,5 +1,5 @@
-local swift = import("@addon.revenant.apple.swift", {anonymous = true})
-local workspace = import("@addon.revenant.workspace", {anonymous = true})
+local swift = import("revenant.apple.swift", {anonymous = true})
+local workspace = import("revenant.workspace", {anonymous = true})
 local backports = path.absolute(path.join(os.scriptdir(), ".."))
 local sources = path.join(backports, "src", "Translation")
 local shim = path.join(sources, "Translation.swift")

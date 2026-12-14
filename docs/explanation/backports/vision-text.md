@@ -31,7 +31,7 @@ Tesseract model for each identifier:
 - The `tessdata` recipe (`packages/t/tessdata/xmake.lua`) takes a `languages` option: a list of Tesseract codes, or `all`.
   Its default is `eng,rus,ukr`. Each code is installed at the fast level where `tessdata_fast` has a model, and at the
   accurate level where `tessdata_best` has one. The Backports package requests `all` (`frameworks/Backports/xmake.lua`).
-- The models are carried by the Backports package `org.revenant.backports`. `toolchain/modules/apple/vision_text.lua`
+- The models are carried by the Backports package `org.revenant.backports`. `toolchain/modules/revenant/apple/vision_text.lua`
   lists them, and `backports_package` writes each one under `/var/lib/revenant/tessdata/{fast,best}`. The folder is under
   `/var`, not `/usr`. The package has no `Depends` or `Recommends` for the models.
 - The FFmpeg decoder is a package of its own, `org.revenant.ffmpeg-hevc-<build>`, under
