@@ -1,5 +1,5 @@
 local layout = import("revenant.apple.device_layout", {anonymous = true})
-local runs = import("runs", {rootdir = path.join(os.scriptdir(), "..", "..", "..", "..", "..", "toolchain", "tests", "common"), anonymous = true})
+local runs = import("revenant.emulate_runs", {anonymous = true})
 local backports = path.absolute(path.join(os.scriptdir(), "..", "..", ".."))
 local root = path.absolute(path.join(os.scriptdir(), "..", "..", "..", "..", ".."))
 local PROGRAM = "emulatenetworktls"

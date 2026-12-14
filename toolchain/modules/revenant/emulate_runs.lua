@@ -1,6 +1,5 @@
-local modules = path.join(os.scriptdir(), "..", "..", "modules", "revenant")
-local emulator = import("emulator", {rootdir = modules, anonymous = true})
-local workspace = import("workspace", {rootdir = modules, anonymous = true})
+local emulator = import("emulator", {rootdir = os.scriptdir(), anonymous = true})
+local workspace = import("workspace", {rootdir = os.scriptdir(), anonymous = true})
 
 function folder(name)
     local given = os.getenv("OUT_DIR")

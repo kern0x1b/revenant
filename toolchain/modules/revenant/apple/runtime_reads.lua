@@ -3,7 +3,6 @@ local byteorder = import("byteorder", {rootdir = path.join(os.scriptdir(), "..")
 
 local FOLDER = path.join(os.scriptdir(), "..", "..", "..", "src", "swift-runtime", "reads")
 local RECORD = "REVENANT_RUNTIME_READS_RECORD"
-local BACKPORTS_TOOLS = path.join(os.scriptdir(), "..", "..", "..", "..", "frameworks", "Backports", "tools")
 
 function record_variable()
     return RECORD
@@ -51,7 +50,7 @@ function lookups()
 end
 
 function lowered_key(sdk)
-    local identity = import("sdk", {rootdir = BACKPORTS_TOOLS, anonymous = true}).sdk_identity(sdk)
+    local identity = import("sdk", {rootdir = os.scriptdir(), anonymous = true}).sdk_identity(sdk)
     local own = hash.strhash128(io.readfile(path.join(os.scriptdir(), "runtime_reads.lua")))
     return hash.strhash128(lowered.lowering_key(identity) .. "\0" .. own .. "\0" .. table.concat(headers(), "\n") .. "\n")
 end

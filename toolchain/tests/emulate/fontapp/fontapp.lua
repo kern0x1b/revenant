@@ -1,4 +1,4 @@
-local runs = import("runs", {rootdir = path.join(os.scriptdir(), "..", "..", "common"), anonymous = true})
+local runs = import("revenant.emulate_runs", {anonymous = true})
 
 local BUNDLE = "org.revenant.emulatefontapp"
 
