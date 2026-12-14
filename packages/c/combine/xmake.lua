@@ -4,26 +4,10 @@ package("combine")
     set_license("MIT")
     set_policy("package.strict_compatibility", true)
 
-    add_urls("https://github.com/OpenCombine/OpenCombine/archive/1c6f02c7ed8140c0ba7a783aaddb6e0685a0037b.tar.gz")
-    add_versions("2026.10.19", "91329b2e86839d3881ecf67c74e91266b4b91b09b1980411e106f73a29a7575d")
-
-    local patches = {
-        {"0001-Fold-the-Dispatch-and-Foundation-modules-into-one-mo.patch", "d9c559f1f0b9eb59ec4e2c485e12246b97824ef306c0afc58a6a7aa7c1b30a6f"},
-        {"0002-Take-DispatchTime-distances-from-the-scheduler-s-own.patch", "2d785b3b5cb53c811a49c999bf69e0c5432eb231a63bed8c68db7f73f087237e"},
-        {"0003-Read-and-set-the-run-loop-timer-s-tolerance-only-whe.patch", "e61b205dd485e3eb29972dd3436ebd7dd77a5c93f3a7cab1c434b79d141488c3"},
-        {"0004-Declare-URLSession-s-data-task-publisher-at-Apple-s-.patch", "4c719cf0a907708cfc3c1c3439ab7b1848548c001b5106b75a9bf2e225d3978d"},
-        {"0005-Add-Publishers.Merge-through-Merge8-and-MergeMany.patch", "03f8a9acbdaf06902808d9391c8df3fcde81228188f6c915eb7348b16abe1cc2"},
-        {"0006-Add-Publishers.CombineLatest-CombineLatest3-and-Comb.patch", "1420d2bd07449bb7fe3638720547bab99a6cba6104308a88d7dec03a7cba6429"},
-        {"0007-Add-Publishers.CollectByTime-and-collect-_-options.patch", "c66201096cc7726a1415209c6c18623749a657aa3243619500123d2821eb384c"},
-        {"0008-Declare-the-equality-and-hashing-Apple-s-interface-d.patch", "13adba858fe05dbc7083f3a19adac2588b2367813cddc0e723a6e5dbec103ce2"},
-        {"0010-Name-the-helper-archive-in-the-C-module-map.patch", "764a9ad1623f564dedebce78e6f393817203c4f96c11a82c431b9992d41fd935"}}
+    add_urls("https://github.com/revenant-ios/OpenCombine/archive/213cfaee90b9e45b3f9c40cc73d5011726ca400b.tar.gz")
+    add_versions("2026.10.19", "8117709846c70234a9ae9148555e890c170cf6b1322d07775701a57e08f2510c")
 
     local digests = {"xmake.lua=" .. hash.sha256(path.join(os.scriptdir(), "xmake.lua"))}
-    for _, patch in ipairs(patches) do
-        local file = path.join(os.scriptdir(), "patches", patch[1])
-        add_patches("2026.10.19", file, patch[2])
-        table.insert(digests, patch[1] .. "=" .. hash.sha256(file))
-    end
 
     add_configs("sources", {description = "Install only the patched sources, laid out as the one module (src/Combine, src/CombineHelpers) beside the upstream tests (src/Tests) and the gyb header with the module its templates import (src/utils), for a project that compiles them itself.", default = false, type = "boolean"})
     add_configs("recipe", {description = "The digest of this recipe and the patches it applies, so a changed recipe is a different package.", default = hash.strhash128(table.concat(digests, ";")), type = "string", readonly = true})
