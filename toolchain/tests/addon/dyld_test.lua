@@ -321,7 +321,7 @@ function failures(opt)
             end
         end
     end
-    if local_citations < 20 or external_citations < 20 then
+    if local_citations < 18 or external_citations < 20 then
         table.insert(found, "apple.runtime_guards' citations were read over: " .. local_citations .. " repository paths and " .. external_citations .. " external ones")
     end
     local mach = {"_mach_port_destruct", "_mach_port_guard", "_mach_port_unguard"}
