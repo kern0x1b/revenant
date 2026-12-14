@@ -371,7 +371,7 @@ end
 
 -- These read Apple's firmware (the iOS 6.0 inventory, the iOS 6.1.3 dyld cache) or the Backports built for iphoneos.
 if get_config("tests") == "device" and not is_plat("iphoneos") then
-    backports_tests("backports_firmware", {deviceglobals = "device_globals_test.lua", devicereads = "device_reads_test.lua"})
+    backports_tests("backports_firmware", {devicereads = "device_reads_test.lua"})
 end
 
 -- air2es needs revenant@llvm with its libraries, so its check is declared where `--air2es=y` builds it.

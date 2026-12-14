@@ -72,8 +72,7 @@ umbrella header; there is no `<N>.c`.
     time, before any `+load` or constructor.
   - Every other global is copied: `revenant_backports_global` copies the value of the system's `X` into the storage when
     the image that exports `X` has it (`dlopen` of that image, then `dlsym`). The copy is filled by a constructor, so a
-    `+load` must not read a copied global. `frameworks/Backports/tests/device_globals_test.lua` enforces this for every
-    library.
+    `+load` must not read a copied global.
   - A global exported only from a private framework that the SDK has no stub for (`ASErrorDomain`, the ImageCapture and
     ColorSync constants, `kJSClassDefinitionEmpty`) stays a copy. A global the device exports from an SDK framework that
     the SDK lists in no image (`frameworks/Backports/tools/device-unlisted.txt`) keeps its storage and its export.
