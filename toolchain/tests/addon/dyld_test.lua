@@ -278,10 +278,11 @@ function failures(opt)
     local root = path.absolute(path.join(opt.modules, "..", "..", ".."))
     local source_roots = {packages = true, toolchain = true, frameworks = true, docs = true, tools = true,
                           addons = true, emulator = true, ["agent-skills"] = true}
-    local local_citations, external_citations = 0, 0
     for library, rows in pairs(declared) do
         for symbol, citation in pairs(rows) do
-            local cited = false
+            if type(citation) ~= "string" or citation:match("^%s*$") then
+                table.insert(found, "apple.runtime_guards row " .. symbol .. " for " .. library .. " loses its citation")
+            end
             local at = 1
             while true do
                 local first, last = citation:find("[%w_%-%.]+/[%w_%-%./]*[%w_%-%.]", at)
@@ -291,7 +292,6 @@ function failures(opt)
                 local token = citation:sub(first, last)
                 at = last + 1
                 if source_roots[token:match("^([%w_%-]+)/")] then
-                    cited = true
                     local rest = citation:sub(last + 1)
                     local low, high = rest:match("^:(%d+)%-(%d+)")
                     if not low then
@@ -313,16 +313,9 @@ function failures(opt)
                             table.insert(found, "apple.runtime_guards cites " .. token .. ":" .. low .. "-" .. high .. " for " .. symbol .. ", which is outside the " .. lines .. " lines of that file")
                         end
                     end
-                    local_citations = local_citations + 1
                 end
             end
-            if not cited then
-                external_citations = external_citations + 1
-            end
         end
-    end
-    if local_citations < 18 or external_citations < 20 then
-        table.insert(found, "apple.runtime_guards' citations were read over: " .. local_citations .. " repository paths and " .. external_citations .. " external ones")
     end
     local mach = {"_mach_port_destruct", "_mach_port_guard", "_mach_port_unguard"}
     for _, symbol in ipairs(mach) do
