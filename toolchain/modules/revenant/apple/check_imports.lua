@@ -6,8 +6,6 @@
 
 import("apple.dyld", {rootdir = path.join(os.scriptdir(), "..")})
 import("apple.macho", {rootdir = path.join(os.scriptdir(), "..")})
-import("apple.runtime_copy", {rootdir = path.join(os.scriptdir(), "..")})
-import("apple.runtime_guards", {rootdir = path.join(os.scriptdir(), "..")})
 
 local function parsed(arguments)
     local values = {["--output"] = {}, ["--cache"] = {}, ["--backports"] = {}, ["--libraries"] = {},
@@ -34,19 +32,11 @@ local function unpack_bundle(archive, folder)
     end
 end
 
--- A linked image is checked with what an application would carry beside it.
+-- A linked image is checked with the libraries it was linked to, beside it.
 local function lay_out(values, folder)
-    local files = table.join(values["--binary"], values["--library"])
-    local arguments = {"--output_path", folder}
-    for _, libraries in ipairs(values["--libraries"]) do
-        table.join2(arguments, {"--libraries", libraries})
+    for _, file in ipairs(table.join(values["--binary"], values["--library"])) do
+        os.cp(file, path.join(folder, path.filename(file)))
     end
-    for _, file in ipairs(files) do
-        local placed = path.join(folder, path.filename(file))
-        os.cp(file, placed)
-        table.join2(arguments, {"--binary", placed})
-    end
-    runtime_copy(table.unpack(arguments))
 end
 
 function main(...)
@@ -71,22 +61,12 @@ function main(...)
     if #binaries == 0 then
         raise("%s holds no Mach-O image to check", values["--bundle"][1] or values["--binary"][1])
     end
-    local runtime = {}
-    for _, binary in ipairs(binaries) do
-        for _, libraries in ipairs(values["--libraries"]) do
-            if os.isfile(path.join(libraries, path.filename(binary))) then
-                table.insert(runtime, binary)
-                break
-            end
-        end
+    -- The Backports and the runtime are the phone's, installed by their own packages, so no bundle carries them.
+    local provided = {}
+    for _, library_folder in ipairs(table.join(values["--backports"], values["--libraries"])) do
+        table.join2(provided, os.files(path.join(library_folder, "*.dylib")))
     end
-    -- The Backports are the phone's, installed by their own package, so no bundle carries them.
-    local backports = {}
-    for _, folder in ipairs(values["--backports"]) do
-        table.join2(backports, os.files(path.join(folder, "*.dylib")))
-    end
-    dyld.check(cache, table.join(binaries, backports), folder,
-               {exempt = backports, runtime = runtime, guards = runtime_guards.guards()})
+    dyld.check(cache, table.join(binaries, provided), folder, {exempt = provided})
     os.rm(folder)
     io.writefile(output, "")
 end

@@ -60,11 +60,8 @@ both packages `apple-support` and `rules-apple` with `--override_module`, and:
   entitlements rules_apple gives it when there are any. There is no identity and no provisioning profile;
 - `--aspects` naming `repository/apple:imports.bzl%bundled_imports`, which checks the imports of every `.app` a command
   builds (below);
-- `swift_runtime_copy` of rules_apple naming `repository/apple:runtime_copy`, with which rules_apple runs the store's
-  xmake on `repository/apple/tools/apple/runtime_copy.lua` where it would run Xcode's `swift-stdlib-tool`. The action
-  reads the load commands of the application's executables, and of each library it copies, and copies into
-  `Frameworks/` what they name by `@rpath` from the `libcxx` and `swift-runtime` installs. Names under `/usr/lib/` and
-  `/System/Library/` are the phone's and are not copied; a name which is neither is an error;
+- `--define revenant.platform_provides_swift_runtime=true`, with which rules_apple takes no Swift runtime into an
+  application's bundle: the phone provides it as a system library, so `swift-stdlib-tool` is not run for the application;
 - `slice_tools` of rules_apple naming `repository/apple:slice_tools`, the `lipo` and `bitcode_strip` of the
   `cctools-lipo` package, with which rules_apple thins an imported dynamic framework and takes its bitcode out where it
   would ask `xcrun` for Xcode's. Such a framework is not signed on its own: `sign_bundle` signs it with the bundle;

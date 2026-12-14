@@ -1,5 +1,5 @@
 local layout = import("device_layout", {anonymous = true})
-local EMBEDDABLE = {"swift-runtime", "swift-crypto", "cryptokit", "uniformtypeidentifiers"}
+local EMBEDDABLE = {"swift-crypto", "cryptokit", "uniformtypeidentifiers"}
 
 function libraries(all, aliases)
     for _, alias in ipairs(aliases) do

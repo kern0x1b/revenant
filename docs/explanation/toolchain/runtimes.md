@@ -2,9 +2,9 @@
 
 The packages that a port carries into its program are runtimes (the C++ and Swift libraries) and backports (the Objective-C and Swift APIs later releases added). Both are built for one minimum release, and both must cope with the release the device actually runs. The decisions below follow from that. For what each package is and how to name it, see the [packages reference](../../reference/toolchain/packages.md).
 
-## Each package carries its own C++ runtime
+## One C++ runtime per minimum release
 
-`libcxx` is a shared pair, libc++ and libc++abi, and each package that needs it carries its own copy in `/private/var/revenant/lib/<Package>/`. The reason is the minimum release. libc++ below iOS 4.2 does not re-export libc++abi, so an image linked against a later build binds those symbols to libc++, and nothing works. Each package's copy therefore matches the release its images are built for.
+`libcxx` is a shared pair, libc++ and libc++abi, installed once per minimum release in `/private/var/revenant/lib/<Package>/`, and each Debian package that needs it depends on that package. The reason is the minimum release. libc++ below iOS 4.2 does not re-export libc++abi, so an image linked against a later build binds those symbols to libc++, and nothing works. The installed copy therefore matches the release its images are built for.
 
 Two copies in one process keep separate thread-local storage and separate exception state. That is the boundary between packages, and it is deliberate: two tweaks in SpringBoard are two programs for this purpose.
 

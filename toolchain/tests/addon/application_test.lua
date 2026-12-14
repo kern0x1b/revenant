@@ -142,8 +142,14 @@ local function embed_step(platform, opt, found)
     app.values = function (_, key) return declared[key] end
     os.mkdir(app:targetdir())
     local refused = slice_only(function () platform.application(app) end)
+    if not refused or not refused:find("only swift-crypto, cryptokit, uniformtypeidentifiers can be carried by an application", 1, true) then
+        table.insert(found, "an app that embeds the Swift runtime is not refused by name: " .. tostring(refused))
+        return
+    end
+    declared["revenant.embed"] = {"cryptokit"}
+    refused = slice_only(function () platform.application(app) end)
     if refused then
-        table.insert(found, "an app that embeds two shared packages must bundle: " .. refused)
+        table.insert(found, "an app that embeds cryptokit must bundle: " .. refused)
         return
     end
 
@@ -153,14 +159,13 @@ local function embed_step(platform, opt, found)
         table.insert(names, path.filename(file))
     end
     table.sort(names)
-    if table.concat(names, " ") ~= "libbase.dylib libtop.dylib" then
+    if table.concat(names, " ") ~= "libtop.dylib" then
         table.insert(found, "an app carries the embedded libraries it reaches and no other, got: " .. table.concat(names, " "))
         return
     end
     local function listing(flag, file)
         return fixtures.run(folder, "xcrun", {"otool", flag, file})
     end
-    local copy_of_base = path.join(bundled, "Frameworks", "libbase.dylib")
     local copy_of_top = path.join(bundled, "Frameworks", "libtop.dylib")
     local linked = listing("-L", path.join(bundled, "App"))
     if not linked:find("@executable_path/Frameworks/libtop.dylib", 1, true) or
@@ -168,23 +173,18 @@ local function embed_step(platform, opt, found)
         table.insert(found, "the app must load an embedded library from its Frameworks and a kept one from the device: " .. linked)
     end
     local reached = listing("-L", copy_of_top)
-    if not reached:find("@executable_path/Frameworks/libbase.dylib", 1, true) or reached:find(layout.lib_root() .. "/", 1, true) then
-        table.insert(found, "one embedded library must load another from Frameworks: " .. reached)
+    if not reached:find(layout.lib_root() .. "/" .. first .. "/libbase.dylib", 1, true) or reached:find("@executable_path/Frameworks/", 1, true) then
+        table.insert(found, "an embedded library must load a library the Swift runtime keeps on the device from there: " .. reached)
     end
-    if not listing("-D", copy_of_base):find("@executable_path/Frameworks/libbase.dylib", 1, true) then
+    if not listing("-D", copy_of_top):find("@executable_path/Frameworks/libtop.dylib", 1, true) then
         table.insert(found, "an embedded copy must be named by its place in Frameworks")
     end
-    if not listing("-tV", copy_of_base):find("_base", 1, true) or listing("-tV", copy_of_base):find("#0x9", 1, true) then
-        table.insert(found, "the embedded copy replaces a carried library of the same name")
-    end
-    for _, file in ipairs({copy_of_base, copy_of_top}) do
-        local again = path.join(folder, "resigned", path.filename(file))
-        os.mkdir(path.directory(again))
-        os.cp(file, again)
-        os.vrunv(opt.ldid, {"-S", again})
-        if not listing("-l", file):find("LC_CODE_SIGNATURE", 1, true) or hash.sha256(file) ~= hash.sha256(again) then
-            table.insert(found, "an embedded copy must carry the signature of its final bytes: " .. path.filename(file))
-        end
+    local again = path.join(folder, "resigned", "libtop.dylib")
+    os.mkdir(path.directory(again))
+    os.cp(copy_of_top, again)
+    os.vrunv(opt.ldid, {"-S", again})
+    if not listing("-l", copy_of_top):find("LC_CODE_SIGNATURE", 1, true) or hash.sha256(copy_of_top) ~= hash.sha256(again) then
+        table.insert(found, "an embedded copy must carry the signature of its final bytes: libtop.dylib")
     end
     local provided = {}
     for _, file in ipairs(platform.provided_libraries(app)) do

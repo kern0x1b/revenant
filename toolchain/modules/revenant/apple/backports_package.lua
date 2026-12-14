@@ -46,26 +46,7 @@ function folder()
     return FOLDER
 end
 
-local RUNTIME = {"libc++.1.dylib", "libc++abi.1.dylib"}
-
-function carried_runtime(package)
-    local found = {}
-    for _, leaf in ipairs(RUNTIME) do
-        local file
-        for _, candidate in ipairs(os.files(path.join(package:installdir(), "lib", "*.dylib"))) do
-            if not os.islink(candidate) and path.filename(macho.images(macho.read(candidate))[1].identity or candidate) == leaf then
-                file = candidate
-            end
-        end
-        if not file then
-            raise("the C++ runtime at %s installs no %s, which the Backports package carries", package:installdir(), leaf)
-        end
-        table.insert(found, {leaf = leaf, file = file})
-    end
-    return found
-end
-
-function libraries(targets, carried)
+function libraries(targets)
     local found, leaves = {}, {}
     for _, target in ipairs(targets) do
         if not os.isfile(target:targetfile()) then
@@ -74,13 +55,6 @@ function libraries(targets, carried)
         local leaf = path.filename(target:targetfile())
         found[leaf] = {leaf = leaf, file = target:targetfile()}
         table.insert(leaves, leaf)
-    end
-    for _, library in ipairs(carried or {}) do
-        if found[library.leaf] then
-            raise("the libraries the package carries name %s, which a Backports library already is", library.leaf)
-        end
-        found[library.leaf] = library
-        table.insert(leaves, library.leaf)
     end
     byteorder.sort(leaves)
     local ordered = {}
@@ -214,7 +188,7 @@ function built_in_notices(known, skipped)
 end
 
 function write(opt)
-    local libs = libraries(opt.targets, opt.carried)
+    local libs = libraries(opt.targets)
     local models = opt.models or {}
     local licenses = {{component = REVENANT, file = data.licence()}}
     table.join2(licenses, licensed(opt.notices))
@@ -249,7 +223,7 @@ function ensure(opt)
         task.run("build", {target = target:name()})
         table.insert(targets, target)
     end
-    written = write({targets = targets, ldid = opt.ldid, packages = opt.packages, provided = opt.provided, carried = opt.carried,
+    written = write({targets = targets, ldid = opt.ldid, packages = opt.packages, provided = opt.provided,
                      models = opt.models, licenses = opt.licenses, notices = opt.notices, notes = opt.notes, depends = opt.depends,
                      workdir = path.join(opt.builddir, "work"), outputdir = opt.builddir})
     return written

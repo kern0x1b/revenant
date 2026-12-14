@@ -157,7 +157,7 @@ function backport_libraries(target)
     return libraries
 end
 
-local RUNTIME = {"swift-runtime", "libcxx", "backports"}
+local RUNTIME = {"backports"}
 local SHARED = {"swift-runtime", "libcxx", "backports", "swift-crypto", "cryptokit", "uniformtypeidentifiers"}
 local LINKED = "ffmpeg-hevc"
 
@@ -207,7 +207,7 @@ function shared_runtime(target)
     end
     for _, shared in ipairs(all) do
         if shared.needs and not byname[shared.needs] then
-            raise("target(%s) shares %s, which is linked against %s, and the target itself takes the C++ runtime from a different build; require revenant@libcxx with the same configs as the runtime does (packaged)", target:name(), shared.name, shared.needs)
+            raise("target(%s) shares %s, which is linked against %s, and the target does not hold %s: a program loads one build of each package, so require the build %s is linked against", target:name(), shared.name, shared.needs, shared.needs, shared.name)
         end
     end
     local used = {}
@@ -258,8 +258,7 @@ function platform_libraries(target)
     return libraries
 end
 
--- the images a target's binaries load from packages: the shared runtime, the C++ runtime the Backports package carries
--- (backports_runtime, whose images keep their own install names), and the FFmpeg decoder the Backports libraries link,
+-- the images a target's binaries load from packages: the shared runtime, and the FFmpeg decoder the Backports libraries link,
 -- which the package the deb writes beside them provides (linked_packages), so the check sees each of them as provided
 -- What a slice of a universal build provides, for the build of the main architecture, which merges the slices: the
 -- libraries this slice's binaries are checked against, and the folder each runtime package it carries is staged in,
@@ -290,11 +289,7 @@ end
 function provided_libraries(target)
     local shared = shared_runtime(target)
     local _, _, linked = shared_packages(target, {LINKED})
-    local carried = {}
-    for _, runtime in ipairs(backports_runtime(backport_targets(target))) do
-        table.insert(carried, runtime.file)
-    end
-    return table.join(backport_libraries(target), platform_libraries(target), shared and shared.libraries or {}, linked, carried)
+    return table.join(backport_libraries(target), platform_libraries(target), shared and shared.libraries or {}, linked)
 end
 
 function project_backports()
@@ -352,6 +347,7 @@ function backports_deb(signer, targets)
     end
     local all, identities = shared_packages(signer)
     local chosen = selected_backports(targets)
+    one_cxx_runtime(chosen)
     local linked, licenses, linked_identities = linked_packages(chosen)
     table.join2(all, linked)
     for leaf, identity in pairs(linked_identities) do
@@ -363,7 +359,7 @@ function backports_deb(signer, targets)
         table.insert(notes, "the FFmpeg HEVC decoder they link is the package it depends on")
     end
     return backports_package.ensure({targets = chosen, ldid = ldid(signer), packages = all, provided = identities,
-                                     carried = backports_runtime(chosen), models = models and models.models or {},
+                                     models = models and models.models or {},
                                      licenses = licenses, notices = table.join(static_notices(chosen), source_notices(chosen)),
                                      notes = notes,
                                      depends = webkit_depends(signer, chosen),
@@ -498,18 +494,17 @@ function source_notices(targets)
     return notices
 end
 
-function backports_runtime(targets)
+function one_cxx_runtime(targets)
     local linked
     for _, target in ipairs(targets) do
         local package = target:pkg("libcxx")
         if package then
             if linked and linked:installdir() ~= package:installdir() then
-                raise("the Backports libraries link two C++ runtimes, %s and %s; the package carries one", linked:installdir(), package:installdir())
+                raise("the Backports libraries link two C++ runtimes, %s and %s; a process loads one", linked:installdir(), package:installdir())
             end
             linked = package
         end
     end
-    return linked and backports_package.carried_runtime(linked) or {}
 end
 
 function backport_package(target, targets)
@@ -559,7 +554,7 @@ function verify_one_runtime(target)
             for _, name in ipairs(names) do
                 table.insert(described, string.format("%s (%s)", name:match("packages/(.*)$") or name, table.concat(table.unique(builds[name]), ", ")))
             end
-            local remedy = what == "libcxx" and "; for libc++ write add_requireconfs(\"**.libcxx\", {configs = {packaged = true}}) after the project's add_requires lines, with the configs of the program's own libcxx, and give every add_requires(\"revenant@libcxx\", ...) of the project the same configs (includes of frameworks/Backports with no --component requires it with packaged = true); two libc++ builds put two header trees ahead of the SDK, and their math.h and string.h wrappers share a guard, so the second hides the system header and a call such as pow is undeclared" or ""
+            local remedy = what == "libcxx" and "; two libc++ builds put two header trees ahead of the SDK, and their math.h and string.h wrappers share a guard, so the second hides the system header and a call such as pow is undeclared" or ""
             raise("target(%s) links %d builds of %s at once: %s; a package compiled against it must ask for the same configs as the program does, so that there is one build: require it with the program's configs, or give its recipe the configs to pass on%s; when the builds differ in the recipe digest only, a package installed before the other build was still names the older one: run xmake f again, which installs it against the current build",
                   target:name(), #names, what, table.concat(described, " and "), remedy)
         end

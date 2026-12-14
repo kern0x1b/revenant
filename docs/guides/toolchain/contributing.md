@@ -71,13 +71,12 @@ Each entry: the wrong pattern, the right one, and the mechanical reason.
 
 - **Two libc++ builds in one program.** Wrong: a project that includes `frameworks/Backports` with no `--component` and
   requires `revenant@libcxx` plain, or whose own `package()` recipes `add_deps("revenant@libcxx", {alias = "libcxx"})`
-  plain. Right: the same configs everywhere, `add_requires("revenant@libcxx 23.1.1", {alias = "libcxx", configs = {packaged = true}})`
-  for the project's own requirement and `add_requireconfs("**.libcxx", {configs = {packaged = true}})` after its
-  `add_requires` lines, so that the packages' libc++ is the program's. Reason: Backports requires libc++ packaged, the
-  packages default to the plain build, and the compile line then holds two libc++ header trees ahead of the SDK; their
+  plain. Right: the same configs everywhere, `add_requires("revenant@libcxx 23.1.1", {alias = "libcxx"})` for the
+  project's own requirement, so that the packages' libc++ is the program's. Reason: each package asks for the same build,
+  and the compile line then holds one libc++ header tree ahead of the SDK; with two, their
   `math.h` and `string.h` wrappers share one guard, so the second wrapper is empty, the system header is never opened and
   a call such as `pow` is undeclared. Two `add_requires` with the alias
-  `libcxx` leave it to xmake which one the target gets, so both must carry the configs. The `apple-ios` rule refuses such
+  `libcxx` leave it to xmake which one the target gets, so both must ask for the same build. The `apple-ios` rule refuses such
   a target when it is configured, before any compile: `links 2 builds of libcxx at once`, naming each build and the
   packages that ask for it.
 

@@ -27,7 +27,7 @@ rule("swift")
             return
         end
         if not project.required_package("libcxx") then
-            raise("target(%s) compiles Swift against the runtime it carries, which links the C++ runtime: add_requires(\"revenant@libcxx\", {alias = \"libcxx\"})", target:name())
+            raise("target(%s) compiles Swift against the runtime, which links the C++ runtime: add_requires(\"revenant@libcxx\", {alias = \"libcxx\"})", target:name())
         end
         target:add("packages", "swift-runtime", "libcxx")
     end)
@@ -52,12 +52,6 @@ rule("swift")
                 return name == "swift-runtime" or name == "libcxx"
             end)
             target:set("packages", table.unpack(table.join(others, {"swift-runtime", "libcxx"})))
-        end
-        if runtime and not runtime:requireconf("configs", "shared") then
-            for _, carried in ipairs({"swift-runtime", "libcxx"}) do
-                target:add("values", "revenant.libraries", carried)
-                target:add("values", "app.frameworks", carried)
-            end
         end
         local sourcebatch = target:sourcebatches()["revenant::swift"] or target:sourcebatches()["swift"]
         if sourcebatch and #sourcebatch.sourcefiles > 0 then

@@ -12,15 +12,9 @@ local HOST = {"Xcode.app", "XcodeDefault", "CommandLineTools", "MacOSX.sdk"}
 local HOST_REPOSITORIES = {"local_config_xcode", "local_config_apple_cc", "local_config_cc"}
 -- What a link of GNU's or of the toolchain rules_swift assumes would carry.
 local UNWANTED_IN_LINKS = {"swiftrt.o", "--start-group", "--defsym", "--as-needed", "-static-libgcc"}
--- What the fixture application's executable loads from its bundle: libswiftCore, the overlays its Swift takes and the
--- ones those load, and the C++ runtime which the thread-local variable and libswiftCore need.
-local CARRIED = {"libc++.1.dylib", "libc++abi.1.dylib", "libswiftCore.dylib", "libswiftCoreFoundation.dylib",
-                 "libswiftCoreGraphics.dylib", "libswiftDarwin.dylib", "libswiftDispatch.dylib",
-                 "libswiftFoundation.dylib", "libswiftObjectiveC.dylib", "libswift_Concurrency.dylib"}
 -- The binary of the framework the application imports prebuilt, in its Frameworks/.
 local IMPORTED = "Prebuilt.framework/Prebuilt"
 -- Where the phone's own libraries are, the installed Backports among them.
-local PHONE = {"/usr/lib/", "/System/Library/"}
 local BACKPORTS = layout.lib("org.revenant.backports") .. "/libFoundationBackports.dylib"
 local EMUTLS = "___emutls_get_address"
 -- The overlays whose own symbols the fixture's Swift takes, which the SDK's Foundation and CoreGraphics export too.
@@ -290,44 +284,27 @@ function failures(opt)
         end
     end
 
-    -- The images of the bundle's Frameworks/ are the ones the application loads, and nothing else is a copy.
+    local function device_path(name)
+        return name:startswith("/usr/lib/") or name:startswith(layout.lib_root() .. "/")
+    end
+
     local function check_runtime(bundle)
-        local frameworks = path.join(bundle, "Frameworks")
         local carried = {}
         for _, file in ipairs(os.files(path.join(bundle, "**.dylib"))) do
-            table.insert(carried, path.relative(file, frameworks))
+            table.insert(carried, path.relative(file, bundle))
         end
         table.sort(carried)
-        if table.concat(carried, " ") ~= table.concat(CARRIED, " ") then
-            table.insert(found, string.format("app.ipa must carry %s in Frameworks/ and no other library, and carries %s",
-                                              table.concat(CARRIED, " "), table.concat(carried, " ")))
+        if #carried > 0 then
+            table.insert(found, "app.ipa carries no library, the phone provides the Swift and C++ runtimes, and it carries " .. table.concat(carried, " "))
             return
         end
         local executable = path.join(bundle, "app")
-        local loaded = {}
-        for _, file in ipairs(table.join({executable}, os.files(path.join(frameworks, "*.dylib")))) do
-            local image = macho.images(macho.read(file))[1]
-            for _, name in ipairs(image.libraries) do
-                local relative = name:match("^@rpath/(.+)$")
-                local phone = false
-                for _, prefix in ipairs(PHONE) do
-                    phone = phone or name:startswith(prefix)
-                end
-                if relative and (table.contains(CARRIED, relative) or relative == IMPORTED) then
-                    loaded[relative] = true
-                elseif not phone then
-                    table.insert(found, string.format("%s of app.ipa loads %s, which is neither the phone's nor in Frameworks/",
+        for _, file in ipairs({executable, path.join(bundle, "Frameworks", IMPORTED)}) do
+            for _, name in ipairs(macho.images(macho.read(file))[1].libraries) do
+                if (name:find("libswift", 1, true) or name:find("libc++", 1, true)) and not device_path(name) then
+                    table.insert(found, string.format("%s of app.ipa loads %s, which is not an absolute path on the phone",
                                                       path.filename(file), name))
                 end
-            end
-            if file ~= executable and image.identity ~= "@rpath/" .. path.filename(file) then
-                table.insert(found, string.format("%s of app.ipa must be installed as @rpath/ and its name, and is %s",
-                                                  path.filename(file), tostring(image.identity)))
-            end
-        end
-        for _, name in ipairs(table.join(CARRIED, {IMPORTED})) do
-            if not loaded[name] then
-                table.insert(found, "no image of app.ipa loads " .. name .. ", which it carries")
             end
         end
         local data = macho.read(executable)
@@ -336,11 +313,8 @@ function failures(opt)
             table.insert(found, "the executable of app.ipa must link the installed Backports at " .. BACKPORTS)
         end
         local from = bound_libraries(data, image)[EMUTLS]
-        local abi = macho.read(path.join(frameworks, "libc++abi.1.dylib"))
-        if (from ~= LIBCXX and from ~= LIBCXXABI) or macho.symbol(data, image, EMUTLS) or
-           not macho.symbol(abi, macho.images(abi)[1], EMUTLS) then
-            table.insert(found, "the executable of app.ipa must import " .. EMUTLS .. " from the C++ runtime, and " ..
-                                LIBCXXABI .. " of the bundle define it")
+        if not from or not device_path(from) or macho.symbol(data, image, EMUTLS) then
+            table.insert(found, "the executable of app.ipa must import " .. EMUTLS .. " from the C++ runtime of the phone, and binds it to " .. tostring(from))
         end
     end
 

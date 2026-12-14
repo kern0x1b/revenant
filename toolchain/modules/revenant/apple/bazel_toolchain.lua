@@ -19,11 +19,8 @@ local STARLARK = {"BUILD.bazel", "cc_toolchain_config.bzl", "exec/BUILD.bazel", 
                   "check/imports.bzl"}
 local SWIFT_STARLARK = {"swift/BUILD.bazel"}
 local APPLE_STARLARK = {"apple/BUILD.bazel", "apple/imports.bzl"}
--- The script which copies the runtime into an application and what it imports, from the addon's modules folder. The
--- repository holds a copy of them, laid out alike, as the inputs of the action.
-local RUNTIME_COPY = {"apple/runtime_copy.lua", "apple/macho.lua", "byteorder.lua"}
 -- The check of the imports and what it imports, copied alike. dyld.lua is the check of `xmake build`.
-local IMPORT_CHECK = {"apple/check_imports.lua", "apple/runtime_copy.lua", "apple/runtime_guards.lua", "apple/dyld.lua",
+local IMPORT_CHECK = {"apple/check_imports.lua", "apple/runtime_guards.lua", "apple/dyld.lua",
                       "apple/macho.lua", "apple/compat.lua", "apple/flat_classes.lua", "byteorder.lua", "workspace.lua",
                       "cache.lua", "retention.lua"}
 -- The script which signs a bundle with ldid and what it imports, copied alike. signing.lua signs for `xmake build`.
@@ -276,11 +273,18 @@ local function environment_plist(sdk, settings)
     return table.concat(table.join(lines, {"</dict>", "</plist>", ""}), "\n")
 end
 
--- Where the runtime's packages hold the images a build carries.
+-- Where the packages of the runtime hold the libraries an application's images load from the phone.
 local function library_folders(swift)
-    local folders = {path.join(project.required_package("libcxx"):installdir(), "lib")}
+    local layout = toolchain_module("apple.device_layout")
+    local shared = toolchain_module("apple.shared_runtime")
+    local function folder(package, kind)
+        return layout.within(path.join(package:installdir(), "share", "root"), shared.folder_of(shared.package_name(kind, shared.identity(package))))
+    end
+    local folders = {folder(project.required_package("libcxx"), "libcxx")}
     if swift then
-        table.insert(folders, path.join(project.required_package("swift-runtime"):installdir(), "lib", "swift", "iphoneos"))
+        local runtime = project.required_package("swift-runtime")
+        table.insert(folders, folder(runtime, "swift-runtime"))
+        table.insert(folders, folder(runtime, "swift-runtime-ui"))
     end
     return folders
 end
@@ -309,16 +313,15 @@ local function optional_program(name, program)
     return package and path.join(package:installdir(), program) or ""
 end
 
--- The commands with which rules_apple copies the runtime an application loads, signs a bundle, compiles its asset
--- catalogs, copies its PNG files and compiles its Metal sources: the store's xmake running the addon's scripts, with the
--- folders the images are taken from, the store's ldid, the programs which draw the images and the Metal tools.
-local function write_bundling_commands(repository, swift)
-    copy_modules(table.join(RUNTIME_COPY, BUNDLE_SIGNING, ASSET_CATALOG, PNG_COPY, METAL_COMPILE),
-                 path.join(repository, "apple", "tools"))
+-- The commands with which rules_apple signs a bundle, compiles its asset catalogs, copies its PNG files and compiles its
+-- Metal sources: the store's xmake running the addon's scripts, the store's ldid, the programs which draw the images and
+-- the Metal tools.
+local function write_bundling_commands(repository)
+    copy_modules(table.join(BUNDLE_SIGNING, ASSET_CATALOG, PNG_COPY, METAL_COMPILE), path.join(repository, "apple", "tools"))
     local ldid = path.join(project.required_package("ldid"):installdir(), "bin", "ldid")
     local cctools = path.join(project.required_package("lipo"):installdir(), "bin")
-    write_paths(path.join(repository, "apple"), "# Written by xmake bazel-toolchain: the store's xmake, tools and runtime.",
-                {BITCODE_STRIP = path.join(cctools, "bitcode_strip"), LDID = ldid, LIBRARY_FOLDERS = library_folders(swift),
+    write_paths(path.join(repository, "apple"), "# Written by xmake bazel-toolchain: the store's xmake and tools.",
+                {BITCODE_STRIP = path.join(cctools, "bitcode_strip"), LDID = ldid,
                  LIPO = path.join(cctools, "lipo"), XMAKE = os.programfile(),
                  RENDER_PNG = path.join(project.required_package("render-png"):installdir(), "bin", "render-png"),
                  RESVG = path.join(project.required_package("resvg"):installdir(), "bin", "resvg"),
@@ -333,9 +336,7 @@ local function write_apple(repository, toolchain, names, lines)
     local sdk = toolchain:config("sdkdir")
     local settings = json.loadfile(path.join(sdk, "SDKSettings.json"))
     io.writefile(path.join(repository, "apple", "environment.plist"), environment_plist(sdk, settings))
-    write_bundling_commands(repository, names[SWIFT_MODULE])
-    table.insert(lines, string.format("common:revenant --@%s//apple/internal:swift_runtime_copy=@%s//apple:runtime_copy",
-                                      names[APPLE_MODULE], NAME))
+    write_bundling_commands(repository)
     table.insert(lines, string.format("common:revenant --@%s//apple/internal:asset_catalog_command=@%s//apple:compile_asset_catalog",
                                       names[APPLE_MODULE], NAME))
     table.insert(lines, string.format("common:revenant --@%s//apple/internal:signing_command=@%s//apple:sign_bundle",
@@ -357,6 +358,7 @@ local function write_apple(repository, toolchain, names, lines)
                                       names[APPLE_SUPPORT_MODULE], NAME))
     table.insert(lines, string.format("common:revenant --xcode_version_config=@%s//apple:no_xcode", NAME))
     table.insert(lines, "common:revenant --ios_sdk_version=" .. settings.Version)
+    table.insert(lines, "common:revenant --define=revenant.platform_provides_swift_runtime=true")
 end
 
 local function write_toolchain(directory)

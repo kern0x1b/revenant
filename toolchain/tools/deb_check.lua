@@ -3,7 +3,7 @@ local vision_text = import("apple.vision_text", {rootdir = path.join(os.scriptdi
 local layout = import("apple.device_layout", {rootdir = path.join(os.scriptdir(), "..", "modules", "revenant"), anonymous = true})
 local BACKPORTS = "." .. layout.lib("org.revenant.backports") .. "/"
 local LINKED = {"libUIKitBackports.dylib", "libCoreDataBackports.dylib"}
-local RUNTIME = {["libc++.1.dylib"] = true, ["libc++abi.1.dylib"] = true}
+local CXX_PACKAGE = "org.revenant.libcxx-"
 local FFMPEG = {"libavcodec.62.dylib", "libavutil.60.dylib"}
 local FFMPEG_PACKAGE = "org.revenant.ffmpeg-hevc-"
 local LICENSES = "./usr/share/doc/org.revenant.backports/licenses/"
@@ -90,7 +90,7 @@ function main(dir, demo, platform)
         raise("%s depends on %s, and not on %s", demo, field(demo_control, "Depends"), wanted)
     end
 
-    local ffmpeg
+    local ffmpeg, cxx
     for _, dependency in ipairs((optional_field(platform_control, "Depends") or ""):split(",")) do
         dependency = dependency:trim()
         if dependency:startswith(FFMPEG_PACKAGE) then
@@ -98,10 +98,18 @@ function main(dir, demo, platform)
                 raise("%s depends on two FFmpeg packages, %s and %s", platform, ffmpeg, dependency)
             end
             ffmpeg = dependency
+        elseif dependency:startswith(CXX_PACKAGE) then
+            if cxx then
+                raise("%s depends on two C++ runtime packages, %s and %s", platform, cxx, dependency)
+            end
+            cxx = dependency
         end
     end
     if not ffmpeg then
         raise("%s depends on no %s package, and the Backports libraries link its FFmpeg decoder", platform, FFMPEG_PACKAGE .. "*")
+    end
+    if not cxx then
+        raise("%s depends on no %s package, and the Backports libraries link the C++ runtime it holds", platform, CXX_PACKAGE .. "*")
     end
     local ffmpeg_control, ffmpeg_listing = unpack(single(dir, ffmpeg:match("^(%S+)")), scratch)
     local ffmpeg_wanted = string.format("%s (= %s)", field(ffmpeg_control, "Package"), field(ffmpeg_control, "Version"))
@@ -116,17 +124,14 @@ function main(dir, demo, platform)
         local name = entry:startswith(BACKPORTS) and entry:sub(#BACKPORTS + 1)
         if name and name:match("^lib%w+Backports%.dylib$") then
             count = count + 1
-        elseif not (name and RUNTIME[name]) and not vision[entry] and not licence(entry) then
-            raise("%s carries %s, and it may carry only the Backports libraries and the C++ runtime under %s, the Vision text models of vision_text.lua under ./var/lib/revenant/tessdata/, and the licences of their components under %s", platform, entry, BACKPORTS, LICENSES)
+        elseif not vision[entry] and not licence(entry) then
+            raise("%s carries %s, and it may carry only the Backports libraries under %s, the Vision text models of vision_text.lua under ./var/lib/revenant/tessdata/, and the licences of their components under %s", platform, entry, BACKPORTS, LICENSES)
         end
     end
     for _, required in ipairs(REQUIRED) do
         if not files[required] then
             raise("%s carries no %s, and the licence of each component the libraries build in is there", platform, required)
         end
-    end
-    if (files[BACKPORTS .. "libc++.1.dylib"] ~= nil) ~= (files[BACKPORTS .. "libc++abi.1.dylib"] ~= nil) then
-        raise("%s carries only half of the C++ runtime: libc++ and libc++abi go together", platform)
     end
     for _, library in ipairs(LINKED) do
         if not files[BACKPORTS .. library] then

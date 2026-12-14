@@ -102,10 +102,20 @@ end
 -- copies are for linking only: their file names are not those of the runtime, so -l finds no other library, and the product
 -- records the install names, which are unchanged. The symbols the SDK's frameworks also export are moved to the runtime by the
 -- framework stubs of overlay_stubs, which the target's link flags carry.
-local function runtime_link_flags(runtime, folder)
+local function runtime_libraries(runtime)
+    local shared = import("shared_runtime", {rootdir = os.scriptdir(), anonymous = true})
+    local root = path.join(runtime:installdir("share"), "root")
+    local libraries = {}
+    for _, kind in ipairs({"swift-runtime", "swift-runtime-ui"}) do
+        table.join2(libraries, os.files(path.join(root, shared.folder_of(shared.package_name(kind, shared.identity(runtime))), "*.dylib")))
+    end
+    return libraries
+end
+
+local function runtime_link_flags(libraries, folder)
     local flags = {}
     os.mkdir(folder)
-    for _, library in ipairs(os.files(path.join(runtime, "iphoneos", "*.dylib"))) do
+    for _, library in ipairs(libraries) do
         local data = io.readfile(library, {encoding = "binary"})
         if data:sub(1, 4) ~= "\xce\xfa\xed\xfe" then
             raise("the bundle marks %s for linking, which is not a thin 32-bit Mach-O", library)
@@ -136,7 +146,7 @@ function main(directory)
     local tools = path.join(sdk, "bin")
     os.tryrm(bundle)
     os.mkdir(tools)
-    local runtime_flags = runtime_link_flags(path.join(runtime:installdir(), "lib", "swift"), path.join(sdk, "link-only"))
+    local runtime_flags = runtime_link_flags(runtime_libraries(runtime), path.join(sdk, "link-only"))
     for _, name in ipairs({"swiftc", "swift", "swift-driver", "swift-frontend", "swift-plugin-server"}) do
         link(path.join(swift, "bin", name), path.join(tools, name))
     end

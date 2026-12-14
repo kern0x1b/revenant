@@ -55,10 +55,8 @@ of it has the Command Line Tools as `DEVELOPER_DIR`. It checks the refusals of t
 it builds `//app:app`, an `ios_application` of Objective-C and Swift, unpacks the `.ipa` and reads the architecture and
 minimum of its executable and its `Info.plist` (`MinimumOSVersion` 6.0, no Xcode or build machine version, no
 `embedded.mobileprovision`). It also checks that `Plain.png`, a plain PNG resource of the fixture, is in the `.ipa` as the
-same bytes as the fixture's file, and that `CopyPng` is among the actions of `//app:app`. In `Frameworks/` it finds `libswiftCore`, `libc++` and `libc++abi` and no other library;
-every name their load commands and the executable's give is one of them or under `/usr/lib/` or `/System/Library/`,
-each is loaded, the executable loads the installed `FoundationBackports`, and it imports `__emutls_get_address`, for
-the thread-local variable of the C library it links, which `libc++abi` of the bundle defines. Of the binaries of
+same bytes as the fixture's file, and that `CopyPng` is among the actions of `//app:app`. It finds no library in `Frameworks/`, and every Swift and C++ name the load commands of the executable and of the prebuilt framework give is under `/usr/lib/` or the revenant library folder; the executable loads the installed `FoundationBackports`, and it imports `__emutls_get_address`, for
+the thread-local variable of the C library it links, which the phone's `libc++abi` defines. Of the binaries of
 `//lib`, C which takes nothing from the C++ runtime loads neither of its two libraries, and C with a thread-local
 variable, which binds that symbol to the runtime, and C++ load `libc++` alone. For both builds it checks that no action calls `xcrun`, sets `DEVELOPER_DIR` or names an
 Xcode or SDK version in its environment, for which Bazel runs `xcrun` itself; that the files of the target toolchains
