@@ -205,6 +205,7 @@ package("swift-crypto")
                 library = path.join(package:installdir("lib"), path.filename(lib)), title = "swift-crypto",
                 description = "libswift" .. main .. ".dylib of one build of Revenant's revenant@swift-crypto,",
                 needs = {kind = "swift-runtime", package = runtime}})
+            package:setenv("REVENANT_EMBEDDABLE", "1")
         end
         local module = path.join(package:installdir("lib"), "swift", "iphoneos")
         os.mkdir(module)
