@@ -87,8 +87,8 @@ function availability(source)
     return flags
 end
 
-function bundled_availability(source)
-    local lines = {"# Rewritten by revenant@swift-runtime: the runtime ships with the program, so every release has it."}
+function current_availability(source)
+    local lines = {"# Rewritten by revenant@swift-runtime: the system provides the runtime of this release, so every release has it."}
     for line in io.readfile(path.join(source, "utils", "availability-macros.def")):gmatch("[^\n]+") do
         local definition = line:trim()
         if definition ~= "" and not definition:startswith("#") then
@@ -163,7 +163,7 @@ end
 -- What every module compiled against the runtime takes, whatever builds it.
 function toolchain_flags(opt)
     local flags = {"-clang-target", triple(opt.architecture, opt.deployment), "-resource-dir", opt.resources,
-                   "-Xfrontend", "-bundled-swift-runtime", "-runtime-compatibility-version", "none"}
+                   "-Xfrontend", "-current-swift-runtime", "-runtime-compatibility-version", "none"}
     if opt.plugins then
         table.join2(flags, {"-plugin-path", opt.plugins})
     end

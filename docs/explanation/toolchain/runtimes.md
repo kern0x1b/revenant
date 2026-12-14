@@ -36,7 +36,7 @@ Code that calls a system name directly, with no header in its way, gets the name
 
 `revenant@swift` is the Swift compiler of a release, built from the sources of its own tag: swift, swiftlang's LLVM, cmark, swift-syntax, the string-processing library, and the driver with its packages, each pinned to the commit its tag named. Two changes make it usable on an old iOS.
 
-- The frontend takes `-bundled-swift-runtime`. The runtime ships with the program, so the features of this Swift release are available at any deployment target. The SDK's own availability is still checked, and the flag is written into a module interface, so a reader compiles it the same way.
+- The frontend takes `-current-swift-runtime`. The system provides the Swift runtime of this release, so the features of this Swift release are available at any deployment target. The SDK's own availability is still checked, and the flag is written into a module interface, so a reader compiles it the same way.
 - The driver stops refusing a deployment target below iOS 7, which it had as its own minimum.
 
 Only `revenant@swift` is used by a port. A compiled Swift module loads only in the compiler that wrote it, and the Command Line Tools' `swiftc` changes with macOS.

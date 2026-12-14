@@ -61,8 +61,8 @@ local function build(folder, opt, swift, architecture, deployment)
     return path.join(work, "probe"), path.join(work, "probe.o")
 end
 
-local function bundled_availability(swift, source, found)
-    local written = swift.bundled_availability(source)
+local function current_availability(swift, source, found)
+    local written = swift.current_availability(source)
     local defined, all = 0, 0
     for line in written:gmatch("[^\n]+") do
         if not line:startswith("#") then
@@ -86,7 +86,7 @@ function failures(opt)
     local firmware = import("apple.firmware", {rootdir = opt.modules, anonymous = true})
     local found = {}
     local folder = fixtures.scratch()
-    bundled_availability(swift, path.join(opt.swift, "share", "swift-source"), found)
+    current_availability(swift, path.join(opt.swift, "share", "swift-source"), found)
     for _, case in ipairs({{"armv7", "6.0"}, {"armv7s", "6.0"}, {"arm64", "7.0"}}) do
         local architecture, deployment = case[1], case[2]
         local label = architecture .. " iOS " .. deployment
