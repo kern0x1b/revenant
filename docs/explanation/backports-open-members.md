@@ -245,7 +245,7 @@ a member stands on something weaker than a host oracle, or on an assumption that
 - `NWPath usesInterfaceType:` (`src/Network/NWPathMonitor.swift`): the interface comes from the flags and the interface names.
   `NWConnection`'s path is the default route, not the connection's own route, so a loopback connection reports wifi where
   Apple reports loopback. The Swift code is not built for armv7 here; the swift job builds it.
-- `protocol_status` in `toolchain/modules/apple/lowered.lua` counts a property member of a protocol as implemented only when
+- `protocol_status` in `toolchain/modules/revenant/apple/lowered.lua` counts a property member of a protocol as implemented only when
   a class that adopts the protocol implements it. Method members keep their name-based rule.
 - CKContainer in Swift is not reproduced by the typecheck of `CloudData.swift`'s `fetchRawData`, which passes at
   `armv7-apple-ios6.1.3` with the lowered overlay. The `CKRecord` blocker is in `reference/backports/CloudKit/CKRecord.md`.
@@ -351,7 +351,7 @@ Display's errors on these selectors are on AsyncDisplayKit's protocols, `ASGestu
 `ASScrollViewDelegate` in `ASDisplayNode.h`, which Display's `GestureRecognizerDelegate.swift` wraps. Those declarations
 are Telegram's, so the SDK lowering does not reach them.
 
-`THIRD_PARTY_MODULES` in `toolchain/modules/apple/lowered.lua` names each header and the protocols it declares, and the
+`THIRD_PARTY_MODULES` in `toolchain/modules/revenant/apple/lowered.lua` names each header and the protocols it declares, and the
 overlay serves a lowered copy of the header to the compiler the way it serves an SDK header. The app's source is not
 changed. A protocol member is lowered only when a backport consults it through `@selector` in `frameworks/Backports/src`.
 Three are consulted:
@@ -427,7 +427,7 @@ value snap in the value-changed action. Not started.
 
 The emulate cases are not xmake tests. They are the directories `toolchain/tests/emulate/baseline`, `classpair`, `fontapp`,
 `install`, `launchd`, `nsdata`, `output`, `pin-leak` and `shims`. Each one boots a firmware image for minutes, so each run is by hand, as [the tests reference](../reference/toolchain/tests.md)
-describes. Registering them in `./xmakew test -P .` needs a device and release for each case and a CI slot for it.
+describes. Registering them in `xmake test -P .` needs a device and release for each case and a CI slot for it.
 
 ## dyld `__interpose` from a launch-linked dylib
 

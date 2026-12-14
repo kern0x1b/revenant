@@ -12,7 +12,7 @@ local DESCRIBED = {
 local LEDGER = path.join(root, "emulator", "src", "kernel", "include", "kernel", "snapshot_ledger.hpp")
 local BOOTED = path.join(root, "emulator", "src", "kernel", "test", "kernel_snapshot_booted_members.hpp")
 
-local USAGE = [[usage: ./xmakew l tools/snapshot_ledger.lua [check]
+local USAGE = [[usage: xmake l tools/snapshot_ledger.lua [check]
 
 Reads the kernel snapshot ledger in kernel/include/kernel/snapshot_ledger.hpp, the names the
 probe emits and the booted-state list, then prints how the ledger covers them. With check,

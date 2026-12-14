@@ -1,6 +1,6 @@
-local caches = import("@addon.revenant.apple.dyld_caches", {anonymous = true})
+local caches = import("revenant.apple.dyld_caches", {anonymous = true})
 
-local USAGE = [=[usage: ./xmakew l -P . tools/dyld_caches.lua [clone]
+local USAGE = [=[usage: xmake l -P . tools/dyld_caches.lua [clone]
 
 clone  (the default) gives this checkout every device cache a checkout of this repository holds and this one lacks: each
        release folder of a .cache*/dyld folder of the main checkout or of another worktree is cloned copy-on-write

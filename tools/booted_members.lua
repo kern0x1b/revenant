@@ -2,7 +2,7 @@ local root = path.absolute(path.directory(os.scriptdir()))
 
 local BOOTED = path.join(root, "emulator", "src", "kernel", "test", "kernel_snapshot_booted_members.hpp")
 
-local USAGE = [[usage: ./xmakew l tools/booted_members.lua CENSUS [OUTPUT]
+local USAGE = [[usage: xmake l tools/booted_members.lua CENSUS [OUTPUT]
 
 Regenerates the booted-state list in kernel_snapshot_booted_members.hpp from a census
 file. The census is written by `emulator boot --ticks N --census-output CENSUS` at the

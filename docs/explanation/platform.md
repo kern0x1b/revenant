@@ -20,12 +20,12 @@ hardware the device does not have.
 - Clean room: the generator emits facts only (signatures, types, availability, relations). Behaviour is written
   as specs in our own words, from Apple's documentation and measurements, in `docs/reference/backports/`.
   Implementers read the specs, not the SDK. No text of Apple's headers is copied.
-- Each framework's tests are `.m` files (the Swift frameworks' are `.swift`). One driver, `./xmakew test -P .`, runs them in parallel against the real macOS framework.
+- Each framework's tests are `.m` files (the Swift frameworks' are `.swift`). One driver, `xmake test -P .`, runs them in parallel against the real macOS framework.
 
 ## Delivery
 
 The delivery is a Debian package per control file, installed through Cydia. The backports are one of them:
-`org.revenant.backports`, written by `./xmakew deb -P .` from every Backports library of the checkout, which a target that
+`org.revenant.backports`, written by `xmake deb -P .` from every Backports library of the checkout, which a target that
 links one of them requires. An application outside the checkout that includes `frameworks/Backports` gets a package of its
 own: it writes its own packages, and its Backports package holds the libraries those packages link. The Swift runtime and libc++ are packages of their own, which it depends on. The packages the checkout builds include the WebKit port (`space.kern0x1b.rev`), the SwiftUI showcase (`space.kern0x1b.swiftui`), the CallKit tweak
 and the test packages. The goal is that after the backports package is installed, any application works as on a newer
@@ -35,7 +35,7 @@ iOS, including applications this toolchain did not build. No device run covers t
   there through the recompiler, which binds its imports to the backports libraries when it translates it.
   An application this toolchain builds links them directly.
 - The libraries live in `/private/var/revenant/lib/org.revenant.backports/`, never over a system file, so the same package stays correct on a
-  later iOS that has the real framework. Every device path is written by one rule, [`device_layout.lua`](../../toolchain/modules/apple/device_layout.lua):
+  later iOS that has the real framework. Every device path is written by one rule, [`device_layout.lua`](../../toolchain/modules/revenant/apple/device_layout.lua):
   the root, the `lib/<name>` folder of a package and the Applications folder. The system's own folders (tweaks, preference bundles,
   launch daemons) are the only ones a package may fill under `/usr`, `/Library` or `/System`, and a deb that puts more than 1 MB there is refused.
   The rest of this bullet follows.

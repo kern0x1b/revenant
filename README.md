@@ -7,7 +7,7 @@ top is the only agent file; the layout is spelled out there:
 
 | Folder | What it is |
 | --- | --- |
-| `toolchain/` | the xmake addon `revenant`: the `apple-ios` toolchain, the rules and plugins that build an app, and the sources of the tools they use |
+| `toolchain/` | the `apple-ios` toolchain, the rules and plugins that build an app, and the sources of the tools they use |
 | `emulator/` | Revenant's emulator: boots a firmware's own userland on macOS arm64 |
 | `frameworks/SwiftUI/` | SwiftUI for iOS 6, implemented on UIKit for armv7 (module `SwiftUI`) |
 | `frameworks/Combine/` | Combine down to iOS 6, armv7 (module `Combine`) |
@@ -28,76 +28,52 @@ toolchain as an xmake repository.
 On macOS arm64 with Xcode 26.6 selected:
 
 ```
-./xmakew f -P . -y --emulator_vulkan=n
-./xmakew test -P .
+xmake f -P . -y --emulator_vulkan=n
+xmake test -P .
 ```
 
 Packages are built on this machine and reused from the shared store. The first configure on a machine builds LLVM,
-Swift and ld64 from source, which takes hours. `./xmakew test -P .` runs every host test. The repository checks run in
-seconds; the light toolchain suites need no package builds. `./xmakew test -P . 'repository/*'` runs the
+Swift and ld64 from source, which takes hours. `xmake test -P .` runs every host test. The repository checks run in
+seconds; the light toolchain suites need no package builds. `xmake test -P . 'repository/*'` runs the
 copied-text and credential checks. The suites and what runs where:
 [the toolchain's tests](docs/reference/toolchain/tests.md). The same steps, from a clean clone to a built Backports library, are in [the getting-started guide](docs/guides/getting-started.md).
 
 ## One xmake project
 
 `xmake.lua` at the top is the project: it includes every member's own `xmake.lua`, so all targets are one graph and
-a member uses another's target with `add_deps`. `./xmakew f -P . -y && ./xmakew` at the top builds everything, `./xmakew
-build -P . <target>` one target, `./xmakew test -P .` the tests.
+a member uses another's target with `add_deps`. `xmake f -P . -y && xmake` at the top builds everything, `xmake
+build -P . <target>` one target, `xmake test -P .` the tests.
 
-`xmakew` is the xmake of revenant: the first run builds the xmake pinned in `packages/x/xmake` (its url,
-commit and patches, read from that recipe) into `<store>/xmake/<key>` once for the machine (the store is `REVENANT_STORE`, default `~/.revenant/store`), the key being made of the commit and
-the patches' checksums, and every run executes that build with its arguments. It needs only `sh`, `git`, `make` and
-a C compiler, and builds again when the recipe changes.
+The project needs the released xmake named by `set_xmakever` in `xmake.lua`, installed the usual way. Packages
+install into xmake's own global folder (`~/.xmake`, or `XMAKE_GLOBALDIR`).
 
 | Path | What it is |
 | --- | --- |
-| `xmakew` | the pinned and patched xmake, built on first use (above) |
 | `packages/<letter>/<name>/` | an xmake package: third-party code as the upstream by url and commit or checksum, our changes in `patches/` applied in order by `add_patches`, and the build files of an upstream that has none in `port/` |
-| `tools/publish.lua` | `./xmakew l -P . tools/publish.lua <member>`: a member's history as a repository of its own (below) |
 
-The three layers (components, the package repository, the addon and toolchain), what each folder is, and how an app
+The three layers (components, the package repository, the toolchain), what each folder is, and how an app
 built outside this checkout gets our libraries: [docs/explanation/architecture.md](docs/explanation/architecture.md).
 
 Third-party code is never a copy here: `dynarmic` is MC-XiaoXiao's dynarmic at a commit plus our arm64 backend as
-patches, `boost` the 1.81.0 release archive by its checksum, `xmake` the head of its dev branch after v3.1.2 plus our
-patches to its addon handling, among them `add_addons(<name>, {sourcedir = <folder>})`, and the module `Combine`
+patches, `boost` the 1.81.0 release archive by its checksum, and the module `Combine`
 OpenCombine at a commit plus the patches of `revenant@combine`.
 
 ### The members for iOS
 
 `SwiftUI`, the SwiftUI demo, snapshot bundle, engine tests, probe and typechecks are targets of the graph for iphoneos,
 and Combine is the package `combine` they take; Revenant's other packages are third-party code to them (the Swift
-runtime, libc++, the SDK and the tools). The components' targets are described in [the architecture](docs/explanation/architecture.md). They are built with `./xmakew f -P . -p iphoneos -a armv7`. A configure of the whole iOS graph also requires `swift-runtime` and `libcxx`, and builds them from source when the store does not hold them. To build less, configure one component at a time (`--component=Backports`, `--component=Swift`); see [the packages reference](docs/reference/toolchain/packages.md). The option
-`--emulate=y` also requires the emulator, so that `./xmakew emulate -P .` installs their packages into an emulated
+runtime, libc++, the SDK and the tools). The components' targets are described in [the architecture](docs/explanation/architecture.md). They are built with `xmake f -P . -p iphoneos -a armv7`. A configure of the whole iOS graph also requires `swift-runtime` and `libcxx`, and builds them from source when the store does not hold them. To build less, configure one component at a time (`--component=Backports`, `--component=Swift`); see [the packages reference](docs/reference/toolchain/packages.md). The option
+`--emulate=y` also requires the emulator, so that `xmake emulate -P .` installs their packages into an emulated
 device and runs them there.
 
-The toolchain is the addon `revenant` (toolchain and rules) of those builds, from the `toolchain/` folder of this checkout,
-and the package repository of those builds is the checkout's root, with `packages/` and `addons/`. The top `xmake.lua`
-declares the addon with `add_addons("revenant", {sourcedir = "toolchain"})` and the repository with
-`add_repositories("revenant .")`:
-xmake takes the addon from that folder for this project, as it is in the checkout, and installs nothing in its global
-directory, so the machine's active revenant addon (the one other projects use) stays as it is. `@addon/revenant/...` rules, toolchains and
-includes, `@addon.revenant.<module>` imports, the global modules of `toolchain/addon.lua` and Revenant's plugins all resolve
-to `toolchain/`, also in the xmake processes a build starts. `./xmakew f -P . -p iphoneos -a armv7 -v` prints the folder it
-uses (`addon(revenant): <checkout>/toolchain`).
-
-```
-./xmakew f -P . -p iphoneos -a armv7 -o .cache/scratch/<task>/build && ./xmakew
-```
-
-Stock xmake does not know `sourcedir` in `add_addons` and would fetch and install the toolchain from the repository instead,
-so revenant is always built with `./xmakew`.
+The toolchain is the `toolchain/` folder, an ordinary part of the project: the top `xmake.lua` includes it with
+`includes("toolchain")`, which adds its modules (`add_moduledirs`), its plugins (`add_plugindirs`) and its rules and
+toolchain under the namespace `revenant` (`revenant::app`, `revenant::apple-ios`). Modules are imported as
+`revenant.<module>`. The package repository is the checkout's root, declared with `add_repositories("revenant .")`.
 
 `REVENANT_REPO` names another checkout of revenant for the packages (a released tree whose packages are installed already).
 `revenant@combine` is the package of OpenCombine with our patches, the one member that is third-party code. Combine's
 test targets take the upstream tree from the same package, in its `src/`.
-
-## Publishing a member
-
-Applications outside revenant take the toolchain with `add_repositories("revenant <url> <tag>")`, and xmake reads a package
-repository from the top of what it clones. `./xmakew l -P . tools/publish.lua toolchain` writes a mirror of the `toolchain/`
-folder as the branch `publish/toolchain` (`git subtree split`); that mirror has the addon, but not the `packages/` and
-`addons/` of the root, and `tools/publish.lua` does not split the root. Pushing the branch is a separate step.
 
 ## Licences and policies
 

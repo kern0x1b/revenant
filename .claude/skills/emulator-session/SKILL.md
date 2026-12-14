@@ -10,9 +10,9 @@ which runs a port on it (`packages/e/emulator/xmake.lua` pins the emulator).
 
 ## Build and boot
 
-- From the top of revenant: `./xmakew f -y --component=emulator`, then `./xmakew build emulator`.
+- From the top of revenant: `xmake f -y --component=emulator`, then `xmake build emulator`.
 - The program is `build/macosx/arm64/release/emulator` (EMU below). `EMU --help` lists the verbs, `EMU profile --list` the devices.
-- Root filesystem: `./xmakew firmware --device=iPhone4,1 rootfs 6.1.3`, unpacked under `.cache/firmware/rootfs/<device>/<version>_<build>`.
+- Root filesystem: `xmake firmware --device=iPhone4,1 rootfs 6.1.3`, unpacked under `.cache/firmware/rootfs/<device>/<version>_<build>`.
 - Boot a clone, never the shared tree, with `--time-scale 10` (required) and a wall-clock bound such as `perl -e 'alarm 300; exec @ARGV'`.
   Full example: `docs/guides/emulator/build-and-test.md`.
 - Read the boot log: `[cpu] fatal` is a guest crash; a rising `[display] frame=` means it draws; `[process] spawn-setexec` lists what launchd started.

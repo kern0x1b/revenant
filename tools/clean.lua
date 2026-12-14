@@ -1,17 +1,17 @@
 local function cache()
-    return import("@addon.revenant.cache", {anonymous = true})
+    return import("revenant.cache", {anonymous = true})
 end
 
 local function retention()
-    return import("@addon.revenant.retention", {anonymous = true})
+    return import("revenant.retention", {anonymous = true})
 end
 
 local function cleaning()
-    return import("@addon.revenant.cleaning", {anonymous = true})
+    return import("revenant.cleaning", {anonymous = true})
 end
 
 local function store_retention()
-    return import("@addon.revenant.store_retention", {anonymous = true})
+    return import("revenant.store_retention", {anonymous = true})
 end
 
 local function checkout()
@@ -144,7 +144,7 @@ function main(...)
         elseif argument == "--dry-run" or argument == "-n" then
             dry = true
         else
-            raise("usage: ./xmakew l tools/clean.lua [--all | --scratch] [--dry-run]")
+            raise("usage: xmake l tools/clean.lua [--all | --scratch] [--dry-run]")
         end
     end
     if level == "all" then

@@ -5,10 +5,11 @@ revenant builds modern apps for old iOS devices (iPhone 3GS to 4S, iPad 1 and 2,
 
 ## Build and check
 
-- Use `./xmakew`, never the system `xmake`: `./xmakew f -p iphoneos -a armv7`, then `./xmakew build <target>`.
-- Host tests: `./xmakew test -P .`. Before them `./xmakew show -P .` must print `plat: macosx`, else
-  `./xmakew f -P . -c`. `nothing to test` with exit 0 is not a pass.
-- Device, emulator or firmware tests: `./xmakew f -P . --tests=device`.
+- Use the released xmake (`set_xmakever` in `xmake.lua`): `xmake f -P . -p iphoneos -a armv7`, then `xmake build -P . <target>`.
+  Packages install where xmake puts them (`~/.xmake`, or `XMAKE_GLOBALDIR`).
+- Host tests: `xmake test -P .`. Before them `xmake show -P .` must print `plat: macosx`, else
+  `xmake f -P . -c`. `nothing to test` with exit 0 is not a pass.
+- Device, emulator or firmware tests: `xmake f -P . --tests=device`.
 - Before every push, the host tests pass.
 
 ## Layout

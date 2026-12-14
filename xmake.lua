@@ -1,5 +1,5 @@
 set_project("revenant")
-set_xmakever("3.1.2")
+set_xmakever("3.1.3")
 
 add_rules("mode.release", "mode.debug")
 set_defaultmode("release")
@@ -15,21 +15,21 @@ local component = get_config("component")
 local whole = component == ""
 
 add_repositories("revenant " .. (os.getenv("REVENANT_REPO") or "."))
-add_addons("revenant", {sourcedir = "toolchain"})
+includes("toolchain")
 
 option("tests", {type = "string", default = "host", values = {"host", "device"}, showmenu = true,
                  description = "Which tests are declared: host, the default, is what a host can run once the packages are installed; device adds the tests that need a device, an emulator image or firmware."})
 
 option("emulate", {default = false, showmenu = true,
-                   description = "Require the emulator, so that ./xmakew emulate installs this project's packages into an emulated device and runs them there."})
+                   description = "Require the emulator, so that xmake emulate installs this project's packages into an emulated device and runs them there."})
 
 set_config("apple_minimum", "6.0")
 if is_plat("iphoneos") then
-    includes("@addon/revenant/apple-ios")
+    includes(path.join("toolchain", "includes", "apple-ios"))
     includes("emulator/src/guest")
     includes("toolchain/src/guest-memory")
     if has_config("emulate") then
-        includes("@addon/revenant/emulate")
+        includes(path.join("toolchain", "includes", "emulate"))
     end
     if whole then
         add_requires("revenant@swift-runtime", {alias = "swift-runtime", configs = {shared = true}})
@@ -42,7 +42,7 @@ end
 includes("frameworks/Backports")
 includes("frameworks/ReactNative")
 includes("emulator", "recompiler", "neon", "frameworks/Combine", "frameworks/SwiftUI", "frameworks/WebKit", "toolchain/src/firmware-tools", "toolchain/src/render-png", "toolchain/tests")
-on_config(function () import("@addon.revenant.binding", {anonymous = true}).check() end)
+on_config(function () import("revenant.binding", {anonymous = true}).check() end)
 
 if whole or component == "emulator" then
     target("repository")

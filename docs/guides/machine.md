@@ -21,14 +21,14 @@ machine, and the absolute paths in an install do not move (see [The shared store
 | `ccache` | the compile cache of the Backports targets |
 | `roots/*.txt` | the installs that other tools build against |
 
-The **cache** holds the rest. Each checkout has its own: `./xmakew` sets `REVENANT_CACHE` to the `.cache` of the working
+The **cache** holds the rest. Each checkout has its own: `xmake` sets `REVENANT_CACHE` to the `.cache` of the working
 tree it runs in, so a linked worktree has its own `.cache` (git ignores it). `REVENANT_CACHE` names another folder. The
 heavy part that never changes, the device releases of `.cache/dyld`, is not downloaded again per worktree: a device
 configure clones it from another checkout (see [Which cache to clone](#which-cache-to-clone)). Scratch goes to
 `.cache/scratch/<task>/`, and each run writes into a folder of its own, made with `workspace.fresh`. A file several
 runs read or write is written under a temporary name and renamed over its target, so no run reads another's
-half-written file. `toolchain/modules/cache.lua` finds the main checkout from any worktree (for the list of
-checkouts). `./xmakew` links `xmake` and `xmake-global` of the cache to the store, so a tool that reads
+half-written file. `toolchain/modules/revenant/cache.lua` finds the main checkout from any worktree (for the list of
+checkouts). `xmake` links `xmake` and `xmake-global` of the cache to the store, so a tool that reads
 `<cache>/xmake-global/.xmake/packages` reads the store's.
 
 | Folder of the cache | What it is |
@@ -63,11 +63,11 @@ Disk use is in the two folders of [What lives where](#what-lives-where). In this
 
 2. List what the sweep would remove, with the reason and the size. It reads only:
 
-       ./xmakew l -P . tools/clean.lua --dry-run
+       xmake l -P . tools/clean.lua --dry-run
 
 3. Remove it:
 
-       ./xmakew l -P . tools/clean.lua
+       xmake l -P . tools/clean.lua
 
    This removes the build outputs and the scratch of the checkouts, and the installs and build folders of the store that
    have had no user for seven days. `--all` removes the whole cache as well (see [One clean](#one-clean)). The sweep is safe
@@ -78,8 +78,8 @@ so it can remove a toolchain or a binary package that a project uses.
 
 ## One clean
 
-    ./xmakew l -P . tools/clean.lua [--dry-run]
-    ./xmakew l -P . tools/clean.lua --all [--dry-run]
+    xmake l -P . tools/clean.lua [--dry-run]
+    xmake l -P . tools/clean.lua --all [--dry-run]
 
 | Level | Removes | Keeps |
 | --- | --- | --- |
@@ -93,9 +93,9 @@ the store no project uses.
 
 ## Scratch: kept while it is used, removed when it is not
 
-`./xmakew` sweeps the scratch of finished tasks by itself, at most once a day, and prints what it freed:
+`xmake` sweeps the scratch of finished tasks by itself, at most once a day, and prints what it freed:
 
-    ./xmakew l -P . tools/clean.lua --scratch [--dry-run]
+    xmake l -P . tools/clean.lua --scratch [--dry-run]
 
 The sweep removes a folder `scratch/<name>` only when all three hold:
 
@@ -129,19 +129,19 @@ All checkouts and worktrees of the machine share one package store: `~/.revenant
 
 **Start every build with the `xmakew` of the checkout whose recipes it builds** (`$REVENANT_PATH/xmakew`), not with one
 found on `PATH` or in another checkout. The recipes come from `REVENANT_PATH`, and the launcher and its xmake come from
-the checkout whose `xmakew` runs. `./xmakew` sets `GIT_CEILING_DIRECTORIES` to the cache and the store, so git never looks
-above them. `@addon/revenant/apple-ios` checks at load (`toolchain/modules/launch.lua`) that `REVENANT_STORE` is set and that
+the checkout whose `xmakew` runs. `xmake` sets `GIT_CEILING_DIRECTORIES` to the cache and the store, so git never looks
+above them. `revenant::apple-ios` checks at load (`toolchain/modules/revenant/launch.lua`) that `REVENANT_STORE` is set and that
 the store's package sources do not lie inside a git work tree which a ceiling does not hide. Otherwise it prints the
 reason, names the `xmakew` to use, and stops before any package is installed.
 
 **The cache and the store are two folders.** `REVENANT_CACHE` may not be the store, a folder inside it, or a link into it.
-`./xmakew` refuses such a value, and `tools/clean.lua --all` would delete the store together with the cache. A cache that
-holds an `xmake` or `xmake-global` folder of its own is refused: remove those two folders, and the next `./xmakew` makes the
+`xmake` refuses such a value, and `tools/clean.lua --all` would delete the store together with the cache. A cache that
+holds an `xmake` or `xmake-global` folder of its own is refused: remove those two folders, and the next `xmake` makes the
 links to the store.
 
 **A project's `xmake-requires.lock` names the revenant repository of the `xmakew` that builds it.** With
 `set_policy("package.requires_lock", true)`, xmake takes the recipes of every `revenant@...` package from the repository
-and commit the lock records, not from `REVENANT_PATH`. `./xmakew` reads the `xmake-requires.lock` of the project it is
+and commit the lock records, not from `REVENANT_PATH`. `xmake` reads the `xmake-requires.lock` of the project it is
 asked to build (`-P`, `--project`, else the checkout itself) and refuses, before anything starts, when a `revenant@` entry
 names a local repository other than this checkout (paths compared after resolving links), or any repository at a commit
 other than the checkout's `HEAD`. An entry that names the published repository by address is held to the commit only. The
@@ -163,7 +163,7 @@ them with `cp -c -R -p` (an APFS clone). Two folders are needed by the checks:
 ### Which cache to clone
 
 `dyld` is the one part of a new cache that clones itself, at configure. The configure of an `iphoneos` build
-(`toolchain/modules/apple/dyld_caches.lua`, `configure`) gives the checkout each release folder it lacks: the release
+(`toolchain/modules/revenant/apple/dyld_caches.lua`, `configure`) gives the checkout each release folder it lacks: the release
 folder of `.cache/dyld` of the main checkout or of `.cache*/dyld` of another worktree (`git worktree list`) that holds a
 `dyld_shared_cache_<arch>` with its `.source` note, or a `libraries_<arch>` folder, is copied into this checkout's
 `.cache/dyld` with `cp -cR`, which makes APFS copy-on-write clones and takes no disk space. A release this checkout
@@ -174,21 +174,21 @@ A clone is refused, before any copy, unless its source is the cache of a checkou
 volume: `cp -c` would copy the bytes on any other volume, so the refusal names the volume instead. Volumes are compared by
 their mount point (`df -P`), not by device number.
 
-The firmware of the emulator and of `./xmakew firmware -P .` (the root filesystem, the kernelcache and the catalog) is cloned
+The firmware of the emulator and of `xmake firmware -P .` (the root filesystem, the kernelcache and the catalog) is cloned
 the same way, but only when a command reads it, never at configure: a checkout takes the entry it needs from another
 checkout, and downloads it only when no checkout holds it.
 
 If no checkout holds the device release, configure stops and names the command that downloads it:
 
-    ./xmakew firmware -P . --arch=armv7 fetch 6.1.3
+    xmake firmware -P . --arch=armv7 fetch 6.1.3
 
 `tools/dyld_caches.lua` runs the same step by hand and reports what it cloned.
 
-    ./xmakew l -P . tools/dyld_caches.lua
+    xmake l -P . tools/dyld_caches.lua
 
 The whole release folder comes with the cache: `classes_<arch>.json`, the selectors and the libraries outside the cache.
 A clone taken while another checkout is writing `classes_<arch>.json` can hold a truncated file: remove the release folder
-here and clone it again. A release no checkout holds is fetched with `./xmakew firmware -P . --arch=armv7 fetch <release>`.
+here and clone it again. A release no checkout holds is fetched with `xmake firmware -P . --arch=armv7 fetch <release>`.
 
 ### Which analysis to share
 
@@ -213,7 +213,7 @@ the folder in the checkout after such a change.
 
 To run the same step by hand:
 
-    ./xmakew l -P . tools/analysis_cache.lua [sync | restore | publish]
+    xmake l -P . tools/analysis_cache.lua [sync | restore | publish]
 
 ### The skeleton's input key
 
@@ -222,7 +222,7 @@ pointer to the current version. The input key lives in `.input-key` inside that 
 the same stops before it reads any facts or scans `src/`: it prints `skeleton: inputs unchanged (<key>), generation skipped under <path>`
 and changes nothing. The key covers the content of every input the generator reads: all files under
 `frameworks/Backports/tools/` (including the generated `device-globals.txt`), all files under `frameworks/Backports/src/`,
-every file under `toolchain/modules/` that the tools import, `frameworks/Backports/xmake.lua`, the iOS 6.1.3 device class
+every file under `toolchain/modules/revenant/` that the tools import, `frameworks/Backports/xmake.lua`, the iOS 6.1.3 device class
 inventory, the facts cache folder named by `sdkfiles.cache_key(sdk)`, the list of framework names whose facts must be
 present, and `REVENANT_GEN_SDK` and `REVENANT_BACKPORTS_LIBRARIES`. A missing input yields no key, which runs the generation.
 The key is content-addressed: the folder of a worktree is not an input. The generated `.m` files include `revenant_alias.h`
@@ -274,17 +274,17 @@ The build hash has four terms beyond the platform, the architecture, the configs
 ([How a package gets into the store](../reference/toolchain/store.md#how-a-package-gets-into-the-store)).
 
 The emulator's golden images under `golden.noindex` are published by swapping a link to a generation folder
-(`toolchain/modules/generations.lua`): a new image is built beside the old one, the name is swapped to it in one rename,
+(`toolchain/modules/revenant/generations.lua`): a new image is built beside the old one, the name is swapped to it in one rename,
 and the replaced generation stays for `REVENANT_GENERATION_GRACE` seconds (an hour by default) and while something holds it.
 
-LLVM and Swift cap their link jobs at one for each 10 GiB of memory (`toolchain/modules/parallel.lua`;
+LLVM and Swift cap their link jobs at one for each 10 GiB of memory (`toolchain/modules/revenant/parallel.lua`;
 `REVENANT_LINK_JOBS` overrides it).
 
 ## The compile cache
 
 A fresh worktree has no `build` folder, and xmake's builtin cache cannot share objects between trees, because its key carries
 the absolute path of the tree. So the Backports targets (the rule `backports.cached` of `frameworks/Backports/xmake.lua`)
-compile through ccache when it is installed. `toolchain/modules/apple/ccache.lua` gives each target a generated shim in place
+compile through ccache when it is installed. `toolchain/modules/revenant/apple/ccache.lua` gives each target a generated shim in place
 of its four compilers, `<store>/ccache/shim/<key>/clang`, which runs `ccache` with the clang of the `llvm` package. The shim
 sets `CCACHE_BASEDIR` to the parent of the main checkout, so that every worktree under it hashes the same paths, and
 `CCACHE_NOHASHDIR` and `CCACHE_COMPILERCHECK=content`, with the cache in `<store>/ccache/cache` and a `CCACHE_CONFIGPATH` of

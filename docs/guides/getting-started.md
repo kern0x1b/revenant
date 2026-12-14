@@ -1,6 +1,6 @@
 # From a clean clone to a green test run
 
-This guide takes a Mac from a `git clone` to two results: `./xmakew test -P .` ends green, and the Backports
+This guide takes a Mac from a `git clone` to two results: `xmake test -P .` ends green, and the Backports
 library builds. The first configure installs the packages the project needs, most of them built from source (boost and
 dynarmic among them). The Swift component, which CI's `swift` job builds, is not part of these steps.
 
@@ -22,9 +22,9 @@ says what the three layers are and which placement rules a check enforces. Neith
 
 ## 3. Configure
 
-    ./xmakew f -P . -y --emulator_vulkan=n
+    xmake f -P . -y --emulator_vulkan=n
 
-The first run of `./xmakew` on a machine builds the pinned xmake into the shared store, `~/.revenant/store/xmake/`, which takes a few
+The first run of `xmake` on a machine builds the pinned xmake into the shared store, `~/.revenant/store/xmake/`, which takes a few
 minutes; later runs and other checkouts reuse it. Packages are
 built on the host and kept in the same store: the first configure on a machine builds LLVM, Swift and ld64 from
 source, which takes hours. `--emulator_vulkan=n` leaves the emulator's Vulkan
@@ -32,7 +32,7 @@ backend off, as CI does.
 
 ## 4. Run the tests
 
-    ./xmakew test -P . -j 2
+    xmake test -P . -j 2
 
 The last line reads `100% tests passed, 0 test(s) failed`. A count of expected failures is reported on the same
 line, and it does not make the run red.
@@ -42,15 +42,15 @@ test ran. Read the summary line as well, and check that it counts at least one t
 
 To see the cheap checks first, which take seconds:
 
-    ./xmakew test -P . 'repository/*'
+    xmake test -P . 'repository/*'
 
 [The toolchain's tests](../reference/toolchain/tests.md) say what each suite covers and what needs a device.
 
 ## 5. Build the Backports library
 
-    ./xmakew f -P . -p iphoneos -a armv7 --component=Backports -y -v
-    ./xmakew l -P . frameworks/Backports/tools/generate.lua
-    ./xmakew build -P . -j 2
+    xmake f -P . -p iphoneos -a armv7 --component=Backports -y -v
+    xmake l -P . frameworks/Backports/tools/generate.lua
+    xmake build -P . -j 2
 
 The first command selects the Backports component, which `frameworks/Backports/xmake.lua` defines. The second
 reads the facts of every framework and writes the generated sources under `build/generated/backports`. The third

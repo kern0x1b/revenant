@@ -6,7 +6,7 @@ local ALIGNMENT = 1048576
 
 local snapshot = import("snapshot.decode", {rootdir = os.scriptdir()})
 
-local USAGE = [==[usage: ./xmakew l tools/snapshot_round_trip.lua --rootfs DIR [--emulator EMU]
+local USAGE = [==[usage: xmake l tools/snapshot_round_trip.lua --rootfs DIR [--emulator EMU]
                                                              [--binary GUEST] [--guest FILE]
                                                              [--ios-build CODE]
                                                              [--save-ticks N[,N...]] [--ticks N]
@@ -266,7 +266,7 @@ function main(...)
         return
     end
     if not os.isfile(options.emulator) then
-        raise("no emulator at %s, build it with ./xmakew build emulator", options.emulator)
+        raise("no emulator at %s, build it with xmake build emulator", options.emulator)
     end
     if not os.isdir(options.rootfs) then
         raise("no root filesystem at %s", options.rootfs)

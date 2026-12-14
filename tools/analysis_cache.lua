@@ -1,10 +1,10 @@
 import("core.base.process")
 
-local analysis = import("@addon.revenant.analysis_cache", {anonymous = true})
+local analysis = import("revenant.analysis_cache", {anonymous = true})
 
 local root = path.absolute(path.directory(os.scriptdir()))
 
-local USAGE = [=[usage: ./xmakew l -P . tools/analysis_cache.lua [sync | restore | publish | copy restore|publish <folder>...]
+local USAGE = [=[usage: xmake l -P . tools/analysis_cache.lua [sync | restore | publish | copy restore|publish <folder>...]
 
 restore  gives this checkout the Backports analysis it lacks: for each installed iPhoneOS SDK, the files of the facts folder
          (.cache/backports/<key>) that the shared store holds under the same content key are cloned copy-on-write into this

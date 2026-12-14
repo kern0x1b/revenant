@@ -39,8 +39,8 @@ How a symbol that iOS 6 lacks resolves to a backports library, and how one `.deb
   A library translated against an earlier build binds that symbol strongly and fails at load; it has to be translated again.
   `alias_adoption_test.lua` checks that the built library exports no such symbol.
 - **Consumers.** Native apps link the Backports libraries of their build (`backport_libraries` and `provided_libraries` in
-  `toolchain/modules/apple/platform.lua`) and require the package `org.revenant.backports`, which `./xmakew deb -P .` writes
-  (`toolchain/modules/apple/backports_package.lua`). Recompiled apps are relinked against `BACKPORTS_DIR` with
+  `toolchain/modules/revenant/apple/platform.lua`) and require the package `org.revenant.backports`, which `xmake deb -P .` writes
+  (`toolchain/modules/revenant/apple/backports_package.lua`). Recompiled apps are relinked against `BACKPORTS_DIR` with
   `-Wl,-dead_strip_dylibs` (`recompiler/tools/translate.lua`). The Backports come before the stock frameworks, so iOS 7+ classes
   bind from them, and dead stripping keeps only the libraries an image uses. The relink is gated on `BACKPORTS_DIR`. A framework the
   target lacks, such as WebKit for `WKWebView`, is linked weakly, so the image loads and faults only when that API is called.

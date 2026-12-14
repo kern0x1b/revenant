@@ -50,7 +50,7 @@ target("guest")
 ```
 
 ```sh
-./xmakew f -P <scratch>/guest -p iphoneos -a arm64 -y -c
+xmake f -P <scratch>/guest -p iphoneos -a arm64 -y -c
 ```
 
 With LLVM, Swift and ld64 already in the store the configure step takes minutes on a warm cache. The images land in
