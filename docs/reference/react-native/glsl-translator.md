@@ -10,18 +10,18 @@ as a command line. The ES 3.00 context is described in [OpenGL ES 3 on iOS 6](..
 | Part | Pin | Source checked |
 | --- | --- | --- |
 | three.js (the corpus) | 0.187.0 | npm tarball `ff540832ded0cfe919764d24a3d88f3e2a05f23303f876423e4f893841e90728`. expo-three 8.0.0 lists three as a peer, so no version is pinned by it |
-| glslang (front end) | `b5782e52`, 1.4.335+0 (glslang 16.1.0 by its own numbering) | `6c242598c332050bf3a3619d299594ca2909426935f2c86c69c7356b049347c7`; the emulator's pin |
+| glslang (front end) | `b5782e52`, 1.4.335+0 (glslang 16.1.0 by its own numbering) | the fork `revenant-ios/glslang` at `ae8d9d088d59910acd532757b53f9e98c7b28a3e`, four commits on `b5782e52`; the emulator's pin |
 | SPIRV-Cross (back end) | `2de1265f`, 1.3.268+0 | `3dcd276a804ad4f32543ddd45a88f28ccdaab59c05b51b6a2965f7390ef2d673` |
 
-The packages are `packages/g/glslang` (four patches, 0001 to 0004) and `packages/s/spirv-cross`.
+The packages are `packages/g/glslang` (the fork's four commits, listed below) and `packages/s/spirv-cross` (the upstream archive at `2de1265f`).
 
 ## The corpus
 
 three.js does not write its shaders as one text: `WebGLRenderer` adds a prefix (`#version 300 es`, the `attribute` and
 `varying` macros, the fragment output) and expands `#include` chunks. The corpus is what three hands to `gl.shaderSource`.
 
-The captured text is committed in `frameworks/Backports/tests/OpenGLES/glsl_translator/corpus/` (six files), with the
-expected ES 1.00 outputs in `expected/`. The capture ran three's `WebGLRenderer` against a recording WebGL2 stub. The stub
+The captured text is not in the tree: the corpus and its expected ES 1.00 outputs were removed with the tests that read them
+(commit `7919b0a24`). The capture ran three's `WebGLRenderer` against a recording WebGL2 stub. The stub
 returns the ES 3.00 version strings and compile and link success, and its other answers are zero, so the captured source
 depends on the parameters the scene sets. The scene has three programs:
 
@@ -31,8 +31,8 @@ depends on the parameters the scene sets. The scene has three programs:
 
 ## Pipeline
 
-`xmake l -P . frameworks/ReactNative/tools/glsl_translator.lua <spirv-cross> <glslang> <outdir>` runs each committed
-stage through:
+`xmake l -P . frameworks/ReactNative/tools/glsl_translator.lua <spirv-cross> <glslang> <outdir> <corpus>` runs each stage of the
+corpus folder through:
 
 1. a rename of the user function `average(` to `revenant_average(`, because glslang rejects the name as a redeclaration;
 2. glslang's ES 3.00 validation (`glslangValidator -S <stage>`);
@@ -76,14 +76,14 @@ The sources of the translator are in `frameworks/Backports/src/OpenGLES/`: `Reve
 its C ABI in `RevenantGLSLTranslator.h`) and `RevenantShaderSource.c` (the shader intercept). Its two entry points,
 `revenant_glsl_translate_es300` and `revenant_glsl_translation_free`, are hidden (`visibility("hidden")`).
 
-The package patches are:
+The fork's commits on the upstream base, in order:
 
-| Patch | Change |
+| Commit | Change |
 | --- | --- |
-| `0001` | `InfoSink` prints the shader name as given, without `std::filesystem::absolute`, which the SDK marks iOS 13. Error locations are not made absolute. |
-| `0002` | With `DISABLE_THREAD_SUPPORT`, the default pool allocator is static storage instead of a stack local, so the pointer outlives the call. |
-| `0003` | An allocation request whose size would wrap returns nullptr, the allocator's own failure value. |
-| `0004` | The typed `pool_allocator<T>` refuses a count whose byte size would wrap: a count over `max_size()` calls `std::abort()`. |
+| `20cfd24925` | `InfoSink` prints the shader name as given, without `std::filesystem::absolute`, which the SDK marks iOS 13. Error locations are not made absolute. |
+| `090c094208` | With `DISABLE_THREAD_SUPPORT`, the default pool allocator is static storage instead of a stack local, so the pointer outlives the call. |
+| `59640cedcc` | An allocation request whose size would wrap returns nullptr, the allocator's own failure value. |
+| `ae8d9d088d` | The typed `pool_allocator<T>` refuses a count whose byte size would wrap: a count over `max_size()` calls `std::abort()`. |
 
 ## The shader intercept
 
@@ -104,14 +104,14 @@ are found with `dlopen` and `dlsym` on the OpenGLES image, never `RTLD_DEFAULT`,
 
 ## Tests
 
-No host test runs the translator now. Its fake-driver check and its corpus check were removed in #286 with the other tests that
+No host test runs the translator now. Its fake-driver check and its corpus check were removed in commit `7919b0a24` (part of #286) with the other tests that
 checked invented inputs or were never run.
 
 ## Device
 
 On a jailbroken iOS 6.1.3 device (armv7), a probe that creates an `EAGLContext` (`kEAGLRenderingAPIOpenGLES2`) and calls
-`glShaderSource` and `glCompileShader` on each file compiles the six `expected/*.es100` outputs, with `GL_COMPILE_STATUS`
-`TRUE`, `glError` 0 and an empty log. The six raw ES 3.00 corpus sources fail with `version '300' is not supported`. The
+`glShaderSource` and `glCompileShader` on each file compiled the six expected ES 1.00 outputs (`expected/*.es100`, removed from the tree with the corpus), with `GL_COMPILE_STATUS`
+`TRUE`, `glError` 0 and an empty log. The six raw ES 3.00 corpus sources failed with `version '300' is not supported`. The
 probe calls the driver directly, so the intercept's translation of the corpus is tested on the host only.
 
 ## Open
@@ -121,5 +121,4 @@ probe calls the driver directly, so the intercept's translation of the corpus is
 - The thread-free configuration has not run on the device, and the 74 C library imports of the archives are not yet checked
   against the iOS 6.1.3 dyld shared cache.
 - Skia is not in the corpus; its run-time MSL gap is in [Metal on iOS 6](../../explanation/backports/metal-on-ios6.md).
-- The packages build from a cache outside the checkout. With the default cache inside the checkout, xmake's patch step
-  does not apply the patches.
+- The packages build from a cache outside the checkout.

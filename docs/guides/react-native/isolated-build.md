@@ -92,5 +92,6 @@ id the build puts into `CFBundleIdentifier`.
 
 ## Build time
 
-A build repeats the `xmake f -c` reconfigure, the package resolution and the wrapper configures of cryptokit,
-uniformtypeidentifiers and Backports on every run, so a rebuild after a one-file edit takes as long as a build with nothing changed.
+A build reconfigures (`xmake f -c`) only when its configuration key changes: the environment the build passes to xmake, the
+copy's `xmake.lua`, or a configuration file (Lua, JSON, TOML, text, CMake, shell, plist, patch or YAML) of the checkout's
+`toolchain`, `packages` or `frameworks` folders. Otherwise the log says `configuration unchanged` and the build runs `xmake build` directly.

@@ -10,7 +10,7 @@ Expo modules are chosen by the environment, not by host.json (`RN_APP_MODULES` i
 
     RN_EXPO_REAL=expo-battery,expo-blur,expo-calendar,expo-cellular,expo-location,expo-media-library,expo-sensors,expo-speech,expo-splash-screen,expo-task-manager,expo-video,expo-video-thumbnails,expo-symbols
 
-`RN_EXPO_REAL` must be set explicitly: the coverage-driven choice drops rows whose status is `missing` (expo-blur).
+`RN_EXPO_REAL` must be set explicitly: the coverage-driven choice takes only the rows marked `real` or `partial`.
 Each package must be in `RN_PKG_DIRS` (its recipe under packages/e) or in the reference application's node_modules.
 Backports: the host's required set plus Accelerate, CoreMedia, AVFoundation, Photos and MediaPlayer (see xmake.lua).
 
