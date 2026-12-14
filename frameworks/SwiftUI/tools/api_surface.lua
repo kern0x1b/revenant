@@ -57,7 +57,7 @@ local function patch(file)
 end
 
 local function prepare()
-    local sdk = tree.workspace().sdk_package(SDK_VERSION)
+    local sdk = tree.workspace().sdk()
     local copy = framework()
     os.tryrm(copy)
     os.cp(path.join(sdk, "System", "Library", "Frameworks", "SwiftUI.framework"), copy)
@@ -102,7 +102,7 @@ local function surface()
         prepare()
     end
     local digester, flags = module_flags()
-    local sdk = tree.workspace().sdk_package(SDK_VERSION)
+    local sdk = tree.workspace().sdk()
     local out = tree.run("api")
     local cache = path.join(out, "mc")
     local common = {"-dump-sdk", "-module", "SwiftUI", "-sdk", sdk, "-swift-version", "5", "-avoid-tool-args", "-module-cache-path", cache}
