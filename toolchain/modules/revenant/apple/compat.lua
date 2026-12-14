@@ -126,7 +126,7 @@ CHANGED = {
 }
 
 -- The shims the Swift runtime's Dispatch overlay calls on every release, with no availability check around the calls
--- (packages/s/swift-runtime/patches/overlays): the overlay's calls are the same on every release, and each shim makes
+-- (the overlay commits of revenant-ios/swift on patched/swift-5.4.3-RELEASE, 6378e9214549): the overlay's calls are the same on every release, and each shim makes
 -- the system's call where the release has it, so each is linked into an image of any deployment, not only one below
 -- the release that has the symbol.
 OVERLAID = {

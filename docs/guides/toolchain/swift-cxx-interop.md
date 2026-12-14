@@ -12,8 +12,8 @@ The `thread_local` probe is `toolchain_device/swift_cxx_thread_local_test`. arm6
   `import CxxStdlib` fails without them. The flags are the ones the Swift stdlib build gives them (`BuiltinModule`,
   `Lifetimes`, `AllowUnsafeAttribute`, `-strict-memory-safety`, `-empty-abi-descriptor`).
 - The `std::string` initializers of the `CxxStdlib` overlay spell the three-parameter `basic_string` constructor on every
-  platform, because libc++ 23 declares only that form. The patch is
-  `packages/s/swift-runtime/patches/the-cxx-string-overlay-passes-the-allocator-on-every-platform.patch`.
+  platform, because libc++ 23 declares only that form. The change is
+  commit bbba4cc7910c of `revenant-ios/swift` (`patched/swift-6.4.0-RELEASE`).
 - Overlay and consumer must see one libc++ header set. The runtime compiles the overlays against the bundled
   `include/c++/v1` with `-Xcc -nostdinc++ -Xcc -isystem`, and the Swift rule passes the same flags for every target that
   carries the runtime. With the SDK's headers on one side only, a `CxxStdlib` build fails with
