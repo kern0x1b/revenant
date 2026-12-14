@@ -28,7 +28,7 @@ How a symbol that iOS 6 lacks resolves to a backports library, and how one `.deb
   own entry and returns the system implementation.
 - **Which class a recompiled library binds.** The Backports export `_OBJC_CLASS_$_X` for a class the iOS 6 cache has as well as
   for one it lacks, and they come first in the link. The translator therefore moves the binds of the classes the cache has to the
-  system library after the link ([library mode](../reference/recompiler/library-mode.md) gives the rules). At load `attach.c` adds
+  system library after the link ([library mode](https://github.com/revenant-ios/recompiler/blob/main/docs/reference/library-mode.md) gives the rules). At load `attach.c` adds
   to the system class the methods, protocols and properties the proxy has and the system class lacks, and reparents the proxy under
   the system class when the proxy has no instance variables.
 - **Categories on a class that has a proxy.** A translated library attaches its categories with libobjc to the class its symbol
@@ -41,7 +41,7 @@ How a symbol that iOS 6 lacks resolves to a backports library, and how one `.deb
 - **Consumers.** Native apps link the Backports libraries of their build (`backport_libraries` and `provided_libraries` in
   `toolchain/modules/revenant/apple/platform.lua`) and require the package `org.revenant.backports`, which `xmake deb -P .` writes
   (`toolchain/modules/revenant/apple/backports_package.lua`). Recompiled apps are relinked against `BACKPORTS_DIR` with
-  `-Wl,-dead_strip_dylibs` (`recompiler/tools/translate.lua`). The Backports come before the stock frameworks, so iOS 7+ classes
+  `-Wl,-dead_strip_dylibs` ([`recompiler/tools/translate.lua`](https://github.com/revenant-ios/recompiler/blob/main/tools/translate.lua)). The Backports come before the stock frameworks, so iOS 7+ classes
   bind from them, and dead stripping keeps only the libraries an image uses. The relink is gated on `BACKPORTS_DIR`. A framework the
   target lacks, such as WebKit for `WKWebView`, is linked weakly, so the image loads and faults only when that API is called.
 - **Notifications.** The UserNotifications classes are in `UserNotificationsBackports`, not `UIKitBackports`, so an app that uses

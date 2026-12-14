@@ -193,7 +193,7 @@ its history.
 | `toolchain/src/swift-embedded` | `revenant/` if a framework uses it, else deleted | decided by its users at the move |
 | `toolchain/tests` | `rewind/`, minus the tests of deleted modules | |
 | `emulator/` | `relic/` | |
-| `recompiler/` | `downshift/` | minus `tools/recaptcha_build.lua` (one SDK of one app) and the relink against `BACKPORTS_DIR` |
+| [`recompiler`](https://github.com/revenant-ios/recompiler) | `downshift/` | minus `tools/recaptcha_build.lua` (one SDK of one app) and the relink against `BACKPORTS_DIR` |
 | `neon/` | `rewind/` | the AArch64 intrinsics on armv7 are a compiler header |
 | `frameworks/Backports`, `SwiftUI`, `Combine`, `WebKit` | `revenant/` | `src/air2es` goes to `rewind/` (a Metal shader compiler step) |
 | `frameworks/ReactNative` | `retronative/` (the build side); what is a system API goes to revenant | see [React Native](#retronative) |
@@ -392,7 +392,7 @@ frameworks run unchanged ([how it works](emulator/how-it-works.md)).
 
 ### Downshift
 
-Turns a finished arm64 iOS app into an armv7 one, without its source ([README](../../recompiler/README.md)): it lifts
+Turns a finished arm64 iOS app into an armv7 one, without its source ([README](https://github.com/revenant-ios/recompiler/blob/main/README.md)): it lifts
 each function to LLVM IR with Rellume, rewrites the Objective-C metadata for the 32-bit runtime and emits armv7. Its
 output is an ordinary armv7 app that links the system frameworks by their system names, like an app built from
 source; on a device with revenant installed it runs as any other app. So it no longer relinks against the backports
