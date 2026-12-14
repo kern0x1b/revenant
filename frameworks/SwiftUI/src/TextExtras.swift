@@ -17,8 +17,9 @@ extension Font {
 
     public enum Design: Equatable { case `default`, serif, rounded, monospaced }
 
-    public static func system(size: CGFloat, weight: Weight = .regular, design: Design = .default) -> Font {
-        let bold = weight.value >= 0.3
+    public static func system(size: CGFloat, weight: Weight? = nil, design: Design? = nil) -> Font {
+        let bold = (weight ?? .regular).value >= 0.3
+        let design = design ?? .default
         switch design {
         case .monospaced:
             return Font(uiFont: UIFont(name: bold ? "Courier-Bold" : "Courier", size: size) ?? .systemFont(ofSize: size))
@@ -223,5 +224,12 @@ final class AspectRatioNode: ContainerNode {
 
     override func layoutContents(_ size: CGSize) {
         children.first?.place(CGRect(x: 0, y: 0, width: size.width, height: size.height))
+    }
+}
+
+extension Text {
+    public func foregroundStyle<S: ShapeStyle>(_ style: S) -> Text {
+        if style._gradientPaint != nil { _Unsupported.note("foregroundStyle(gradient)", "text of iOS 6 is drawn in one colour; the first colour of the gradient is used") }
+        return foregroundColor(style._uiColor.map { Color($0) })
     }
 }

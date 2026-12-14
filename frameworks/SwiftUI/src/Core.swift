@@ -69,15 +69,25 @@ public struct TupleView<T>: View, PrimitiveView, GroupView {
     var childViews: [any View] { views }
 }
 
-public struct _ConditionalContent<TrueContent: View, FalseContent: View>: View, PrimitiveView, GroupView {
+public struct _ConditionalContent<TrueContent, FalseContent> {
+    public enum Storage { case trueContent(TrueContent), falseContent(FalseContent) }
+    let storage: Storage
+}
+
+extension _ConditionalContent: View where TrueContent: View, FalseContent: View {
     public typealias Body = Never
     public var body: Never { neverBody(Self.self) }
-    enum Storage { case trueContent(TrueContent), falseContent(FalseContent) }
-    let storage: Storage
+}
+
+extension _ConditionalContent: PrimitiveView, GroupView where TrueContent: View, FalseContent: View {
     var content: any View {
         switch storage { case .trueContent(let v): return v; case .falseContent(let v): return v }
     }
     var childViews: [any View] { [content] }
+}
+
+extension _ConditionalContent where TrueContent: View, FalseContent: View {
+    public init(storage: Storage) { self.storage = storage }
 }
 
 protocol BranchView { var branch: Bool { get } }
@@ -94,12 +104,21 @@ extension Optional: PrimitiveView, GroupView where Wrapped: View {
     var childViews: [any View] { self.map { [$0] } ?? [] }
 }
 
-public struct Group<Content: View>: View, PrimitiveView, GroupView {
+public struct Group<Content> {
+    let content: Content
+}
+
+extension Group: View where Content: View {
     public typealias Body = Never
     public var body: Never { neverBody(Self.self) }
-    let content: Content
-    public init(@ViewBuilder content: () -> Content) { self.content = content() }
+}
+
+extension Group: PrimitiveView, GroupView where Content: View {
     var childViews: [any View] { [content] }
+}
+
+extension Group where Content: View {
+    public init(@ViewBuilder content: () -> Content) { self.content = content() }
 }
 
 public struct AnyView: View, PrimitiveView, GroupView {
