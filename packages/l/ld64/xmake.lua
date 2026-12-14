@@ -4,10 +4,10 @@ package("ld64")
     set_description("Apple's ld64 from cctools-port, the linker that still inserts branch islands for armv7")
     set_license("APSL-2.0")
 
-    add_urls("https://github.com/tpoechtrager/cctools-port/archive/$(version).tar.gz", {version = function (version)
-        return ({["956.6"] = "904de2a71d4da6a9b30d2efaf912a10ddc7d9ddb"})[tostring(version)]
+    add_urls("https://github.com/revenant-ios/cctools-port/archive/$(version).tar.gz", {version = function (version)
+        return ({["956.6"] = "efaeecc363ae43f311c0b381bf3e56e2628fefd5"})[tostring(version)]
     end})
-    add_versions("956.6", "6809ba18b6b4f4646b17b1baba48f9a0cb94425cc334272918ba944fd7399b32")
+    add_versions("956.6", "068b3e05ddb3b27a04968fea25cdaff5a5dcf9dbc14fd47b38c33f65e3be8f7a")
     add_resources("956.6", "libtapi",
                   "https://github.com/tpoechtrager/apple-libtapi/archive/fa9443738c1a18accef4244732ec6d6ee97a8133.tar.gz",
                   "cf939c661aa288da773e59acf8ab916bb6c322bf7abe9130c09a66bcc98fdc5a")
@@ -36,11 +36,6 @@ package("ld64")
         local recipes = import("revenant.package_recipes", {anonymous = true})
         local tapi = assert(os.dirs(path.join(recipes.take_resource(package, "libtapi"), "apple-libtapi-*"))[1])
         os.vrunv("patch", {"-p2", "-d", tapi, "-i", path.join(package:scriptdir(), "patches", "libtapi-without-darwin-linker-version-helper.patch")})
-        os.vrunv("patch", {"-p2", "-i", path.join(package:scriptdir(), "patches", "inlined-text-stub-before-search-paths.patch")})
-        os.vrunv("patch", {"-p2", "-i", path.join(package:scriptdir(), "patches", "ordinal-for-dylib-that-only-a-reexport-reaches.patch")})
-        os.vrunv("patch", {"-p2", "-i", path.join(package:scriptdir(), "patches", "link-snapshot-beside-the-output.patch")})
-        os.vrunv("patch", {"-p2", "-i", path.join(package:scriptdir(), "patches", "thumb-sectdiff-addend.patch")})
-        os.vrunv("patch", {"-p2", "-i", path.join(package:scriptdir(), "patches", "objc-alias-atom.patch")})
 
         local tapi_version = "1600.0.11.8"
         local tapi_build = path.absolute("tapi-build")
