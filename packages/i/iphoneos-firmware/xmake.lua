@@ -49,7 +49,7 @@ package("iphoneos-firmware")
     for version, firmware in pairs(firmwares) do
         add_versions(version, firmware.sha256)
     end
-    add_deps("revenant@firmware-tools >=1.1.0", {alias = "firmware-tools", host = true})
+    add_deps("revenant@firmware-tools >=1.2.0", {alias = "firmware-tools", host = true})
 
     on_install("@macosx", function (package)
         local firmware = firmwares[package:version_str()]
