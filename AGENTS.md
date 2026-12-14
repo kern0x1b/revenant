@@ -18,10 +18,14 @@ revenant builds modern apps for old iOS devices (iPhone 3GS to 4S, iPad 1 and 2,
   `docs/<tutorials|guides|reference|explanation>/<component>/`, indexed in `docs/README.md`.
 - Agent files live only at the top: skills in `.claude/skills/`.
 - Components use each other through the build graph, never by a path into the other's folder.
-- Third-party code is a package, `packages/<letter>/<name>/`: upstream pinned by url and commit or checksum, our
-  changes as `git format-patch` files in `patches/`, never a committed copy.
-- The compilers are the exception: our changes to llvm-project, swift and swift-driver are commits on the
-  `patched/<release tag>` branches of their forks in the revenant-ios organization, and their recipes pin those commits.
+- Third-party code is a package, `packages/<letter>/<name>/`, pinned by url and commit or checksum, never a committed
+  copy. Our changes to it are commits on a `patched/<upstream tag>` branch of its fork in the revenant-ios
+  organization, and the recipe pins that commit; a package's identity is its pin, so no recipe hashes files of this
+  repository.
+- Our own tools that are not part of the toolchain (emulator, recompiler, firmware-tools) live in their own
+  repositories in revenant-ios; revenant takes each as a package pinned to a commit.
+- What takes long to build is built once, published as a release of its fork or repository, and downloaded by its
+  recipe (llvm).
 - One commit per component a change touches.
 - Scratch goes to `.cache/scratch/<task>/`, worktrees to `.claude/worktrees/<task>/`. Tests never use `/tmp`.
 
