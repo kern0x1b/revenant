@@ -7,10 +7,7 @@ package("combine")
     add_urls("https://github.com/revenant-ios/OpenCombine/archive/213cfaee90b9e45b3f9c40cc73d5011726ca400b.tar.gz")
     add_versions("2026.10.19", "8117709846c70234a9ae9148555e890c170cf6b1322d07775701a57e08f2510c")
 
-    local digests = {"xmake.lua=" .. hash.sha256(path.join(os.scriptdir(), "xmake.lua"))}
-
     add_configs("sources", {description = "Install only the patched sources, laid out as the one module (src/Combine, src/CombineHelpers) beside the upstream tests (src/Tests) and the gyb header with the module its templates import (src/utils), for a project that compiles them itself.", default = false, type = "boolean"})
-    add_configs("recipe", {description = "The digest of this recipe and the patches it applies, so a changed recipe is a different package.", default = hash.strhash128(table.concat(digests, ";")), type = "string", readonly = true})
 
     local libraries = {"Combine", "CombineHelpers"}
 
