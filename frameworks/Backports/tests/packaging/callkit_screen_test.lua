@@ -14,7 +14,6 @@ target("revenant-callkit-screen")
     add_rules("revenant::tweak")
     add_files("RevenantCallScreenTweak.m")
     add_frameworks("UIKit", "Foundation", "QuartzCore", "CoreGraphics")
-    set_values("apple.lowered_objc", "false")
     set_values("tweak.filter", "springboard.plist")
     set_values("revenant.control", "control")
 ]]
