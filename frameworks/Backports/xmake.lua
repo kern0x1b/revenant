@@ -588,7 +588,7 @@ local ANGLE_PINS = {
 }
 
 if not is_plat("iphoneos") and (has_config("air2cpu") or has_config("air2es")) then
-    add_requires("revenant@llvm 23.1.3", {alias = "llvm", configs = {libraries = true}})
+    add_requires("revenant@llvm 21.1.6", {alias = "llvm"})
 end
 
 if not is_plat("iphoneos") and has_config("air2cpu") then

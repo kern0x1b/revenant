@@ -194,7 +194,7 @@ and why, so it is not rediscovered later.
 - Half-precision vertex attributes are refused, because the loader reads anything but
   float and i8 as a short.
 - `BranchInst` is deprecated in LLVM 23.1.4, as in `air2cpu.cpp`. It is kept because the
-  pinned revenant@llvm 23.1.3 cannot be checked on this machine.
+  pinned revenant@llvm 21.1.6 cannot be checked on this machine.
 
 ## Checks
 

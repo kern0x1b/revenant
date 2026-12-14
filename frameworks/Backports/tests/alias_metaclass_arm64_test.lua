@@ -50,7 +50,7 @@ function main()
     local cache = os.getenv("REVENANT_CACHE") or raise("REVENANT_CACHE is unset")
     local packages = path.join(cache, "xmake-global", ".xmake", "packages")
     local ld64 = current_ld64(packages)
-    local clang = first(path.join(packages, "l", "llvm", "23.1.3", "**", "bin", "clang"))
+    local clang = first(path.join(packages, "l", "llvm", "21.1.6", "**", "bin", "clang"))
     local sdk = os.dirs(path.join(packages, "i", "iphoneos-sdk", "26.2", "**", "Developer.app", "Contents", "Developer",
                                   "Platforms", "iPhoneOS.platform", "Developer", "SDKs", "iPhoneOS*.sdk"))[1]
                 or raise("the iphoneos-sdk 26.2 package has no iPhoneOS SDK")
