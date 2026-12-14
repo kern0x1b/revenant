@@ -4,16 +4,16 @@ package("swift")
     set_description("The Swift compiler of a release, built from its sources with the changes an iOS older than the compiler's own minimum needs: the frontend takes a Swift runtime the program carries, and the driver stops refusing those releases")
     set_license("Apache-2.0 WITH Swift-exception")
 
-    add_urls("https://github.com/swiftlang/swift/archive/b8189d766d86ad7fc8106787d6ce9e402f38dd72.tar.gz")
-    add_versions("6.4.0", "e8c3a9053c10906b492ceeb175e1e6c2d0693a0863a6fafee638b182ae97d3ee")
+    add_urls("https://github.com/revenant-ios/swift/archive/b67e59b3573c4f423ef732270409993ca1aaca3d.tar.gz")
+    add_versions("6.4.0", "36d942db044229891ac7880bf665711bc264f53ecff4ceaa98fc16aafc0be8dc")
 
     -- the rest of the release, each at its tag swift-6.4.0-RELEASE, but for
     -- swift-argument-parser (1.6.2) and swift-toolchain-sqlite (1.0.7); the name
     -- of a resource is the folder the build looks for beside swift
     local siblings = {"llvm-project", "cmark", "swift-syntax", "swift-experimental-string-processing", "swift-driver",
                       "llbuild", "swift-tools-support-core", "swift-argument-parser", "swift-toolchain-sqlite"}
-    add_resources("6.4.0", "llvm-project", "https://github.com/swiftlang/llvm-project/archive/903b9faaae5c43ecc9b7e33f8db9c94c7429374a.tar.gz",
-                  "b18a9af1b0a41d38b309d76b5e2fab5bc1b60a06aed95063c9256c5d6815ddf8")
+    add_resources("6.4.0", "llvm-project", "https://github.com/revenant-ios/llvm-project/archive/8fc011023e06e086b92d598d55c68f5b56e0cc09.tar.gz",
+                  "06553545fe5c7812e6c21f276b31c63880876219b7b7e428b31890f78fb33503")
     add_resources("6.4.0", "cmark", "https://github.com/swiftlang/swift-cmark/archive/924936d0427cb25a61169739a7660230bffa6ea6.tar.gz",
                   "1c51659bd47c34df1c8976f893adc43ba039a98f6eac4fa95d53d1e08ba6072a")
     add_resources("6.4.0", "swift-syntax", "https://github.com/swiftlang/swift-syntax/archive/050f1a346fbbac0ca2cfb15a95274f7bd1cf0ccf.tar.gz",
@@ -21,8 +21,8 @@ package("swift")
     add_resources("6.4.0", "swift-experimental-string-processing",
                   "https://github.com/swiftlang/swift-experimental-string-processing/archive/bf9cd9a0cfb0481f0825509aeb81ff3135bac250.tar.gz",
                   "5579ce5ca464037f2d3247ea52228693ea853892b18f3157402afe904270a7fe")
-    add_resources("6.4.0", "swift-driver", "https://github.com/swiftlang/swift-driver/archive/174567a5681a9a949bcd52f821deb8fa65105434.tar.gz",
-                  "39d857fb336ea6d36e55c1a6cb715dfdafa432f8745bc8ef44a05b65bf10d904")
+    add_resources("6.4.0", "swift-driver", "https://github.com/revenant-ios/swift-driver/archive/e41b239f127f610b96abbc3406808672da1f88ee.tar.gz",
+                  "5abc02c3516a9705acb2e9879ab36573689288fab25241f1da8c17b8e73eedd7")
     add_resources("6.4.0", "llbuild", "https://github.com/swiftlang/swift-llbuild/archive/ab6421207b9e4971c94e97c5832a3d8a4cae9092.tar.gz",
                   "5e6fffe629dc64dfb68598ee4fe900d09fdf0a0276e2c474b1c344ce30a0fb30")
     add_resources("6.4.0", "swift-tools-support-core",
@@ -40,12 +40,7 @@ package("swift")
 
     local host_deployment = "13.0"
 
-    local digests = {"xmake.lua=" .. hash.sha256(path.join(os.scriptdir(), "xmake.lua"))}
-    for _, patch in ipairs(os.files(path.join(os.scriptdir(), "patches", "*.patch"))) do
-        table.insert(digests, path.filename(patch) .. "=" .. hash.sha256(patch))
-    end
-    table.sort(digests)
-    add_configs("recipe", {description = "The digest of this recipe and the changes it makes to the compiler's sources, so a changed flag or patch is a different compiler.", default = hash.strhash128(table.concat(digests, ";")), type = "string", readonly = true})
+    add_configs("recipe", {description = "The digest of this recipe, so a changed flag is a different compiler.", default = hash.strhash128(hash.sha256(path.join(os.scriptdir(), "xmake.lua"))), type = "string", readonly = true})
 
     on_source(function (package)
         import("revenant.package_recipes", {anonymous = true}).own_cache(package)
@@ -73,15 +68,6 @@ package("swift")
         local prefix = package:installdir()
         local parallel = import("revenant.parallel", {anonymous = true})
         local compile_jobs = 8
-
-        for _, patch in ipairs({{"swift", "a-runtime-the-program-brings-with-it.patch"},
-                                {"swift", "application-availability-floor.patch"},
-                                {"swift", "cxx-minus-keeps-the-difference-type.patch"},
-                                {"swift-driver", "no-minimum-ios-for-a-bundled-runtime.patch"},
-                                {"llvm-project", "clang-emulated-tls-without-dyld.patch", "-p2"}}) do
-            os.vrunv("git", table.join({"-C", patch[1], "apply"}, patch[3] and {patch[3]} or {},
-                     {path.join(package:scriptdir(), "patches", patch[2])}))
-        end
 
         local sdk = os.iorunv("xcrun", {"--sdk", "macosx", "--show-sdk-path"}):trim()
         local common = {"-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_C_COMPILER=/usr/bin/clang",
