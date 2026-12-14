@@ -207,18 +207,17 @@ package("swift")
             return run(table.join({"-typecheck", "-module-name", "Client", "-I", application, "-Isystem", system}, extra,
                                   {path.join(floor, source)}))
         end
-        local floored = {"-application-availability-floor", "15"}
+        local declared = {"-availability-target-version", "15"}
         local ok
-        ok, text = client("local.swift", floored)
-        assert(ok, "a reference to a declaration of a non-system module at iOS 13 must typecheck at iOS 6.0 with floor 15: " .. text)
-        ok, text = client("sdk.swift", floored)
-        assert(not ok and text:find("only available in iOS 10", 1, true),
-               "the floor must not relax a system declaration: an SDK API at iOS 10 must still be refused at iOS 6.0: " .. text)
-        ok, text = client("newer.swift", floored)
+        ok, text = client("local.swift", declared)
+        assert(ok, "a declaration of a non-system module at iOS 13 must typecheck at iOS 6.0 for an app at iOS 15: " .. text)
+        ok, text = client("sdk.swift", declared)
+        assert(ok, "an SDK API at iOS 10 must typecheck for an app at iOS 15, the device promising the SDK's APIs: " .. text)
+        ok, text = client("newer.swift", declared)
         assert(not ok and text:find("only available in iOS 16", 1, true),
-               "the floor is a floor: a declaration at iOS 16 must still be refused with floor 15: " .. text)
+               "a declaration at iOS 16 must still be refused for an app at iOS 15: " .. text)
         ok, text = client("plain.swift", {})
         assert(not ok and text:find("only available in iOS 13", 1, true),
-               "without the floor a declaration at iOS 13 must still be refused at iOS 6.0: " .. text)
+               "without an app minimum a declaration at iOS 13 must still be refused at iOS 6.0: " .. text)
         os.tryrm(floor)
     end)
