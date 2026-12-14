@@ -2,6 +2,7 @@ set_project("revenant")
 set_xmakever("3.1.3")
 
 add_rules("mode.release", "mode.debug")
+add_rules("plugin.compile_commands.autoupdate", {outputdir = "build"})
 set_defaultmode("release")
 
 add_requireconfs("**.ninja", {override = true, kind = "binary", host = true, public = false})
