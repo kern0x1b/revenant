@@ -8,18 +8,6 @@ package("swift-syntax")
     add_urls("https://github.com/swiftlang/swift-syntax/archive/050f1a346fbbac0ca2cfb15a95274f7bd1cf0ccf.tar.gz")
     add_versions("604.0.0", "2112986ef9432364bc75f400e501138eadb3719cb43d15fb861c67d8286f0ad6")
 
-    local digests = {}
-    local inputs = {os.scriptdir() .. "/xmake.lua"}
-    for _, patch in ipairs(os.files(os.scriptdir() .. "/patches/*")) do
-        table.insert(inputs, patch)
-    end
-    table.sort(inputs)
-    for _, file in ipairs(inputs) do
-        table.insert(digests, path.filename(file) .. "=" .. hash.sha256(file))
-    end
-    add_configs("sources", {description = "The digest of this recipe and the patches it applies, so a changed flag or a changed copy step is a different package.",
-                            default = hash.strhash128(table.concat(digests, ";")), type = "string", readonly = true})
-
     add_configs("envs", {description = "The modules and the archives of this package's host build, for a macro plugin or a test that links them.",
                          default = "", type = "string"})
 
