@@ -350,10 +350,12 @@
 {
     UInt32 bypass = shouldBypassEffect ? 1u : 0u;
     if (AudioUnitSetProperty(_revenant_audioUnit, kAudioUnitProperty_BypassEffect, kAudioUnitScope_Global, 0,
-                             &bypass, sizeof(bypass)) != noErr) {
-        [AUAudioUnit revenant_noteInert:@"setShouldBypassEffect:"
-                                 why:@"this release's unit refused kAudioUnitProperty_BypassEffect, so the value is kept and read back"];
+                             &bypass, sizeof(bypass)) == noErr) {
+        _revenant_shouldBypassEffect = shouldBypassEffect;
+        return;
     }
+    [AUAudioUnit revenant_noteInert:@"setShouldBypassEffect:"
+                             why:@"this release's unit refused kAudioUnitProperty_BypassEffect, so the effect keeps its state"];
 }
 
 - (BOOL)canProcessInPlace

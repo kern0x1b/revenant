@@ -4,17 +4,22 @@
 
 - (BOOL)setCategory:(AVAudioSessionCategory)category mode:(AVAudioSessionMode)mode options:(AVAudioSessionCategoryOptions)options error:(NSError **)outError
 {
+    AVAudioSessionCategory previousCategory = self.category;
+    AVAudioSessionCategoryOptions previousOptions = self.categoryOptions;
+
     BOOL categoryOK = [self setCategory:category withOptions:options error:outError];
     if (!categoryOK)
         return NO;
 
     AVAudioSessionCategoryOptions dropped = options & ~self.categoryOptions;
     if (dropped != 0) {
-        static dispatch_once_t once;
-        dispatch_once(&once, ^{
-            NSLog(@"AVAudioSession.setCategory:mode:options:error: is kept and only partly applied on iOS 6: option bits 0x%lx were accepted without error and then silently dropped by the release's own -setCategory:withOptions:error: - measured against categoryOptions readback, not assumed",
-                  (unsigned long)dropped);
-        });
+        [self setCategory:previousCategory withOptions:previousOptions error:NULL];
+        if (outError)
+            *outError = [NSError errorWithDomain:NSOSStatusErrorDomain
+                                            code:AVAudioSessionErrorCodeBadParam
+                                        userInfo:@{NSLocalizedDescriptionKey:
+                                            [NSString stringWithFormat:@"iOS 6 does not apply category option bits 0x%lx", (unsigned long)dropped]}];
+        return NO;
     }
 
     NSError *modeError = nil;

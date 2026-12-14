@@ -32,9 +32,7 @@ void BACKPORT_IMPL(nw_privacy_context_require_encrypted_name_resolution)(nw_priv
 
 void BACKPORT_IMPL(nw_privacy_context_flush_cache)(nw_privacy_context_t privacy_context)
 {
-    RevenantNWPrivacyContext *value = (RevenantNWPrivacyContext *)privacy_context;
-    if (!value || !value->_fallbackResolver)
-        return;
+    (void)privacy_context;
 }
 
 void BACKPORT_IMPL(nw_parameters_set_privacy_context)(nw_parameters_t parameters, nw_privacy_context_t privacy_context)

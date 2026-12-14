@@ -781,6 +781,13 @@ static void revenant_open(RevenantNWConnection *connection)
     const char *service = endpoint->_port.length ? endpoint->_port.UTF8String : NULL;
 
     int last = ECONNREFUSED;
+    RevenantNWPrivacyContext *privacy = parameters->_privacyContext;
+    if (host && privacy && privacy->_requireEncrypted) {
+        dispatch_async(connection->_queue, ^{
+            revenant_report_state(connection, nw_connection_state_failed, revenant_error(nw_error_domain_dns, EAI_FAIL));
+        });
+        return;
+    }
     if (host) {
         struct addrinfo *list = NULL;
         int failure = getaddrinfo(host, service, &hints, &list);
