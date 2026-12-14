@@ -8,8 +8,6 @@ package("suitesparse-ordering")
     add_versions("v7.12.2", "679412daa5f69af96d6976595c1ac64f252287a56e98cc4a8155d09cc7fd69e8")
     add_links("SuiteSparseOrdering")
 
-    add_configs("recipe", {description = "The digest of this recipe, so a changed flag is a different library.", default = hash.strhash128(hash.sha256(path.join(os.scriptdir(), "xmake.lua"))), type = "string", readonly = true})
-
     local AMD_SOURCES = {
         "amd_1.c", "amd_2.c", "amd_aat.c", "amd_control.c", "amd_defaults.c", "amd_dump.c", "amd_info.c",
         "amd_post_tree.c", "amd_postorder.c", "amd_preprocess.c", "amd_valid.c", "amd_version.c",
