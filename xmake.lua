@@ -44,7 +44,7 @@ end
 
 includes("frameworks/Backports")
 includes("frameworks/ReactNative")
-includes("neon", "frameworks/Combine", "frameworks/SwiftUI", "frameworks/WebKit", "toolchain/src/render-png", "toolchain/tests")
+includes("toolchain/neon", "frameworks/Combine", "frameworks/SwiftUI", "frameworks/WebKit", "toolchain/src/render-png", "toolchain/tests")
 on_config(function () import("revenant.binding", {anonymous = true}).check() end)
 
 if whole then

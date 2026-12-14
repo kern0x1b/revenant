@@ -20,14 +20,11 @@ package("swiftui")
         toolchain:load()
         local root = path.translate(path.join(package:scriptdir(), "..", "..", ".."))
         local recipes = import("revenant.package_recipes", {anonymous = true})
+        local wrapper = import("revenant.apple.wrapper", {anonymous = true})
         local project = path.join(recipes.build_folder(package), "swiftui")
         os.mkdir(project)
-        io.writefile(path.join(project, "xmake.lua"), table.concat({
-            "add_repositories(\"revenant " .. root .. "\")",
-            "includes(\"" .. path.join(root, "toolchain") .. "\")",
-            "set_config(\"apple_minimum\", \"" .. toolchain:config("deployment") .. "\")",
-            "set_config(\"apple_sdk\", \"" .. package:config("apple_sdk") .. "\")",
-            "includes(\"" .. path.join(root, "toolchain", "includes", "apple-ios") .. "\")",
+        local lines = wrapper.preamble(package)
+        table.join2(lines, {
             "option(\"component\", {type = \"string\", default = \"SwiftUI\"})",
             "add_requires(\"revenant@swift-runtime\", {alias = \"swift-runtime\"})",
             "add_requires(\"revenant@libcxx\", {alias = \"libcxx\"})",
@@ -40,7 +37,8 @@ package("swiftui")
             "target_end()",
             "set_defaultplat(\"iphoneos\")",
             "set_defaultarchs(\"iphoneos|" .. package:arch() .. "\")",
-            ""}, "\n"))
+            ""})
+        io.writefile(path.join(project, "xmake.lua"), table.concat(lines, "\n"))
         local backports = {REVENANT_BACKPORTS_LIBRARIES = "MapKitBackports"}
         os.vrunv(os.programfile(), {"f", "-P", project, "-p", "iphoneos", "-a", package:arch(), "-m", "release", "-y"}, {curdir = project, envs = backports})
         os.vrunv(os.programfile(), {"build", "-P", project, "-y", "SwiftUI"}, {curdir = project, envs = table.join(backports, {REVENANT_RELEASE = "1"})})
