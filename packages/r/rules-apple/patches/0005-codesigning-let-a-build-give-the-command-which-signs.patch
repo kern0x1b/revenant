@@ -1,4 +1,4 @@
-From 2bc2eb340d387d2c90d69b115190bc093f9a5780 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Tue, 1 Dec 2026 07:00:29 +0100
 Subject: [PATCH 5/10] codesigning: let a build give the command which signs
@@ -10,15 +10,6 @@ target of apple_signing_command, whose command is run in the bundling script
 where codesign would be: for Frameworks/, and then for the bundle with its
 entitlements. The action then runs without what apple_support.run sets up for
 Apple's tools. Left alone, the rules sign as before.
----
- apple/BUILD                            |  5 +++
- apple/internal/BUILD                   | 16 +++++++
- apple/internal/apple_toolchains.bzl    | 13 ++++++
- apple/internal/codesigning_support.bzl | 58 ++++++++++++++++++++++++--
- apple/internal/processor.bzl           |  5 +++
- apple/signing_command.bzl              | 37 ++++++++++++++++
- 6 files changed, 130 insertions(+), 4 deletions(-)
- create mode 100644 apple/signing_command.bzl
 
 diff --git a/apple/BUILD b/apple/BUILD
 index cdecb41..11f7611 100644

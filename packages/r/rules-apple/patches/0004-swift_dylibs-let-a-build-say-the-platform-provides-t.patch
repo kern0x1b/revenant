@@ -1,4 +1,4 @@
-From a6b88839d5182206e4b99821c958e456672d95ba Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Tue, 1 Dec 2026 01:42:52 +0100
 Subject: [PATCH 4/10] swift_dylibs: let a build say the platform provides the
@@ -9,26 +9,7 @@ binary links Swift and its deployment target is below iOS 26, and they have no
 setting for a platform that provides the runtime as a system library. The define
 revenant.platform_provides_swift_runtime, set to true by a build whose devices carry the runtime
 as installed packages, leaves the copy out. Without it the rules run as before.
----
- apple/internal/partials/framework_import.bzl | 4 +++-
- apple/internal/partials/swift_dylibs.bzl     | 7 ++++++-
- 2 files changed, 9 insertions(+), 2 deletions(-)
 
-diff --git a/apple/internal/partials/framework_import.bzl b/apple/internal/partials/framework_import.bzl
-index 7efe0a1..0b39c56 100644
---- a/apple/internal/partials/framework_import.bzl
-+++ b/apple/internal/partials/framework_import.bzl
-@@ -162,7 +162,9 @@ def _framework_import_partial_impl(
- 
-         args.add_all(files_by_framework[framework_basename], before_each = "--framework_file")
- 
--        codesign_args = codesigning_support.codesigning_args(
-+        # A build's own signer signs all of Frameworks/ with the bundle: nothing is signed here, and no
-+        # provisioning profile is asked for.
-+        codesign_args = [] if apple_mac_toolchain_info.signing_command else codesigning_support.codesigning_args(
-             entitlements = None,
-             features = features,
-             full_archive_path = temp_framework_bundle_path,
 diff --git a/apple/internal/partials/swift_dylibs.bzl b/apple/internal/partials/swift_dylibs.bzl
 index 8020ab1..c249c2a 100644
 --- a/apple/internal/partials/swift_dylibs.bzl

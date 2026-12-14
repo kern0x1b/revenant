@@ -1,8 +1,7 @@
-From 7da68ec169ff23b0b1b2cdab140133bea5cc0c22 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Tue, 1 Dec 2026 07:40:53 +0100
-Subject: [PATCH 6/10] framework_import: let a build give lipo and
- bitcode_strip
+Subject: [PATCH 6/10] framework_import: let a build give lipo and bitcode_strip
 
 An imported dynamic framework is thinned and loses its bitcode through
 `xcrun lipo` and `xcrun bitcode_strip`, and the rules have no setting to run
@@ -11,17 +10,6 @@ The label flag //apple/internal:slice_tools takes a target of apple_slice_tools,
 whose paths the processing tool runs in their place. With nothing to sign here,
 the action then runs without what apple_support.run sets up for Apple's tools.
 Left alone, the rules process as before.
----
- apple/BUILD                                   |  5 ++
- apple/internal/BUILD                          | 16 +++++++
- apple/internal/apple_toolchains.bzl           | 13 +++++
- apple/internal/partials/framework_import.bzl  | 47 ++++++++++++-------
- apple/slice_tools.bzl                         | 27 +++++++++++
- tools/bitcode_strip/bitcode_strip.py          |  7 ++-
- .../imported_dynamic_framework_processor.py   | 39 +++++++++++----
- tools/wrapper_common/lipo.py                  | 13 +++--
- 8 files changed, 133 insertions(+), 34 deletions(-)
- create mode 100644 apple/slice_tools.bzl
 
 diff --git a/apple/BUILD b/apple/BUILD
 index 11f7611..1f4f3b6 100644
@@ -126,21 +114,10 @@ index 3ee51b2..aee4505 100644
          ),
          "swift_stdlib_tool": attr.label(
 diff --git a/apple/internal/partials/framework_import.bzl b/apple/internal/partials/framework_import.bzl
-index 0b39c56..cb0d62b 100644
+index 7efe0a1..cb0d62b 100644
 --- a/apple/internal/partials/framework_import.bzl
 +++ b/apple/internal/partials/framework_import.bzl
-@@ -162,9 +162,7 @@ def _framework_import_partial_impl(
- 
-         args.add_all(files_by_framework[framework_basename], before_each = "--framework_file")
- 
--        # A build's own signer signs all of Frameworks/ with the bundle: nothing is signed here, and no
--        # provisioning profile is asked for.
--        codesign_args = [] if apple_mac_toolchain_info.signing_command else codesigning_support.codesigning_args(
-+        codesign_args = codesigning_support.codesigning_args(
-             entitlements = None,
-             features = features,
-             full_archive_path = temp_framework_bundle_path,
-@@ -173,6 +171,11 @@ def _framework_import_partial_impl(
+@@ -171,6 +171,11 @@ def _framework_import_partial_impl(
              provisioning_profile = provisioning_profile,
              rule_descriptor = rule_descriptor,
          )
@@ -152,7 +129,7 @@ index 0b39c56..cb0d62b 100644
          if codesign_args:
              args.add_all(codesign_args)
          else:
-@@ -200,19 +203,31 @@ def _framework_import_partial_impl(
+@@ -198,19 +203,31 @@ def _framework_import_partial_impl(
                  # with different identities.
                  execution_requirements["no-remote"] = "1"
  

@@ -1,8 +1,8 @@
-From b8884816bc2d7c6a10ccdf408742b5fc0d9a028e Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Tue, 1 Dec 2026 15:39:31 +0100
-Subject: [PATCH 10/10] metal: let a build give the command which compiles
- Metal sources
+Subject: [PATCH 10/10] metal: let a build give the command which compiles Metal
+ sources
 
 rules_apple runs Xcode's `xcrun metal` and `xcrun metallib` for the .metal files of a target and for an
 apple_metal_library, and has no setting to run them elsewhere. The label flag //apple/internal:metal_command takes a
@@ -13,17 +13,6 @@ rules compile as before.
 
 An apple_metal_library names in `expected_refusals` the functions the command is expected to refuse, which it is given
 as `--expect-refusal FUNCTION` before LIBRARY.
----
- apple/BUILD                                   |  5 ++
- apple/internal/BUILD                          | 16 +++++
- apple/internal/apple_toolchains.bzl           | 13 ++++
- apple/internal/partials/support/BUILD         |  1 +
- .../partials/support/resources_support.bzl    | 48 ++++++++++---
- apple/internal/resource_rules/BUILD           |  1 +
- .../resource_rules/apple_metal_library.bzl    | 30 +++++++++
- apple/metal_command.bzl                       | 67 +++++++++++++++++++
- 8 files changed, 170 insertions(+), 11 deletions(-)
- create mode 100644 apple/metal_command.bzl
 
 diff --git a/apple/BUILD b/apple/BUILD
 index d2b4414..3061a77 100644

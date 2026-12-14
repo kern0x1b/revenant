@@ -1,23 +1,13 @@
-From 029ddc254fa379e00f2e7f7327de12903a17d8ee Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Tue, 1 Dec 2026 15:13:15 +0100
-Subject: [PATCH 9/10] png: let a build give the command which copies PNG
- files
+Subject: [PATCH 9/10] png: let a build give the command which copies PNG files
 
 pngcrush is Xcode's, and rules_apple runs it as `xcrun pngcrush -iphone -f 0 -rem text` for each PNG file of a bundle
 that is not for macOS. The rules have no setting to run it elsewhere. iOS 6 reads a plain PNG file as it is, so a build
 may copy the file instead. The label flag //apple/internal:png_command takes a target of apple_png_command, whose command
 is run for each such PNG file in place of pngcrush, as `executable interpreter_options script options INPUT OUTPUT`.
 The action then runs without what apple_support.run sets up for Apple's tools. Left alone, the rules compress as before.
----
- apple/BUILD                                   |  5 +++
- apple/internal/BUILD                          | 16 +++++++++
- apple/internal/apple_toolchains.bzl           | 13 +++++++
- .../partials/support/resources_support.bzl    |  4 +++
- apple/internal/resource_actions/png.bzl       | 15 ++++++--
- apple/png_command.bzl                         | 36 +++++++++++++++++++
- 6 files changed, 87 insertions(+), 2 deletions(-)
- create mode 100644 apple/png_command.bzl
 
 diff --git a/apple/BUILD b/apple/BUILD
 index 53a23d6..d2b4414 100644

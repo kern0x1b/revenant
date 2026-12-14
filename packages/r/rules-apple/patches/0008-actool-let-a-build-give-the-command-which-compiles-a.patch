@@ -1,8 +1,8 @@
-From 9371cde242bfcb8ed37d08f872f57660435724b9 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Tue, 1 Dec 2026 14:11:19 +0100
-Subject: [PATCH 8/10] actool: let a build give the command which compiles
- asset catalogs
+Subject: [PATCH 8/10] actool: let a build give the command which compiles asset
+ catalogs
 
 Asset catalogs are compiled by `xcrun actool`, the alternate icons' PNG files
 are rewritten by `xcrun pngcrush` and added to the Info.plist by alticonstool,
@@ -11,15 +11,6 @@ application with an .xcassets catalog cannot be bundled with no Xcode.
 The label flag //apple/internal:asset_catalog_command takes a target of
 apple_asset_catalog_command, whose command is run in place of all three with the
 catalogs and the .alticon folders. Left alone, the rules compile as before.
----
- apple/BUILD                                   |  5 ++
- apple/asset_catalog_command.bzl               | 39 ++++++++++
- apple/internal/BUILD                          | 16 ++++
- apple/internal/apple_toolchains.bzl           | 13 ++++
- .../partials/support/resources_support.bzl    | 10 ++-
- apple/internal/resource_actions/actool.bzl    | 73 ++++++++++++++++++-
- 6 files changed, 154 insertions(+), 2 deletions(-)
- create mode 100644 apple/asset_catalog_command.bzl
 
 diff --git a/apple/BUILD b/apple/BUILD
 index 1f4f3b6..53a23d6 100644
