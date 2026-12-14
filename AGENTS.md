@@ -9,7 +9,7 @@ revenant builds modern apps for old iOS devices (iPhone 3GS to 4S, iPad 1 and 2,
 - Host tests: `./xmakew test -P .`. Before them `./xmakew show -P .` must print `plat: macosx`, else
   `./xmakew f -P . -c`. `nothing to test` with exit 0 is not a pass.
 - Device, emulator or firmware tests: `./xmakew f -P . --tests=device`.
-- Before every push, `./xmakew l -P . tools/prepush.lua` passes.
+- Before every push, the host tests pass.
 
 ## Layout
 

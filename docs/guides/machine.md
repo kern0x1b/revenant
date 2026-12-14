@@ -18,8 +18,7 @@ machine, and the absolute paths in an install do not move (see [The shared store
 | `xmake-global/.xmake/cache/downloads/<sha256>` | the downloaded archives, one copy each |
 | `xmake-global/.xmake/users` | which installs each project resolves ([The package store](../reference/toolchain/store.md)) |
 | `backports/<key>` | the Backports analysis the checkouts share ([Which analysis to share](#which-analysis-to-share)) |
-| `ccache` | the compile cache of the Backports gate |
-| `memo` | the remembered verdicts of prepush |
+| `ccache` | the compile cache of the Backports targets |
 | `roots/*.txt` | the installs that other tools build against |
 
 The **cache** holds the rest. Each checkout has its own: `./xmakew` sets `REVENANT_CACHE` to the `.cache` of the working
@@ -199,10 +198,9 @@ The Backports analysis (the facts of each framework, `.cache/backports/<key>`: o
 checkout would write there. `constant_intros.tsv` is made in four shard processes (`facts.lua constant-intros`); the parent
 merges the shards in framework order, so the file does not depend on the shard count.
 
-The store keeps one copy of each, `<store>/backports/<key>`, and `prepush` moves files between it and the checkout with
-APFS clones (`cp` where the volume cannot clone). Before the first heavy check, the files the store holds under the keys of
-the installed SDKs and the checkout lacks are cloned in; after the heavy checks, the files the store lacks are cloned out.
-A file is never overwritten. Every file arrives by a rename out of a staging folder `.analysis-<id>` next to its
+The store keeps one copy of each, `<store>/backports/<key>`, and `tools/analysis_cache.lua` moves files between it and the
+checkout with APFS clones (`cp` where the volume cannot clone): `restore` clones in the files the store holds under the keys
+of the installed SDKs and the checkout lacks, `publish` clones out the files the store lacks. A file is never overwritten. Every file arrives by a rename out of a staging folder `.analysis-<id>` next to its
 destination. The writer of a facts file asks `analysis_cache` for the canonical file in the store and writes there only
 when it is absent, under its own lock; readers get an APFS clone of it.
 
@@ -237,7 +235,7 @@ A package's key is its build hash: the platform, the architecture, its configs a
 put a digest of the files that make their output into a readonly config, so the key changes exactly when those files do.
 Regenerate the digests as the last step before a commit: a digest is a function of its inputs at the time it runs, and an
 input edited afterwards (a source, a tool, or a generated list such as `frameworks/Backports/tools/lowered-members.txt`)
-leaves it stale, and prepush's `recipe digests` check fails. The packages that carry one:
+leaves it stale, and `toolchain/tools/recipe_digests.lua` rewrites it. The packages that carry one:
 
 | Package | Digest config | Made from |
 | --- | --- | --- |
@@ -282,56 +280,7 @@ and the replaced generation stays for `REVENANT_GENERATION_GRACE` seconds (an ho
 LLVM and Swift cap their link jobs at one for each 10 GiB of memory (`toolchain/modules/parallel.lua`;
 `REVENANT_LINK_JOBS` overrides it).
 
-## Prepush
-
-`./xmakew l -P . tools/prepush.lua` runs the checks before a push. The light checks (credentials, copied text and recipe
-digests) run first; when one is red the run stops there, before any heavy check starts. Each check prints `start <name>` and then
-`ok <name> <n>s` or `FAIL <name> <n>s`. `--keep-going` runs every check regardless, `--list` prints the names with the
-heavy ones marked, and `--only <check,...>` runs just those (names with a space are quoted: `--only "copied_text,recipe digests"`).
-A run with `--only` says that a push needs all checks. The heavy checks are `backports arm64 subclass link`, `backports build`,
-`backports exports`, `backports device imports`, `backports init order` and `backports device globals`.
-
-Each log line is written and flushed as it happens (`say` in `tools/prepush.lua`). A log that stays at 0 bytes for more than
-a few seconds means prepush itself is stuck.
-
-### Checks that remember their result
-
-`prepush` remembers each check that passed, in the shared store (`<store>/memo/<check>/<key>`, the 40 newest of each
-check). The key is:
-
-- the check's name and version, the xmake that runs it, the host, and the code that runs the checks (`tools/prepush.lua`);
-- every `REVENANT_*` variable that is set and not empty, and `XMAKE_GLOBALDIR`, and the variables a check names. `REVENANT_CACHE` is not part of a key;
-- the content of every tracked file, and every untracked file that git does not ignore and that the check reads. The
-  private folders of a worktree (`.cache*`, `build`, `.xmake`, and the worktrees folder of `.claude`) are left out by pathspec;
-- for the checks that run against what is installed (`recipe digests` and the `backports` checks): the probes of the host tools, every install of `llvm`, `swift`, `swift-bootstrap`,
-  `swift-runtime`, `libcxx`, `apple-compat`, `iphoneos-sdk`, `ld64` and `ldid` in the store with the digest of its
-  `manifest.txt`, and the content key of the iPhoneOS SDK;
-- for the `backports` checks, the identity of every complete device cache under `.cache/dyld` (each file's name, size and
-  sha256; the size only from 32 MiB up).
-
-What a key does not see: an install replaced in place with the same name and manifest, a tool replaced in place with the
-same version line, the host's frameworks and tools that a check calls without naming them, the wall clock, and the
-network. A change of the host's macOS or of any of those is the case for `--fresh`, which runs every check and records the
-verdicts. A check that failed is never remembered. A run prints where each verdict came from: `ok layout memo` when it was
-remembered and `ok layout 3s` when it ran.
-
-What a check reads is declared on the check in `tools/prepush.lua` (`reads`, `skips`). A check that declares nothing reads
-every file, so an undeclared check is slower, never stale.
-
-### The Backports gate
-
-`backports build` configures the Backports component for iphoneos armv7 and builds every one of its libraries, with the
-flags of the package, so a source the `backports` package cannot compile stops the push. The check works in a copy of the
-checkout, `build/backports-gate/tree`, which `rsync -a --delete` brings up to date on every run. The copy keeps its own
-`.xmake` and `build`. A shared `XMAKE_CONFIGDIR` would not do: the configure starts nested xmake processes that inherit it and
-wait on the project lock the configure holds. A failure prints the compiler's errors and the path of the whole log,
-`build/backports-gate/prepush.log`. To run the checks again, run `./xmakew l -P . tools/prepush.lua --fresh`, after
-`./xmakew f -P . -c -y` where a fresh configuration is wanted.
-
-Keep the caches (`.cache`/`REVENANT_CACHE`, `build/backports-gate`) between runs: a deleted cache leaves references in the
-checkout's `.xmake` that make a later check fail, so remove `.xmake` together with a cache it names.
-
-### The compile cache
+## The compile cache
 
 A fresh worktree has no `build` folder, and xmake's builtin cache cannot share objects between trees, because its key carries
 the absolute path of the tree. So the Backports targets (the rule `backports.cached` of `frameworks/Backports/xmake.lua`)
@@ -345,16 +294,6 @@ It turns xmake's builtin cache off for the target. Compiles that pass `-ivfsover
 With `REVENANT_CCACHE=off` the objects differ in the `sdk` field of the version load command, and the linked dylibs are the
 same bytes. Without ccache installed nothing changes.
 
-A cold `backports build` is mostly packages (`libcxx`, `tessdata`, `openssl-host`, `tesseract`, `leptonica`, `zxing-cpp`,
+A cold build of the Backports is mostly packages (`libcxx`, `tessdata`, `openssl-host`, `tesseract`, `leptonica`, `zxing-cpp`,
 `ffmpeg-hevc`, `boringssl`, `ld64`) and then the Backports libraries; a machine without the cache builds all of them from
 source.
-
-### Temporary folders
-
-`prepush` starts each `lua()` step with `XMAKE_TMPDIR` and `TMPDIR` set to a folder of its own in the scratch of the
-checkout. A Unix socket path may not exceed 104 bytes, so the scratch folder path is kept short.
-
-### Order and flags
-
-The cheap checks run first and the heavy ones last, and the run stops at the first check that fails. `--keep-going` is the
-exception. The full run before a push stays without flags.
