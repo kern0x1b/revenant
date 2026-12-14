@@ -9,7 +9,7 @@ local function package_of(name, version, configs)
 end
 
 local function toolchains(minimum)
-    return "revenant::apple-ios[minimum=" .. minimum .. ",sdk=26.2,ld64=956.6,llvm=23.1.3,optimize=packages]"
+    return "revenant::apple-ios[minimum=" .. minimum .. ",sdk=26.2,ld64=956.6,llvm=21.1.6,optimize=packages]"
 end
 
 local function library(folder, architecture, triple, install)

@@ -7,7 +7,7 @@ for _, name in ipairs({"apple-compat", "activitykit", "appintents", "authenticat
 end
 local ld64 = {name = "ld64", version = "956.6"}
 local ldid = {name = "ldid", version = "2.1.5-procursus7+23.gaf86971"}
-local llvm = {name = "llvm", version = "23.1.3"}
+local llvm = {name = "llvm", version = "21.1.6"}
 
 local compat_only = get_config("apple_compat_only")
 for _, tool in ipairs(compat_only and {sdk, ld64, llvm} or {sdk, ld64, ldid, llvm}) do
