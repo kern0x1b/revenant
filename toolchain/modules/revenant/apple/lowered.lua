@@ -2383,7 +2383,8 @@ local DEVICE_HEADER = table.concat({
 }, "\n") .. "\n"
 
 function inventory_file()
-    return path.join(workspace.home(), "dyld", DEVICE_RELEASE, "classes_armv7.json")
+    local firmware = import("firmware", {rootdir = os.scriptdir(), anonymous = true})
+    return firmware.classes(firmware.rootfs(firmware.required("armv7", DEVICE_RELEASE)), "armv7")
 end
 
 function device_members_file()

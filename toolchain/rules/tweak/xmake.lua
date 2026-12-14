@@ -5,7 +5,7 @@ rule("tweak")
         target:set("kind", "shared")
         target:set("prefixname", "")
         target:set("extension", ".dylib")
-        target:add("packages", "ldid", "firmware-tools")
+        target:add("packages", "ldid")
         local installed = target:values("revenant.install")
         if not installed then
             local layout = import("revenant.apple.device_layout", {anonymous = true})

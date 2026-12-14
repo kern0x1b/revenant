@@ -93,7 +93,7 @@ function universal(target, architectures, stage)
     end
     -- each architecture is checked against the libraries its own build provides: a slice's come from its own packages
     for _, architecture in ipairs(architectures) do
-        local source = platform.imports_source(target, architecture)
+        local source = slices[architecture] and slices[architecture].imports or platform.imports_source(target)
         local provided = slices[architecture] and slices[architecture].provided or platform.provided_libraries(target)
         dyld.check(source, table.join(merged, provided), installed, platform.import_options(target, provided))
         platform.report_selectors(source, merged, architecture, installed, provided)

@@ -29,6 +29,10 @@ local packaged = {"application_test", "atomics_test", "availability_floor_test",
 local device = {"callkit_screen_test", "emulator_test", "launchd_home_test", "overlay_enums_test", "port_test", "swift_cxx_test", "swift_cxx_thread_local_test", "swift_link_test", "swift_test", "swift_underlying_module_test", "tweak_test"}
 
 if get_config("tests") == "device" then
+    includes(path.join(toolchain, "modules", "revenant", "apple", "firmware_pins.lua"))
+    for _, pin in ipairs({{"armv7", "6.0"}, {"armv7", "6.1.3"}, {"armv7s", "6.0"}, {"arm64", "7.0"}}) do
+        require_firmware(pin[1], pin[2])
+    end
     local compiler = "6.4.0"
     add_requires("revenant@swift " .. compiler, {alias = "swift", system = false})
 end

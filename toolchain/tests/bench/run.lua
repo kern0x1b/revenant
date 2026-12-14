@@ -60,10 +60,8 @@ local function boot(name, binary, folder)
     if not os.isexec(emulator) then
         raise("the emulator is not built: xmake build -P . emulator")
     end
-    local firmware = path.join(import("revenant.workspace", {anonymous = true}).home(), "firmware", "rootfs", device, release)
-    if not os.isdir(firmware) then
-        raise("the %s %s root filesystem is not held: xmake firmware -P . --device=%s rootfs 6.1.3", device, release, device)
-    end
+    local pinned = import("revenant.apple.firmware", {anonymous = true})
+    local firmware = pinned.rootfs(pinned.required("armv7", "6.1.3"))
     local rootfs = path.join(folder, "rootfs")
     discard(rootfs)
     os.mkdir(rootfs)

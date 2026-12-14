@@ -116,6 +116,7 @@ function main()
     run_in_project(project, table.join(head, {
         string.format("set_config(\"apple_minimum\", %q)", architectures.device_release(arch)),
         string.format("includes(%q)", path.join(root, "toolchain", "includes", "apple-ios")),
+        string.format("require_firmware(%q, %q)", arch, import("revenant.apple.bazel_toolchain", {anonymous = true}).checked_release()),
         -- Emulated TLS is in the libc++abi of this runtime alone, so every image links it, Swift or not.
         "add_requires(\"revenant@libcxx\", {alias = \"libcxx\"})",
         -- The package reads the list as its config libraries, and refuses a name it does not build.

@@ -39,9 +39,8 @@ The import check also reports the selectors a binary sends that no class of the 
 
 ## Import checks need the release's libraries
 
-The import check reads the system libraries of a release from `.cache/dyld/<release>/`. When they are not held, the build stops at once and names the missing folder, the release and the command that fetches them. A build never downloads them, and reads no network to find out what is missing; only the command does:
-
-    xmake firmware fetch 6.1.3                # the shared cache for the release, by hand
-    xmake firmware list                       # what is held
-
-`xmake firmware --device=iPhone3,1 rootfs 6.0` unpacks a device's root filesystem for the emulator. See [the emulator guide](emulate.md).
+The import check reads the system libraries of a release from the shared cache of an `iphoneos-firmware` package: the
+earliest firmware of the architecture not older than `apple_minimum` that `toolchain/modules/revenant/apple/firmware_pins.lua`
+pins. `includes("<revenant>/toolchain/includes/apple-ios")` requires it, so configuring the project installs it like
+any other package. A release no firmware is pinned for stops the build, naming the architecture and the release; it
+is added as a version of the package and a line of the pins.

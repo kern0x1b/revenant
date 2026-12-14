@@ -153,9 +153,8 @@ fails the build, which names the image and the symbols. A weak import which is N
 does not fail it, as in `xmake build`. An application is not checked again for the targets inside it.
 `--norun_validations` builds without the check.
 
-The libraries of iOS 6.1.3 are `dyld/6.1.3/dyld_shared_cache_armv7` of revenant's cache folder, which
-`xmake firmware --arch=armv7 fetch 6.1.3` makes. The task warns when it is not there, and the check then fails naming
-the file and the command.
+The libraries of iOS 6.1.3 are the shared cache of the `iphoneos-firmware` package `6.1.3+iPhone4.1`, which the
+generated project requires.
 
 Bazel is the `bazel` package ([packages](packages.md)), started with no rc file of the machine, and `--config=revenant`
 is the last argument:
@@ -218,12 +217,10 @@ the program. The build does not put the libraries there: whoever packages the pr
 
 ## emulate
 
-`xmake emulate [-d DEVICE] [-r RELEASE] [-s SECONDS] [-t SECONDS] [-n NETWORK] [--scale N] [-k] [--prune-hours N] ACTION [ARGUMENTS]`
+`xmake emulate [-s SECONDS] [-t SECONDS] [-n NETWORK] [--scale N] [-k] [--prune-hours N] ACTION [ARGUMENTS]`
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `-d`, `--device` | the first device of the configured architecture the emulator has a profile for, and that runs the release | the device to emulate, for example `iPhone3,1` |
-| `-r`, `--release` | `apple_minimum` | the release; the earliest firmware not older than it is emulated |
 | `-s`, `--seconds` | 60 | how long a run may take to start; with `launch`, how long SpringBoard may take to accept the launch, and with `until-exit`, how long the application may run |
 | `-t`, `--timeout` | 900 | the wall-clock limit of a whole boot; after it the emulator is told to quit, then killed |
 | `-n`, `--network` | the target's `emulate.network`, else `isolated` | `isolated`, `loopback` or `host` |
@@ -273,31 +270,20 @@ A boot that never ran the command, whose reports show a daemon was killed, is ex
 
 ## firmware
 
-`xmake firmware [-a ARCH] [-d DEVICE] [-o OUTPUT] [-l LIBRARY] ACTION [RELEASE]`
+`xmake firmware [-a ARCH] [-o OUTPUT] [-l LIBRARY] ACTION RELEASE`
 
 | Action | What it does |
 | --- | --- |
-| `fetch RELEASE` | Fetches the system libraries of the release for the import check: the shared cache, or the library folder before iOS 3.1. |
-| `rootfs RELEASE` | With `-d`: unpacks the whole root filesystem of the device's earliest firmware not older than the release, into `.cache/firmware/rootfs/<device>/<version>_<build>/`. From iOS 16 the SystemOS cryptex is included. |
-| `classes RELEASE` | Writes the release's Objective-C inventory as JSON beside its cache, with `-o` to choose the path. |
+| `classes RELEASE` | Writes the release's Objective-C inventory as JSON under the build folder and prints its path. |
 | `extract RELEASE` | With `-l`: takes one library out of the shared cache as a Mach-O of its own, to be read, not run. |
-| `kernelcache RELEASE` | With `-d`: decodes the kernelcache of the device's earliest firmware not older than the release into `.cache/firmware/kernelcache/<device>/<version>_<build>/kernel.macho`, beside the kernelcache it came from (see below). |
-| `list` | Lists what is held. |
 
-`-a` is one of `armv6`, `armv7`, `armv7s`, `arm64` and `arm64e`; the default is the configured architecture. Firmware and caches are downloaded from Apple's servers and from the catalogue kept in `.cache/firmware/catalog.json`. Only the system image is downloaded.
+The firmware read is the `iphoneos-firmware` package the project requires for the architecture and the release: the
+earliest pinned firmware of the architecture not older than the release, as `toolchain/modules/revenant/apple/firmware_pins.lua`
+lists them. `-a` is `armv7`, `armv7s` or `arm64`; the default is the configured architecture. The package is installed
+by configuring the project, like every package; this command downloads nothing.
 
-Only this command downloads them: a build whose imports need a release's libraries stops with the command, and does not fetch them itself. A member of the firmware archive is streamed to disk in pieces of 64 MB, never held whole in memory. A member that does not inflate is downloaded once more, and then the command stops naming the file, the step (inflate) and gzip's cause.
-
-### kernelcache
-
-The firmware archive holds one `kernelcache.release.*` member. An existing `kernel.macho` is returned as it is, and a `kernelcache.release.*` already held beside it is decoded without a download. Otherwise the member is read out of the archive by its range, and decoded in four steps, each checked before the next:
-
-1. The IMG3 container. Its header is 20 bytes: `3gmI`, the total size, the data size and an identifier, all little-endian. Elements follow it. An element is a four-byte tag stored reversed, a total size and a data size, then the payload. The total size counts the 12-byte element header and the padding that rounds the payload up to 16 bytes. The `ATAD` element (DATA) is the one decoded.
-2. The DATA payload is decrypted with AES-CBC by the system `openssl`, with the key and IV that the Keys page of the Apple Wiki publishes for the build's kernelcache. The page is found by its build and device, and must name that kernelcache file. A 128-bit key is 32 hex digits and a 256-bit key is 64.
-3. The decrypted bytes must be a `complzss` container. Its header is 24 bytes: the magic `complzss`, then the Adler-32 of the plain bytes, the plain size, the packed size and the version, which is 1, all big-endian. Zero padding follows, and the packed stream ends at the end of the file. The stream is LZSS with a 4096-byte window, first written at offset 4078 and filled with spaces. Flag bytes are read least significant bit first: a set bit is a literal byte, a clear bit is a two-byte match whose low twelve bits are the window offset and whose high nibble plus three is the length. The plain size and the Adler-32 must match the header.
-4. The plain bytes must be a Mach-O file. They are written to `kernel.macho` only then; a failure at any step removes the partial output.
-
-The catalogue lookup, the archive range reads and the Keys page need the network. The decryption, the decompression and the Mach-O check do not.
+The emulator boots the package the project requires as `emulated-firmware`: `emulate_firmware`, as `release+device`
+(for example `6.1.3+iPhone4.1`), or by default the firmware pinned for the architecture and `apple_minimum`.
 
 ## clean
 

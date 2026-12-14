@@ -135,8 +135,8 @@ function verify_minimum(target, binary)
     end
 end
 
-function imports_source(target, architecture)
-    return (firmware.ensure(architecture or target:arch(), deployment(target)))
+function imports_source(target)
+    return firmware.cache_of(target:arch(), deployment(target))
 end
 
 function backport_targets(target)
@@ -275,7 +275,8 @@ function write_slice(target)
         table.insert(runtimes, {name = described.name, version = described.version, root = described.root})
     end
     import("core.base.json").savefile(slice_file(config.builddir(), target),
-                                      {architecture = target:arch(), provided = provided_libraries(target), runtimes = runtimes})
+                                      {architecture = target:arch(), provided = provided_libraries(target), runtimes = runtimes,
+                                       imports = imports_source(target)})
 end
 
 function read_slice(builddir, target)

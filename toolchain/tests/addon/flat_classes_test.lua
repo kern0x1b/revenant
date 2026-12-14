@@ -223,7 +223,7 @@ function failures(arguments)
     if uikit_bound:find("(from UIKit)", 1, true) or not uikit_bound:find("(dynamically looked up)", 1, true) then
         table.insert(found, "the UIPointerShape reference binds to UIKit instead of the flat namespace: " .. uikit_bound)
     end
-    local cachefile = path.join(workspace.home(), "dyld", "6.0", "dyld_shared_cache_armv7")
+    local cachefile = import("revenant.apple.firmware", {anonymous = true}).cache_of("armv7", "6.0")
     local reported = {}
     for _, entry in ipairs((dyld.missing_imports(cachefile, {app, outside, uikit_app}, output))) do
         table.insert(reported, entry[1] .. " " .. entry[2])

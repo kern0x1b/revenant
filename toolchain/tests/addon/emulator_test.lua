@@ -297,28 +297,18 @@ local function runner_job(emulator, folder, found)
 end
 
 local function choice(emulator, found)
-    local devices = {
-        {identifier = "iPhone1,1", platform = "s5l8900x", firmwares = {{version = "3.1.3", build = "7E18"}}},
-        {identifier = "iPhone2,1", platform = "s5l8920x", firmwares = {{version = "6.1.6", build = "10B500"}, {version = "5.0", build = "9A334"}}},
-        {identifier = "iPhone3,1", platform = "s5l8930x", firmwares = {{version = "6.0", build = "10A403"}, {version = "7.1.2", build = "11D257"}}},
-        {identifier = "iPad3,1", platform = "s5l8945x", firmwares = {{version = "6.0", build = "10A403"}}}
-    }
-    local emulated = {"iPhone1,1", "iPhone2,1", "iPhone3,1"}
-    local chosen = emulator.choose(devices, emulated, {architecture = "armv7", release = "6.0"})
-    if chosen.identifier ~= "iPhone2,1" or chosen.version ~= "6.1.6" then
-        table.insert(found, string.format("armv7 6.0 goes to the first emulated armv7 device with a release not older, iPhone2,1 6.1.6, got %s %s", chosen.identifier, chosen.version))
+    local emulated = {"iPhone4,1", "iPod4,1"}
+    local identifier = emulator.device_of("6.1.3+iPhone4.1", emulated)
+    if identifier ~= "iPhone4,1" then
+        table.insert(found, "the firmware 6.1.3+iPhone4.1 is the device iPhone4,1, not " .. tostring(identifier))
     end
-    chosen = emulator.choose(devices, emulated, {device = "iphone3,1", architecture = "armv7", release = "6.0"})
-    if chosen.identifier ~= "iPhone3,1" or chosen.build ~= "10A403" then
-        table.insert(found, "a named device takes its earliest release not older than the wanted one")
-    end
-    local refused = fixtures.refusal(function () emulator.choose(devices, emulated, {device = "iPad3,1", architecture = "armv7", release = "6.0"}) end)
+    local refused = fixtures.refusal(function () emulator.device_of("6.0+iPad3.1", emulated) end)
     if not refused or not refused:find("no profile for iPad3,1", 1, true) then
         table.insert(found, "a device the emulator has no profile for must be refused, not replaced by another: " .. tostring(refused))
     end
-    refused = fixtures.refusal(function () emulator.choose(devices, emulated, {architecture = "armv7", release = "8.0"}) end)
-    if not refused or not refused:find("release 8.0 or later", 1, true) then
-        table.insert(found, "a release no emulated device runs must be refused: " .. tostring(refused))
+    refused = fixtures.refusal(function () emulator.device_of("6.0", emulated) end)
+    if not refused or not refused:find("names no device", 1, true) then
+        table.insert(found, "a firmware version without a device must be refused: " .. tostring(refused))
     end
 end
 

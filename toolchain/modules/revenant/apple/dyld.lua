@@ -8,11 +8,20 @@ local FLAT_SYMBOLS = flat_classes.flat_symbols()
 
 local caches = {}
 
-local cstring = macho.cstring
+local CACHES = path.join("System", "Library", "Caches", "com.apple.dyld")
 
-function root()
-    return path.join(workspace.home(), "dyld")
+function caches_folder(rootfs)
+    return path.join(rootfs, CACHES)
 end
+
+function rootfs_of_cache(cachefile)
+    local folder = path.directory(cachefile)
+    if folder:endswith("/" .. CACHES) then
+        return folder:sub(1, #folder - #CACHES - 1)
+    end
+end
+
+local cstring = macho.cstring
 
 local function parts(version)
     local found = {}
@@ -35,40 +44,6 @@ end
 
 function compare_versions(a, b)
     return compare(a, b)
-end
-
-function outside_source(folder, architecture)
-    return path.join(folder, "outside_" .. architecture)
-end
-
-function held_source(folder, architecture)
-    local cache = path.join(folder, "dyld_shared_cache_" .. architecture)
-    if os.isfile(cache) then
-        return cache
-    end
-    local libraries = path.join(folder, "libraries_" .. architecture)
-    if os.isdir(libraries) then
-        return libraries
-    end
-end
-
-function held_ladder(preferred)
-    local candidates = table.join(preferred, {"arm64", "arm64e"})
-    local ladder = {}
-    for _, folder in ipairs(os.dirs(path.join(root(), "*"))) do
-        local release = path.filename(folder)
-        if release:match("^%d+[%.%d]*$") then
-            for _, architecture in ipairs(candidates) do
-                local source = held_source(folder, architecture)
-                if source then
-                    table.insert(ladder, {release = release, architecture = architecture, source = source})
-                    break
-                end
-            end
-        end
-    end
-    table.sort(ladder, function (a, b) return compare(a.release, b.release) < 0 end)
-    return ladder
 end
 
 local function loaded_image(found, architecture)
@@ -255,6 +230,22 @@ local function assemble(architecture, libraries)
     return {architecture = architecture, exports = exports, images = images, libraries = libraries, count = count}
 end
 
+local function read_listed(rootfs, architecture, libraries)
+    local listing = path.join(path.directory(rootfs), "libraries.txt")
+    if not os.isfile(listing) then
+        raise("the root filesystem at %s has no %s beside it naming its Mach-O libraries", rootfs, listing)
+    end
+    for relative in io.readfile(listing):gmatch("[^\n]+") do
+        local binary = path.join(rootfs, relative)
+        local data = macho.read(binary)
+        local image = loaded_image(macho.images(data), architecture)
+        local name = image and image.identity and ("/" .. relative)
+        if name and not libraries[name] then
+            libraries[name] = library_of(data, image, image.base, binary)
+        end
+    end
+end
+
 local function read_libraries(folder, architecture, libraries, keep, by_path)
     for _, binary in ipairs(macho.binaries_under(folder)) do
         local data = macho.read(binary)
@@ -282,11 +273,6 @@ local function cache_files(mainfile)
     local function open(filename)
         local handle = io.open(filename, "rb")
         if not handle and filename == mainfile then
-            local architecture = path.filename(mainfile):match("^dyld_shared_cache_(.+)$")
-            if architecture then
-                raise("there is no dyld shared cache at %s; run `xmake firmware --arch=%s fetch %s`, which takes it from Apple's firmware servers",
-                      mainfile, architecture, path.filename(path.directory(mainfile)))
-            end
             raise("there is no dyld shared cache at %s", mainfile)
         end
         if not handle then
@@ -639,9 +625,9 @@ local function load_cache(cachefile)
         end
     end
     cache.close()
-    local outside = outside_source(path.directory(cachefile), architecture)
-    if os.isdir(outside) then
-        read_libraries(outside, architecture, libraries, libraries, true)
+    local rootfs = rootfs_of_cache(cachefile)
+    if rootfs then
+        read_listed(rootfs, architecture, libraries)
     end
     return assemble(architecture, libraries)
 end
@@ -864,89 +850,6 @@ function exported_at(cache, symbol, owners)
         end
     end
     return false
-end
-
-local SIGNATURES = {}
-
-local function ladder_signature(ladder)
-    local rungs = {}
-    for _, entry in ipairs(ladder) do
-        table.insert(rungs, entry.release .. " " .. entry.architecture .. " " .. entry.source)
-    end
-    local named = table.concat(rungs, "\n")
-    if not SIGNATURES[named] then
-        local lines = {}
-        for index, entry in ipairs(ladder) do
-            table.insert(lines, rungs[index])
-            local files = os.isdir(entry.source) and os.files(path.join(entry.source, "**")) or table.join(entry.source, os.files(entry.source .. ".*"))
-            byteorder.sort(files)
-            for _, file in ipairs(files) do
-                table.insert(lines, file .. " " .. os.filesize(file) .. " " .. os.mtime(file))
-            end
-        end
-        SIGNATURES[named] = hash.strhash128(table.concat(lines, "\n"))
-    end
-    return SIGNATURES[named]
-end
-
-local function first_release_file(ladder, sdkdir, under)
-    return kept_file("first-release", hash.strhash128(sdk_key(sdkdir) .. " " .. ladder_signature(ladder)), under)
-end
-
-local FIRST = {}
-
-function first_releases(ladder, sdkdir, symbols)
-    local kept = first_release_file(ladder, sdkdir)
-    local function read()
-        local known = {}
-        for symbol, release in (kept_text(kept) or ""):gmatch("([^\t\n]+)\t([^\n]+)") do
-            known[symbol] = release ~= "-" and release or false
-        end
-        return known
-    end
-    FIRST[kept] = FIRST[kept] or read()
-    local known = FIRST[kept]
-    local missing, seen = {}, {}
-    for _, symbol in ipairs(symbols) do
-        if known[symbol] == nil and not seen[symbol] then
-            seen[symbol] = true
-            table.insert(missing, symbol)
-        end
-    end
-    if #missing > 0 then
-        local owners = sdk_owners(sdkdir)
-        local running = {}
-        for _, entry in ipairs(ladder) do
-            local cache = load(entry.source)
-            for _, symbol in ipairs(missing) do
-                if not exported_at(cache, symbol, owners[symbol]) then
-                    running[symbol] = nil
-                elseif not running[symbol] then
-                    running[symbol] = true
-                    known[symbol] = entry.release
-                end
-            end
-        end
-        for _, symbol in ipairs(missing) do
-            known[symbol] = known[symbol] or false
-        end
-        for symbol, release in pairs(read()) do
-            if known[symbol] == nil then
-                known[symbol] = release
-            end
-        end
-        local lines = {}
-        for symbol, release in pairs(known) do
-            table.insert(lines, symbol .. "\t" .. (release or "-"))
-        end
-        byteorder.sort(lines)
-        store(kept, table.concat(lines, "\n") .. "\n")
-    end
-    local found = {}
-    for _, symbol in ipairs(symbols) do
-        found[symbol] = known[symbol] or nil
-    end
-    return found
 end
 
 local function undefined_imports(data, image)

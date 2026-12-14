@@ -103,6 +103,4 @@ A check runs when a file it names is staged or changed, and on every run that is
 | `/private/var/revenant/Applications/<Name>.app` | an application package's bundle; its `Frameworks` folder holds `app.frameworks`. `/Applications/<Name>.app` is a symlink to it, the only part of the app on the system partition |
 | `/usr/share/doc/<Package>/` | the licences named by `revenant.licenses` |
 | `/System/Library/LaunchDaemons/` | in an emulated image, the only folder iOS 6's launchd reads |
-| `.cache/dyld/<release>/` | the shared caches and library folders the import check reads |
-| `.cache/firmware/` | the firmware catalogue, the fetched system images, and root filesystems unpacked by `xmake firmware rootfs` |
 | `.cache/emulator/golden.noindex/` | golden images of emulated devices |

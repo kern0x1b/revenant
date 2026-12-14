@@ -21,7 +21,6 @@ includes(path.join(os.scriptdir(), "..", "..", "modules", "revenant", "apple", "
 -- tool when it loads, so every project with this toolchain requires it, the nested apple-compat project included.
 add_requires("revenant@cctools-strip 1030.6.3", {alias = "strip", host = true, system = false})
 if not compat_only then
-    add_requires("revenant@firmware-tools", {alias = "firmware-tools"})
     if backports_package_required(get_config("component"), os.getenv("REVENANT_BACKPORTS_LIBRARIES")) then
         add_requires("revenant@backports", {alias = "backports"})
     end
@@ -42,7 +41,12 @@ if minimum then
     end
 end
 
+includes(path.join(os.scriptdir(), "..", "..", "modules", "revenant", "apple", "firmware_pins.lua"))
+if minimum and not compat_only then
+    require_firmware(get_config("arch"), minimum)
+end
+
 if minimum then
     local toolchain = string.format("revenant::apple-ios[minimum=%s,sdk=%s,ld64=%s,llvm=%s,optimize=packages]", minimum, sdk.version, ld64.version, llvm.version)
-    add_requireconfs("*|" .. sdk.name .. "|" .. ld64.name .. "|" .. ldid.name .. "|" .. llvm.name .. "|firmware-tools|emulator|swiftshader|libplist|openssl-host", {configs = {toolchains = toolchain}})
+    add_requireconfs("*|" .. sdk.name .. "|" .. ld64.name .. "|" .. ldid.name .. "|" .. llvm.name .. "|firmware-tools|iphoneos-firmware|emulator|swiftshader|libplist|openssl-host", {configs = {toolchains = toolchain}})
 end

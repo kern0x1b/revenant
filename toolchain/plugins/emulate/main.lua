@@ -67,18 +67,18 @@ local function context()
     local emulator_package = required("emulator")
     local guest = required("emulator-guest")
     local swiftshader = required("swiftshader")
-    local tool = path.join(required("firmware-tools"):installdir(), "bin", "revenant-firmware")
     local program = path.join(emulator_package:installdir(), "bin", "emulator")
-    local release = option.get("release") or config.get("apple_minimum") or raise("xmake emulate needs -r RELEASE or set_config(\"apple_minimum\", ...)")
-    local chosen = emulator.choose(firmware.catalog().devices, emulator.profiles(program),
-                                   {device = option.get("device"), architecture = config.arch(), release = release})
+    local emulated = required("emulated-firmware")
+    local rootfs = firmware.rootfs(emulated)
+    local chosen = {identifier = emulator.device_of(emulated:version_str(), emulator.profiles(program)),
+                    version = firmware.system_version(rootfs, "ProductVersion"), build = firmware.system_version(rootfs, "ProductBuildVersion")}
     if not emulator.kernel(program, chosen.build) then
         raise("the emulator emulates no Darwin kernel for %s iOS %s (%s); it has %s", chosen.identifier, chosen.version, chosen.build,
               table.concat(emulator.kernels(program), ", "))
     end
     local owner = (project.name() or path.filename(os.projectdir())) .. "-" .. hash.strhash32(os.projectdir())
     local image = path.join(emulator.root(), "images.noindex", owner, chosen.identifier .. "_" .. chosen.build)
-    return {emulator = program, emulator_hash = path.filename(emulator_package:installdir()), guest = guest:installdir(), tool = tool,
+    return {emulator = program, emulator_hash = path.filename(emulator_package:installdir()), guest = guest:installdir(), rootfs = rootfs,
             icd = path.join(swiftshader:installdir(), "share", "vulkan", "icd.d", "vk_swiftshader_icd.json"),
             identifier = chosen.identifier, version = chosen.version, build = chosen.build, image = image,
             deadline = tonumber(option.get("timeout")), network = network(), cores = cores(),
@@ -113,9 +113,8 @@ end
 
 local function install(ctx)
     local written = packaging.write()
-    local firmware_rootfs = firmware.rootfs(ctx.identifier, ctx.version, {tool = ctx.tool})
     local rootfs = path.join(ctx.image, "rootfs")
-    emulator.clone_golden(table.join(ctx, {firmware = firmware_rootfs, boot = booter(ctx)}), rootfs)
+    emulator.clone_golden(table.join(ctx, {firmware = ctx.rootfs, boot = booter(ctx)}), rootfs)
     local applications = {}
     for _, package in ipairs(written) do
         local placed = emulator.install_deb(package.deb, rootfs)

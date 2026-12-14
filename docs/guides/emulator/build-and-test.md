@@ -12,7 +12,7 @@
   to any driver the system has. Without a usable Vulkan driver a boot draws with the built-in reference renderer and
   logs one `[gles-renderer] Vulkan unavailable (...)` line saying why. The first install of the `swiftshader`
   package builds SwiftShader with CMake; an install already in xmake's package store is reused.
-- A root filesystem of the firmware to run, for example one unpacked by `xmake firmware -P . rootfs`.
+- A root filesystem of the firmware to run: the `rootfs` folder of an `iphoneos-firmware` package.
 
 ## Build
 

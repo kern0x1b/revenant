@@ -23,8 +23,7 @@ machine, and the absolute paths in an install do not move (see [The shared store
 
 The **cache** holds the rest. Each checkout has its own: `xmake` sets `REVENANT_CACHE` to the `.cache` of the working
 tree it runs in, so a linked worktree has its own `.cache` (git ignores it). `REVENANT_CACHE` names another folder. The
-heavy part that never changes, the device releases of `.cache/dyld`, is not downloaded again per worktree: a device
-configure clones it from another checkout (see [Which cache to clone](#which-cache-to-clone)). Scratch goes to
+firmware is not in it: it is a package ([Firmware](#firmware)). Scratch goes to
 `.cache/scratch/<task>/`, and each run writes into a folder of its own, made with `workspace.fresh`. A file several
 runs read or write is written under a temporary name and renamed over its target, so no run reads another's
 half-written file. `toolchain/modules/revenant/cache.lua` finds the main checkout from any worktree (for the list of
@@ -34,8 +33,6 @@ checkouts). `xmake` links `xmake` and `xmake-global` of the cache to the store, 
 | Folder of the cache | What it is |
 | --- | --- |
 | `scratch/<task>` | the scratch of one task, written by the task and deleted when it ends |
-| `dyld/<release>` | the shared caches and libraries of an iOS release, taken out of decrypted firmware |
-| `firmware` | the firmware catalogue, downloads that resume, the root file systems (`rootfs/<device>/<release>_<build>`) and `work` |
 | `emulator` | golden images, the images cloned from them and their host caches |
 | `emulator-slots`, `devices` | the lock files that bound how many emulators run at once, and which run holds which device |
 | `backports/<key>` | this checkout's copy of the Backports analysis |
@@ -44,8 +41,6 @@ checkouts). `xmake` links `xmake` and `xmake-global` of the cache to the store, 
 `REVENANT_EMULATOR_ROOT` and `REVENANT_CORPUS_ROOT` name folders elsewhere for the emulator and the corpus. The build
 outputs are outside both folders: each `build/` and `.xmake/` that git ignores, in the main checkout, in every worktree,
 and in every framework.
-
-The firmware keeps only 6.1.3 and 6.0, and only armv7 within them; the scratch sweep (below) removes what is beyond that.
 
 An emulator run clones the golden root file system. Its TMPDIR is `tmp` inside its run folder. When the run ends, pass or
 fail, its root file system clone, its TMPDIR and its runtime folders are removed, unless `--keep` is given; the run folder
@@ -105,8 +100,7 @@ The sweep removes a folder `scratch/<name>` only when all three hold:
 - no process has a file open in it (`lsof -F n` lists every open path once, and the folder is matched against them).
 
 The same run sweeps the package store, at most once a day for the whole machine
-([The package store](../reference/toolchain/store.md)), and removes the firmware that the configured releases do not
-need, with the same open-file check. If `lsof` fails, nothing is removed, and the command exits non-zero and says why.
+([The package store](../reference/toolchain/store.md)), with the same open-file check. If `lsof` fails, nothing is removed, and the command exits non-zero and says why.
 The sweep records its run in `.cache/.scratch-swept`, and the wrapper runs it again only when that file is more than a day old.
 
 The freed size is the change in free space on the volume, read with `df` before and after the sweep, not the sum of
@@ -115,7 +109,7 @@ The freed size is the change in free space on the volume, read with `df` before 
 
 There is no clone across volumes, so a copy from a disk image is real. Every emulator image is a clone
 (`emulator.clone` is `cp -c -R`), and the files the emulator copies into its image use `cp -c -p` too. The firmware's
-root filesystem is copied once per release out of its disk image, with `ditto`; each emulator image after that is a clone of it.
+root filesystem is copied once per package out of its disk image, with `ditto`; each emulator image after that is a clone of it.
 
 Package installs clone too: the xmake patch in `packages/x/xmake/patches/` makes `os.cp` and `os.vcp` use `clonefile(2)`
 for each regular file whose two volumes are the same. A destination that must be writable, a same-content check, another
@@ -148,47 +142,11 @@ other than the checkout's `HEAD`. An entry that names the published repository b
 fix: delete the lock, run the build once so that xmake writes a new one with this checkout as the repository, and commit it
 with the pin. A lock without `revenant@` entries is not read further, and `--patchset` and `--build-xmake` do not check it.
 
-### What a new cache lacks
+### Firmware
 
-A new cache has no `dyld` and no `firmware`; a task that reads them fetches them, or they are cloned from a cache that has
-them with `cp -c -R -p` (an APFS clone). Two folders are needed by the checks:
-
-- `<source>/dyld/6.1.3/classes_armv7.json`: the Backports generator decides from that file which SDK classes get a proxy,
-  and stops without it.
-- `<source>/firmware/rootfs/iPhone4,1/6.1.3_10B329`: the device runtime tests boot this root file system in the emulator.
-  Without it every `backports_runtime` case fails.
-
-`df -h /System/Volumes/Data` after a clone shows the cost: a clone takes little space until it is written to.
-
-### Which cache to clone
-
-`dyld` is the one part of a new cache that clones itself, at configure. The configure of an `iphoneos` build
-(`toolchain/modules/revenant/apple/dyld_caches.lua`, `configure`) gives the checkout each release folder it lacks: the release
-folder of `.cache/dyld` of the main checkout or of `.cache*/dyld` of another worktree (`git worktree list`) that holds a
-`dyld_shared_cache_<arch>` with its `.source` note, or a `libraries_<arch>` folder, is copied into this checkout's
-`.cache/dyld` with `cp -cR`, which makes APFS copy-on-write clones and takes no disk space. A release this checkout
-already holds is left as it is. The copy goes through a staging folder and a lock.
-
-A clone is refused, before any copy, unless its source is the cache of a checkout (a top that holds `xmakew`, with its
-`.cache` folder at the top and no cache inside another one), and unless the source and the target are on one APFS
-volume: `cp -c` would copy the bytes on any other volume, so the refusal names the volume instead. Volumes are compared by
-their mount point (`df -P`), not by device number.
-
-The firmware of the emulator and of `xmake firmware -P .` (the root filesystem, the kernelcache and the catalog) is cloned
-the same way, but only when a command reads it, never at configure: a checkout takes the entry it needs from another
-checkout, and downloads it only when no checkout holds it.
-
-If no checkout holds the device release, configure stops and names the command that downloads it:
-
-    xmake firmware -P . --arch=armv7 fetch 6.1.3
-
-`tools/dyld_caches.lua` runs the same step by hand and reports what it cloned.
-
-    xmake l -P . tools/dyld_caches.lua
-
-The whole release folder comes with the cache: `classes_<arch>.json`, the selectors and the libraries outside the cache.
-A clone taken while another checkout is writing `classes_<arch>.json` can hold a truncated file: remove the release folder
-here and clone it again. A release no checkout holds is fetched with `xmake firmware -P . --arch=armv7 fetch <release>`.
+The firmware a build, a test or the emulator reads is an `iphoneos-firmware` package, installed into xmake's package
+store like any other package and shared by every checkout of the machine. A new checkout downloads nothing that
+another checkout's configure already installed.
 
 ### Which analysis to share
 

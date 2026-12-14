@@ -13,7 +13,7 @@ reference says what runs where.
 | `toolchain_asset_catalog` | `asset_catalog_test` | the packages `render-png` and `resvg`, and the host compiler | always |
 | `toolchain_device` | the suites `bazel_imports_test`, `bazel_metal_test`, `callkit_screen_test`, `emulator_test`, `launchd_home_test`, `overlay_enums_test`, `port_test`, `swift_cxx_test`, `swift_cxx_thread_local_test`, `swift_test`, `swift_underlying_module_test` and `tweak_test` | the packages, firmware data and device or emulator state each suite needs (`overlay_enums_test` needs the installed `swift-runtime` for iphoneos and compares each of its overlay modules with the SDK's enumerations) | only with `xmake f -P . --tests=device` |
 | `recompiler_corpus` | the host suites `jumptable`, `tsdscan`, `tsdguard`, `int128`, `weakimport`, `lse`, `llsc` and `crypto` | the installed packages | always |
-| `recompiler_firmware` | the host part of the corpus checks that translate with the iOS 6.0 dyld cache: `library`, `exceptions`, `libexceptions`, `hostbridges`, `libcxxexceptions`, `llscpair`, `switchtail`, `tailcalls` and `systemclasses` | the installed packages and the cache from `xmake firmware --arch=armv7 fetch 6.0`, which a missing cache names | only with `xmake f -P . --tests=device` |
+| `recompiler_firmware` | the host part of the corpus checks that translate with the iOS 6.0 dyld cache: `library`, `exceptions`, `libexceptions`, `hostbridges`, `libcxxexceptions`, `llscpair`, `switchtail`, `tailcalls` and `systemclasses` | the installed packages, the `iphoneos-firmware` package `6.0+iPod4.1` among them | only with `xmake f -P . --tests=device` |
 | `toolchain_firmware` | `flat_classes_test`, `bazel_toolchain_test` | the installed packages (the Backports package among them) and the dyld cache and class inventory of the firmware | only with `xmake f -P . --tests=device` |
 | `backports_firmware` | `device`, `deviceglobals` and `devicereads`: the iOS 6.0 inventory, the iOS 6.1.3 dyld cache and the Backports built for iphoneos | the firmware data and `build/iphoneos/armv7/release`, which a missing one names | only with `xmake f -P . --tests=device` |
 | `backports_air2es` | `air2es`: the loop limits of the AIR to OpenGL ES 2 translation | `revenant@llvm` with its libraries | only with `xmake f -P . --air2es=y` |
@@ -34,9 +34,8 @@ prints each failure and fails. Run one target with `xmake test -P . 'toolchain_l
 `xmake test -P . 'toolchain_light/compat_test'`.
 
 `toolchain_device` and `recompiler_device` are outside the default run by declaration: without `--tests=device` they
-are not in the project, so `xmake test -P .` does not see them. `swift_test` reads the system libraries of a firmware
-release held under `.cache/dyld`, and when they are not held it fails and names
-`xmake firmware -P . --arch=<arch> fetch <release>`. `emulator_test` checks its own xmake addon install: the addon lands in
+are not in the project, so `xmake test -P .` does not see them. `swift_test` reads the system libraries of the
+`iphoneos-firmware` packages the device tests require, one for each architecture and release it checks. `emulator_test` checks its own xmake addon install: the addon lands in
 the store the run names, and the machine's own addons are left alone. The `emulate` tests under `toolchain/tests/emulate`
 set `REVENANT_EMULATOR_ROOT` to a folder of their run, so they write no golden image to the machine's emulator folder.
 

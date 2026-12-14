@@ -36,8 +36,8 @@ A device test of a library is a program that prints its own result and exits wit
 Then, from the test port:
 
     xmake f -p iphoneos -a armv7 -y
-    xmake emulate -d iPhone3,1 -r 6.0 install
-    xmake emulate -d iPhone3,1 -r 6.0 run /private/var/revenant/libexec/backports-test
+    xmake emulate install
+    xmake emulate run /private/var/revenant/libexec/backports-test
 
 `add_repositories` points at a working copy of the repository, so an edit under `modules/` or in a package reaches the test only once it is committed in that copy; see [the contributing guide](contributing.md#traps). `run` reports `pass`, `fail(exit N)`, `timeout`, `crash(signal N)` or `boot-blocked(...)` as its verdict, and its exit status is the same verdict.
 
@@ -47,7 +47,8 @@ A test that needs a longer budget takes `-s` (the deadline of the command, in gu
 
 `launch` installs the application and has SpringBoard start it, so that its `application:didFinishLaunchingWithOptions:` runs; `run` cannot do that, because a program started by `run` is outside SpringBoard.
 
-    xmake emulate -d iPhone4,1 -r 6.1.3 launch com.example.app tap 160 240 home
+    xmake f -p iphoneos -a armv7 --emulate_firmware=6.1.3+iPhone4.1 -y
+    xmake emulate launch com.example.app tap 160 240 home
 
 The steps after the bundle identifier are in points: `tap X Y`, `drag X1 Y1 X2 Y2`, `home`, and `until-exit`. After each step the emulator settles the screen and writes a snapshot. `until-exit` holds the guest until the application has ended, so an application that produces its result over time is given the time to produce it; the verdict says in `held` whether the application's own end or the run's budget came first.
 
@@ -72,13 +73,12 @@ A boot that never ran the command says where it stopped: the emulator, a process
 
 ## Devices and releases
 
-`-d` names the device; without it, the first device the emulator has a profile for, of the configured architecture, that runs the release. `-r` names the release; without it, `apple_minimum`. The emulator runs the earliest firmware not older than the release, and refuses a device without a profile, or a release whose Darwin it does not emulate, with the reason. Device names are as the firmware catalogue names them: `iPhone3,1`, `iPhone4,1`, `iPad2,1`.
+The emulator boots the `iphoneos-firmware` package the project requires as `emulated-firmware`. `emulate_firmware`
+names it as `release+device`, for example `6.1.3+iPhone4.1`; without it, the firmware pinned for the configured
+architecture and `apple_minimum` is booted. The emulator refuses a device without a profile, or a release whose Darwin
+it does not emulate, with the reason.
 
-The first run of a device and release unpacks its root filesystem, marks Setup Assistant done, and boots it once past the data migration. The result is a golden image under `.cache/emulator/golden.noindex/`, keyed by device, build and the emulator package. Each run after that clones it, so the first run is slow and the rest are not. The golden image's name is a link to a generation folder: a new golden image is built beside the old one and published by swapping the link, and a reader keeps the generation it holds. A generation that a new one replaces stays for `REVENANT_GENERATION_GRACE` seconds (an hour by default) and then goes once nothing holds it. A golden image of an older emulator package is retired when the new one is made, by the same rule.
-
-To unpack a root filesystem by hand:
-
-    xmake firmware --device=iPhone3,1 rootfs 6.0
+The first run of a firmware takes its root filesystem from the package, marks Setup Assistant done, and boots it once past the data migration. The result is a golden image under `.cache/emulator/golden.noindex/`, keyed by device, build and the emulator package. Each run after that clones it, so the first run is slow and the rest are not. The golden image's name is a link to a generation folder: a new golden image is built beside the old one and published by swapping the link, and a reader keeps the generation it holds. A generation that a new one replaces stays for `REVENANT_GENERATION_GRACE` seconds (an hour by default) and then goes once nothing holds it. A golden image of an older emulator package is retired when the new one is made, by the same rule.
 
 Several ports and sessions emulate at once. A boot takes one of the machine's slots. The number of slots is the larger of 1 and the smaller of `cores - 2` and `(total memory in MB - 4096) // 4800`, from the CPU count and the total memory. A session waits for a slot when all are taken, and a second session waits for a golden image being built rather than building it again.
 

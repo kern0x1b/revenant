@@ -4,7 +4,7 @@ import("core.base.process")
 import("apple.dyld")
 import("apple.macho")
 import("gdb")
-import("apple.firmware")
+import("workspace")
 import("byteorder")
 import("generations")
 local layout = import("apple.device_layout")
@@ -67,7 +67,7 @@ function root()
     if override and override ~= "" then
         return override
     end
-    return path.join(path.directory(dyld.root()), "emulator")
+    return path.join(workspace.home(), "emulator")
 end
 
 function host_cache(identifier, build)
@@ -98,40 +98,16 @@ function kernel(emulator, build)
     return output and output:match("abi: (%S+)")
 end
 
-function choose(devices, emulated, opt)
-    local known = {}
-    for _, device in ipairs(devices) do
-        known[device.identifier:lower()] = device
+function device_of(version, emulated)
+    local device = version:match("%+(.+)$")
+    if not device then
+        raise("the firmware version %s names no device after its +", version)
     end
-    local candidates = {}
-    if opt.device then
-        local device = known[opt.device:lower()] or raise("the firmware catalog knows no device %s", opt.device)
-        if not table.contains(emulated, device.identifier) then
-            raise("the emulator has no profile for %s; it emulates %s", device.identifier, table.concat(emulated, ", "))
-        end
-        candidates = {device}
-    else
-        for _, device in ipairs(devices) do
-            if firmware.architecture(device.platform) == opt.architecture and table.contains(emulated, device.identifier) then
-                table.insert(candidates, device)
-            end
-        end
+    local identifier = (device:gsub("%.", ","))
+    if not table.contains(emulated, identifier) then
+        raise("the emulator has no profile for %s; it emulates %s", identifier, table.concat(emulated, ", "))
     end
-    for _, device in ipairs(candidates) do
-        local chosen
-        for _, candidate in ipairs(device.firmwares) do
-            if dyld.compare_versions(candidate.version, opt.release) >= 0 and (not chosen or dyld.compare_versions(candidate.version, chosen.version) < 0) then
-                chosen = candidate
-            end
-        end
-        if chosen then
-            return {identifier = device.identifier, version = chosen.version, build = chosen.build}
-        end
-    end
-    if opt.device then
-        raise("%s has no firmware of release %s or later in the catalog; pass -r with a release it runs", opt.device, opt.release)
-    end
-    raise("no device the emulator emulates (%s) runs %s release %s or later; pass -d and -r", table.concat(emulated, ", "), opt.architecture, opt.release)
+    return identifier
 end
 
 function guest_path(rootfs, relative, opt)
@@ -1176,7 +1152,7 @@ function capacity()
 end
 
 function slots_folder()
-    return path.join(path.directory(dyld.root()), "emulator-slots")
+    return path.join(workspace.home(), "emulator-slots")
 end
 
 function crowded(load, cores)

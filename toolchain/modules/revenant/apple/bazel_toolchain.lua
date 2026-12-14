@@ -40,6 +40,10 @@ local CHECKED_RELEASE = "6.1.3"
 -- bazel_tools, apple_support and rules_cc then configure no toolchain of their own, which would run Xcode's tools.
 local NO_DETECTION = {"BAZEL_DO_NOT_DETECT_CPP_TOOLCHAIN=1", "BAZEL_NO_APPLE_CPP_TOOLCHAIN=1"}
 
+function checked_release()
+    return CHECKED_RELEASE
+end
+
 local function toolchain_module(name)
     return import(name, {rootdir = path.join(os.scriptdir(), ".."), anonymous = true})
 end
@@ -289,18 +293,13 @@ local function copy_modules(files, folder)
 end
 
 -- What the validation action of a link runs: the store's xmake, the addon's check, and the libraries it is checked
--- against. The libraries of the release are named whether they are held or not: the action fails naming them.
+-- against, from the firmware package of that release.
 local function write_import_check(repository, swift)
     copy_modules(IMPORT_CHECK, path.join(repository, "check", "tools"))
-    local dyld = toolchain_module("apple.dyld")
     local backports = toolchain_module("apple.device_layout").within(path.join(project.required_package("backports"):installdir(), "share", "root"), toolchain_module("apple.device_layout").lib("org.revenant.backports"))
-    local cache = path.join(dyld.root(), CHECKED_RELEASE, "dyld_shared_cache_armv7")
+    local cache = toolchain_module("apple.firmware").cache_of("armv7", CHECKED_RELEASE)
     write_paths(path.join(repository, "check"), "# Written by xmake bazel-toolchain: what the imports are checked with.",
                 {BACKPORTS = backports, CACHE = cache, LIBRARY_FOLDERS = library_folders(swift), XMAKE = os.programfile()})
-    if not os.isfile(cache) then
-        wprint("the imports of a build are checked against iOS %s, whose libraries are not at %s: run `xmake firmware --arch=armv7 fetch %s`, without which the check fails",
-               CHECKED_RELEASE, cache, CHECKED_RELEASE)
-    end
 end
 
 -- The program of a package the project required, or an empty string for one it did not: the Metal toolchain and air2es

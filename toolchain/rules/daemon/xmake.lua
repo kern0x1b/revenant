@@ -3,7 +3,7 @@ rule("daemon")
 
     on_load(function (target)
         target:set("kind", "binary")
-        target:add("packages", "ldid", "firmware-tools")
+        target:add("packages", "ldid")
     end)
 
     -- a daemon is installed under the device root's libexec unless its target names another folder; the system
