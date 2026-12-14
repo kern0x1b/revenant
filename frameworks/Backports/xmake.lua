@@ -696,6 +696,15 @@ local function host_tests(folder, tests, library, frameworks, options)
             for _, package in ipairs(options.packages or {}) do
                 add_packages(package)
             end
+            if options.boringssl then
+                before_build(function (target)
+                    local boringssl = import("@addon.revenant.workspace", {anonymous = true}).package_of("boringssl", true)
+                    local include = "-I" .. path.join(boringssl, "include")
+                    target:add("cflags", include)
+                    target:add("mflags", include)
+                    target:add("ldflags", path.join(boringssl, "lib", "libssl.a"), path.join(boringssl, "lib", "libcrypto.a"), {force = true})
+                end)
+            end
             for _, define in ipairs(options.defines or {}) do
                 add_defines(define)
             end
@@ -721,6 +730,9 @@ if not is_plat("iphoneos") then
         host_tests("Vision", {text = {"VNTextRecognizerCore.cpp", "VNTextRecognizer.mm", "VNGrayscale.m"}}, nil, {"Foundation", "Vision", "CoreImage", "CoreGraphics", "CoreVideo", "ImageIO"}, {extension = "mm", packages = {"tesseract", "leptonica", "tessdata"}, cxxflags = {"-std=c++20", "-Wno-deprecated-declarations"}, arguments = function (target, tests) return {path.join(tests, "data", "text"), path.join(target:pkg("tessdata"):installdir(), "share", "tessdata")} end})
     end
     host_tests("Vision", {rectangle = {"VNRectangleDetector.c", "VNRectangleImage.m", "VNConstants.m"}}, nil, {"Foundation", "Vision", "CoreImage", "CoreGraphics", "CoreVideo"}, {extension = "mm"})
+    host_tests("Network", {privacy = {"nw_connection.m", "nw12-core.m", "nw12-parameters.m", "nw14-privacy.m", "RevenantNWObjects.m", "RevenantNWSupport.c", "nw-default-context.c",
+                                      "../TLS/RevenantTLSEngine.m", "../TLS/SecProtocolOptions13_0.m", "../TLS/SecProtocolMetadata13_0.m", "../TLS/SecObjectWrappers12_0.m", "../TLS/SecObjectWrappersIdentity12_0.m"}},
+               nil, {"Foundation", "Network", "Security"}, {packages = {"boringssl"}, boringssl = true})
     host_tests("QuartzCore", QUARTZCORE_TESTS, "UIKit", {"Foundation", "QuartzCore", "CoreGraphics", "Metal"},
                {syslinks = {"sqlite3"}, defines = {"REVENANT_HOST_BUILD"}})
     host_tests("QuartzCore", {iosurface_contents = {"CALayer+IOSurfaceContents.m"}}, "Metal", {"Foundation", "QuartzCore", "CoreGraphics", "IOSurface"})
