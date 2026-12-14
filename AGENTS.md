@@ -28,6 +28,8 @@ revenant builds modern apps for old iOS devices (iPhone 3GS to 4S, iPad 1 and 2,
 - Fix the cause where it is: no stubs, hard-coded answers, special cases for one test, silenced errors or loosened checks.
 - Before every change, ask whether it is a crutch: a script doing by pattern what needs reading, a workaround, a
   hard-coded value, a special case, a copy of a standard tool, a manual step over a broken one. If it is, find another way.
+- A backport implements what iOS 6 lacks with what iOS 6 has. An error, no-op or fixed answer stands only where the
+  hardware is missing, and then it is the one Apple gives on that hardware.
 - Source files carry no comments, except licence notices and lines a tool reads.
 - Applications live outside revenant; an application changes its pin, never its source, to take a new revenant.
 - Upstream build scripts run as shipped and are never ported. Every upstream is pinned to an exact version.
