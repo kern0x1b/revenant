@@ -83,8 +83,7 @@ local function provision(device, settings, file, remote)
 end
 
 local function toolchain_version()
-    local folder = import("private.action.require.impl.repository").packagedir("revenant", {name = "revenant", rootdir = "addons"})
-    return import("revenant.apple.shared_runtime", {anonymous = true}).released_version(path.join(folder, "VERSION"), path.join(folder, "xmake.lua"))
+    return import("revenant.apple.shared_runtime", {anonymous = true}).release()
 end
 
 local function guest_stamp()

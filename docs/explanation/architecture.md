@@ -4,11 +4,11 @@ revenant has three layers. Every top-level folder belongs to one of them, and ev
 
 ## The three layers
 
-**Components** are our code. Each component is a folder with its own `xmake.lua`, which defines its targets and its tests: `frameworks/<Framework>` (Backports, Combine, SwiftUI, WebKit), and the `src/` of `toolchain/`. The emulator, the recompiler and the firmware tools are components of the same kind in their own repositories, [revenant-ios/emulator](https://github.com/revenant-ios/emulator), [revenant-ios/recompiler](https://github.com/revenant-ios/recompiler) and [revenant-ios/firmware-tools](https://github.com/revenant-ios/firmware-tools): revenant takes each as a package pinned to one of its commits. `agent-skills/` is a component of another shape: it holds skills and their tests, and no target of its own. A component builds its own sources and uses another component only through the build graph: `add_deps` for a target of the same checkout, or `add_packages` for a package. It never reaches into another component's folder by a path.
+**Components** are our code. Each component is a folder with its own `xmake.lua`, which defines its targets and its tests: `frameworks/<Framework>` (Backports, Combine, SwiftUI, WebKit), and the `src/` of `toolchain/`. The emulator, the recompiler and the firmware tools are components of the same kind in their own repositories, [revenant-ios/emulator](https://github.com/revenant-ios/emulator), [revenant-ios/recompiler](https://github.com/revenant-ios/recompiler) and [revenant-ios/firmware-tools](https://github.com/revenant-ios/firmware-tools): revenant takes each as a package pinned to one of its commits. A component builds its own sources and uses another component only through the build graph: `add_deps` for a target of the same checkout, or `add_packages` for a package. It never reaches into another component's folder by a path.
 
-**The package repository** holds external code and nothing else. A package is `packages/<letter>/<name>/`: the upstream by url and version or commit, our changes as `patches/` applied in order, and the build glue of an upstream that has no build files of its own (`port/`). The toolchain's inputs are packages too: llvm, swift, the iPhoneOS SDK, ld64 and the rest. `addons/<letter>/<name>/` is the one recipe that installs the addon itself.
+**The package repository** holds external code and nothing else. A package is `packages/<letter>/<name>/`: the upstream by url and version or commit, our changes as `patches/` applied in order, and the build glue of an upstream that has no build files of its own (`port/`). The toolchain's inputs are packages too: llvm, swift, the iPhoneOS SDK, ld64 and the rest. 
 
-**The addon and the toolchain** are `toolchain/`, the xmake addon `revenant`. It holds the `apple-ios` toolchain, the rules that build an app, a daemon, a tweak, a library or Swift code, the checks that run against a built binary, and the `deb` and `emulate` plugins. Stock xmake installs it from `addons/r/revenant/xmake.lua`, which pins a commit; inside the checkout, the root `pin.lua` includes `toolchain/` directly, and `REVENANT_TOOLCHAIN` names another location for it. Nested projects (the frameworks, the tools and the packages) take the toolchain through `pin.lua` too.
+**The addon and the toolchain** are `toolchain/`, the xmake addon `revenant`. It holds the `apple-ios` toolchain, the rules that build an app, a daemon, a tweak, a library or Swift code, the checks that run against a built binary, and the `deb` and `emulate` plugins. Stock xmake installs it from the toolchain's own addon, made at extraction; inside the checkout, the root `pin.lua` includes `toolchain/` directly, and `REVENANT_TOOLCHAIN` names another location for it. Nested projects (the frameworks, the tools and the packages) take the toolchain through `pin.lua` too.
 
 ## What each top-level folder is
 
@@ -18,10 +18,9 @@ revenant has three layers. Every top-level folder belongs to one of them, and ev
 | `LICENSES/`, `REUSE.toml` | | every licence text once, and which paths each covers |
 | `xmake.lua`, `pin.lua` | | the one build graph, and the pin that takes the toolchain into it |
 | `docs/` | | all documentation, by kind and then by component |
-| `frameworks/`, `agent-skills/` | components | our code |
+| `frameworks/` | components | our code |
 | `toolchain/` | addon | the addon `revenant`, and the `src/` of the tools and shims it builds |
 | `packages/` | package repository | external code, by letter and name |
-| `addons/` | package repository | the recipe that installs the addon |
 
 ## How it fits together
 
@@ -32,7 +31,6 @@ revenant has three layers. Every top-level folder belongs to one of them, and ev
         |  add_packages (a package, by name)
         v
   package repository        packages/<l>/<name>/   url + commit, patches/, port/
-  (external code)           addons/<l>/<name>/     the addon's recipe
         |
         |  add_requires("revenant@<name>")
         v
@@ -43,7 +41,7 @@ revenant has three layers. Every top-level folder belongs to one of them, and ev
 
 An app built by a project outside this checkout takes our libraries in two ways, and each one is standard xmake.
 
-1. **The addon**, which supplies the toolchain and the rules (`includes("@addon/revenant/apple-ios")`, `add_rules("revenant::app")`). It is stock xmake's `add_addons("revenant ...")`, from the pinned commit in `addons/r/revenant/xmake.lua`.
+1. **The addon**, which supplies the toolchain and the rules (`includes("@addon/revenant/apple-ios")`, `add_rules("revenant::app")`). It is stock xmake's `add_addons("revenant ...")`, once the toolchain's own addon is made at extraction.
 2. **The packages of our components**, which the checkout writes with `xmake package`. The package action builds each target and writes a package per target into `<dir>/packages/<letter>/<name>/`, with an `xmake.lua` whose `on_fetch` returns the libraries, the link directories and the include directories. The outside project names that directory as a repository and requires the package. This is the shape; the package names are the target names in lower case:
 
 ```lua
@@ -81,7 +79,7 @@ The rules behind this layout, and the check that enforces each, are in [placemen
 No tool checks these rules; review holds a change to them.
 
 - **Top-level folders.** Only the folders the repository already has are allowed at the top. A new one is a deliberate change, visible in review.
-- **Recipes.** `packages/<letter>/<name>/` holds `xmake.lua`, `patches/` (`.patch` files only) and `port/` (build files only: `project.lua`, `config.h`, Lua files and `.exp` lists, no folders). `addons/<letter>/<name>/` holds `xmake.lua` only.
+- **Recipes.** `packages/<letter>/<name>/` holds `xmake.lua`, `patches/` (`.patch` files only) and `port/` (build files only: `project.lua`, `config.h`, Lua files and `.exp` lists, no folders).
 - **Scripts.** No tracked file ends in `.py`, and there is no shell script or `Makefile`. A file that starts with `#!` is not kept, and a maintainer script under a `DEBIAN/` folder is exempt.
 - **Tools and tests** are Lua, run as `xmake l -P . <script>` and `xmake test -P .`. A script that needs a system program calls it with `os.iorunv` or `os.execv`. No check reads this rule.
 - **Addon modules.** Outside `toolchain/`, a file imports an addon module as `import("revenant.<module>")`. Code inside `toolchain/` imports its own modules by path.

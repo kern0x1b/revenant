@@ -40,4 +40,3 @@ usage with `--help`.
 | `carry_audit.lua` | Lists the files whose port markers differ from a reference tree. |
 | `symbol_check.lua` | Compares the engine's imported symbols and exported classes with `frameworks/WebKit/tests/data/carry-symbols.txt`. `--pin` records the rejected imports and this build's exported classes in the baseline, once each has been checked on the device. |
 | `required_encodings.lua` | Writes `frameworks/WebKit/tests/host/required-encodings.txt`, read from `TextCodecICU.cpp`. |
-| `check_cacert.lua` | Checks the application's trust store against the reviewed hash. |

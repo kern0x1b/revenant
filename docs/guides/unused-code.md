@@ -27,6 +27,6 @@ searched.
 1. Confirm the file or the function is on the base the removal is made from: `git cat-file -e origin/main:<path>`. A
    path that is not on the base is not removed by the change.
 2. Search the tree after the removal with each form above.
-3. Run the tests of the area: `xmake test -P . 'repository/*'`, and the suite of the area. A package that no local
+3. Run the suite of the area. A package that no local
    test builds is not proved by these, so build it as well.
 4. Put the search in the commit message in one sentence: which forms were searched, and where.

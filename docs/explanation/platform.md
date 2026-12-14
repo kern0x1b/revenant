@@ -55,4 +55,4 @@ Nothing in the repository refuses a tracked path that contains the application's
 ## What is worked on
 
 The toolchain and the backports. The emulator and the recompiler are in their own repositories, taken as packages pinned to a commit. SwiftUI, Combine,
-WebKit and the agent skills are frozen: their code stays and builds, and only the shared layout is applied to them.
+WebKit is frozen: its code stays and builds, and only the shared layout is applied to it.

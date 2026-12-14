@@ -77,8 +77,7 @@ library it was linked with, so the two modules do not collide.
   system's symbol, looked up in the system image's handle (`dlsym`), and a global takes the system's value at load. It is tested on a
   host with a fake system image, not on a device. A C function or global that `src/` implements links from `src/` and shadows the
   system's; a Swift stub has no forwarder.
-- Not built: a Swift forwarder, and a real-path install of an absent framework (Metal in
-  [open members](backports-open-members.md)).
+- Not built: a Swift forwarder, and a real-path install of an absent framework (Metal).
 - Not measured on a device: the load order and the failure of a missing non-weak symbol at launch or at first call, the native load
   set and its resident size, C shadowing on iOS 7 and later, and whether a Metal load command is left in a translated binary built
   with a weak Metal framework.

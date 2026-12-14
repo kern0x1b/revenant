@@ -1,13 +1,11 @@
 import("bundle")
 import("signing")
-import("dyld")
 import("located")
 import("core.base.json")
 import("byteorder", {rootdir = path.join(os.scriptdir(), "..")})
 local layout = import("device_layout", {anonymous = true})
 
 local INSTALLED_VERSION = path.join(os.scriptdir(), "..", "..", "..", "VERSION")
-local ADDON = path.join(os.scriptdir(), "..", "..", "..", "..", "addons", "r", "revenant", "xmake.lua")
 
 -- The identity of a runtime package, the same for every architecture of one build: a universal app ships one fat
 -- library under one install name, so the name cannot be xmake's buildhash, which folds in the architecture. It is the
@@ -33,21 +31,19 @@ function package_name(kind, key)
     return "org.revenant." .. kind .. "-" .. key:sub(1, 8)
 end
 
-function released_version(installed, recipe)
-    if os.isfile(installed) then
-        return io.readfile(installed):trim()
+function released_version(installed)
+    if not os.isfile(installed) then
+        raise("%s names no release of the toolchain", installed)
     end
-    local released
-    for version in io.readfile(recipe):gmatch('add_versions%("v(%d[%d%.]*)"') do
-        if not released or dyld.compare_versions(version, released) > 0 then
-            released = version
-        end
-    end
-    return assert(released, "the addon recipe names no Revenant release")
+    return io.readfile(installed):trim()
+end
+
+function release()
+    return released_version(INSTALLED_VERSION)
 end
 
 function package_version(buildhash)
-    return released_version(INSTALLED_VERSION, ADDON) .. "+" .. hash.strhash128(buildhash .. ";" .. layout.root()):sub(1, 8)
+    return release() .. "+" .. hash.strhash128(buildhash .. ";" .. layout.root()):sub(1, 8)
 end
 
 function folder_of(name)

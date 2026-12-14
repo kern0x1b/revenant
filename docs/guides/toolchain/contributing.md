@@ -16,7 +16,6 @@ What the toolchain is, and why it is built this way, is in [design](../../explan
 
 | Path | Holds |
 | --- | --- |
-| `../addons/r/revenant/xmake.lua` | the package that installs the addon `revenant` for `add_addons` |
 | `toolchains/apple-ios/` | the `apple-ios` toolchain: the compilers, SDK and flags every target gets |
 | `rules/` | the target rules: `app`, `apple-ios`, `check`, `daemon`, `library`, `macro`, `rust`, `swift`, `tweak` |
 | `includes/apple-ios/`, `includes/emulate/` | what a port includes: `revenant::apple-ios` and `revenant::emulate` |

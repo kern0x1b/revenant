@@ -199,8 +199,6 @@ its history.
 | `frameworks/Backports`, `SwiftUI`, `Combine`, `WebKit` | `revenant/` | `src/air2es` goes to `rewind/` (a Metal shader compiler step) |
 | `frameworks/ReactNative` | `retronative/` (the build side); what is a system API goes to revenant | see [React Native](#retronative) |
 | `packages/` | `<product>/packages/` of the product whose code requires each package; a package nothing requires is deleted | decided by the `add_requires` graph, not by hand |
-| `addons/r/revenant` | `rewind/` | the addon is Rewind's own project | |
-| `agent-skills/`, `.claude/skills/` | `.claude/skills/` at the top, one skill per product task | AGENTS.md keeps agent files at the top |
 | `docs/` | each product folder's own `docs/`, by the same Diátaxis kinds | the documents about one application (Telegram surveys) are deleted |
 | `LICENSES/`, `REUSE.toml`, `AGENTS.md`, `README.md`, `CONTRIBUTING.md`, `SECURITY.md` | stay at the top; each product folder adds its own `README.md` and `AGENTS.md` | |
 | `private/tmp`, `device.iphone.env`, `device.ipad.env` | deleted; device settings are the user's, outside git | |
@@ -213,13 +211,12 @@ The packages by owner, as their users stand today (the `add_requires` graph deci
 - **emulator:** `dynarmic`, `glslang`, `spirv-cross`, `swiftshader` (until Metal replaces it).
 - **recompiler:** `rellume`.
 - **React Native:** `react-native*`, `expo-*`, `hermes`, `folly`, `glog`, `fmt`, `double-conversion`,
-  `fast_float`, `boost`, `yoga`, `node`, `lottie-react-native`, `socketrocket`, `sdwebimage*`,
-  `unimodules-app-loader`.
+  `fast_float`, `boost`, `yoga`, `node`, `lottie-react-native`, `socketrocket`, `sdwebimage*`.
 - **revenant:** `swift-runtime`, `webkit`, `icu`, `boringssl`, `combine`, `swift-crypto`, `swift-system`,
   `tesseract`, `tessdata`, `leptonica`, `ggml`, `zxing-cpp`, `zxingobjc`, `dav1d`, `ffmpeg`, `ffmpeg-hevc`,
   `libwebp`, `woff2`, `brotli`, `lz4`, `libxml2`, `libxslt`, `libpsl`, `micro-ecc`, `monocypher`, `box2d`,
   `wasm3`, and the rest whose only users are frameworks.
-- **an application's own, not ours:** `td`, `vpx`, `opus`, `mozjpeg` and any package only one application uses.
+- **an application's own, not ours:** `vpx`, `opus` and any package only one application uses.
   They leave for that application or for xmake-repo.
 - **deleted:** the 28 recipes with no url (our own code as packages), `libcxx`, `xmake`.
 

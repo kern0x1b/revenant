@@ -258,8 +258,7 @@ it fails to compile against the backport rather than running with a fake:
   `frameworks/Backports/tests/markdown_parser_oracle_test.lua` builds the parser on the host next to the host's own
   `NSAttributedString(markdown:)` and requires the two to agree on `frameworks/Backports/tests/device_probe/markdown_corpus.txt`, on
   `markdown_url_corpus.txt` (parser side only), on the short `<!--` strings, and on fuzzed sources. Behaviour that is a
-  defect of cmark-gfm 0.29 or of Apple's fork is copied on purpose and listed in
-  `docs/explanation/backports/floor-surfaces.md`. One difference is not the parser's: the URL object. iOS 6's `NSURL` is
+  defect of cmark-gfm 0.29 or of Apple's fork is copied on purpose. One difference is not the parser's: the URL object. iOS 6's `NSURL` is
   stricter than the host's and does not do its IDNA mapping, so some strings of `markdown_url_corpus.txt` give the same text
   and runs but a different `NSLink`, or none, on the device. The link destinations come from the `NSURL` backport
   (`revenant_url_reference`), so a space in a host shows as `%20`.
@@ -337,9 +336,7 @@ arrive through the bridge URL that the policy delegate intercepts. The shim and 
 evaluated from `webView:didClearWindowObject:forFrame:` in the main frame. The UI, form and download delegates are not
 wired yet: the UIKit delegate, the keyboard and the touch path are the next increment. Not run on a device: the `dlopen`
 of the prefixed frameworks, the order of `didClearWindowObject` against page scripts and the tiling mode are unverified.
-`WKSecurityOrigin` is not in the sources. `docs/explanation/backports-open-members.md` lists the open items.
-
-The large members still open, with a design note for each, are in `docs/explanation/backports-open-members.md`.
+`WKSecurityOrigin` is not in the sources.
 
 `WidgetKit` and `WidgetCenter` are provided by the Swift overlay. `PassKitBackports` provides `PKPaymentNetworkAmex`,
 `PKPaymentNetworkDiscover`, `PKPaymentNetworkMasterCard` and `PKPaymentNetworkVisa`.

@@ -13,11 +13,10 @@ top is the only agent file; the layout is spelled out there:
 | `frameworks/Combine/` | Combine down to iOS 6, armv7 (module `Combine`) |
 | `frameworks/Backports/` | newer Apple frameworks backported to iOS 6: Objective-C and Swift libraries, each built by its target |
 | [`recompiler`](https://github.com/revenant-ios/recompiler) | static recompiler of arm64 iOS applications into armv7 binaries for iOS 6, in its own repository; the package `packages/r/recompiler` builds it |
-| `agent-skills/` | skills for coding agents that build modern apps for old iOS |
 | `frameworks/WebKit/` | a current WebKit built for armv7 (the engine is `packages/w/webkit`: upstream at a commit plus the port's patches) |
 
 Names: the repository and the platform are revenant; a folder is named for what it holds (`toolchain/`,
-`agent-skills/`); a group of products is named by its role (`frameworks/`); a member that implements
+`docs/`); a group of products is named by its role (`frameworks/`); a member that implements
 an Apple framework is named after that framework (`frameworks/SwiftUI`, `frameworks/Combine`, `frameworks/WebKit`).
 
 Applications built on the platform are not members and are not named here: they live outside it and consume the
@@ -34,9 +33,7 @@ xmake test -P .
 ```
 
 `xmake show -P .` must print `plat: macosx` before the host tests run. Packages are built on this machine and kept in
-xmake's global folder. The first configure on a machine downloads LLVM and builds Swift and ld64 from source, which takes hours. `xmake test -P .` runs every host test. The repository checks run in
-seconds; the light toolchain suites need no package builds. `xmake test -P . 'repository/*'` runs the
-copied-text and credential checks. The suites and what runs where:
+xmake's global folder. The first configure on a machine downloads LLVM and builds Swift and ld64 from source, which takes hours. `xmake test -P .` runs every host test. The light toolchain suites need no package builds. The suites and what runs where:
 [the toolchain's tests](docs/reference/toolchain/tests.md). The same steps, from a clean clone to a built Backports library, are in [the getting-started guide](docs/guides/getting-started.md).
 
 ## One xmake project
