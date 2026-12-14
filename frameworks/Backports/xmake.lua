@@ -27,7 +27,7 @@ add_requires("revenant@iphoneos-firmware 6.0+iPod4.1", {alias = "iphoneos-firmwa
 add_requires("revenant@iphoneos-firmware 6.1.3+iPhone4.1", {alias = "iphoneos-firmware-armv7-6.1.3", host = true})
 
 if is_plat("iphoneos") then
-    for _, package in ipairs(backports_requires(LIBRARIES, component == "")) do
+    for _, package in ipairs(backports_requires(LIBRARIES)) do
         add_requires(package.requirement, {alias = package.name, configs = package.configs})
     end
 end
