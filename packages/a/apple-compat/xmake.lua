@@ -1,5 +1,5 @@
 package("apple-compat")
-    set_homepage("https://github.com/kern0x1b/revenant/tree/main/toolchain")
+    set_homepage("https://github.com/revenant-ios/revenant/tree/main/toolchain")
     set_description("What a current library calls and an old Apple system does not have, provided as hidden definitions linked into the image that calls them")
     set_license("MIT")
     set_policy("package.strict_compatibility", true)
