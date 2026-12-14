@@ -10,7 +10,7 @@ These run on the build machine. Only the compiler runtimes reach the device.
 
 | Package | Version | What it is |
 | --- | --- | --- |
-| `llvm` | clang 23.1.3 | the compilers and the runtime that every architecture is built with, without Xcode |
+| `llvm` | clang 21.1.6 | the compilers and the runtime that every architecture is built with, without Xcode; the release archive of revenant-ios/llvm-project, downloaded and not built here |
 | `swift` | 6.4.0 | the Swift compiler, built from the sources of its own tag |
 | `swift-bootstrap` | 6.4.0 | the swift.org release that builds the compiler, cut to the driver and frontend |
 | `swift-syntax` | | the SwiftSyntax library for a port's macro plugin |
@@ -141,7 +141,7 @@ The source of a package is a pinned archive: `add_urls` with `add_versions(versi
 
 The recipe helpers in `toolchain/modules/revenant/package_recipes.lua` shape the folders:
 
-- `own_cache(package)`, called from `on_source`, gives a request of the recipe a cache folder of its own. The folder is named by a hash of the platform, the architecture, the requested version, the configs and every file of the recipe's folder. `llvm`, `libcxx`, `swift-runtime` and `swift` call it, because they patch their sources. Requests that differ only in the version of a dependency share the folder, since the folder is named before the dependencies are resolved.
+- `own_cache(package)`, called from `on_source`, gives a request of the recipe a cache folder of its own. The folder is named by a hash of the platform, the architecture, the requested version, the configs and every file of the recipe's folder. `libcxx`, `swift-runtime` and `swift` call it, because they patch their sources. Requests that differ only in the version of a dependency share the folder, since the folder is named before the dependencies are resolved.
 - Every other recipe works in the folder xmake gives it.
 - `place_resource(package, name, folder)` moves the one folder of a resource's archive to `folder`, where a build looks for its source tree.
 - `take_resource(package, name)` moves a resource into the build tree.

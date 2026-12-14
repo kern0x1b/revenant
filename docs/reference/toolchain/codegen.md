@@ -20,7 +20,7 @@ are never times.
 | Backports | `set_optimize("smallest")`, `-Os -fvisibility=hidden`, ARC on the Objective-C libraries | `frameworks/Backports/xmake.lua` |
 | Combine | `set_optimize("fastest")` for C and `-O` for Swift | `frameworks/Combine/xmake.lua`, `packages/c/combine/xmake.lua` |
 | WebKit | `faster` (`-O2`) and `smallest` per target; WebCore `-Oz` behind `WEBKIT_IOS6_SIZE_OPTIMIZED`; the interpreter `-O3` | `frameworks/WebKit/xmake.lua` |
-| llvm, the compiler (host build) | `CMAKE_BUILD_TYPE=Release`, targets `ARM;AArch64`, no `LLVM_ENABLE_LTO` | `packages/l/llvm/port/inputs.lua` (`compiler.configure`) |
+| llvm, the compiler (host) | not built here: the release archive of revenant-ios/llvm-project, built by that fork's workflow (`.github/workflows/ios.yml`) with its own flags | `packages/l/llvm/xmake.lua` (`add_urls`, `add_versions`) |
 | libcxx | `-mllvm -hot-cold-split=false`, `-D_LIBCPP_NO_UTIMENSAT`, CMake Release | `packages/l/libcxx/xmake.lua` |
 | ICU | `-O2`, with `-femulated-tls` where the toolchain asks for emulated TLS | `packages/i/icu/xmake.lua` |
 | libvpx | `-O2` | `packages/v/vpx/xmake.lua` |

@@ -36,7 +36,7 @@ The index is written to `.cache/cache-index/`: one file per release of the names
 
     xmake l -P . toolchain/tools/order_file/order_file.lua --llvm-bin DIR [--image NAME] BLOCK-PROFILE BINARY OUTPUT
 
-`DIR` is the `bin` folder of the llvm package with its `libraries` config, which installs `llvm-nm` and `llvm-objdump` beside clang. `BINARY` is the host copy of the program the run executed, and `--image` is the name the profile gives it (its basename, by default). The symbols come from `llvm-nm -n` and the `__TEXT` base from `llvm-objdump --private-headers`. The packaged test `toolchain_packages/order_file_test` builds a program, writes a profile for it and checks the order that comes out. Its use is in [the optimisation reference](optimisation.md).
+`DIR` is the `bin` folder of the llvm package, which installs `llvm-nm` and `llvm-objdump` beside clang. `BINARY` is the host copy of the program the run executed, and `--image` is the name the profile gives it (its basename, by default). The symbols come from `llvm-nm -n` and the `__TEXT` base from `llvm-objdump --private-headers`. The packaged test `toolchain_packages/order_file_test` builds a program, writes a profile for it and checks the order that comes out. Its use is in [the optimisation reference](optimisation.md).
 
 ## library_versions
 

@@ -30,7 +30,7 @@ Times come only from the device.
 
 ## Open work
 
-1. Profile-guided optimisation: the `llvm` package needs the iOS profile runtime, a training harness, and a merge with a matching
+1. Profile-guided optimisation: the `llvm` fork needs the iOS profile runtime in its release archive, a training harness, and a merge with a matching
    `llvm-profdata`. It is accepted only when a device measurement of the A5 shows the profiled build faster.
 2. Order files for the ports: a checked-in list per port, built from an emulated launch, and a device measurement of the ordered
    build on an iPhone 4S.

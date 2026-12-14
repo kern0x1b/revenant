@@ -15,8 +15,8 @@ figure is a guest count from the emulator, not a time on an A5.
   image that hold an executed block, with the image's `__TEXT` at `0x4000`. The block profile itself slows a run and changes
   the page-miss count, so it is used only for the set of pages an execution touches.
 - **Text size**: the `__text` section of the binary, from `size -m`.
-- **Toolchain**: the `llvm` package (clang 23.1.3) and the iPhoneOS SDK from the store. The iOS profile runtime is not part
-  of the `llvm` package; the profile runtime is built from compiler-rt sources of the same release.
+- **Toolchain**: the `llvm` package (clang 21.1.6) and the iPhoneOS SDK from the store. The iOS profile runtime is not part
+  of the `llvm` archive.
 
 ## Profile-guided optimisation on zlib
 

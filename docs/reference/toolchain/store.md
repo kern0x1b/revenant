@@ -67,7 +67,7 @@ Every `require` writes `users/<hash of the project folder>.txt` before it fetche
 
     {
         project = "<the project folder, absolute>",
-        sets = {["iphoneos/armv7"] = {["l/llvm/23.1.3/<hash>"] = <time of the require>}}
+        sets = {["iphoneos/armv7"] = {["l/llvm/21.1.6/<hash>"] = <time of the require>}}
     }
 
 A set is one platform and architecture. A `require` of the whole project replaces its set once it succeeds. A `require` of

@@ -15,7 +15,7 @@ How the toolchain reaches the SwiftPM and Bazel builds of an application is in [
 
 ## Why the compiler is clang from `llvm`
 
-Xcode is not needed. The Command Line Tools supply only a few tools the toolchain still calls, `strip` among them; the compiler is clang 23, built by the `llvm` package with its own runtime. Using one compiler for every release means one set of behaviour to test, and the flags for an old release (`-mlinker-version`, emulated TLS, the minimum OS version) are the toolchain's to set rather than Xcode's to choose.
+Xcode is not needed. The Command Line Tools supply only a few tools the toolchain still calls, `strip` among them; the compiler is clang 21.1.6, the release archive of the `llvm` package (the LLVM of Swift 6.4.0 with our patches), with its own runtime. Using one compiler for every release means one set of behaviour to test, and the flags for an old release (`-mlinker-version`, emulated TLS, the minimum OS version) are the toolchain's to set rather than Xcode's to choose.
 
 ## Why the SDK is patched
 
@@ -69,7 +69,7 @@ The platform runs applications on the iPhone 4S and the iPad 2: an Apple A5 (two
 - Code is efficient by design: the right algorithm and data layout first, then no needless allocation, copying, locking, dynamic dispatch or system call on a hot path. Where Apple's implementation is known (its open source, or a measured release), ours is at least as fast on the A5, and faster where Apple's was tuned for other hardware.
 - A claim about speed is a measurement, and the device is the reference. The emulator gives guest instruction and call counts, which compare two versions of the same code and are never reported as times. Host timings compare only versions of the same code on the same host.
 - Build settings for the device are chosen by measurement on the A5 (CPU tuning, optimisation level, LTO, dead-stripping, Swift's optimisation mode), not inherited from a default made for other hardware.
-- The compiler is part of the work. An optimisation the A5 needs and LLVM or Swift lacks is a patch on the `llvm` or `swift` package, tested and upstreamable like any other patch.
+- The compiler is part of the work. An optimisation the A5 needs and LLVM or Swift lacks is a commit on the patched branch of the llvm fork or a patch on the `swift` package, tested and upstreamable like any other patch.
 - Memory counts as speed. A working set that pushes an application out of 512 MB is a defect. Backports answer memory warnings by releasing what can be made again, as iOS does.
 - The bar is an application that runs well, not one that starts: smooth scrolling and animation, no stalls on the main thread, no crashes, memory within the device's, and the look its authors designed. The levers on an application are the Backports libraries and runtimes it links and the toolchain that builds it; its source is never changed (see [the test of an application](../platform.md#the-test-of-an-application)).
 
