@@ -4,8 +4,8 @@ package("swift")
     set_description("The Swift compiler of a release, built from its sources with the changes an iOS older than the compiler's own minimum needs: the frontend takes a Swift runtime the program carries, and the driver stops refusing those releases")
     set_license("Apache-2.0 WITH Swift-exception")
 
-    add_urls("https://github.com/revenant-ios/swift/archive/b67e59b3573c4f423ef732270409993ca1aaca3d.tar.gz")
-    add_versions("6.4.0", "36d942db044229891ac7880bf665711bc264f53ecff4ceaa98fc16aafc0be8dc")
+    add_urls("https://github.com/revenant-ios/swift/archive/af22a701451b11400cbe4276c2f7a1f7bf6273ce.tar.gz")
+    add_versions("6.4.0", "b6f817524478f5ed4eac9deea3c1b23db9ea25861d6717ed229e5236d97b4ed7")
 
     -- the rest of the release, each at its tag swift-6.4.0-RELEASE, but for
     -- swift-argument-parser (1.6.2) and swift-toolchain-sqlite (1.0.7); the name
@@ -21,8 +21,8 @@ package("swift")
     add_resources("6.4.0", "swift-experimental-string-processing",
                   "https://github.com/swiftlang/swift-experimental-string-processing/archive/bf9cd9a0cfb0481f0825509aeb81ff3135bac250.tar.gz",
                   "5579ce5ca464037f2d3247ea52228693ea853892b18f3157402afe904270a7fe")
-    add_resources("6.4.0", "swift-driver", "https://github.com/revenant-ios/swift-driver/archive/e41b239f127f610b96abbc3406808672da1f88ee.tar.gz",
-                  "5abc02c3516a9705acb2e9879ab36573689288fab25241f1da8c17b8e73eedd7")
+    add_resources("6.4.0", "swift-driver", "https://github.com/revenant-ios/swift-driver/archive/aa3701d7549f9464ea67549b5b01ff9142a55be0.tar.gz",
+                  "5871f42ba839c28a1f25bf2c2701e7f9d3d356894dab4e1b63cfbb7db058ce13")
     add_resources("6.4.0", "llbuild", "https://github.com/swiftlang/swift-llbuild/archive/ab6421207b9e4971c94e97c5832a3d8a4cae9092.tar.gz",
                   "5e6fffe629dc64dfb68598ee4fe900d09fdf0a0276e2c474b1c344ce30a0fb30")
     add_resources("6.4.0", "swift-tools-support-core",
@@ -176,8 +176,8 @@ package("swift")
                       path.join(folder, "generic.swift")}
         local frontend = path.join(package:installdir("bin"), "swift-frontend")
         local refused = try { function () os.vrunv(frontend, argv); return true end }
-        assert(not refused, "the frontend must refuse a feature of this Swift release at iOS 6.0 without -bundled-swift-runtime")
-        os.vrunv(frontend, table.join(argv, {"-bundled-swift-runtime"}))
+        assert(not refused, "the frontend must refuse a feature of this Swift release at iOS 6.0 without -current-swift-runtime")
+        os.vrunv(frontend, table.join(argv, {"-current-swift-runtime"}))
         os.tryrm(folder)
 
         local floor = os.tmpfile() .. ".dir"
