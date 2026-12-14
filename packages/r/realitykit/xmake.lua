@@ -9,10 +9,9 @@ package("realitykit")
     add_configs("sources", {description = "The digest of this recipe and the module's sources, so a changed declaration is a different package.", default = realitykit_sources_digest, type = "string", readonly = true})
 
     on_load("iphoneos", function (package)
-        local toolchain = assert(package:toolchains(), "realitykit is built with the apple-ios toolchain")[1]
-        toolchain:load()
-        if tonumber(toolchain:config("deployment"):match("^(%d+)")) < 8 then
-            raise("realitykit is not yet backported to iOS below 8, and this build targets iOS %s: its SceneKit and UIKit parts are open, see the open gaps in frameworks/Backports/README.md", toolchain:config("deployment"))
+        local deployment = import("revenant.apple.architectures", {anonymous = true}).package_deployment(package)
+        if tonumber(deployment:match("^(%d+)")) < 8 then
+            raise("realitykit is not yet backported to iOS below 8, and this build targets iOS %s: its SceneKit and UIKit parts are open, see the open gaps in frameworks/Backports/README.md", deployment)
         end
         package:add("deps", "revenant@swift-runtime", {alias = "swift-runtime"})
         package:add("deps", "revenant@realityfoundation", {alias = "realityfoundation"})

@@ -9,10 +9,9 @@ package("apple-compat")
     add_configs("sources", {description = "The digest of this recipe and the shims it compiles, so a changed shim or recipe is a different package.", default = apple_compat_sources_digest, type = "string", readonly = true})
 
     on_load("iphoneos", function (package)
-        local toolchain = assert(package:toolchains(), "apple-compat is built with the apple-ios toolchain")[1]
-        toolchain:load()
+        local architectures = import("revenant.apple.architectures", {anonymous = true})
         local compat = import("revenant.apple.compat", {anonymous = true})
-        local symbols, sharing = compat.needed(toolchain:config("deployment"))
+        local symbols, sharing = compat.needed(architectures.package_deployment(package))
         package:data_set("provided", symbols)
         package:data_set("process_wide", sharing)
         if #symbols > 0 then

@@ -5,23 +5,21 @@ local TOOLS = {
 
 import("core.project.project")
 
--- The strip of the cctools-strip package, which strips linked images. Every strip of a build runs this one, so none
--- comes from the host Xcode.
 function strip_program()
     local package = project.required_package("strip")
-    if not package or not package:installdir() then
-        raise("the cctools-strip package is required but has no install folder in this configuration: configure again, so xmake installs it")
+    local program = package and path.join(package:installdir({readonly = true}), "bin", "strip")
+    if not program or not os.isfile(program) then
+        raise("the cctools-strip package is required but has no strip in its install folder in this configuration: configure again, so xmake installs it")
     end
-    return path.join(package:installdir(), "bin", "strip")
+    return program
 end
 
-local function explanation(name, version, used)
-    return string.format("the %s %s package is required but has no install folder in this configuration, so the apple-ios toolchain has no path for %s "
-                         .. "(a nil folder would become the text 'nil/...' in a flag, and the compiler would say 'invalid linker name'). "
+local function explanation(name, version, program, used)
+    return string.format("the %s %s package is required, but %s does not exist, so the apple-ios toolchain has no tool for %s. "
                          .. "Either this cache does not hold the build of it that this checkout asks for (its key covers the recipe and its patches, "
                          .. "so a cache made before a change to them holds the older key only), or it was registered without being located (--require=n). "
                          .. "Install it first, by a configure that installs requirements, and configure again",
-                         name, version, used)
+                         name, version, program, used)
 end
 
 local function resolve(toolchain, required, strict)
@@ -30,13 +28,13 @@ local function resolve(toolchain, required, strict)
         local package = required[name]
         local version = toolchain:config(name)
         if package and version then
-            local folder = package:installdir()
-            if folder then
-                found[name] = path.join(folder, TOOLS[name].tool[1], TOOLS[name].tool[2])
+            local program = path.join(package:installdir({readonly = true}), TOOLS[name].tool[1], TOOLS[name].tool[2])
+            if os.isfile(program) then
+                found[name] = program
             else
                 absent[name] = version
                 if strict then
-                    raise("%s", explanation(name, version, TOOLS[name].used))
+                    raise("%s", explanation(name, version, program, TOOLS[name].used))
                 end
             end
         end
