@@ -187,7 +187,8 @@ its history.
 | `toolchain/tools/deb_check.lua`, `order_file`, `assets_extract`, `sdk_inventory.lua`, `library_versions.lua` | `rewind/` | `sdk_inventory` reads the firmware package |
 | `toolchain/src/apple-compat` | `revenant/` (`frameworks/Backports` libSystem) | one definition, reached through the gateway |
 | `toolchain/src/swift-runtime` (overlays) | `revenant/` | the Swift runtime is a system library |
-| `toolchain/src/iphoneos-sdk`, `bazel`, `rust`, `assets-extract`, `render-png`, `firmware-tools` | `rewind/` | `iphoneos-sdk` keeps only the start files; Apple's SDK is not rewritten |
+| `toolchain/src/iphoneos-sdk`, `bazel`, `rust`, `assets-extract`, `render-png` | `rewind/` | `iphoneos-sdk` keeps only the start files; Apple's SDK is not rewritten |
+| `firmware-tools/` | its own repository, `revenant-ios/firmware-tools` | the package `packages/f/firmware-tools` builds it at a pinned commit |
 | `toolchain/src/guest-memory` | `relic/` | a guest helper |
 | `toolchain/src/swift-embedded` | `revenant/` if a framework uses it, else deleted | decided by its users at the move |
 | `toolchain/tests` | `rewind/`, minus the tests of deleted modules | |
@@ -492,13 +493,13 @@ does not choose it.
 
 #### Our code as targets
 
-Removed: the 30 recipes with no url (`activitykit`, `air2es`, `appintents`, `apple-compat`, `authenticationservices`,
-`backports`, `cloudkit`, `createml`, `cryptokit`, `emulator-guest`, `emulator`, `firmware-tools`, `iosurface`,
+Removed: the 29 recipes with no url (`activitykit`, `air2es`, `appintents`, `apple-compat`, `authenticationservices`,
+`backports`, `cloudkit`, `createml`, `cryptokit`, `emulator-guest`, `emulator`, `iosurface`,
 `musickit`, `network`, `realityfoundation`, `realitykit`, `render-png`, `spatial`, `storekit`, `swift-data`,
 `swift-embedded`, `swiftui`, `tipkit`, `translation`, `uniformtypeidentifiers`, `weatherkit`, `webkit-engine`,
 `widgetkit`, `metal-toolchain`), `wrapper.lua`, `package_recipes.lua`, `digest.lua`, every `port/digest.lua`,
 `recipe_digests.lua`, the `sources` and `recipe` configs, and the `flags=` digest in the toolchain's name. Each
-becomes the target it wraps, consumed with `add_deps`. A host tool the rules run (the emulator, firmware-tools,
+becomes the target it wraps, consumed with `add_deps`. A host tool the rules run (the emulator,
 render-png, air2es) is a target of the product that owns it (`rewind/` or `relic/`), built for the host, and the
 rule that needs it depends on it.
 `metal-toolchain`, which installs a file the user supplies, becomes a configuration option naming that file, read by
