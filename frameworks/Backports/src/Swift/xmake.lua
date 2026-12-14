@@ -58,6 +58,7 @@ local function swift_target(name, kind)
         set_kind(kind)
         set_default(false)
         add_rules("revenant::swift")
+        set_values("apple.lowered_objc", "false")
         set_values("swift.cxx_interop", "off")
         set_optimize("fastest")
         if kind == "static" then
