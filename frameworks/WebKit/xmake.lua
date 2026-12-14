@@ -96,7 +96,7 @@ if is_plat("iphoneos") then
         set_values("revenant.entitlements", "examples/webview-host/entitlements.xml")
         set_values("app.plist-file", "examples/webview-host/Info.plist")
         set_values("app.url-scheme", "revwebviewhost")
-        set_values("app.frameworks", "libcxx", "webkit-engine-prefixed")
+        set_values("app.frameworks", "webkit-engine-prefixed")
         add_values("app.resources", "examples/webview-host/cacert.pem", "examples/webview-host/start.html")
         on_config(function (target)
             local engine = target:pkg("webkit-engine-prefixed"):installdir()
