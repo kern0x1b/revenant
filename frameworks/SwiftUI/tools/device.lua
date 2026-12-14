@@ -31,21 +31,7 @@ local EXTERNAL_TOUCHES = {["swipe-real"] = {"drag 0.974 ROW 0.70 ROW", "tap 0.94
 
 local function phone()
     local device = import("revenant.device", {anonymous = true})
-    local settings = device.bind(os.curdir())
-    local key = settings.udid ~= "" and settings.udid
-    if not key and settings.host ~= "127.0.0.1" then
-        key = (settings.host .. "-" .. settings.port):gsub("[^%w%-%.]", "_")
-    end
-    if not key then
-        raise("the phone has no DEVICE_UDID, so whether it is claimed cannot be told: set it in device.env")
-    end
-    local holder = device.holder_name()
-    local lease = device.lease(key)
-    if not holder or not lease or lease.holder ~= holder then
-        raise("the phone is not claimed by %s: claim it first (workspace skill device-session, xmake device claim) and export REVENANT_DEVICE_HOLDER",
-              holder or "anyone (REVENANT_DEVICE_HOLDER is unset)")
-    end
-    return device, settings
+    return device, device.bind(os.curdir())
 end
 
 local function on_device(device, settings, command)

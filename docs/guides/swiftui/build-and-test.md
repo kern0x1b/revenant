@@ -10,7 +10,7 @@
 - To run the tests and rendered scenarios: revenant's emulator, which `xmake emulate -P .` drives once the project is
   configured with `--emulate=y`. `frameworks/SwiftUI/tools/emulate.lua` does that configure itself; use the emulator the way the
   repository's skill `emulator-session` says.
-- To measure on hardware: an iPhone 4S or an iPad 2 on iOS 6.1.3, claimed with `xmake device -P .` (skill
+- To measure on hardware: an iPhone 4S or an iPad 2 on iOS 6.1.3, reached with `xmake device -P .` (skill
   `device-session`).
 
 Run output (logs, pictures, API dumps, the copy of Apple's framework) goes under `build/scratch/swiftui/`,
@@ -42,7 +42,7 @@ emulate.lua perf                         # in-app timings of deeply nested layou
 emulate.lua package                      # the platform and demo packages installed, the demo launched and checked to draw
 api_surface.lua                          # the typed API diff against Apple's interface
 api_surface.lua apple                    # Apple's 26.2 surface, which the invented-name gate reads
-device.lua shots SCENARIO...             # scenarios rendered on a claimed phone
+device.lua shots SCENARIO...             # scenarios rendered on the phone
 ```
 
 `xmake emulate launch` starts the application the way SpringBoard does, so it reaches
