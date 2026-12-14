@@ -11,7 +11,6 @@ package("icu")
     add_versions("78.3", "3a2e7a47604ba702f345878308e6fefeca612ee895cf4a5f222e7955fabfe0c0")
     add_links("icui18n", "icuuc", "icudata")
     add_defines("U_STATIC_IMPLEMENTATION", "U_DISABLE_RENAMING=1")
-    add_configs("recipe", {description = "The digest of this recipe, so a changed build flag is a different ICU.", default = hash.strhash128(hash.sha256(path.join(os.scriptdir(), "xmake.lua"))), type = "string", readonly = true})
 
     on_load(function (package)
         if package:is_plat("iphoneos") then
