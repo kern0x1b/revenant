@@ -3,8 +3,8 @@
 The checks run on the phone and report numbers and verdicts.
 
 ```sh
-./xmakew l -P . frameworks/WebKit/tests/device/run.lua                # every page, verdict per check
-./xmakew l -P . frameworks/WebKit/tests/device/run.lua --port 8898    # another port, if 8899 is busy
+xmake l -P . frameworks/WebKit/tests/device/run.lua                # every page, verdict per check
+xmake l -P . frameworks/WebKit/tests/device/run.lua --port 8898    # another port, if 8899 is busy
 ```
 
 The runner serves these pages over plain HTTP and reads the verdicts from that server's request
@@ -57,7 +57,7 @@ checks the canvas on the screen: it loads a canvas cleared to red and measures t
 that is red. It exits non-zero when the answer is `absent`.
 
 ```sh
-./xmakew l -P . frameworks/WebKit/tests/device/gl-present.lua
+xmake l -P . frameworks/WebKit/tests/device/gl-present.lua
 ```
 
 The screenshot goes to `.cache/scratch/<task>/webkit-shots/gl-present.png`.
@@ -75,7 +75,7 @@ cd webgl-conformance && git sparse-checkout set sdk/tests
 Name the tests to run, and give the checkout's `sdk/tests` with `--suite` or `WEBGL_TESTS`:
 
 ```sh
-./xmakew l -P . frameworks/WebKit/tests/device/conformance.lua --suite <checkout>/sdk/tests \
+xmake l -P . frameworks/WebKit/tests/device/conformance.lua --suite <checkout>/sdk/tests \
     conformance/rendering/culling.html
 ```
 
@@ -91,7 +91,7 @@ tunnel, so it loads from `http://localhost`, which is a secure context. `revtouc
 then taps Cancel on the sheet.
 
 ```sh
-./xmakew l -P . frameworks/WebKit/tests/device/share-sheet.lua
+xmake l -P . frameworks/WebKit/tests/device/share-sheet.lua
 ```
 
 The script prints what the page saw on load and after cancelling. It exits non-zero unless the promise

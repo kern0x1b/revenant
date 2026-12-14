@@ -10,7 +10,7 @@ A modern WebKit engine built from source for **armv7 / iOS 6.1.3** (iPhone 4S), 
 machinery that runs it. The engine is used in two ways:
 
 1. **Standalone app**: the engine hosted in `frameworks/WebKit/examples/webview-host/`. Built by
-   `./xmakew build -P . RevWebViewHost`, against the prefixed variant of `webkit-engine`.
+   `xmake build -P . RevWebViewHost`, against the prefixed variant of `webkit-engine`.
 2. **Safari substitution**: the engine dropped underneath the phone's Mobile Safari by a
    MobileSubstrate tweak.
 
@@ -91,24 +91,24 @@ All paths in this table are relative to `frameworks/WebKit/`.
 
 ## Where to look
 
-- Build: `./xmakew f -P . -p iphoneos -a armv7 && ./xmakew -P .` at the top of revenant. See
+- Build: `xmake f -P . -p iphoneos -a armv7 && xmake -P .` at the top of revenant. See
   [build-and-test.md](build-and-test.md). The engine's device filesystem tree is the `stage/` folder of the
   `webkit-engine` package.
-- Packages: `./xmakew deb -P .` writes the root package, with the compat dylib, TLS and the Settings
-  pane. `./xmakew deb -P frameworks/WebKit/src/platform/safari` writes the loader package, with the
+- Packages: `xmake deb -P .` writes the root package, with the compat dylib, TLS and the Settings
+  pane. `xmake deb -P frameworks/WebKit/src/platform/safari` writes the loader package, with the
   loader and the engine frameworks. The loader package depends on the root package. The two
   `control` files are in `frameworks/WebKit/src/packaging/` (`safari/control` for the loader). Both
   packages declare `revenant.restart` for MobileSafari and Preferences, and the packaging tool writes
   the `postinst` that kills them. The versions are `version` in `frameworks/WebKit/xmake.lua` and in
   the loader's `xmake.lua`.
-- Deploy: `./xmakew device install -P .`, then `./xmakew device install -P frameworks/WebKit/src/platform/safari`.
+- Deploy: `xmake device install -P .`, then `xmake device install -P frameworks/WebKit/src/platform/safari`.
   Each builds its package, runs `dpkg -i` on the phone that `device.env` names, and refuses a `.deb`
   whose app would replace another bundle identifier. The root goes first.
-  Claim the device first with `./xmakew device -P . claim`. The `postinst` kills MobileSafari and
+  Claim the device first with `xmake device -P . claim`. The `postinst` kills MobileSafari and
   Preferences. The engine loads when an injected app launches, so a new one needs the browser restarted.
   A respring would re-lock the phone.
 - Tests: `frameworks/WebKit/tests/device/run-batteries.lua` and `frameworks/WebKit/tests/device/*.lua`, run with
-  `./xmakew l -P .`. The host tests are `./xmakew test -P .` after `./xmakew f -P . --webkit_host_tests=y`.
+  `xmake l -P .`. The host tests are `xmake test -P .` after `xmake f -P . --webkit_host_tests=y`.
 - Documentation: the guides beside this file, the explanations in [`docs/explanation/webkit/`](../../explanation/webkit/),
   and the reference in [`docs/reference/webkit/`](../../reference/webkit/). The index is in
   [`docs/README.md`](../../README.md).

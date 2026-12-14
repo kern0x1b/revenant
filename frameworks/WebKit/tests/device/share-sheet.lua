@@ -1,4 +1,4 @@
-local USAGE = [[usage: ./xmakew l frameworks/WebKit/tests/device/share-sheet.lua
+local USAGE = [[usage: xmake l frameworks/WebKit/tests/device/share-sheet.lua
   opens navigator.share from a secure page on the phone, then cancels the sheet. The page arrives
   through a reverse SSH tunnel as http://localhost, a secure context, and revtouch taps the button
   and then Cancel. Fails unless the promise rejects with AbortError. TEST_PORT, 8903 by default.]]

@@ -1,4 +1,4 @@
-local USAGE = [[usage: ./xmakew l frameworks/WebKit/tests/device/run-batteries.lua [--batteries DIR] [BATTERY...]
+local USAGE = [[usage: xmake l frameworks/WebKit/tests/device/run-batteries.lua [--batteries DIR] [BATTERY...]
   runs the JavaScript batteries in tests/device/js under jsc on the phone, with the engine just built.
   DIR is the batteries folder the webkit-engine package installs, holding jsc, its JavaScriptCore
   and the C++ runtime it was built against; by default it is the installed package's. Every file is

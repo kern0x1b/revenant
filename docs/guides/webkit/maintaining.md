@@ -43,8 +43,8 @@ An upstream change can break this port in three ways, and only one of them is lo
 For (2) a declarative manifest is checked before anything is built:
 
 ```sh
-./xmakew l -P . frameworks/WebKit/tools/carry_check.lua [--tree DIR]   # reads carry-manifest.txt, fails with a list
-./xmakew l -P . frameworks/WebKit/tools/carry_check.lua --paths        # the engine paths it reads, for a sparse checkout
+xmake l -P . frameworks/WebKit/tools/carry_check.lua [--tree DIR]   # reads carry-manifest.txt, fails with a list
+xmake l -P . frameworks/WebKit/tools/carry_check.lua --paths        # the engine paths it reads, for a sparse checkout
 ```
 
 Every engine build runs the same check on the patched tree before it compiles anything.
@@ -84,7 +84,7 @@ reason. A flat-namespace import, an ordinal that names no library, or a library 
 cache does not hold is rejected too. Only a rejected import needs a decision: a device
 check that shows the device resolves it, then `frameworks/WebKit/tools/symbol_check.lua --pin`,
 so the baseline records it. The judgement is `import_verdicts` in
-`toolchain/modules/apple/dyld.lua`. `./xmakew l -P . frameworks/WebKit/tests/gate/symbols_test.lua`
+`toolchain/modules/revenant/apple/dyld.lua`. `xmake l -P . frameworks/WebKit/tests/gate/symbols_test.lua`
 tests it on fixtures and needs `REVENANT_LD64` set to the `bin/ld` of the
 `revenant@ld64` package.
 
@@ -142,7 +142,7 @@ In order, stopping at the first failure that matters:
 3. `frameworks/WebKit/tools/carry_check.lua` on the rebased tree, before a single file is compiled.
 4. `frameworks/WebKit/tools/port_delta.lua` and `frameworks/WebKit/tools/carry_audit.lua` against the old tree: the delta,
    the guard census, and the files whose port markers thinned out in the move.
-5. The armv7 build, `./xmakew -P .`, which runs the carry check, the export check, the
+5. The armv7 build, `xmake -P .`, which runs the carry check, the export check, the
    compat audit and the symbol check against the pin itself.
 6. Host tests.
 7. Deploy, then the device suite. If the phone does not answer, the move is unverified
@@ -155,7 +155,7 @@ For triage during a merge, `port_delta.lua --unguarded` lists the changed files 
 area that carry no `WEBKIT_IOS6` guard, largest diff first:
 
 ```sh
-./xmakew l -P . frameworks/WebKit/tools/port_delta.lua --unguarded Source/WebCore/platform
+xmake l -P . frameworks/WebKit/tools/port_delta.lua --unguarded Source/WebCore/platform
 ```
 
 `carry_audit.lua REFERENCE [PATH ...]` compares, per file, the number of port markers

@@ -1,6 +1,6 @@
 local EXPECTED = "f66dff1bdf8f96060b8177976f8b7d9254bc89bc4db933d769f7384d28480bc9"
 
-local USAGE = [[usage: ./xmakew l frameworks/WebKit/tools/check_cacert.lua
+local USAGE = [[usage: xmake l frameworks/WebKit/tools/check_cacert.lua
   verifies that examples/webview-host/cacert.pem, the trust store the standalone application carries, is the reviewed
   bundle, by its pinned sha256. A new bundle is reviewed by hand and its hash is put here in the same commit.]]
 

@@ -21,11 +21,11 @@ local function nm(arguments, binary)
 end
 
 local function toolchain(name)
-    return import("@addon.revenant." .. name, {anonymous = true})
+    return import("revenant." .. name, {anonymous = true})
 end
 
 function binary(build, framework)
-    local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
+    local layout = import("revenant.apple.device_layout", {anonymous = true})
     local as = staged[framework]
     for _, candidate in ipairs({path.join(build, framework .. ".framework", framework),
                                 path.join(layout.within(build, layout.lib("rev-fw")), as .. ".framework", as)}) do
@@ -147,7 +147,7 @@ function verify(build, cachefile)
         for _, verdict in ipairs(report.rejected) do
             table.insert(rejected, verdict.entry)
         end
-        raise("the frameworks' symbols changed against carry-symbols.txt: %d imports iOS %s does not export (%s), %d Objective-C classes no longer exported (%s); check each against the device, then ./xmakew l frameworks/WebKit/tools/symbol_check.lua --pin BUILD",
+        raise("the frameworks' symbols changed against carry-symbols.txt: %d imports iOS %s does not export (%s), %d Objective-C classes no longer exported (%s); check each against the device, then xmake l frameworks/WebKit/tools/symbol_check.lua --pin BUILD",
               #report.rejected, RELEASE, table.concat(table.slice(rejected, 1, 5), ", "), #report.lost, table.concat(table.slice(report.lost, 1, 5), ", "))
     end
 end

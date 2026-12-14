@@ -9,7 +9,7 @@ and OpenSSH. The port's TLS layer is installed on the device with the root packa
 **Build host (macOS):** the Command Line Tools. The **iOS 16.4 SDK** is the toolchain's
 `iphoneos-sdk` package, fetched from [theos/sdks](https://github.com/theos/sdks) and checked
 against its sha256 (`packages/i/iphoneos-sdk/xmake.lua`). Xcode and Theos are not needed.
-revenant's `./xmakew` fetches `cmake`, `ninja`, `ldid` and the linker as packages.
+revenant's `xmake` fetches `cmake`, `ninja`, `ldid` and the linker as packages.
 
 Everything targets **armv7 with a 6.0 deployment target**. Current clang compiles C++23 for
 the device, and the parts of C++23 that iOS 6 lacks come from the toolchain's `libcxx` package.
@@ -21,13 +21,13 @@ configure fails when there is none.
 ## Commands
 
 ```sh
-./xmakew f -P . -p iphoneos -a armv7
-./xmakew -P .                                                # the engine packages, the tweaks and the Settings bundle
-./xmakew deb -P .                                            # the root package: compat, TLS and Settings
-./xmakew f -P frameworks/WebKit/src/platform/safari -p iphoneos -a armv7
-./xmakew deb -P frameworks/WebKit/src/platform/safari        # the loader package: the loader and the engine
-./xmakew device install -P .                                 # the root package, installed on the phone
-./xmakew device install -P frameworks/WebKit/src/platform/safari   # the loader package, after the root one
+xmake f -P . -p iphoneos -a armv7
+xmake -P .                                                # the engine packages, the tweaks and the Settings bundle
+xmake deb -P .                                            # the root package: compat, TLS and Settings
+xmake f -P frameworks/WebKit/src/platform/safari -p iphoneos -a armv7
+xmake deb -P frameworks/WebKit/src/platform/safari        # the loader package: the loader and the engine
+xmake device install -P .                                 # the root package, installed on the phone
+xmake device install -P frameworks/WebKit/src/platform/safari   # the loader package, after the root one
 ```
 
 The loader and the engine are the second package, `space.kern0x1b.rev-safari`. Its target
@@ -81,7 +81,7 @@ built by the engine package before the engine itself. The shims are listed in
 from their packages.
 
 `frameworks/WebKit/tools/check_cacert.lua` builds nothing. It verifies the trust store that the
-standalone application carries against the hash this project reviewed. The check is `./xmakew check -P . webkit-cacert`.
+standalone application carries against the hash this project reviewed. The check is `xmake check -P . webkit-cacert`.
 
 ## 3. The engine
 
@@ -159,7 +159,7 @@ add_requires("revenant@webkit-engine", {alias = "webkit-engine-prefixed", config
 add_requires("revenant@libcxx", {alias = "libcxx"})
 
 target("App")
-    add_rules("@addon/revenant/app")
+    add_rules("revenant::app")
     add_packages("webkit-engine-prefixed", "libcxx")
     add_frameworks("JavaScriptCore")
     set_values("app.frameworks", "libcxx")
@@ -195,8 +195,8 @@ password is not in the repository either.
 
 ```sh
 cp frameworks/WebKit/tests/data/device.env.example device.env
-./xmakew device install -P .
-./xmakew device install -P frameworks/WebKit/src/platform/safari
+xmake device install -P .
+xmake device install -P frameworks/WebKit/src/platform/safari
 ```
 
 The root package goes first, because the loader's package depends on it. Both can be removed
@@ -209,7 +209,7 @@ The user agent is the check. A page that echoes it, or the on-device engine log 
 `/tmp/rev-safari-stderr.log`, shows `AppleWebKit/605`, not `536`.
 
 Then run the numeric device suite, which reads pixels and glyph widths rather than screenshots:
-`./xmakew l -P . frameworks/WebKit/tests/device/run.lua`. The suite is described in
+`xmake l -P . frameworks/WebKit/tests/device/run.lua`. The suite is described in
 [device-suite.md](../../reference/webkit/device-suite.md). The host and browser batteries are in
 [tests.md](../../reference/webkit/tests.md).
 
@@ -225,9 +225,9 @@ is a crash of one process, with its own log at `/tmp/rev-webview-host.log`. The 
 layer are built by the file itself.
 
 ```sh
-./xmakew build -P . RevWebViewHost
-./xmakew device -P . run "uiopen revwebviewhost:"
-./xmakew device -P . log
+xmake build -P . RevWebViewHost
+xmake device -P . run "uiopen revwebviewhost:"
+xmake device -P . log
 ```
 
 `RevWebViewHost` is an app target built with the toolchain's `app` rule, against the

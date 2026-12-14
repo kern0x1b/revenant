@@ -1,4 +1,4 @@
-local USAGE = [[usage: ./xmakew l frameworks/WebKit/tools/symbol_check.lua [--pin] [BUILD]
+local USAGE = [[usage: xmake l frameworks/WebKit/tools/symbol_check.lua [--pin] [BUILD]
   compares the symbols JavaScriptCore, WebCore and WebKitLegacy import and the Objective-C classes they
   export with carry-symbols.txt. An import the baseline does not list is accepted when the iOS 6.0 cache
   exports it from the library it names, and printed either way; --pin keeps the rejected imports and the
