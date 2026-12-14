@@ -17,7 +17,7 @@ A minimal `xmake.lua` for a tweak:
     set_version("1.0.0")
     set_policy("package.requires_lock", true)
 
-    add_repositories("revenant https://github.com/kern0x1b/revenant.git main")
+    add_repositories("revenant https://github.com/revenant-ios/revenant.git main")
     add_addons("revenant latest")
     set_config("apple_minimum", "6.0")
     includes("@addon/revenant/apple-ios")

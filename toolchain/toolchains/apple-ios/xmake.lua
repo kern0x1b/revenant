@@ -1,6 +1,6 @@
 toolchain("apple-ios")
     set_kind("standalone")
-    set_homepage("https://github.com/kern0x1b/revenant/tree/main/toolchain")
+    set_homepage("https://github.com/revenant-ios/revenant/tree/main/toolchain")
     set_description("iPhoneOS through the llvm package's clang, an SDK package and, for armv7, cctools-port ld64")
 
     set_toolset("cc", "clang")
