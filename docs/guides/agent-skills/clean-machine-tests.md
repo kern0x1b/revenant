@@ -18,10 +18,10 @@ no app they describe exists anywhere in this repository.
 From the revenant checkout:
 
 ```
-./xmakew l -P . agent-skills/tests/run.lua [--runtime claude] [--hours N] list timer …   # or: all
+xmake l -P . agent-skills/tests/run.lua [--runtime claude] [--hours N] list timer …   # or: all
 ```
 
-Run output goes under `.cache/scratch/<task>/agent-skills/` (`toolchain/modules/workspace.lua`
+Run output goes under `.cache/scratch/<task>/agent-skills/` (`toolchain/modules/revenant/workspace.lua`
 names the task). For each scenario `run.lua`:
 
 1. makes a scratch directory `scratch.<random>` there, outside any repository, and in it a fresh
@@ -53,7 +53,7 @@ lifetime minus 15 minutes, so the copy never has to refresh the login.
 
 ## What counts
 
-`./xmakew l -P . agent-skills/tests/check.lua PROJECT SCENARIO PLUGIN [EVIDENCE]` prints one `ok`/`FAIL` line per check and ends with
+`xmake l -P . agent-skills/tests/check.lua PROJECT SCENARIO PLUGIN [EVIDENCE]` prints one `ok`/`FAIL` line per check and ends with
 `RUN COUNTS` only if all pass:
 
 - the app's own sources are in the scenario's language, and `PROJECT.md` exists;

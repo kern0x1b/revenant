@@ -1,6 +1,6 @@
 ---
 name: xmake-swift
-description: Reference for how a Swift target is built for old iOS with the revenant addon at the 0.8.10 pin — the @addon/revenant/swift rule next to app, daemon, tweak or library, the packages it needs (revenant@swift-runtime and revenant@libcxx for the whole language, or revenant@swift-embedded for the subset), the revenant@swift compiler, how the rule calls swiftc (one module per target, swift.module, swift.flags, main.swift), which architectures and releases are checked, the runtime a program carries or shares, the backports config, and Objective-C and Swift in one app (a bridging header, a generated Objective-C header in its own target, a module map). Use when adding Swift to xmake.lua, when a Swift target is refused at load or link, when Objective-C must call Swift or Swift must call Objective-C, or when choosing between a carried and a shared runtime.
+description: Reference for how a Swift target is built for old iOS with the revenant addon at the 0.8.10 pin — the revenant::swift rule next to app, daemon, tweak or library, the packages it needs (revenant@swift-runtime and revenant@libcxx for the whole language, or revenant@swift-embedded for the subset), the revenant@swift compiler, how the rule calls swiftc (one module per target, swift.module, swift.flags, main.swift), which architectures and releases are checked, the runtime a program carries or shares, the backports config, and Objective-C and Swift in one app (a bridging header, a generated Objective-C header in its own target, a module map). Use when adding Swift to xmake.lua, when a Swift target is refused at load or link, when Objective-C must call Swift or Swift must call Objective-C, or when choosing between a carried and a shared runtime.
 ---
 
 Derived from the `xmake-swift` skill of xmake-io/xmake-skills at `ef67caa` (Apache-2.0), rewritten and modified for the toolchain.
@@ -18,7 +18,7 @@ release, the architectures and the backports decide everything below.
 
 ## 1. The pieces
 
-- **The rule.** `add_rules("@addon/revenant/app", "@addon/revenant/swift")`: the `swift` rule is added
+- **The rule.** `add_rules("revenant::app", "revenant::swift")`: the `swift` rule is added
   next to `app`, `daemon`, `tweak` or `library`. It can also stand alone on a static library of
   Swift (`set_kind("static")`), because it depends on the `apple-ios` rule itself
   (`v0.8.10:rules/swift/xmake.lua:2`).

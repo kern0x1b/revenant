@@ -23,7 +23,7 @@ For each API the app needs after `apple_minimum`, there are three answers. Pick 
   for example `not implemented: -[NSUUID UUIDString]`.
 - The specs: `docs/reference/backports/<Framework>/`, clean-room text written from Apple's documentation
   and measurements. Read the spec before writing an implementation; do not read Apple's headers into it.
-- The generator: `./xmakew l -P . frameworks/Backports/tools/generate.lua` writes the facts and the
+- The generator: `xmake l -P . frameworks/Backports/tools/generate.lua` writes the facts and the
   skeleton into the build folder. It is never committed.
 
 ## 2. Choose the target
@@ -62,7 +62,7 @@ package to require: it cannot depend on these targets through `revenant@...` yet
 
 ## 6. What packaging needs
 
-`./xmakew deb -P .` writes one package for the Backports libraries, `org.revenant.backports`, holding every
+`xmake deb -P .` writes one package for the Backports libraries, `org.revenant.backports`, holding every
 library of the build under `/usr/lib/revenant/org.revenant.backports/`. A target that links one of them depends on
 that package in its own control file, so an application needs nothing else installed. The rule is in
 `docs/guides/backports/package.md`; what is measured on a device is in

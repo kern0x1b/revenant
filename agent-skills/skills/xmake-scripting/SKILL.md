@@ -63,9 +63,9 @@ returns, in a command of your own.
   `xmake.lua` (e.g. `stamp.lua`) and `import("stamp")` from a hook. The directory
   of the importing script is searched first.
 - Revenant's modules are imported with the `@addon.` prefix (`module.lua:519-524`). A project uses
-  only those Revenant's README documents for it: `@addon.revenant.apple.cmake`, `.sources`,
+  only those Revenant's README documents for it: `revenant.apple.cmake`, `.sources`,
   `.install` and `.envs` in a package recipe (skill `xmake-packages`), and
-  `@addon.revenant.apple.compat` (`v0.8.10:README.md:421-450,600-603`). The rest (`apple.platform`,
+  `revenant.apple.compat` (`v0.8.10:README.md:421-450,600-603`). The rest (`apple.platform`,
   `apple.dyld`, `apple.macho`, …) is Revenant's inside. Never import it to run, skip or re-run a
   check yourself.
 

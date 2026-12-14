@@ -35,7 +35,7 @@ xmake f -vD -p iphoneos -a armv7 -y > .logs/configure-vD.log 2>&1
 | Where it stops | What it is | Next |
 | --- | --- | --- |
 | `xmake f` with `install … failed` | a package build | its `install.txt`; skill `xmake-packages` |
-| `rule(@addon/revenant/…) not found!` or `includes(@addon/revenant/…) not found!` | the addon is not installed | §4 |
+| `rule(revenant::…) not found!` or `includes(revenant::…) not found!` | the addon is not installed | §4 |
 | `apple_minimum … is older than …` / `… is newer than …` | architecture and release disagree | skill `xmake-toolchains` |
 | `target(<Name>) builds for apple-ios …`, `imports:`, `… is not what the platform runs: …`, `a link input of <Name> was not built for this target: …` | Revenant's checks | skill `build` |
 | the program dies on the device or in the emulator | the run | skills `emulate`, `device`; `Bad system call: 12` is the skill `build`'s |
