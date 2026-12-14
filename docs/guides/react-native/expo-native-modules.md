@@ -37,7 +37,6 @@ compiles the modules into the one Swift module `ExpoAppModules`. The status of e
 | expo-sensors | nothing; `CMPedometer` and `CMAltimeter` come from the CoreMotion backport (`CoreMotionBackports`, linked by the host) | both classes are iOS 8 | the module as published: accelerometer, gyroscope, magnetometer and device motion use `CMMotionManager` (iOS 4); Pedometer and Barometer call the backport classes |
 | expo-cellular | nothing; the `CTRadioAccessTechnology*` constants and the per-service radio lookup come from the CoreTelephony backport (`CoreTelephonyBackports`, linked by the host) | the constants are iOS 7, the per-service property iOS 12 | the module as published: `getCellularGenerationAsync` maps the radio technology to 2G, 3G or 4G as upstream |
 | expo-location | `CLLocation.ellipsoidalAltitude` replaced by `altitude` (EXLocation.m, Geocoder.swift) | `ellipsoidalAltitude` is iOS 15 | the services as published on `CLLocationManager` and `CLGeocoder`, with the later CoreLocation calls from the CoreLocation backport; the altitude is the iOS 6 `altitude`; background location and geofencing run through expo-task-manager |
-| expo-task-manager | nothing; the package's `Tests/` folder is left out of the host build, and the `UMAppLoader` pod it imports comes from the `unimodules-app-loader` recipe | the tests import `ExpoModulesTestCore`, which the host does not carry | the module as published; background fetch (iOS 7) and BGTask are absent on iOS 6, so a fetch task is never woken by the system and tasks run in the foreground or the `beginBackgroundTaskWithExpirationHandler` window |
 | expo-video-thumbnails | three exception classes renamed (`VideoThumbnails…`) | their names collide with expo-image-manipulator's inside the shared Swift module | `getThumbnail` grabs a frame with `AVAssetImageGenerator` and saves a JPEG, all iOS 4 APIs |
 
 ## Speech, symbols and video
@@ -82,7 +81,7 @@ module map and flags into `build/expo-core/implicit.rsp`.
 ## The application's own modules
 
 An application that has an Expo module of its own, outside the SDK, names its package in the `modules` list of its
-`host.json` (`frameworks/ReactNative/examples/paseo/host.json` for Paseo). The host compiles it as published, from the
+`host.json`. The host compiles it as published, from the
 application's `node_modules`. The module's `expo-module.config.json` may name its Swift classes under `apple` or under
 `ios`; the provider reads both.
 
