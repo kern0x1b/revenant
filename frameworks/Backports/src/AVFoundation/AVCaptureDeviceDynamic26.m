@@ -1,7 +1,4 @@
 #import "RevenantAVCaptureDeviceDynamic26.h"
-#import <objc/runtime.h>
-
-static const char revenant_simulated_aperture_key;
 
 @implementation AVCaptureDevice (RevenantCaptureDeviceDynamic26)
 
@@ -85,20 +82,11 @@ static const char revenant_simulated_aperture_key;
 
 - (float)simulatedAperture
 {
-    id stored = objc_getAssociatedObject(self, &revenant_simulated_aperture_key);
-    return stored ? [stored floatValue] : 0.0f;
+    return 0.0f;
 }
 
 - (void)setSimulatedAperture:(float)simulatedAperture API_AVAILABLE(ios(26.0))
 {
-    AVCaptureDevice *device = self.device;
-    AVCaptureDeviceFormat *format = device ? device.activeFormat : nil;
-    float minimum = format ? [(id)format minSimulatedAperture] : 0.0f;
-    if (minimum > 0.0f) {
-        objc_setAssociatedObject(self, &revenant_simulated_aperture_key, @(simulatedAperture),
-                                 OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        return;
-    }
     [NSException raise:NSInvalidArgumentException
                 format:@"*** -[AVCaptureDeviceInput %@] Not supported - the source device must have an"
                        @" activeFormat.minSimulatedAperture greater than 0.",
