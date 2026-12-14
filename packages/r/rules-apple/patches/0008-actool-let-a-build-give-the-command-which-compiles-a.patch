@@ -1,8 +1,8 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From 9371cde242bfcb8ed37d08f872f57660435724b9 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Tue, 1 Dec 2026 14:11:19 +0100
-Subject: [PATCH 8/8] actool: let a build give the command which compiles asset
- catalogs
+Subject: [PATCH 8/10] actool: let a build give the command which compiles
+ asset catalogs
 
 Asset catalogs are compiled by `xcrun actool`, the alternate icons' PNG files
 are rewritten by `xcrun pngcrush` and added to the Info.plist by alticonstool,
@@ -22,7 +22,7 @@ catalogs and the .alticon folders. Left alone, the rules compile as before.
  create mode 100644 apple/asset_catalog_command.bzl
 
 diff --git a/apple/BUILD b/apple/BUILD
-index 5c20d40..99fde11 100644
+index 1f4f3b6..53a23d6 100644
 --- a/apple/BUILD
 +++ b/apple/BUILD
 @@ -62,6 +62,11 @@ bzl_library(
@@ -83,7 +83,7 @@ index 0000000..02559cd
 +    },
 +)
 diff --git a/apple/internal/BUILD b/apple/internal/BUILD
-index aa5a877..9b5095f 100644
+index d647d32..315478a 100644
 --- a/apple/internal/BUILD
 +++ b/apple/internal/BUILD
 @@ -31,6 +31,7 @@ apple_mac_tools_toolchain(
@@ -93,16 +93,16 @@ index aa5a877..9b5095f 100644
 +    asset_catalog_command = "//apple/internal:asset_catalog_command",
      signing_command = "//apple/internal:signing_command",
      slice_tools = "//apple/internal:slice_tools",
-     swift_runtime_copy = "//apple/internal:swift_runtime_copy",
-@@ -117,6 +118,7 @@ bzl_library(
+     swift_stdlib_tool = "//tools/swift_stdlib_tool",
+@@ -116,6 +117,7 @@ bzl_library(
          "//apple:__subpackages__",
      ],
      deps = [
 +        "//apple:asset_catalog_command",
          "//apple:signing_command",
          "//apple:slice_tools",
-         "//apple:swift_runtime_copy",
-@@ -942,6 +944,20 @@ filegroup(
+         "@bazel_skylib//rules:common_settings",
+@@ -940,6 +942,20 @@ filegroup(
      ],
  )
  
@@ -124,7 +124,7 @@ index aa5a877..9b5095f 100644
      name = "signing_command",
      build_setting_default = ":signing_command_of_xcode",
 diff --git a/apple/internal/apple_toolchains.bzl b/apple/internal/apple_toolchains.bzl
-index f3638e5..204c7dd 100644
+index aee4505..b2f9a83 100644
 --- a/apple/internal/apple_toolchains.bzl
 +++ b/apple/internal/apple_toolchains.bzl
 @@ -15,6 +15,7 @@
@@ -134,8 +134,8 @@ index f3638e5..204c7dd 100644
 +load("//apple:asset_catalog_command.bzl", "AppleAssetCatalogCommandInfo")
  load("//apple:signing_command.bzl", "AppleSigningCommandInfo")
  load("//apple:slice_tools.bzl", "AppleSliceToolsInfo")
- load("//apple:swift_runtime_copy.bzl", "AppleSwiftRuntimeCopyInfo")
-@@ -76,6 +77,9 @@ substitution, merging, and conversion of plist files to binary format.
+ 
+@@ -75,6 +76,9 @@ substitution, merging, and conversion of plist files to binary format.
          "provisioning_profile_tool": """\
  The files_to_run for a tool that extracts entitlements from a
  provisioning profile.
@@ -145,7 +145,7 @@ index f3638e5..204c7dd 100644
  """,
          "signing_command": """\
  The `AppleSigningCommandInfo` of the build's own signer, or `None`.
-@@ -153,6 +157,9 @@ def _apple_mac_tools_toolchain_impl(ctx):
+@@ -149,6 +153,9 @@ def _apple_mac_tools_toolchain_impl(ctx):
              imported_dynamic_framework_processor = ctx.attr.imported_dynamic_framework_processor.files_to_run,
              plisttool = ctx.attr.plisttool.files_to_run,
              provisioning_profile_tool = ctx.attr.provisioning_profile_tool.files_to_run,
@@ -155,7 +155,7 @@ index f3638e5..204c7dd 100644
              signing_command = (
                  ctx.attr.signing_command[AppleSigningCommandInfo] if ctx.attr.signing_command and AppleSigningCommandInfo in ctx.attr.signing_command else None
              ),
-@@ -246,6 +253,12 @@ conversion of plist files to binary format.
+@@ -239,6 +246,12 @@ conversion of plist files to binary format.
              executable = True,
              doc = """
  A `File` referencing a tool that extracts entitlements from a provisioning profile.

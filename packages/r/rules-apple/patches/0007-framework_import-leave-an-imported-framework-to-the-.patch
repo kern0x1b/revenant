@@ -1,7 +1,7 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From 0526de72a2be6785a64ce65efc7479627d15d60d Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Tue, 1 Dec 2026 13:22:55 +0100
-Subject: [PATCH 7/7] framework_import: leave an imported framework to the
+Subject: [PATCH 7/10] framework_import: leave an imported framework to the
  build's signer
 
 Processing an imported dynamic framework signs it with codesign, and so asks for

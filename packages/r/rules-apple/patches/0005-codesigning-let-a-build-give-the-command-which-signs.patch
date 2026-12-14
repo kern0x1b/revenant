@@ -1,7 +1,7 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From 2bc2eb340d387d2c90d69b115190bc093f9a5780 Mon Sep 17 00:00:00 2001
 From: kern0x1b <kern0x1b@users.noreply.github.com>
 Date: Tue, 1 Dec 2026 07:00:29 +0100
-Subject: [PATCH 5/5] codesigning: let a build give the command which signs
+Subject: [PATCH 5/10] codesigning: let a build give the command which signs
 
 codesign is Xcode's host's, it takes an identity or a provisioning profile, and a
 device bundle without a profile is left unsigned; the rules have no setting to
@@ -21,7 +21,7 @@ Apple's tools. Left alone, the rules sign as before.
  create mode 100644 apple/signing_command.bzl
 
 diff --git a/apple/BUILD b/apple/BUILD
-index 28de436..18cc73f 100644
+index cdecb41..11f7611 100644
 --- a/apple/BUILD
 +++ b/apple/BUILD
 @@ -62,6 +62,11 @@ bzl_library(
@@ -34,10 +34,10 @@ index 28de436..18cc73f 100644
 +)
 +
  bzl_library(
-     name = "swift_runtime_copy",
-     srcs = ["swift_runtime_copy.bzl"],
+     name = "apple_binary",
+     srcs = ["apple_binary.bzl"],
 diff --git a/apple/internal/BUILD b/apple/internal/BUILD
-index a59f733..07c5cca 100644
+index cadb061..4537dac 100644
 --- a/apple/internal/BUILD
 +++ b/apple/internal/BUILD
 @@ -31,6 +31,7 @@ apple_mac_tools_toolchain(
@@ -45,18 +45,18 @@ index a59f733..07c5cca 100644
      process_and_sign_template = "//tools/bundletool:process_and_sign_template",
      provisioning_profile_tool = "//tools/provisioning_profile_tool",
 +    signing_command = "//apple/internal:signing_command",
-     swift_runtime_copy = "//apple/internal:swift_runtime_copy",
      swift_stdlib_tool = "//tools/swift_stdlib_tool",
      # Used by the rule implementations, so it needs to be public; but
-@@ -115,6 +116,7 @@ bzl_library(
+     # should be considered an implementation detail of the rules and
+@@ -114,6 +115,7 @@ bzl_library(
          "//apple:__subpackages__",
      ],
      deps = [
 +        "//apple:signing_command",
-         "//apple:swift_runtime_copy",
          "@bazel_skylib//rules:common_settings",
      ],
-@@ -938,6 +940,20 @@ filegroup(
+ )
+@@ -936,6 +938,20 @@ filegroup(
      ],
  )
  
@@ -75,10 +75,10 @@ index a59f733..07c5cca 100644
 +)
 +
  label_flag(
-     name = "swift_runtime_copy",
-     build_setting_default = ":swift_runtime_copy_of_xcode",
+     name = "environment_plist_ios",
+     build_setting_default = ":environment_plist_ios_of_xcode",
 diff --git a/apple/internal/apple_toolchains.bzl b/apple/internal/apple_toolchains.bzl
-index c788837..661f24d 100644
+index f483dc4..3ee51b2 100644
 --- a/apple/internal/apple_toolchains.bzl
 +++ b/apple/internal/apple_toolchains.bzl
 @@ -15,6 +15,7 @@
@@ -86,10 +86,10 @@ index c788837..661f24d 100644
  
  load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
 +load("//apple:signing_command.bzl", "AppleSigningCommandInfo")
- load("//apple:swift_runtime_copy.bzl", "AppleSwiftRuntimeCopyInfo")
  
  AppleMacToolsToolchainInfo = provider(
-@@ -74,6 +75,9 @@ substitution, merging, and conversion of plist files to binary format.
+     doc = """
+@@ -73,6 +74,9 @@ substitution, merging, and conversion of plist files to binary format.
          "provisioning_profile_tool": """\
  The files_to_run for a tool that extracts entitlements from a
  provisioning profile.
@@ -97,19 +97,19 @@ index c788837..661f24d 100644
 +        "signing_command": """\
 +The `AppleSigningCommandInfo` of the build's own signer, or `None`.
  """,
-         "swift_runtime_copy": """\
- The `AppleSwiftRuntimeCopyInfo` of the build's own copy of the runtime, or `None`.
-@@ -145,6 +149,9 @@ def _apple_mac_tools_toolchain_impl(ctx):
+         "swift_stdlib_tool": """\
+ The files_to_run for a tool that copies and lipos Swift stdlibs required
+@@ -141,6 +145,9 @@ def _apple_mac_tools_toolchain_impl(ctx):
              imported_dynamic_framework_processor = ctx.attr.imported_dynamic_framework_processor.files_to_run,
              plisttool = ctx.attr.plisttool.files_to_run,
              provisioning_profile_tool = ctx.attr.provisioning_profile_tool.files_to_run,
 +            signing_command = (
 +                ctx.attr.signing_command[AppleSigningCommandInfo] if ctx.attr.signing_command and AppleSigningCommandInfo in ctx.attr.signing_command else None
 +            ),
-             swift_runtime_copy = (
-                 ctx.attr.swift_runtime_copy[AppleSwiftRuntimeCopyInfo] if ctx.attr.swift_runtime_copy and AppleSwiftRuntimeCopyInfo in ctx.attr.swift_runtime_copy else None
-             ),
-@@ -232,6 +239,12 @@ conversion of plist files to binary format.
+             swift_stdlib_tool = ctx.attr.swift_stdlib_tool.files_to_run,
+             xcframework_processor_tool = ctx.attr.xcframework_processor_tool.files_to_run,
+             xctoolrunner = ctx.attr.xctoolrunner.files_to_run,
+@@ -225,6 +232,12 @@ conversion of plist files to binary format.
              executable = True,
              doc = """
  A `File` referencing a tool that extracts entitlements from a provisioning profile.
@@ -121,7 +121,7 @@ index c788837..661f24d 100644
 +which does not, and the rules sign as before.
  """,
          ),
-         "swift_runtime_copy": attr.label(
+         "swift_stdlib_tool": attr.label(
 diff --git a/apple/internal/codesigning_support.bzl b/apple/internal/codesigning_support.bzl
 index f70e9d3..ed8789d 100644
 --- a/apple/internal/codesigning_support.bzl
@@ -313,3 +313,6 @@ index 0000000..e358be8
 +        "srcs": attr.label_list(allow_files = True),
 +    },
 +)
+-- 
+2.54.0 (Apple Git-157)
+
