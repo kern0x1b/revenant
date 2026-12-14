@@ -25,8 +25,37 @@ struct VisualEffect {
     }
 }
 
-struct EffectModifier: NodeModifier {
+protocol EffectSource {
+    var effect: VisualEffect { get }
+}
+
+struct EffectModifier: NodeModifier, EffectSource {
     let effect: VisualEffect
+    func makeModifierNode(_ content: any View, _ env: EnvironmentValues) -> Node { EffectNode() }
+}
+
+public struct _OpacityEffect: NodeViewModifier, EffectSource {
+    let opacity: Double
+    var effect: VisualEffect {
+        var effect = VisualEffect()
+        effect.opacity = CGFloat(opacity)
+        return effect
+    }
+    func makeModifierNode(_ content: any View, _ env: EnvironmentValues) -> Node { EffectNode() }
+}
+
+public struct _ShadowEffect: NodeViewModifier, EffectSource {
+    let color: Color
+    let radius: CGFloat
+    let x: CGFloat
+    let y: CGFloat
+    var effect: VisualEffect {
+        var effect = VisualEffect()
+        effect.shadowColor = color.uiColor
+        effect.shadowRadius = radius
+        effect.shadowOffset = CGSize(width: x, height: y)
+        return effect
+    }
     func makeModifierNode(_ content: any View, _ env: EnvironmentValues) -> Node { EffectNode() }
 }
 
@@ -36,7 +65,7 @@ final class EffectNode: ContainerNode {
     override func update(_ view: any View, _ env: EnvironmentValues) {
         super.update(view, env)
         let m = view as! ModifiedViewLike
-        effect = (m.modifierValue as! EffectModifier).effect
+        effect = (m.modifierValue as! EffectSource).effect
         content = adopt(reconcile(content, m.modifiedContent, env))
         let layer = uiView.layer
         uiView.alpha = (effect.opacity ?? 1) * (effect.dimmed ? 0.4 : 1)
@@ -85,10 +114,24 @@ final class EffectNode: ContainerNode {
     }
 }
 
-struct DecorationModifier: NodeModifier {
+protocol DecorationSource {
+    var decoration: () -> any View { get }
+    var above: Bool { get }
+    var alignment: Alignment { get }
+}
+
+struct DecorationModifier: NodeModifier, DecorationSource {
     let decoration: () -> any View
     let above: Bool
     let alignment: Alignment
+    func makeModifierNode(_ content: any View, _ env: EnvironmentValues) -> Node { DecorationNode() }
+}
+
+public struct _BackgroundModifier<Background: View>: NodeViewModifier, DecorationSource {
+    let background: Background
+    let alignment: Alignment
+    var decoration: () -> any View { { background } }
+    var above: Bool { false }
     func makeModifierNode(_ content: any View, _ env: EnvironmentValues) -> Node { DecorationNode() }
 }
 
@@ -108,7 +151,7 @@ final class DecorationNode: ContainerNode {
     override func update(_ view: any View, _ env: EnvironmentValues) {
         super.update(view, env)
         let m = view as! ModifiedViewLike
-        let decoration = m.modifierValue as! DecorationModifier
+        let decoration = m.modifierValue as! DecorationSource
         above = decoration.above
         alignment = decoration.alignment
         contentNode = adopt(reconcile(contentNode, m.modifiedContent, env))
@@ -144,7 +187,7 @@ extension View {
         return _ModifiedView(content: self, modifier: EffectModifier(effect: effect))
     }
 
-    public func opacity(_ opacity: Double) -> some View { effect { $0.opacity = CGFloat(opacity) } }
+    public func opacity(_ opacity: Double) -> some View { _ModifiedView(content: self, modifier: _OpacityEffect(opacity: opacity)) }
     public func cornerRadius(_ radius: CGFloat, antialiased: Bool = true) -> some View { effect { $0.cornerRadius = radius } }
     public func clipped(antialiased: Bool = false) -> some View { effect { $0.clips = true } }
     public func hidden() -> some View { effect { $0.hidden = true } }
@@ -163,7 +206,7 @@ extension View {
         effect { $0.scale = CGSize(width: x, height: y); $0.scaleAnchor = anchor }
     }
     public func shadow(color: Color = Color.black.opacity(0.33), radius: CGFloat, x: CGFloat = 0, y: CGFloat = 0) -> some View {
-        effect { $0.shadowColor = color.uiColor; $0.shadowRadius = radius; $0.shadowOffset = CGSize(width: x, height: y) }
+        _ModifiedView(content: self, modifier: _ShadowEffect(color: color, radius: radius, x: x, y: y))
     }
     public func border(_ color: Color, width: CGFloat = 1) -> some View {
         effect { $0.borderColor = color.uiColor; $0.borderWidth = width }
@@ -177,11 +220,11 @@ extension View {
     public func background<Background: View>(_ background: Background, alignment: Alignment = .center) -> some View {
         _ModifiedView(content: self, modifier: DecorationModifier(decoration: { background }, above: false, alignment: alignment))
     }
-    public func background<Background: View>(alignment: Alignment = .center, @ViewBuilder content: @escaping () -> Background) -> some View {
-        _ModifiedView(content: self, modifier: DecorationModifier(decoration: { content() }, above: false, alignment: alignment))
+    public func background<Background: View>(alignment: Alignment = .center, @ViewBuilder content: () -> Background) -> some View {
+        _ModifiedView(content: self, modifier: _BackgroundModifier(background: content(), alignment: alignment))
     }
     public func clipShape<S: Shape>(_ shape: S, style: FillStyle = FillStyle()) -> some View {
-        _ModifiedView(content: self, modifier: ClipShapeModifier(shape: { shape }))
+        _ModifiedView(content: self, modifier: _ClipEffect(clipShape: shape, style: style))
     }
 }
 
@@ -191,17 +234,36 @@ public struct FillStyle: Equatable {
     public init(eoFill: Bool = false, antialiased: Bool = true) { isEOFilled = eoFill; isAntialiased = antialiased }
 }
 
-struct ClipShapeModifier: NodeModifier {
+protocol ClipShapeSource {
+    var shapeProvider: () -> any Shape { get }
+    var fillStyle: FillStyle { get }
+}
+
+struct ClipShapeModifier: NodeModifier, ClipShapeSource {
     let shape: () -> any Shape
+    var style = FillStyle()
+    var shapeProvider: () -> any Shape { shape }
+    var fillStyle: FillStyle { style }
+    func makeModifierNode(_ content: any View, _ env: EnvironmentValues) -> Node { ClipShapeNode() }
+}
+
+public struct _ClipEffect<A: Shape>: NodeViewModifier, ClipShapeSource {
+    let clipShape: A
+    let style: FillStyle
+    var shapeProvider: () -> any Shape { { clipShape } }
+    var fillStyle: FillStyle { style }
     func makeModifierNode(_ content: any View, _ env: EnvironmentValues) -> Node { ClipShapeNode() }
 }
 
 final class ClipShapeNode: ContainerNode {
     var shape: (any Shape)?
+    var fillStyle = FillStyle()
     override func update(_ view: any View, _ env: EnvironmentValues) {
         super.update(view, env)
         let m = view as! ModifiedViewLike
-        shape = (m.modifierValue as! ClipShapeModifier).shape()
+        let source = m.modifierValue as! ClipShapeSource
+        shape = source.shapeProvider()
+        fillStyle = source.fillStyle
         content = adopt(reconcile(content, m.modifiedContent, env))
         uiView.layer.masksToBounds = true
     }
@@ -211,6 +273,7 @@ final class ClipShapeNode: ContainerNode {
         guard let shape else { return }
         let mask = CAShapeLayer()
         mask.path = shape.path(in: CGRect(x: 0, y: 0, width: size.width, height: size.height)).cgPath
+        mask.fillRule = fillStyle.isEOFilled ? .evenOdd : .nonZero
         uiView.layer.mask = mask
     }
 }

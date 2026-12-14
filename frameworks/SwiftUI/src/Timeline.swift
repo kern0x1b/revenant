@@ -348,11 +348,11 @@ final class ShareNode: LayoutNode {
     }
 }
 
-public struct EditMode: Equatable {
-    public static let inactive = EditMode(active: false)
-    public static let active = EditMode(active: true)
-    let active: Bool
-    public var isEditing: Bool { active }
+public enum EditMode: Hashable, Sendable {
+    case inactive
+    case transient
+    case active
+    public var isEditing: Bool { self != .inactive }
 }
 
 struct EditModeKey: EnvironmentKey {

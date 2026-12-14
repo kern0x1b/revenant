@@ -30,6 +30,7 @@ rule("swift")
             raise("target(%s) compiles Swift against the runtime, which links the C++ runtime: add_requires(\"revenant@libcxx\", {alias = \"libcxx\"})", target:name())
         end
         target:add("packages", "swift-runtime", "libcxx")
+        target:extraconf_set("packages", "swift-runtime", "components", {"core", "ui"})
     end)
 
     on_config(function (target)

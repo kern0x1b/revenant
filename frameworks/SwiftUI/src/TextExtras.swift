@@ -17,8 +17,9 @@ extension Font {
 
     public enum Design: Equatable { case `default`, serif, rounded, monospaced }
 
-    public static func system(size: CGFloat, weight: Weight = .regular, design: Design = .default) -> Font {
-        let bold = weight.value >= 0.3
+    public static func system(size: CGFloat, weight: Weight? = nil, design: Design? = nil) -> Font {
+        let bold = (weight ?? .regular).value >= 0.3
+        let design = design ?? .default
         switch design {
         case .monospaced:
             return Font(uiFont: UIFont(name: bold ? "Courier-Bold" : "Courier", size: size) ?? .systemFont(ofSize: size))
@@ -181,13 +182,13 @@ public enum ContentMode { case fit, fill }
 
 extension View {
     public func aspectRatio(_ ratio: CGFloat? = nil, contentMode: ContentMode) -> some View {
-        _ModifiedView(content: self, modifier: AspectRatioModifier(ratio: ratio, mode: contentMode))
+        _ModifiedView(content: self, modifier: _AspectRatioLayout(ratio: ratio, mode: contentMode))
     }
     public func scaledToFit() -> some View { aspectRatio(contentMode: .fit) }
     public func scaledToFill() -> some View { aspectRatio(contentMode: .fill) }
 }
 
-struct AspectRatioModifier: NodeModifier {
+public struct _AspectRatioLayout: NodeViewModifier {
     let ratio: CGFloat?
     let mode: ContentMode
     func makeModifierNode(_ content: any View, _ env: EnvironmentValues) -> Node { AspectRatioNode() }
@@ -200,7 +201,7 @@ final class AspectRatioNode: ContainerNode {
     override func update(_ view: any View, _ env: EnvironmentValues) {
         super.update(view, env)
         let m = view as! ModifiedViewLike
-        let modifier = m.modifierValue as! AspectRatioModifier
+        let modifier = m.modifierValue as! _AspectRatioLayout
         ratio = modifier.ratio
         mode = modifier.mode
         content = adopt(reconcile(content, m.modifiedContent, env))
@@ -223,5 +224,12 @@ final class AspectRatioNode: ContainerNode {
 
     override func layoutContents(_ size: CGSize) {
         children.first?.place(CGRect(x: 0, y: 0, width: size.width, height: size.height))
+    }
+}
+
+extension Text {
+    public func foregroundStyle<S: ShapeStyle>(_ style: S) -> Text {
+        if style._gradientPaint != nil { _Unsupported.note("foregroundStyle(gradient)", "text of iOS 6 is drawn in one colour; the first colour of the gradient is used") }
+        return foregroundColor(style._uiColor.map { Color($0) })
     }
 }

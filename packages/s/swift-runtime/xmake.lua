@@ -71,13 +71,26 @@ for position in [-margin, -1, 0, 1, 2, 3, 4, payload.count + margin - 1] {
         end
         package:add("deps", "revenant@apple-compat", {alias = "apple-compat", configs = {apple_sdk = sdk}})
         package:add("deps", "revenant@libcxx", {alias = "libcxx"})
-        package:add("links", "swiftCore")
-        local runtime = import("revenant.apple.shared_runtime", {anonymous = true})
-        for _, kind in ipairs({"swift-runtime", "swift-runtime-ui"}) do
-            local layout = import("revenant.apple.device_layout", {anonymous = true})
-            package:add("linkdirs", layout.within(path.join("share", "root"), layout.lib(runtime.package_name(kind, runtime.identity(package)))))
-        end
         package:data_set("mark", "revenant_swift_runtime_" .. package:buildhash())
+    end)
+
+    add_components("core", {default = true})
+    add_components("ui", {deps = "core"})
+
+    on_component(function (package, component)
+        local ui = component:name() == "ui"
+        local kind = ui and "swift-runtime-ui" or "swift-runtime"
+        if package:config("shared") then
+            local runtime = import("revenant.apple.shared_runtime", {anonymous = true})
+            local layout = import("revenant.apple.device_layout", {anonymous = true})
+            local staged = layout.within(path.join("share", "root"), layout.lib(runtime.package_name(kind, runtime.identity(package))))
+            component:add("linkdirs", path.join(package:installdir(), staged))
+        else
+            component:add("linkdirs", path.join(package:installdir(), "lib", "swift", "iphoneos"))
+        end
+        if not ui then
+            component:add("links", "swiftCore")
+        end
     end)
 
     on_install("iphoneos", function (package)

@@ -2,30 +2,6 @@ import UIKit
 import QuartzCore
 import CoreGraphics
 
-extension CGSize: Animatable {
-    public var animatableData: AnimatablePair<CGFloat, CGFloat> {
-        get { AnimatablePair(width, height) }
-        set { self = CGSize(width: newValue.first, height: newValue.second) }
-    }
-}
-
-extension CGPoint: Animatable {
-    public var animatableData: AnimatablePair<CGFloat, CGFloat> {
-        get { AnimatablePair(x, y) }
-        set { self = CGPoint(x: newValue.first, y: newValue.second) }
-    }
-}
-
-extension CGRect: Animatable {
-    public var animatableData: AnimatablePair<AnimatablePair<CGFloat, CGFloat>, AnimatablePair<CGFloat, CGFloat>> {
-        get { AnimatablePair(origin.animatableData, size.animatableData) }
-        set {
-            origin.animatableData = newValue.first
-            size.animatableData = newValue.second
-        }
-    }
-}
-
 extension Angle: Animatable {
     public var animatableData: Double {
         get { radians }
@@ -383,7 +359,7 @@ protocol AnimatedModifierMaking {
     func makeAnimatedNode(_ env: EnvironmentValues) -> Node?
 }
 
-extension ModifiedContent: AnimatedModifierMaking where Modifier: Animatable {
+extension ModifiedContent: AnimatedModifierMaking where Content: View, Modifier: ViewModifier & Animatable {
     func makeAnimatedNode(_ env: EnvironmentValues) -> Node? {
         if modifier is any GeometryEffect || Modifier.AnimatableData.self == EmptyAnimatableData.self { return nil }
         let node = AnimatedModifierNode<Content, Modifier>()

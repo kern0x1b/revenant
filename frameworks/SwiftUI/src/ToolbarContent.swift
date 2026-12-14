@@ -67,12 +67,13 @@ public struct ToolbarContentBuilder {
 }
 
 extension View {
-    public func toolbar<Content: ToolbarContent>(@ToolbarContentBuilder content: @escaping () -> Content) -> some View {
-        toolbar { () -> TupleView<Void> in
-            TupleView((), views: content()._toolbarViews)
+    public func toolbar<Content: ToolbarContent>(@ToolbarContentBuilder content: () -> Content) -> some View {
+        let views = content()._toolbarViews
+        return toolbar { () -> TupleView<Void> in
+            TupleView((), views: views)
         }
     }
-    public func toolbar<Content: CustomizableToolbarContent>(id: String, @ToolbarContentBuilder content: @escaping () -> Content) -> some View {
+    public func toolbar<Content: CustomizableToolbarContent>(id: String, @ToolbarContentBuilder content: () -> Content) -> some View {
         toolbar(content: content)
     }
 }

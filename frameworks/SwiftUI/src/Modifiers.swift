@@ -14,13 +14,19 @@ public struct _ViewModifier_Content<Modifier: ViewModifier>: View, PrimitiveView
     var childViews: [any View] { [content] }
 }
 
-public struct ModifiedContent<Content: View, Modifier: ViewModifier>: View, EnvironmentalBody {
+public struct ModifiedContent<Content, Modifier> {
     let content: Content
     let modifier: Modifier
+}
+
+extension ModifiedContent: View where Content: View, Modifier: ViewModifier {
     public var body: Modifier.Body { modifier.body(content: _ViewModifier_Content(content: content)) }
+}
+
+extension ModifiedContent: EnvironmentalBody where Content: View, Modifier: ViewModifier {
     func environmentalBody(_ env: EnvironmentValues) -> (any View)? {
         guard let environmental = modifier as? any EnvironmentalModifier else { return nil }
-        return resolveEnvironmental(environmental, content, env)
+        return resolveEnvironmental(environmental, content as! any View, env)
     }
 }
 
@@ -50,6 +56,12 @@ protocol NodeModifier {
     func makeModifierNode(_ content: any View, _ env: EnvironmentValues) -> Node
 }
 
+protocol NodeViewModifier: ViewModifier, NodeModifier {}
+
+extension NodeViewModifier {
+    public func body(content: Content) -> Content { content }
+}
+
 public struct _ModifiedView<Content: View, Modifier>: View, PrimitiveView {
     public typealias Body = Never
     public var body: Never { neverBody(Self.self) }
@@ -65,7 +77,7 @@ public struct _ModifiedView<Content: View, Modifier>: View, PrimitiveView {
 protocol ModifiedViewLike { var modifiedContent: any View { get }; var modifierValue: Any { get } }
 extension _ModifiedView: ModifiedViewLike { var modifiedContent: any View { content }; var modifierValue: Any { modifier } }
 
-struct PaddingModifier: NodeModifier {
+public struct _PaddingLayout: NodeViewModifier {
     let insets: EdgeInsets
     func makeModifierNode(_ content: any View, _ env: EnvironmentValues) -> Node { PaddingNodeM() }
 }
@@ -78,7 +90,7 @@ final class PaddingNodeM: ContainerNode {
         self.env = env
         inner.parent = self
         let m = view as! ModifiedViewLike
-        let insets = (m.modifierValue as! PaddingModifier).insets
+        let insets = (m.modifierValue as! _PaddingLayout).insets
         if insets != inner.insets { invalidateLayout() }
         inner.insets = insets
         inner.content = inner.adopt(reconcile(inner.content, m.modifiedContent, env))
@@ -86,7 +98,7 @@ final class PaddingNodeM: ContainerNode {
     override func mountContents() { inner.mount() }
 }
 
-struct FrameModifier: NodeModifier {
+public struct _FrameLayout: NodeViewModifier {
     var width: CGFloat?, height: CGFloat?, maxWidth: CGFloat?, maxHeight: CGFloat?
     var minWidth: CGFloat?, minHeight: CGFloat?
     var alignment = 0
@@ -104,7 +116,7 @@ final class FrameNodeM: ContainerNode {
         self.env = env
         inner.parent = self
         let m = view as! ModifiedViewLike
-        let f = m.modifierValue as! FrameModifier
+        let f = m.modifierValue as! _FrameLayout
         let changed = f.width != inner.width || f.height != inner.height || f.maxWidth != inner.maxWidth || f.maxHeight != inner.maxHeight
             || f.minWidth != inner.minWidth || f.minHeight != inner.minHeight || f.alignment != inner.alignment || f.fixed != inner.fixed
             || f.vertical != inner.vertical || f.fixedAxes != inner.fixedAxes
@@ -139,9 +151,22 @@ final class BackgroundNodeM: ContainerNode {
     override func mountContents() { inner.mount() }
 }
 
-struct EnvironmentModifier: NodeModifier {
+protocol EnvironmentWriting {
+    var apply: (inout EnvironmentValues) -> Void { get }
+    var onUpdate: ((EnvironmentValues) -> Void)? { get }
+}
+
+struct EnvironmentModifier: NodeModifier, EnvironmentWriting {
     let apply: (inout EnvironmentValues) -> Void
     let onUpdate: ((EnvironmentValues) -> Void)?
+    func makeModifierNode(_ content: any View, _ env: EnvironmentValues) -> Node { EnvironmentNode() }
+}
+
+public struct _EnvironmentKeyWritingModifier<Value>: NodeViewModifier, EnvironmentWriting {
+    let keyPath: WritableKeyPath<EnvironmentValues, Value>
+    let value: Value
+    var apply: (inout EnvironmentValues) -> Void { { $0[keyPath: keyPath] = value } }
+    var onUpdate: ((EnvironmentValues) -> Void)? { nil }
     func makeModifierNode(_ content: any View, _ env: EnvironmentValues) -> Node { EnvironmentNode() }
 }
 
@@ -152,7 +177,7 @@ final class EnvironmentNode: Node {
     override func update(_ view: any View, _ env: EnvironmentValues) {
         super.update(view, env)
         let m = view as! ModifiedViewLike
-        let e = m.modifierValue as! EnvironmentModifier
+        let e = m.modifierValue as! EnvironmentWriting
         var inner = env
         e.apply(&inner)
         e.onUpdate?(inner)
@@ -165,7 +190,7 @@ extension View {
     public func padding(_ length: CGFloat = 16) -> some View {
         padding(.all, length)
     }
-    public func padding(_ insets: EdgeInsets) -> some View { _ModifiedView(content: self, modifier: PaddingModifier(insets: insets)) }
+    public func padding(_ insets: EdgeInsets) -> some View { _ModifiedView(content: self, modifier: _PaddingLayout(insets: insets)) }
     public func padding(_ edges: Edge.Set = .all, _ length: CGFloat? = nil) -> some View {
         let amount = length ?? 16
         return padding(EdgeInsets(top: edges.contains(.top) ? amount : 0,
@@ -174,20 +199,20 @@ extension View {
                                   trailing: edges.contains(.trailing) ? amount : 0))
     }
     public func frame(width: CGFloat? = nil, height: CGFloat? = nil, alignment: Alignment = .center) -> some View {
-        _ModifiedView(content: self, modifier: FrameModifier(width: width, height: height, alignment: alignment.horizontal.raw, vertical: alignment.vertical.raw))
+        _ModifiedView(content: self, modifier: _FrameLayout(width: width, height: height, alignment: alignment.horizontal.raw, vertical: alignment.vertical.raw))
     }
     public func frame(minWidth: CGFloat? = nil, idealWidth: CGFloat? = nil, maxWidth: CGFloat? = nil,
                       minHeight: CGFloat? = nil, idealHeight: CGFloat? = nil, maxHeight: CGFloat? = nil,
                       alignment: Alignment = .center) -> some View {
-        _ModifiedView(content: self, modifier: FrameModifier(width: nil, height: nil, maxWidth: maxWidth, maxHeight: maxHeight,
+        _ModifiedView(content: self, modifier: _FrameLayout(width: nil, height: nil, maxWidth: maxWidth, maxHeight: maxHeight,
                                                              minWidth: minWidth, minHeight: minHeight, alignment: alignment.horizontal.raw, vertical: alignment.vertical.raw))
     }
-    public func fixedSize() -> some View { _ModifiedView(content: self, modifier: FrameModifier(fixed: true)) }
+    public func fixedSize() -> some View { _ModifiedView(content: self, modifier: _FrameLayout(fixed: true)) }
     public func fixedSize(horizontal: Bool, vertical: Bool) -> some View {
         var axes: Axis.Set = []
         if horizontal { axes.insert(.horizontal) }
         if vertical { axes.insert(.vertical) }
-        return _ModifiedView(content: self, modifier: FrameModifier(fixed: !axes.isEmpty, fixedAxes: axes))
+        return _ModifiedView(content: self, modifier: _FrameLayout(fixed: !axes.isEmpty, fixedAxes: axes))
     }
     public func layoutPriority(_ value: Double) -> some View {
         _ModifiedView(content: self, modifier: PriorityModifier(priority: value))
