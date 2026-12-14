@@ -4,13 +4,6 @@ package("render-png")
     set_description("render-png: draws a PDF page or a bitmap into an sRGB PNG with an alpha channel, through this machine's CoreGraphics")
     set_license("MIT")
 
-    local digests = {}
-    for _, file in ipairs(os.files(path.join(os.scriptdir(), "..", "..", "..", "toolchain", "src", "render-png", "**"))) do
-        table.insert(digests, path.filename(file) .. "=" .. hash.sha256(file))
-    end
-    table.sort(digests)
-    add_configs("sources", {description = "The digest of the tool's sources, so a changed source is a different package.", default = hash.strhash128(table.concat(digests, ";")), type = "string", readonly = true})
-
     on_fetch(function (package, opt)
         if opt.system then
             return false

@@ -3,14 +3,6 @@ package("emulator-guest")
     set_description("revenant-runner, the daemon that starts a test inside an emulated device and writes its verdict, and revenant-sblaunch, which has SpringBoard launch an application, and revenant-shot, which writes the screen as a PNG, built by Revenant's own rules for the port's architecture and minimum release")
     set_license("MIT")
 
-    local digests = {}
-    local sources = os.files(path.join(os.scriptdir(), "..", "..", "..", "toolchain", "src", "guest", "*"))
-    table.sort(sources)
-    for _, file in ipairs(sources) do
-        table.insert(digests, path.filename(file) .. "=" .. hash.sha256(file))
-    end
-    add_configs("sources", {description = "The digest of the guest programs' sources, so a changed source is a different package.", default = hash.strhash128(table.concat(digests, ";")), type = "string", readonly = true})
-
     on_install("iphoneos", function (package)
         local toolchain = assert(package:toolchains(), "emulator-guest is built with the apple-ios toolchain")[1]
         toolchain:load()
