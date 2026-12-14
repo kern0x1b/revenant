@@ -9,7 +9,7 @@ package("swift-crypto")
     add_resources("5.0.1", "swift-asn1", "https://github.com/apple/swift-asn1/archive/refs/tags/1.7.3.tar.gz",
                   "77add3684fd75a586529893288af51ed092c565ec0c154d2b4eedb3a6bdc294c")
 
-    add_configs("shared", {description = "Compile and link against a shared swift-runtime, whose libraries the result binds by their absolute install names. The result is a shared package of its own, org.revenant.swift-crypto-<hash>, which depends on the packages it binds and installs its library under an absolute install name.", default = false, type = "boolean"})
+    add_configs("shared", {description = "Publish the result as a shared package of its own, org.revenant.swift-crypto-<hash>, which depends on the packages it binds and installs its library under an absolute install name.", default = false, type = "boolean"})
     includes(path.join(os.scriptdir(), "port", "digest.lua"))
     add_configs("sources", {description = "The digest of this recipe, its patches and the apple-compat calls it builds, so a changed step is a different package.",
                             default = swift_crypto_sources_digest, type = "string", readonly = true})
@@ -20,8 +20,7 @@ package("swift-crypto")
 
     on_load("iphoneos", function (package)
         assert(not package:config("evolution") or package:is_arch("arm64"), "swift-crypto with evolution is an arm64 guest build")
-        package:add("deps", "revenant@swift-runtime", {alias = "swift-runtime", configs = {shared = package:config("shared") or nil,
-                                                                                         library_evolution = package:config("evolution") or nil}})
+        package:add("deps", "revenant@swift-runtime", {alias = "swift-runtime", configs = {library_evolution = package:config("evolution") or nil}})
         package:add("deps", "revenant@apple-compat", {alias = "apple-compat"})
         package:add("deps", "revenant@ld64", {alias = "ld64"})
         package:add("links", package:config("evolution") and "swiftCryptoKit" or "swiftCrypto")
@@ -201,11 +200,8 @@ package("swift-crypto")
             os.vrunv(swiftc, argv)
         end
 
-        local libdir = path.join(resources, "iphoneos")
-        if package:config("shared") then
-            local shared = import("revenant.apple.shared_runtime", {anonymous = true})
-            libdir = path.join(runtime:installdir("share"), "root", shared.folder_of(shared.package_name("swift-runtime", shared.identity(runtime))))
-        end
+        local shared = import("revenant.apple.shared_runtime", {anonymous = true})
+        local libdir = path.join(runtime:installdir("share"), "root", shared.folder_of(shared.package_name("swift-runtime", shared.identity(runtime))))
         local lib = path.join(objects, "libswift" .. main .. ".dylib")
         os.vrunv(toolchain:tool("cc"), table.join(common, {"-fuse-ld=" .. ld64, "-dynamiclib", "-install_name", "@rpath/libswift" .. main .. ".dylib",
                  "-Wl,-dead_strip_dylibs", "-o", lib}, os.files(path.join(objects, "*.o")),
