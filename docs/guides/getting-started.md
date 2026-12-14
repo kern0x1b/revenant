@@ -12,7 +12,7 @@ dynarmic among them). The Swift component, which CI's `swift` job builds, is not
 
 ## 1. Clone
 
-    git clone https://github.com/kern0x1b/revenant.git
+    git clone https://github.com/revenant-ios/revenant.git
     cd revenant
 
 ## 2. Read the map

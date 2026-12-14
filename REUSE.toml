@@ -1,7 +1,7 @@
 version = 1
 SPDX-PackageName = "revenant"
 SPDX-PackageSupplier = "kern0x1b"
-SPDX-PackageDownloadLocation = "https://github.com/kern0x1b/revenant"
+SPDX-PackageDownloadLocation = "https://github.com/revenant-ios/revenant"
 
 [[annotations]]
 path = "**"
