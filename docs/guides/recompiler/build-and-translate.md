@@ -148,7 +148,7 @@ if (xl_load(path) == XL_LOAD_OK) {
   has its own crash reporter does not call it.
 
 `xmake l -P . recompiler/tests/library/check.lua <out> [objc|swift]` builds a fixture library and a host app and runs them on the
-claimed phone ([the check](../../reference/recompiler/library-mode.md#the-check)).
+phone ([the check](../../reference/recompiler/library-mode.md#the-check)).
 
 ## Checks
 

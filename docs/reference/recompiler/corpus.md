@@ -43,17 +43,15 @@ A check translates with the `xlate` and `xlgen` that are in `build/`, and a scri
 than one of its sources (the files of the target, and for `xlate` the headers of `recompiler/src/xlate`), naming the command to run:
 `xmake build -P . xlate xlgen`.
 
-The checks that go to the phone need a claimed device (the skill `device-session`) and the claim held. They reach the device through
+The checks that go to the phone run inside a device window (the skill `device-session`). They reach the device through
 Revenant's `device` module. Without an argument, output goes to `build/recompiler/corpus/<name>`.
 
-A check that goes to the phone does not start unless its holder has claimed it: `corpus.device()` refuses with "does not hold it" when
-`REVENANT_DEVICE_HOLDER` is empty, when nobody has claimed the phone, and when somebody else has. The string `--host-only` and the table
+The string `--host-only` and the table
 `{host_only = true}` (what `xmake test` passes) mean the same in every check, and so do `--device-only` and `{device_only = true}`:
 `corpus.options(...)` reads both.
 
-Every file a check puts on the phone goes into one folder, `/var/root/revenant-scratch/<holder>/`, which `corpus.device()` returns as
-`scratch` and creates before the first copy or run. A check deletes its own binaries right after the run, and `xmake device release`
-erases the folder. Nothing in the corpus writes to `/var/tmp` or `/tmp` on the phone.
+Every file a check puts on the phone goes into one folder, `/var/root/revenant-scratch/`, which `corpus.device()` returns as
+`scratch` and creates before the first copy or run. A check deletes its own binaries right after the run. Nothing in the corpus writes to `/var/tmp` or `/tmp` on the phone.
 
 ## What each check proves
 
@@ -559,7 +557,7 @@ nothing held that the host did not ask to keep). It then translates the `objc` f
 - the registry `<name>-classes.dylib` has only the `__objc_*` sections, no code and no exports, and a category list entry for each category;
 - the armv7 host app (`host.m` with `xl_loader.c`) builds and signs.
 
-The device part copies the dylib and the host to the claimed phone and runs the host. The host first grows its own resident set to the size given as an argument (85 MB by default,
+The device part copies the dylib and the host to the phone and runs the host. The host first grows its own resident set to the size given as an argument (85 MB by default,
 `XL_LIBRARY_RESIDENT_MB`), loads any dylibs named after it the way an app's frameworks are loaded, reserves the guest range, loads the library, and prints `ok <name>` for each check:
 `reserve`, `load`, `class` (`NSClassFromString`), `create`, `methods`, `describe` (a string built in the library), `bundle` (the library's `hostBundle` is the app's `mainBundle`),
 `bundle.path`, `token` (a value that depends on a static of the library), `category` (a method that a category of the guest adds, found through the registry; the Objective-C variant
