@@ -1,11 +1,18 @@
-function root(checkout)
-    return path.join(checkout, "packages")
+import("core.package.repository")
+
+function root()
+    for _, repo in ipairs(repository.repositories() or {}) do
+        if repo:name() == "revenant" then
+            return path.join(repo:directory(), "packages")
+        end
+    end
+    raise("the revenant package repository is not registered in this project")
 end
 
-function folder(checkout, name)
-    return path.join(root(checkout), name:sub(1, 1), name)
+function folder(name)
+    return path.join(root(), name:sub(1, 1), name)
 end
 
-function recipe(checkout, name)
-    return path.join(folder(checkout, name), "xmake.lua")
+function recipe(name)
+    return path.join(folder(name), "xmake.lua")
 end

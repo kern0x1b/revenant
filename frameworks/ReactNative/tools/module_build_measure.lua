@@ -66,7 +66,7 @@ local function recipe_file(id)
     if id:startswith("@") then
         return nil
     end
-    return recipes.recipe(ROOT, id)
+    return recipes.recipe(id)
 end
 
 local function patch_files(file)

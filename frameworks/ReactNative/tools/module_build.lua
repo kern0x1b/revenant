@@ -9,7 +9,7 @@ local BASE = "expo-image-picker,expo-sqlite,expo-notifications,expo-haptics,expo
 local recipes = import("recipes", {rootdir = os.scriptdir(), anonymous = true})
 
 function recipe_deps(root, name)
-    local file = recipes.recipe(root, name)
+    local file = recipes.recipe(name)
     local deps = {}
     if os.isfile(file) then
         for line in io.readfile(file):gmatch("[^\n]*add_deps%(([^)]*)%)") do

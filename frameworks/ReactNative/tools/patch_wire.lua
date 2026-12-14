@@ -8,7 +8,7 @@ function main(recipe, version, source, name)
         print(USAGE)
         os.exit(1)
     end
-    local folder = import("recipes", {rootdir = os.scriptdir(), anonymous = true}).folder(os.projectdir(), recipe)
+    local folder = import("recipes", {rootdir = os.scriptdir(), anonymous = true}).folder(recipe)
     local target = path.join(folder, "patches", name)
     os.mkdir(path.directory(target))
     os.cp(source, target)
