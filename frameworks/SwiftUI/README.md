@@ -2,7 +2,7 @@
 
 **SwiftUI for iOS 6 — a from-scratch implementation of the SwiftUI API on UIKit, for armv7.**
 
-It is a Swift module named `SwiftUI`, built on the UIKit of iOS 6, with [Combine](https://github.com/kern0x1b/revenant/tree/main/frameworks/Combine), a Combine for iOS 6, standing in for Apple's Combine. An app written in ordinary SwiftUI syntax compiles against it and comes out as a native-looking iOS 6 app on a phone from 2011. Why Apple's framework cannot run there, and how this one is built, is in [how it works](../../docs/explanation/swiftui/how-it-works.md).
+It is a Swift module named `SwiftUI`, built on the UIKit of iOS 6, with [Combine](https://github.com/revenant-ios/revenant/tree/main/frameworks/Combine), a Combine for iOS 6, standing in for Apple's Combine. An app written in ordinary SwiftUI syntax compiles against it and comes out as a native-looking iOS 6 app on a phone from 2011. Why Apple's framework cannot run there, and how this one is built, is in [how it works](../../docs/explanation/swiftui/how-it-works.md).
 
 ## Build and test
 
