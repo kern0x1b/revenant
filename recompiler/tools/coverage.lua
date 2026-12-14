@@ -86,7 +86,7 @@ end
 function main(out, ...)
     local images = {...}
     if not out or #images == 0 then
-        raise("usage: ./xmakew l -P . recompiler/tools/coverage.lua <output folder> <arm64 image>...")
+        raise("usage: xmake l -P . recompiler/tools/coverage.lua <output folder> <arm64 image>...")
     end
     local corpus = import("corpus", {rootdir = os.scriptdir(), anonymous = true})
     local e

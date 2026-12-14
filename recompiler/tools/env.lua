@@ -5,7 +5,7 @@ local function installdir(name)
     local instance = project.required_package(name)
     local dir = instance and instance:installdir()
     if not dir or not os.isdir(dir) then
-        raise("the package %s is not installed for this configuration: configure the host first (./xmakew f -y)", name)
+        raise("the package %s is not installed for this configuration: configure the host first (xmake f -y)", name)
     end
     return dir, instance
 end
@@ -13,11 +13,11 @@ end
 local function targetfile(name)
     local target = project.target(name)
     if not target then
-        raise("no target %s: configure revenant for the host (./xmakew f -y), not for iphoneos", name)
+        raise("no target %s: configure revenant for the host (xmake f -y), not for iphoneos", name)
     end
     local file = path.absolute(target:targetfile(), os.projectdir())
     if not os.isfile(file) then
-        raise("%s is not built: ./xmakew build xlate xlgen", file)
+        raise("%s is not built: xmake build xlate xlgen", file)
     end
     local sources = {}
     for _, source in ipairs(target:sourcefiles()) do
@@ -28,7 +28,7 @@ local function targetfile(name)
     end
     local newer = import("fresh", {rootdir = os.scriptdir(), anonymous = true}).newer_source(file, sources)
     if newer then
-        raise("%s is older than %s: ./xmakew build xlate xlgen, the translation would run with a tool that lacks the change", file, newer)
+        raise("%s is older than %s: xmake build xlate xlgen, the translation would run with a tool that lacks the change", file, newer)
     end
     return file
 end
@@ -74,7 +74,7 @@ function lifted_flags(mode, flags)
 end
 
 function sorted(list)
-    import("@addon.revenant.byteorder", {anonymous = true}).sort(list)
+    import("revenant.byteorder", {anonymous = true}).sort(list)
     return list
 end
 
@@ -109,7 +109,7 @@ function main()
         ld = path.join(installdir("ld64"), "bin", "ld"),
         ldid = path.join(installdir("ldid"), "bin", "ldid"),
         blocks = path.join(installdir("blocksruntime"), "src"),
-        dyld = path.join(import("@addon.revenant.workspace", {anonymous = true}).home(), "dyld", "6.0")
+        dyld = path.join(import("revenant.workspace", {anonymous = true}).home(), "dyld", "6.0")
     }
     _g.env = env
     return env

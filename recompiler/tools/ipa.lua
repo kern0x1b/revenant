@@ -7,7 +7,7 @@ end
 
 function main(input, includes, output)
     if not input or not includes or not output then
-        raise("usage: ./xmakew l recompiler/tools/ipa.lua INPUT.ipa INCLUDES OUTPUT.ipa")
+        raise("usage: xmake l recompiler/tools/ipa.lua INPUT.ipa INCLUDES OUTPUT.ipa")
     end
     input = path.absolute(input)
     includes = path.absolute(includes)

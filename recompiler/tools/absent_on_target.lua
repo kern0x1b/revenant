@@ -1,5 +1,5 @@
 local function dyld()
-    return import("@addon.revenant.apple.dyld", {anonymous = true})
+    return import("revenant.apple.dyld", {anonymous = true})
 end
 
 function absent(cache, symbols, provided)

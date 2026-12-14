@@ -102,7 +102,7 @@ shifted by `r - 8` bytes instead of `r`, which a mask and two `vext` do. No oper
 
 ## What is not covered
 
-`recompiler/tools/coverage.lua` lists what xlate leaves unlifted in real images: `./xmakew l -P . recompiler/tools/coverage.lua <out>
+`recompiler/tools/coverage.lua` lists what xlate leaves unlifted in real images: `xmake l -P . recompiler/tools/coverage.lua <out>
 <arm64 image>...` runs `xlate --coverage` on each image, disassembles it with `llvm-objdump`, and writes `<out>/coverage-report.txt`
 with the unlifted words grouped by mnemonic, with their count per image and the functions that own most of them. The unlifted words
 of the SDK and the Swift and C++ runtime images are of these kinds:

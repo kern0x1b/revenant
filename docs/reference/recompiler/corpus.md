@@ -6,11 +6,11 @@ beside the sources, and the shared parts in `recompiler/tools/` (`env.lua`, `cor
 
 ## Running
 
-From the revenant root, after `./xmakew f -P . -y` and `./xmakew build -P . xlate xlgen`:
+From the revenant root, after `xmake f -P . -y` and `xmake build -P . xlate xlgen`:
 
 ```sh
-./xmakew test -P . 'recompiler_corpus/*'
-./xmakew build -P . recompiler_devtime
+xmake test -P . 'recompiler_corpus/*'
+xmake build -P . recompiler_devtime
 ```
 
 `recompiler_corpus` runs the host part of every check it declares: jumptable, tsdscan, tsdguard, int128, weakimport, lse, llsc,
@@ -27,21 +27,21 @@ The output of a corpus run goes to the target's build folder (`build/.gens/recom
 A check that also has a device part is run by hand, with the output folder as its argument:
 
 ```sh
-./xmakew l -P . recompiler/tests/weakimport/check.lua <out>
-./xmakew l -P . recompiler/tests/llscpair/check.lua <out>
-./xmakew l -P . recompiler/tests/classpair/check.lua <out>
-./xmakew l -P . recompiler/tests/exceptions/check.lua <out>
-./xmakew l -P . recompiler/tests/libexceptions/check.lua <out>
-./xmakew l -P . recompiler/tests/libcxxexceptions/check.lua <out>
-./xmakew l -P . recompiler/tests/hostbridges/check.lua <out>
-./xmakew l -P . recompiler/tests/systemclasses/check.lua <out>
-./xmakew l -P . recompiler/tests/swiftobjc/check.lua <out>
+xmake l -P . recompiler/tests/weakimport/check.lua <out>
+xmake l -P . recompiler/tests/llscpair/check.lua <out>
+xmake l -P . recompiler/tests/classpair/check.lua <out>
+xmake l -P . recompiler/tests/exceptions/check.lua <out>
+xmake l -P . recompiler/tests/libexceptions/check.lua <out>
+xmake l -P . recompiler/tests/libcxxexceptions/check.lua <out>
+xmake l -P . recompiler/tests/hostbridges/check.lua <out>
+xmake l -P . recompiler/tests/systemclasses/check.lua <out>
+xmake l -P . recompiler/tests/swiftobjc/check.lua <out>
 ```
 
-A check translates with the `xlate` and `xlgen` that are in `build/`, and a script run with `./xmakew l -P .` does not build them
-(`./xmakew test -P .` does, they are dependencies of the targets). `env.lua` therefore stops a run whose `xlate` or `xlgen` is older
+A check translates with the `xlate` and `xlgen` that are in `build/`, and a script run with `xmake l -P .` does not build them
+(`xmake test -P .` does, they are dependencies of the targets). `env.lua` therefore stops a run whose `xlate` or `xlgen` is older
 than one of its sources (the files of the target, and for `xlate` the headers of `recompiler/src/xlate`), naming the command to run:
-`./xmakew build -P . xlate xlgen`.
+`xmake build -P . xlate xlgen`.
 
 The checks that go to the phone need a claimed device (the skill `device-session`) and the claim held. They reach the device through
 Revenant's `device` module. Without an argument, output goes to `build/recompiler/corpus/<name>`.
@@ -541,7 +541,7 @@ from a library that is not a Backports library, in every bind entry; that `_OBJC
 Backports libraries; .
 
 ```sh
-./xmakew l -P . recompiler/tests/systemclasses/check.lua <out>
+xmake l -P . recompiler/tests/systemclasses/check.lua <out>
 ```
 
 ### library (device part by hand)
@@ -570,7 +570,7 @@ Further launches check a host that keeps no reservation (`lazy.free`, then every
 launch, and `XL_LIBRARY_INSTALL_NAME=executable` names the library by `@executable_path` and starts the host without `DYLD_FALLBACK_LIBRARY_PATH`. It prints
 `measure <step> resident=… virtual=… threads=…` after each step and the address map of the process. A watchdog `alarm` ends a hung host after 180 seconds.
 
-`./xmakew l -P . recompiler/tests/library/check.lua <out> [objc|swift] [--host-only]` runs a variant whole. The `swift` variant needs `XL_SWIFTOBJC_LIBS` and takes the translation
+`xmake l -P . recompiler/tests/library/check.lua <out> [objc|swift] [--host-only]` runs a variant whole. The `swift` variant needs `XL_SWIFTOBJC_LIBS` and takes the translation
 of the guest `libswiftCore`, `libc++` and `libc++abi` with it. It also builds the host with Swift code of its own (`hostswift.swift`) and checks that the host's Swift names and
 bridging are the same before and after the library loads (`host.bridge.before`, `host.names`, `names.disjoint`, `host.bridge.after`), and that the Objective-C runtime reports no
 class implemented twice. Its `block.generic` step sends a private `@objc` method of the Swift class a block and checks the generic block bridge.

@@ -8,14 +8,14 @@ first configure, which takes a long time. Rellume, farmdec and BlocksRuntime are
 SDK (for the header-driven bridge generation), `ld64` and `ldid` are Revenant's packages.
 
 ```sh
-./xmakew f -P . -y
-./xmakew build -P . xlate xlgen
+xmake f -P . -y
+xmake build -P . xlate xlgen
 ```
 
 ## Translate an executable
 
 ```sh
-./xmakew l -P . recompiler/tools/translate.lua path/to/app-arm64 includes.h out/
+xmake l -P . recompiler/tools/translate.lua path/to/app-arm64 includes.h out/
 ```
 
 `includes.h` imports the frameworks the app uses. The output `out/<name>` is an armv7 iOS 6 executable; drop it into the app
@@ -24,7 +24,7 @@ bundle in place of the original.
 A whole `.ipa` is translated with
 
 ```sh
-./xmakew l -P . recompiler/tools/ipa.lua App.ipa includes.h out/App.ipa
+xmake l -P . recompiler/tools/ipa.lua App.ipa includes.h out/App.ipa
 ```
 
 The translator takes a compiled arm64 Mach-O, never source. For an app under `targets/` that means the decrypted executable and
@@ -36,7 +36,7 @@ frameworks of its released `.ipa`, never objects built from an edited copy of it
 Further arguments are guest images lifted with the executable:
 
 ```sh
-./xmakew l -P . recompiler/tools/translate.lua app-arm64 includes.h out/ libA.dylib libB.dylib
+xmake l -P . recompiler/tools/translate.lua app-arm64 includes.h out/ libA.dylib libB.dylib
 ```
 
 An executable takes at most six guest images, the program itself counted. Each image is a pair of segments after
@@ -60,7 +60,7 @@ translated with
 
 ```sh
 XL_REPLACES=/usr/lib/libc++.1.dylib=<libs>/libc++.1.dylib \
-  ./xmakew l -P . recompiler/tools/translate.lua <demo>-arm64 recompiler/include/swiftdemo-includes.h out/ \
+  xmake l -P . recompiler/tools/translate.lua <demo>-arm64 recompiler/include/swiftdemo-includes.h out/ \
   <libs>/libswiftCore.dylib <libs>/libc++.1.dylib <libs>/libc++abi.1.dylib
 ```
 
@@ -71,9 +71,9 @@ runtime.
 
 To get `<libs>`, build `revenant@swift-runtime` (`library_evolution=true`) and `revenant@libcxx` for `-p iphoneos -a arm64` from a
 small project of your own (`add_requires` of the two, a phony target that uses them) with
-`./xmakew f -P <project> -p iphoneos -a arm64 -y -c`, and link the dylibs of the two install directories into one folder. That
-configure writes the *worktree's* `.xmake` (`apple_minimum 7.0`, the iphoneos toolchain), and every `./xmakew l -P .` after it stops
-with `no target xlate: configure revenant for the host`. Run `./xmakew f -P . -y -c` in the worktree to get the host configuration back.
+`xmake f -P <project> -p iphoneos -a arm64 -y -c`, and link the dylibs of the two install directories into one folder. That
+configure writes the *worktree's* `.xmake` (`apple_minimum 7.0`, the iphoneos toolchain), and every `xmake l -P .` after it stops
+with `no target xlate: configure revenant for the host`. Run `xmake f -P . -y -c` in the worktree to get the host configuration back.
 
 The lifted code is compiled in Thumb-2 (`XL_LIFTED_MODE=thumb`, the default); `arm` compiles it in ARM mode. Any other value is
 refused. The mode is part of the key of the lifted objects. The runtime, the crypto helpers and the bridge stay in ARM mode in
@@ -106,7 +106,7 @@ An arm64 dylib (and the guest images it needs) becomes an armv7 dylib that an ap
 [library mode](../../explanation/recompiler/library-mode.md) for why and for what the runtime does there.
 
 ```sh
-XL_LIBRARY=1 ./xmakew l -P . recompiler/tools/translate.lua Lib.dylib includes.h out/ [guest images]
+XL_LIBRARY=1 xmake l -P . recompiler/tools/translate.lua Lib.dylib includes.h out/ [guest images]
 ```
 
 `includes.h` imports what the library uses and the library's own public header: a block parameter of a public method has no
@@ -147,15 +147,15 @@ if (xl_load(path) == XL_LOAD_OK) {
 - `xl_library_diagnostics()` (found with `dlsym`) installs the crash handlers and the exit note for a debugging session; an app that
   has its own crash reporter does not call it.
 
-`./xmakew l -P . recompiler/tests/library/check.lua <out> [objc|swift]` builds a fixture library and a host app and runs them on the
+`xmake l -P . recompiler/tests/library/check.lua <out> [objc|swift]` builds a fixture library and a host app and runs them on the
 claimed phone ([the check](../../reference/recompiler/library-mode.md#the-check)).
 
 ## Checks
 
-- `./xmakew test -P . 'recompiler_corpus/*'` runs the host part of the corpus checks that need no firmware; `recompiler_firmware`
+- `xmake test -P . 'recompiler_corpus/*'` runs the host part of the corpus checks that need no firmware; `recompiler_firmware`
   (only with `--tests=device`) runs the rest.
-- `./xmakew build -P . recompiler_devtime` builds the benchmark.
-- `./xmakew l -P . recompiler/tests/<name>/check.lua <out>` runs a check whole, including its device part where it has one.
-- `./xmakew test -P . 'recompiler_*/*'` builds the translator and runs the host checks of its corpus together.
+- `xmake build -P . recompiler_devtime` builds the benchmark.
+- `xmake l -P . recompiler/tests/<name>/check.lua <out>` runs a check whole, including its device part where it has one.
+- `xmake test -P . 'recompiler_*/*'` builds the translator and runs the host checks of its corpus together.
 
 Run them before and after a translator change. [The corpus](../../reference/recompiler/corpus.md) says what each check proves.

@@ -11,8 +11,8 @@ The status of the port, and how the pipeline works, is in [how it works](../docs
 From the top of revenant:
 
 ```sh
-./xmakew f -P . -y
-./xmakew build -P . xlate xlgen
+xmake f -P . -y
+xmake build -P . xlate xlgen
 ```
 
 Then translate an arm64 executable, as [build and translate](../docs/guides/recompiler/build-and-translate.md) describes. Every document is in [the index](../docs/README.md).

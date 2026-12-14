@@ -6,7 +6,7 @@ What `XL_LIBRARY=1` builds, the loader API, the file formats, the runtime switch
 
 ## Build interface
 
-`XL_LIBRARY=1 ./xmakew l -P . recompiler/tools/translate.lua <input>.dylib includes.h out/ [guest images]` writes `out/<name>.dylib`
+`XL_LIBRARY=1 xmake l -P . recompiler/tools/translate.lua <input>.dylib includes.h out/ [guest images]` writes `out/<name>.dylib`
 and `out/<name>-classes.dylib`; the two files go into one folder, and the second is found by its name.
 
 | Variable | Meaning | Default |
@@ -40,7 +40,7 @@ them has nil and not a failed load. The class list is a JSON object, and it is r
 The Backports come first in the link, so every class symbol they export binds to them, whether or not the iOS 6 cache has the class: a Backports
 library exports `_OBJC_CLASS_$_X` as an alias of its proxy `RevenantX` ([how the Backports load](../../explanation/backports-loading.md)). After the
 link the translator moves part of those binds back, in `bind_system_classes` of `recompiler/tools/translate.lua`, with `rebind` of
-`toolchain/modules/apple/macho.lua`: a class symbol (`_OBJC_CLASS_$_X` and `_OBJC_METACLASS_$_X`) that the library imports from a Backports library is
+`toolchain/modules/revenant/apple/macho.lua`: a class symbol (`_OBJC_CLASS_$_X` and `_OBJC_METACLASS_$_X`) that the library imports from a Backports library is
 rebound to the system library the SDK links it from, unless one of these holds, in this order:
 
 | Kept on the Backports because | Why |
@@ -374,7 +374,7 @@ The design relies on these behaviours of iOS 6.1.3, armv7, which the device part
 
 ## The check
 
-`./xmakew l -P . <absolute path of>/recompiler/tests/library/check.lua <out> [objc|swift] [--host-only]` builds a fixture library (`RCFClient`, `RCFToken`, and a category
+`xmake l -P . <absolute path of>/recompiler/tests/library/check.lua <out> [objc|swift] [--host-only]` builds a fixture library (`RCFClient`, `RCFToken`, and a category
 `RCFClient (RCFExtra)`; Objective-C or Swift) and a host app (`xl-library-host`). The path of the script has to be absolute. The fixture is linked with
 `-no_objc_category_merging`: ld64 merges a category into its class when both are in one dylib, which leaves the category list empty.
 

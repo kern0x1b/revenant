@@ -4,7 +4,7 @@ An app that links a translated library cannot start a second process for it: the
 (main bundle, bundle id, keychain, `Info.plist`). Library mode therefore builds the translated program as an armv7
 dylib that an app loads into its own process, next to its own code and heap.
 
-`XL_LIBRARY=1 ./xmakew l -P . recompiler/tools/translate.lua <input>.dylib includes.h out/ [guest images]` makes
+`XL_LIBRARY=1 xmake l -P . recompiler/tools/translate.lua <input>.dylib includes.h out/ [guest images]` makes
 `out/<name>.dylib` instead of an executable. [The reference](../../reference/recompiler/library-mode.md) has the
 variables, the loader API, the file formats and the checks; [the guide](../../guides/recompiler/build-and-translate.md#translate-a-library)
 has the commands.

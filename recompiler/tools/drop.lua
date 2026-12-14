@@ -43,7 +43,7 @@ function main(name, ...)
         print("drop: %s (%d s)", text, os.time() - started)
     end
     step("build xlate and xlgen")
-    os.execv("nice", {"-n", "15", "./xmakew", "build", "-P", ".", "-r", "xlate", "xlgen"}, {curdir = path.directory(path.directory(scripts))})
+    os.execv("nice", {"-n", "15", "xmake", "build", "-P", ".", "-r", "xlate", "xlgen"}, {curdir = path.directory(path.directory(scripts))})
     local e, out = corpus.setup("recaptcha-" .. name)
     step("translate")
     local xl = build.translate_sdk(e, out, sdk, libs)

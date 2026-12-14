@@ -29,7 +29,7 @@ Rellume, farmdec and BlocksRuntime are packages of the package repository, pinne
   behaviour belongs in `targets/<app>/`, not in `recompiler/src/xlate/` or `recompiler/src/runtime/`.
 - Missing target-OS APIs are **reported, not stubbed** by the translator. They belong to the backports. When a target needs a
   backport that does not exist yet, route the request to the backports and do not write a stub in `recompiler/src/runtime/`.
-- Scripts are Lua run by `./xmakew l -P .`. The recompiler has no shell or Python scripts of its own.
+- Scripts are Lua run by `xmake l -P .`. The recompiler has no shell or Python scripts of its own.
 - Git is forward only, as the root `AGENTS.md` says.
 - **Git holds source only.** Run output (device crash logs and syslogs, screenshots, message traces, script output such as
   `report.txt`, `imports.txt` or `results.txt`, generated tables, survey dumps) goes to `.cache/scratch/<task>/`, never into a
