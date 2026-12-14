@@ -25,7 +25,7 @@ are never times.
 | ICU | `-O2`, with `-femulated-tls` where the toolchain asks for emulated TLS | `packages/i/icu/xmake.lua` |
 | libvpx | `-O2` | `packages/v/vpx/xmake.lua` |
 | Packages with `-Os` | zlib, xz, lz4, lzfse, ggml, box2d, monocypher, micro-ecc, suitesparse-ordering, swift-crypto, apple-compat (`-Os -fno-builtin`), the swift-runtime's C shims | the `FLAGS` of each `packages/<letter>/<name>/xmake.lua`, `toolchain/src/apple-compat/xmake.lua` |
-| CMake packages | `CMAKE_BUILD_TYPE=Release` (`-O3 -DNDEBUG`) with the toolchain's flags: opus, mozjpeg, TDLib, libcxx, swift-runtime | `toolchain/modules/revenant/apple/cmake.lua` |
+| CMake packages | `CMAKE_BUILD_TYPE=Release` (`-O3 -DNDEBUG`) with the toolchain's flags: opus, libcxx, swift-runtime | `toolchain/modules/revenant/apple/cmake.lua` |
 | dav1d | Meson, with the recipe's options and no buildtype; xmake's Meson default applies | `packages/d/dav1d/xmake.lua` |
 | LTO, device code | none in the toolchain or the app rules; thin LTO only in WebKit's engine (`-flto=thin`) | `frameworks/WebKit/src/modules/engine.lua` |
 | LTO, emulator | `--emulator_lto` of the emulator's own project, host only, release only | the emulator's `xmake.lua`, [build and test](https://github.com/revenant-ios/emulator/blob/main/docs/guides/build-and-test.md) |

@@ -23,8 +23,7 @@ Rules that the writer applies:
 - **Control file.** `Package: org.revenant.backports`, `Architecture: iphoneos-arm`, and the maintainer the other packages of the
   platform name. The `Description` names the Vision models only when they are carried, and the FFmpeg decoder only when a library
   links one.
-- **Version.** The release in `toolchain/VERSION` when that file exists, else the highest release that `addons/r/revenant/xmake.lua`
-  names, then `+` and eight characters of a hash. The hash covers the sha256 of each library and each model, the destination of
+- **Version.** The release in `toolchain/VERSION`, then `+` and eight characters of a hash. The hash covers the sha256 of each library and each model, the destination of
   each model, the `Depends` list and the device root of the layout. A changed library, model or
   dependency is therefore a new version, and an application that depends on the package names that version exactly.
 - **Depends.** Only the shared package of each library that names a path outside its own folder (the Swift runtime, libc++, the

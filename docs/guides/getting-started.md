@@ -42,7 +42,7 @@ test ran. Read the summary line as well, and check that it counts at least one t
 
 To see the cheap checks first, which take seconds:
 
-    xmake test -P . 'repository/*'
+    xmake test -P . 'toolchain_light/*'
 
 [The toolchain's tests](../reference/toolchain/tests.md) say what each suite covers and what needs a device.
 
