@@ -1,6 +1,6 @@
 package("combine")
     set_homepage("https://github.com/kern0x1b/revenant/tree/main/frameworks/Combine")
-    set_description("Combine, Combine for legacy Apple platforms: OpenCombine at a commit with our patches, its core, Dispatch and Foundation sources compiled against the revenant@swift-runtime a port carries as one module named Combine, a static library with its module, so a port writes `import Combine`. The URLSession data task publisher is declared from iOS 7, and the run loop timer's tolerance is read and set behind #available")
+    set_description("Combine, Combine for legacy Apple platforms: OpenCombine at a commit with our patches, its core, Dispatch and Foundation sources compiled against the revenant@swift-runtime into one module named Combine, a static library with its module, so a port writes `import Combine`. The URLSession data task publisher is declared from iOS 7, and the run loop timer's tolerance is read and set behind #available")
     set_license("MIT")
     set_policy("package.strict_compatibility", true)
 
@@ -25,7 +25,6 @@ package("combine")
         table.insert(digests, patch[1] .. "=" .. hash.sha256(file))
     end
 
-    add_configs("shared", {description = "Compile against a shared swift-runtime and its packaged libc++, for a port that requires them so.", default = false, type = "boolean"})
     add_configs("sources", {description = "Install only the patched sources, laid out as the one module (src/Combine, src/CombineHelpers) beside the upstream tests (src/Tests) and the gyb header with the module its templates import (src/utils), for a project that compiles them itself.", default = false, type = "boolean"})
     add_configs("recipe", {description = "The digest of this recipe and the patches it applies, so a changed recipe is a different package.", default = hash.strhash128(table.concat(digests, ";")), type = "string", readonly = true})
 
@@ -35,8 +34,8 @@ package("combine")
         if package:config("sources") then
             return
         end
-        package:add("deps", "revenant@swift-runtime", {alias = "swift-runtime", configs = {shared = package:config("shared") or nil}})
-        package:add("deps", "revenant@libcxx", {alias = "libcxx", configs = {packaged = package:config("shared") or nil}})
+        package:add("deps", "revenant@swift-runtime", {alias = "swift-runtime"})
+        package:add("deps", "revenant@libcxx", {alias = "libcxx"})
         for _, library in ipairs(libraries) do
             package:add("links", library)
         end
