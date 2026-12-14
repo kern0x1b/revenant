@@ -8,9 +8,6 @@ package("zlib")
     add_versions("v1.3.2", "b9258cf6254e7f7c37f1cd61dba943a1c5ea3cff5718c789834dac359094f5f7")
     add_links("zcodec")
 
-    local digest = {hash.sha256(path.join(os.scriptdir(), "xmake.lua"))}
-    add_configs("recipe", {description = "The digest of this recipe, so a changed flag is a different library.", default = hash.strhash128(table.concat(digest, ";")), type = "string", readonly = true})
-
     local FLAGS = {"-Os", "-fvisibility=hidden", "-fno-strict-aliasing"}
     local SOURCES = {"adler32.c", "crc32.c", "deflate.c", "infback.c", "inffast.c", "inflate.c", "inftrees.c", "trees.c", "zutil.c"}
 
