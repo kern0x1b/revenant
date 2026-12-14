@@ -36,9 +36,8 @@ if is_plat("iphoneos") then
         includes(path.join("toolchain", "includes", "emulate"))
     end
     if whole then
-        add_requires("revenant@swift-runtime", {alias = "swift-runtime", configs = {shared = true}})
-        add_requires("revenant@libcxx", {alias = "libcxx", configs = {packaged = true}})
-        add_requireconfs("**.libcxx", {configs = {packaged = true}})
+        add_requires("revenant@swift-runtime", {alias = "swift-runtime"})
+        add_requires("revenant@libcxx", {alias = "libcxx"})
     end
     add_requires("revenant@apple-compat", {alias = "apple-compat"})
 end
