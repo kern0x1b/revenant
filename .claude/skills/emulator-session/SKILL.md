@@ -1,20 +1,21 @@
 ---
 name: emulator-session
-description: Use when a task needs an emulated iOS device instead of a phone: build the emulator in emulator/ and boot a firmware root filesystem with it, or run a port on the emulator with `xmake emulate`. Says what the emulator can and cannot prove. For real hardware, use device-session.
+description: Use when a task needs an emulated iOS device instead of a phone: build the emulator from its repository, revenant-ios/emulator, and boot a firmware root filesystem with it, or run a port on the emulator with `xmake emulate`. Says what the emulator can and cannot prove. For real hardware, use device-session.
 ---
 
 # Emulator
 
-macOS arm64 hosts only. Two things share the name: the emulator program built from `emulator/`, and `xmake emulate`,
-which runs a port on it (`packages/e/emulator/xmake.lua` pins the emulator).
+macOS arm64 hosts only. Two things share the name: the emulator program, which is its own repository,
+github.com/revenant-ios/emulator, and `xmake emulate`, which runs a port on it (`packages/e/emulator/xmake.lua` pins the
+emulator's commit).
 
 ## Build and boot
 
-- From the top of revenant: `xmake f -y --component=emulator`, then `xmake build emulator`.
-- The program is `build/macosx/arm64/release/emulator` (EMU below). `EMU --help` lists the verbs, `EMU profile --list` the devices.
+- From a checkout of revenant-ios/emulator: `xmake f -P . -y -m release`, then `xmake build -P . emulator`.
+- The program is `build/macosx/arm64/release/emulator` in that checkout (EMU below). `EMU --help` lists the verbs, `EMU profile --list` the devices.
 - Root filesystem: the `rootfs` folder of the `iphoneos-firmware` package, e.g. `xmake require -y "revenant@iphoneos-firmware 6.1.3+iPhone4.1"`, then `xmake require --info` names its install folder.
 - Boot a clone, never the shared tree, with `--time-scale 10` (required) and a wall-clock bound such as `perl -e 'alarm 300; exec @ARGV'`.
-  Full example: `docs/guides/emulator/build-and-test.md`.
+  Full example: `docs/guides/build-and-test.md` in revenant-ios/emulator.
 - Read the boot log: `[cpu] fatal` is a guest crash; a rising `[display] frame=` means it draws; `[process] spawn-setexec` lists what launchd started.
 
 ## Port on the emulator: `xmake emulate`

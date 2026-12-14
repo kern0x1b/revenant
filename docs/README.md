@@ -67,23 +67,23 @@ The documents of revenant, by kind ([Diátaxis](https://diataxis.fr)): tutorials
 
 | Document | About |
 | --- | --- |
-| [Build, run and test](guides/emulator/build-and-test.md) | requirements, options, boot and usage |
-| [Contributor guide](guides/emulator/contributing.md) | the layout, what bites, the conventions |
-| [How it works](explanation/emulator/how-it-works.md) | what is emulated and how the pieces fit |
-| [Where the time goes](explanation/emulator/performance.md) | why the emulator is as slow as it is, and why not another emulator |
-| [Snapshot and restore](explanation/emulator/snapshot.md) | the implemented save and restore of a booted machine, what it holds, and its costs |
-| [Performance measurements](reference/emulator/performance.md) | the runs and the counters of a boot |
-| [Shared translation](explanation/emulator/shared-translation.md) | the design for translating the shared cache once |
-| [Guest memory under parallel execution](explanation/emulator/memory-model.md) | the design for two-core guests to use the page tables, the exclusive monitor, and what is still open |
-| [Load average and interface records](explanation/emulator/load-average-and-link-sysctl.md) | the `vm.loadavg` and `net.link.generic` answers, and what is not modelled |
-| [Directory attribute listing](explanation/emulator/directory-attributes.md) | `getdirentriesattr`: what is matched to XNU, and what is not |
-| [iOS 6.1.3](explanation/emulator/ios-6.1.3.md) | what kept 6.1.3 from booting, and what fixed it |
-| [Control surface](reference/emulator/control-surface.md) | the `--control-stdin` commands and the log lines |
-| [Fatal-fault report](reference/emulator/fault-report.md) | the fields of the fatal line and the fault words, and how their addresses are named |
-| [Guest tests](reference/emulator/guest-tests.md) | the guest programs that check what only a running guest shows |
-| [Graphics](reference/emulator/graphics.md) | the shader limits, the Vulkan driver path and the Core Image path |
-| [Third-party](reference/emulator/third-party.md) | what is bundled or linked, and under which license |
-| [Notice](reference/emulator/notice.md) | the notices to ship with a binary |
+| [Build, run and test](https://github.com/revenant-ios/emulator/blob/main/docs/guides/build-and-test.md) | requirements, options, boot and usage |
+| [Contributor guide](https://github.com/revenant-ios/emulator/blob/main/docs/guides/contributing.md) | the layout, what bites, the conventions |
+| [How it works](https://github.com/revenant-ios/emulator/blob/main/docs/explanation/how-it-works.md) | what is emulated and how the pieces fit |
+| [Where the time goes](https://github.com/revenant-ios/emulator/blob/main/docs/explanation/performance.md) | why the emulator is as slow as it is, and why not another emulator |
+| [Snapshot and restore](https://github.com/revenant-ios/emulator/blob/main/docs/explanation/snapshot.md) | the implemented save and restore of a booted machine, what it holds, and its costs |
+| [Performance measurements](https://github.com/revenant-ios/emulator/blob/main/docs/reference/performance.md) | the runs and the counters of a boot |
+| [Shared translation](https://github.com/revenant-ios/emulator/blob/main/docs/explanation/shared-translation.md) | the design for translating the shared cache once |
+| [Guest memory under parallel execution](https://github.com/revenant-ios/emulator/blob/main/docs/explanation/memory-model.md) | the design for two-core guests to use the page tables, the exclusive monitor, and what is still open |
+| [Load average and interface records](https://github.com/revenant-ios/emulator/blob/main/docs/explanation/load-average-and-link-sysctl.md) | the `vm.loadavg` and `net.link.generic` answers, and what is not modelled |
+| [Directory attribute listing](https://github.com/revenant-ios/emulator/blob/main/docs/explanation/directory-attributes.md) | `getdirentriesattr`: what is matched to XNU, and what is not |
+| [iOS 6.1.3](https://github.com/revenant-ios/emulator/blob/main/docs/explanation/ios-6.1.3.md) | what kept 6.1.3 from booting, and what fixed it |
+| [Control surface](https://github.com/revenant-ios/emulator/blob/main/docs/reference/control-surface.md) | the `--control-stdin` commands and the log lines |
+| [Fatal-fault report](https://github.com/revenant-ios/emulator/blob/main/docs/reference/fault-report.md) | the fields of the fatal line and the fault words, and how their addresses are named |
+| [Guest tests](https://github.com/revenant-ios/emulator/blob/main/docs/reference/guest-tests.md) | the guest programs that check what only a running guest shows |
+| [Graphics](https://github.com/revenant-ios/emulator/blob/main/docs/reference/graphics.md) | the shader limits, the Vulkan driver path and the Core Image path |
+| [Third-party](https://github.com/revenant-ios/emulator/blob/main/docs/reference/third-party.md) | what is bundled or linked, and under which license |
+| [Notice](https://github.com/revenant-ios/emulator/blob/main/docs/reference/notice.md) | the notices to ship with a binary |
 
 ## Combine
 

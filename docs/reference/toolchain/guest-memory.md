@@ -38,7 +38,7 @@ its size on the first touch and fall back on free.
 
 The emulator does not answer `TASK_VM_INFO`. So on the emulator `peak_known` is `false`. A peak needs a high-water mark
 that every change to a page's residency updates, and a reset when pages leave the address space. That is not implemented:
-the residency changes are spread over many sites in `emulator/src/foundation/address_space.cpp`, and
+the residency changes are spread over many sites in the emulator's `src/foundation/address_space.cpp`, and
 `resident_page_count()` is a scan, not a counter.
 
 ## Writing a test that measures residency

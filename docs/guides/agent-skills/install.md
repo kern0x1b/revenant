@@ -13,7 +13,7 @@ device or your Cydia repository.
   (clang, ld64, ldid, no Xcode), the backports of newer iOS APIs, and a Swift runtime for iOS 6;
 - [Combine](https://github.com/revenant-ios/revenant/tree/main/frameworks/Combine): Combine;
 - [SwiftUI](https://github.com/revenant-ios/revenant/tree/main/frameworks/SwiftUI): SwiftUI on the UIKit of iOS 6;
-- [emulator](https://github.com/revenant-ios/revenant/tree/main/emulator): the emulator that boots a real iOS firmware's userland.
+- [emulator](https://github.com/revenant-ios/emulator): the emulator that boots a real iOS firmware's userland.
 
 Each runtime's install line in the table below is marked with whether it has been verified.
 

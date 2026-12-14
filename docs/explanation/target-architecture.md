@@ -362,7 +362,7 @@ of revenant or backports: an image is a firmware's own system, and whatever pack
 **Why it translates.** Apple Silicon cores run only 64-bit ARM code; they have no AArch32 mode, so the 32-bit
 code of an old iPhone cannot run under Hypervisor.framework and is translated to host code (Dynarmic today). The
 emulator answers the kernel's system calls, Mach messages and IOKit itself, so the firmware's own launchd, daemons and
-frameworks run unchanged ([how it works](emulator/how-it-works.md)).
+frameworks run unchanged ([how it works](https://github.com/revenant-ios/emulator/blob/main/docs/explanation/how-it-works.md)).
 
 **Native on macOS** means it behaves like Xcode's Simulator:
 
@@ -380,11 +380,11 @@ frameworks run unchanged ([how it works](emulator/how-it-works.md)).
 - **From xmake.** The `relic` addon gives the `emulate` plugin (`xmake emulate install|launch|run`) and
   a test runner, so a target's `add_tests` can run on a device image with `xmake test`.
 - **Snapshots.** A booted device is saved and restored, so a test starts from the home screen in seconds instead of a
-  boot ([snapshot](emulator/snapshot.md)).
+  boot ([snapshot](https://github.com/revenant-ios/emulator/blob/main/docs/explanation/snapshot.md)).
 
-**What it needs for speed**, from [where the time goes](emulator/performance.md):
+**What it needs for speed**, from [where the time goes](https://github.com/revenant-ios/emulator/blob/main/docs/explanation/performance.md):
 
-- translate the shared cache once and share it across processes ([shared translation](emulator/shared-translation.md)),
+- translate the shared cache once and share it across processes ([shared translation](https://github.com/revenant-ios/emulator/blob/main/docs/explanation/shared-translation.md)),
   and keep translations on disk between runs;
 - draw OpenGL ES through Metal (ANGLE's Metal back end, BSD-licensed) instead of SwiftShader on the CPU;
 - start from a snapshot, not a boot;

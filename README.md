@@ -8,7 +8,7 @@ top is the only agent file; the layout is spelled out there:
 | Folder | What it is |
 | --- | --- |
 | `toolchain/` | the `apple-ios` toolchain, the rules and plugins that build an app, and the sources of the tools they use |
-| `emulator/` | Revenant's emulator: boots a firmware's own userland on macOS arm64 |
+| [`emulator`](https://github.com/revenant-ios/emulator) | Revenant's emulator, in its own repository, as the package `emulator`: boots a firmware's own userland on macOS arm64 |
 | `frameworks/SwiftUI/` | SwiftUI for iOS 6, implemented on UIKit for armv7 (module `SwiftUI`) |
 | `frameworks/Combine/` | Combine down to iOS 6, armv7 (module `Combine`) |
 | `frameworks/Backports/` | newer Apple frameworks backported to iOS 6: Objective-C and Swift libraries, each built by its target |
@@ -16,7 +16,7 @@ top is the only agent file; the layout is spelled out there:
 | `agent-skills/` | skills for coding agents that build modern apps for old iOS |
 | `frameworks/WebKit/` | a current WebKit built for armv7 (the engine is `packages/w/webkit`: upstream at a commit plus the port's patches) |
 
-Names: the repository and the platform are revenant; a folder is named for what it holds (`toolchain/`, `emulator/`,
+Names: the repository and the platform are revenant; a folder is named for what it holds (`toolchain/`,
 `agent-skills/`); a group of products is named by its role (`frameworks/`); a member that implements
 an Apple framework is named after that framework (`frameworks/SwiftUI`, `frameworks/Combine`, `frameworks/WebKit`).
 
@@ -28,7 +28,7 @@ toolchain as an xmake repository.
 On macOS arm64 with Xcode 26.6 selected:
 
 ```
-xmake f -P . -y --emulator_vulkan=n
+xmake f -P . -y
 xmake test -P .
 ```
 
@@ -77,6 +77,6 @@ test targets take the upstream tree from the same package, in its `src/`.
 
 ## Licences and policies
 
-Each member is under the licence in its own folder: the emulator under MPL-2.0 (with its [notice](docs/reference/emulator/notice.md)), every other member under
+Each member is under the licence in its own folder: the emulator, in [its own repository](https://github.com/revenant-ios/emulator), under MPL-2.0 (with [its notice](https://github.com/revenant-ios/emulator/blob/main/docs/reference/notice.md)), every other member under
 MIT. A member that builds on third-party code lists it in its third-party notice, `docs/reference/<member>/third-party.md`; the code itself comes in as a package
 of the package repository (`packages/`) or of the toolchain. [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md) hold for all members.

@@ -69,7 +69,7 @@ would fail at shader compile. It is not created until such a translator exists.
 The gap is the shader language, not the entry points. A GLSL ES 3.00 to GLSL ES 1.00 translator would be the missing step.
 Its candidate parts, both in xmake-repo:
 
-- glslang, the front end: GLSL ES 3.00 to SPIR-V. The emulator already uses it in its host build (`emulator/src/glsl/glsl_to_spirv.cpp`,
+- glslang, the front end: GLSL ES 3.00 to SPIR-V. The emulator already uses it in its host build (the emulator's `src/glsl/glsl_to_spirv.cpp`,
   behind the `emulator_vulkan` option), so the host half exists. The iOS 6 half does not: glslang would
   have to be built for armv7 as a package.
 - SPIRV-Cross, the back end: SPIR-V to GLSL with `version 100` and `es`. It is not in the tree. Its ES 1.00 output rejects
@@ -90,6 +90,6 @@ whether the device exposes each one is open. Recording `GL_EXTENSIONS` on the de
 
 ## Tests
 
-No host test runs these paths: macOS has no OpenGL ES, and the emulator (`emulator/`) boots a whole iOS userland and is not a GL unit test.
+No host test runs these paths: macOS has no OpenGL ES, and the emulator (its own repository) boots a whole iOS userland and is not a GL unit test.
 `ES3Functions.m` is checked by compiling it for `armv7-apple-ios6.0`
 (`clang -fsyntax-only -target armv7-apple-ios6.0 -isysroot <iPhoneOS 26.2 SDK>`). These paths are covered only by a device run.

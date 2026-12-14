@@ -442,8 +442,8 @@ depend on a launch-linked tuple.
 
 These are emulator items, not backport members. They are listed so that an open item is not read as fixed.
 
-- Under `--test-concurrent-threads` (`emulator/src/app/main.cpp`), each thread is bound with `scheduler.bind_thread` to its slot
-  modulo the core count at registration (`emulator/src/runtime/emulator_session.cpp`). Placement is not logged, so the pinned
+- Under `--test-concurrent-threads` (the emulator's `src/app/main.cpp`), each thread is bound with `scheduler.bind_thread` to its slot
+  modulo the core count at registration (the emulator's `src/runtime/emulator_session.cpp`). Placement is not logged, so the pinned
   result rests on that code path, not on a logged placement.
 - Only one and two cores have been run.
 - The store probe's `strex` fails in every concurrent round by design, because the writer stores each round. A negative

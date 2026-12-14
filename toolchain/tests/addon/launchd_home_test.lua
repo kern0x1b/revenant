@@ -29,9 +29,9 @@ function failures(opt)
     local folder = fixtures.scratch()
     local pinned = import("apple.firmware", {rootdir = opt.modules, anonymous = true})
     local firmware = pinned.rootfs(pinned.required("armv7", "6.1.3"))
-    local program = path.join(os.projectdir(), "build", "macosx", "arm64", "release", "emulator")
+    local program = opt.emulator
     if not os.isfile(program) then
-        table.insert(found, "the emulator is not built: xmake f -P . -p macosx -a arm64 -y, then xmake build -P . emulator")
+        table.insert(found, "the emulator package has no program at " .. tostring(program))
         return found
     end
     local rootfs = path.join(folder, "rootfs")

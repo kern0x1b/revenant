@@ -24,8 +24,12 @@ local function firmware_root()
     return firmware.rootfs(firmware.required("armv7", RELEASE))
 end
 
-local function emulator_program()
-    return path.join(ROOT, "build", "macosx", "arm64", "release", "emulator")
+local function emulator_program(target)
+    local package = target:pkg("emulator")
+    if not package then
+        raise("emulator is not installed for this configuration")
+    end
+    return path.join(package:installdir(), "bin", "emulator")
 end
 
 local function require_present(file, message)
@@ -379,8 +383,8 @@ function fingerprint(app, guest, libraries, program, firmware, dependencies, sel
     return {identity = identity, key = key}
 end
 
-local function run(app, guest)
-    local program = path.absolute(emulator_program())
+local function run(app, guest, program)
+    program = path.absolute(program)
     local firmware = firmware_root()
     local libs_dir = path.absolute(libraries_folder(app))
     local libraries = os.files(path.join(libs_dir, "lib*Backports.dylib"))
@@ -426,13 +430,14 @@ function failures(case, target)
     local found = {}
     local values, failure = guarded(function ()
         local app = path.absolute(target:dep("backports_runtime_app"):targetfile())
-        require_present(emulator_program(), "the emulator is not built: xmake f -P . -p macosx -a arm64 -y, then xmake build -P . emulator")
+        local program = emulator_program(target)
+        require_present(program, "the emulator package has no program")
         require_present(app, "the runtime app is not built: xmake build -P . backports_runtime_app")
         local guest = target:pkg("emulator-guest")
         if not guest then
             raise("emulator-guest is not installed for this configuration")
         end
-        return run(app, guest:installdir())
+        return run(app, guest:installdir(), program)
     end)
     if not values or values[1] == nil then
         table.insert(found, failure or "the runtime run returned no results")

@@ -41,8 +41,8 @@ shows: the app came up, drew, and took the taps you sent.
 ## 2. Add the emulator to the project
 
 1. After the `includes("@addon/revenant/apple-ios")` line of `xmake.lua`, add
-   `includes("@addon/revenant/emulate")`. It requires `revenant@emulator` (the emulator, built with xmake
-   from `emulator/` of the checkout on first use), `revenant@swiftshader` (its CPU graphics
+   `includes("@addon/revenant/emulate")`. It requires `revenant@emulator` (the emulator, the package that
+   builds revenant-ios/emulator at its pinned commit on first use), `revenant@swiftshader` (its CPU graphics
    driver) and `revenant@emulator-guest` (the runner that starts your program in the guest).
 2. Configure again so they are installed: `xmake f -p iphoneos -a armv7 -y > .logs/config.log 2>&1`.
 

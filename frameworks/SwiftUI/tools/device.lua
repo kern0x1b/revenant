@@ -85,7 +85,7 @@ end
 local function guest_stamp()
     local digests = {}
     local shared = path.join(os.projectdir(), "frameworks", "SwiftUI", "examples", "showcase", "device")
-    for _, file in ipairs(table.join(os.files(path.join(os.projectdir(), "emulator", "src", "guest", "*")),
+    for _, file in ipairs(table.join(os.files(path.join(os.projectdir(), "toolchain", "src", "guest", "*")),
                                      os.files(path.join(shared, "hid.*")))) do
         table.insert(digests, path.filename(file) .. "=" .. hash.sha256(file))
     end
