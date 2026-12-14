@@ -2,7 +2,7 @@
 
 air2es lowers a Metal compute kernel from AIR to one GLSL ES 1.00 fragment shader. The Metal port runs that shader as one
 render pass. A kernel that air2es refuses runs through the `air2cpu` table instead. The shaders that air2es refuses, and
-the refusal reasons, are listed in [Open Backports members](../backports-open-members.md#air2es-refusals-in-the-telegram-corpus).
+the refusal reasons, are the REFUSED rows that `frameworks/Backports/tools/metal_corpus.lua` prints.
 Routes are described in [Metal on iOS 6](metal-on-ios6.md).
 
 The code is in `frameworks/Backports/src/air2es/translate.cpp`, and the kernel route in the port is in
@@ -64,8 +64,7 @@ Refused by name, with the reason in the translator's message:
 - `xmake l -P frameworks/Backports frameworks/Backports/tests/air2es_test.lua` runs the translator's checker
   cases and the sampler checks. `frameworks/Backports/tools/air2es_check.lua` runs `glslangValidator` in ES 1.00 mode over
   translated folders.
-- The Telegram corpus is run by `frameworks/Backports/tools/metal_corpus.lua`. Its results are in
-  [Open Backports members](../backports-open-members.md#air2es-refusals-in-the-telegram-corpus).
+- The corpus of Metal sources is run by `frameworks/Backports/tools/metal_corpus.lua`, which prints each refusal with its reason.
 - Accuracy against Metal is checked on macOS with `frameworks/Backports/tools/shader_harness`. The harness draws each
   shader with Metal and with its GLSL on ANGLE; the ANGLE libraries are named by `REVENANT_ANGLE_CEF`
   (`frameworks/Backports/xmake.lua`).
