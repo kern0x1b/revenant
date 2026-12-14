@@ -41,14 +41,14 @@ local function failures(sdk)
         "    return (int)(sd + cd + s[0] + c[0]);",
         "}", ""}, "\n"))
     local module_before_log = path.join(output, "module_before.log")
-    local module_before = clang(table.join(ios6(sdk), {"-fsyntax-only", "-fmodules", "-fmodules-cache-path=" .. path.join(output, "module-before"),
+    local module_before = clang(table.join(ios6(sdk), {"-fsyntax-only", "-fmodules", "-fcxx-modules", "-fmodules-cache-path=" .. path.join(output, "module-before"),
                                                        "-x", "objective-c++", module_probe}), module_before_log)
     local module_diagnostic = io.readfile(module_before_log) or ""
     if module_before == 0 or not module_diagnostic:find("no member named '__sincospif' in the global namespace", 1, true) then
         table.insert(found, "the armv7 iOS 6 simd module probe did not reproduce the __sincospif declaration failure: " .. module_diagnostic)
     end
     local module_after_log = path.join(output, "module_after.log")
-    local module_after = clang(table.join(ios6(sdk), {"-fsyntax-only", "-fmodules", "-fmodules-cache-path=" .. path.join(output, "module-after"),
+    local module_after = clang(table.join(ios6(sdk), {"-fsyntax-only", "-fmodules", "-fcxx-modules", "-fmodules-cache-path=" .. path.join(output, "module-after"),
                                                      "-ivfsoverlay", vfs, "-x", "objective-c++", module_probe}), module_after_log)
     if module_after ~= 0 then
         table.insert(found, "the armv7 iOS 6 simd module probe still fails with the lowered header through the VFS alone: " .. (io.readfile(module_after_log) or ""))
