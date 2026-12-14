@@ -52,7 +52,7 @@ release, the architectures and the backports decide everything below.
 - A file named `main.swift` makes the module a program's entry point. Without one, the module is
   compiled with `-parse-as-library`.
 - With the runtime, the flags include `-target <arch>-apple-ios<minimum>`, the SDK,
-  `-Xfrontend -bundled-swift-runtime` and `-runtime-compatibility-version none`. The optimization
+  `-Xfrontend -current-swift-runtime` and `-runtime-compatibility-version none`. The optimization
   follows the mode: none → `-Onone`, smallest → `-Osize`, anything else → `-O`. Debug symbols
   add `-g`. Embedded Swift makes LLVM bitcode, and the `llvm` package's clang makes the object.
 - **Every other `swiftc` option goes through `swift.flags`**, e.g.
@@ -129,7 +129,7 @@ itself must declare for Objective-C to see it is the skill `swift` §4.
 - The Objective-C files keep `-fobjc-arc` on compile and link (skill `xmake-objc`).
 
 How to know it worked: `xmake -y -v > .logs/build.log 2>&1` shows the `swiftc` command line with
-`-bundled-swift-runtime` (or `Embedded`), `build ok` and the `imports:` line. For a carried runtime,
+`-current-swift-runtime` (or `Embedded`), `build ok` and the `imports:` line. For a carried runtime,
 `ls build/iphoneos/<arch>/release/<Name>.app/Frameworks` lists the runtime's `libswift*.dylib`
 (`libswiftCore.dylib`, `libswiftFoundation.dylib`, `libswiftUIKit.dylib`, …) and the C++ runtime
 (`libc++.1.dylib`, `libc++abi.1.dylib`).
