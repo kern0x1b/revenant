@@ -1,10 +1,10 @@
 # What the lowering takes as implemented
 
 The lowering removes the availability of an SDK declaration only for a name that Backports implement. A name that is
-missing from `toolchain/src/lowering/lowered-members.txt` keeps its SDK availability, so a use of it fails to compile
+missing from `frameworks/Backports/modules/revenant/apple/lowering/lowered-members.txt` keeps its SDK availability, so a use of it fails to compile
 at the iOS 6 floor, even when `frameworks/Backports/src/` implements it.
 
-`lowered-members.txt` is read by `toolchain/modules/revenant/apple/lowered.lua`. The `MEMBERS` table in that file names exact
+`lowered-members.txt` is read by `frameworks/Backports/modules/revenant/apple/lowered.lua`. The `MEMBERS` table in that file names exact
 header text to change for C functions, which have no inventory entry.
 
 ## Marked C names
@@ -145,7 +145,7 @@ links the framework and not the archive. The `swift_backports_tests` `linkname` 
 A backport of a name that the release already exports would replace the release's own. Two lists answer whether a name is
 exported, and neither needs source in `src/`:
 
-- A class member that the release implements and the SDK marks later is in `toolchain/src/lowering/device-members.txt`,
+- A class member that the release implements and the SDK marks later is in `frameworks/Backports/modules/revenant/apple/lowering/device-members.txt`,
   which `frameworks/Backports/tools/device_members.lua` writes from the release's dyld inventory. The reader in
   `lowered.lua` (`device_members_in`) reads `API_AVAILABLE`, `__IPHONE_x_y`, `NS_AVAILABLE(x_y, z_w)` and `NS_AVAILABLE_IOS(z_w)`.
 - A C function has no inventory entry, so a record in `MEMBERS` of `lowered.lua` names the exact header text to change. For

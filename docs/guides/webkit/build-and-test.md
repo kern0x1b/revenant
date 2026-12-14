@@ -105,8 +105,8 @@ The tweaks and the Settings bundle are xmake targets in `frameworks/WebKit/xmake
 with the toolchain's `tweak` rule, which checks every binary as it links. The CMake settings
 are explained in [engine-configuration.md](../../explanation/webkit/engine-configuration.md).
 
-The package's `sources` config is a digest of its recipe, the `webkit` recipe it builds from, the modules,
-`src/compat/` and `carry-symbols.txt`, so a change to any of them gives a different package identity and a rebuilt engine.
+A change to the recipe, the `webkit` recipe it builds from, the modules, `src/compat/` or `carry-symbols.txt` does not change
+the package's identity, which is its pin and its configs; the engine is built again only when those change, so rebuild it after such a change.
 
 Rules of this build:
 

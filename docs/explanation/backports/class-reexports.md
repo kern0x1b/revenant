@@ -34,7 +34,7 @@ relinks the library. The frameworks that the re-exports name are also linked wit
 
 for example `AVFAudioBackports _OBJC_CLASS_$_AVAudioBuffer AVFoundation`. Every class and its metaclass are listed.
 `frameworks/Backports/tools/reexports.lua` reads the file. A line that does not have three fields stops the build. The file is an
-input of the package `backports` (`frameworks/Backports/tools/**` is in its digest).
+input of the package `backports`.
 
 A listed symbol was exported by an earlier build, is missing from the current build, and its system framework exports it in the
 shared caches of iOS 6.1.3 and of iOS 6.0 (the floor that the deb writer checks imports against). A symbol that the 6.0 framework lacks is not

@@ -45,7 +45,6 @@ Files a tweak, daemon or app names with `add_installfiles` go into its package a
 | `apple.architectures` | `add_values` the slices an application is packaged for |
 | `apple.compat` | calls renamed to the `apple-compat` shims, for example `clock_gettime` |
 | `apple.objc_bool` | `bool`: compile the target's Objective-C and Objective-C++ with `BOOL` as `bool`, as on arm64; see the apple-ios section |
-| `apple.lowered_objc` | `"false"` turns off the lowered Objective-C overlay for that target; any other value leaves it on |
 | `package.librarydeps.strict_compatibility` | set in a port, so packages depending on a rebuilt package are rebuilt too |
 
 A package's `add_configs("revision", {default = "2", readonly = true})` is raised by hand when its script changes in a way the hash cannot see.
@@ -62,7 +61,6 @@ The rule passes no flag for the sysroot. Clang warns `-Wincompatible-sysroot` wh
 | --- | --- |
 | `apple_minimum` | the oldest release the port runs on, for example `6.0`. A release the architecture cannot run is refused, naming the architectures that can. |
 | `apple_sdk` | the SDK version. The default is 26.2, the one SDK every configure uses; `16.4` is also available. |
-| `apple_lowered_modules` | the third-party module headers the overlay lowers, as `name=directory` entries separated by `;`. A name must be one of `THIRD_PARTY_MODULES` in `toolchain/modules/revenant/apple/lowered.lua`; only the protocol members the backports consult are lowered. The app's source is not changed. |
 
 ## Checks on every linked binary
 

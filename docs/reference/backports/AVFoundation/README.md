@@ -48,7 +48,7 @@ with the preview, and how the release's native face detection behaves when only 
 
 `AVPlayer.volume` and `AVPlayer.isMuted` are iOS 7 members, and so is `AVAssetTrack.minFrameDuration`. Telegram's MediaEditor
 (`MediaEditorPlayerView`, `MediaEditorComposer`, `MediaEditorValues`) calls all three without a `#available` check, so they are
-implemented, not guarded. The lowering drops the availability of a name that `toolchain/src/lowering/lowered-members.txt`
+implemented, not guarded. The lowering drops the availability of a name that `frameworks/Backports/modules/revenant/apple/lowering/lowered-members.txt`
 lists; that file is generated from the `@implementation` blocks of `frameworks/Backports/src`.
 
 ## What the iPhone 4S (iOS 6.1.3) has

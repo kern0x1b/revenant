@@ -525,7 +525,7 @@ The find backport stands in for the find of WebKit behind `UIFindInteraction` (i
 
 ### C47. `UIKeyboardAppearanceLight` is the Default appearance on iOS 6
 
-- Stands in for: `UIKeyboardAppearanceLight`, which the SDK declares as value 2 for iOS 7. The lowered header rule for it in `toolchain/modules/revenant/apple/lowered.lua`
+- Stands in for: `UIKeyboardAppearanceLight`, which the SDK declares as value 2 for iOS 7. The lowered header rule for it in `frameworks/Backports/modules/revenant/apple/lowered.lua`
   (the rule at line 131) replaces its declaration with `UIKeyboardAppearanceLight = UIKeyboardAppearanceDefault,`, so the value is 0. On iOS 6 the
   keyboard has one light appearance, Default, and one dark one, Alert (value 1, the same as Dark).
 - Gaps: the light and default appearances are one value on iOS 6, so an app cannot tell them apart there, and nothing else changes.
@@ -629,16 +629,16 @@ The find backport stands in for the find of WebKit behind `UIFindInteraction` (i
 ### C48. The download status is Current or NotDownloaded from `NSURLUbiquitousItemIsDownloadedKey`
 
 - Stands in for: `URLResourceValues.ubiquitousItemDownloadingStatus` and `NSURLUbiquitousItemDownloadingStatusKey`, which iOS 7 introduced. The
-  Foundation overlay getter in `toolchain/modules/revenant/apple/lowered.lua` returns the status through `NSURLUbiquitousItemDownloadingStatusKey` inside an
+  Foundation overlay getter in `frameworks/Backports/modules/revenant/apple/lowered.lua` returns the status through `NSURLUbiquitousItemDownloadingStatusKey` inside an
   `#available(iOS 7.0)` branch, and otherwise reads `NSURLUbiquitousItemIsDownloadedKey` (iOS 5 to 7, deprecated in the SDK as equal to Current):
   `.current` when the item is downloaded, `.notDownloaded` when it is not, and nil when the key is absent. The fallback builds those two values from the
   status names rather than naming the constants: iOS 6 does not export them, and the backport defines them with the same string values
   (`frameworks/Backports/src/Foundation/NSURL+UbiquitousItemTransfer.m`).
 - Binding: iOS 6.0 and 6.1.3 do not have `NSURLUbiquitousItemDownloadingStatusKey`; no image in either dyld shared cache exports it. The lowering
-  adds `__attribute__((weak_import))` to its declaration (`weakify` in `toolchain/modules/revenant/apple/lowered.lua`), so the import binds weakly and
+  adds `__attribute__((weak_import))` to its declaration (`weakify` in `frameworks/Backports/modules/revenant/apple/lowered.lua`), so the import binds weakly and
   is NULL on iOS 6. Lowering it to iOS 6.0 would make the import strong and stop the image from loading on iOS 6. Foundation exports
   `NSURLUbiquitousItemIsDownloadedKey` on both releases, so it binds strongly; the lowering drops the SDK's deprecation annotation from its declaration.
-  `toolchain/tests/addon/lowered_import_test.lua` checks both bindings.
+  `frameworks/Backports/tests/lowered_import_test.lua` checks both bindings.
 - Gaps: `.downloaded`, a local copy that is not the newest version, is never returned, because iOS 6 does not report it. Downloading, uploading and
   their errors are not mapped. The deprecated key is only as exact as iOS 6 is.
 - Checked: the getter text was compiled against stand-in types at an iOS 7 target; the Swift overlay itself was not typechecked for iOS 6. The 6.1.3

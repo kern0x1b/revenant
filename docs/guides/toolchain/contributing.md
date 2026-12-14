@@ -53,9 +53,8 @@ Each entry: the wrong pattern, the right one, and the mechanical reason.
 
 - **The shared package folder.** Wrong: `xmake require --force`, `xrepo install --force`, deleting anything under
   xmake's global folder, or a private `XMAKE_GLOBALDIR` to pick up a changed recipe or patch. Right: build normally.
-  Reason: the packages that hold this repository's code (`swift-runtime`, `backports`) take a recipe digest from
-  `port/digest.lua` (`packages/s/swift-runtime/xmake.lua`, `packages/s/swift-runtime/port/digest.lua`), so a changed
-  backport or patch is already a different package with its own install path. A private global folder re-resolves the
+  Reason: a patch to a third-party package changes its pin (the commit of its fork), so the patched package is already a
+  different package with its own install path. A private global folder re-resolves the
   whole chain from the network, up to downloading the LLVM archive and building Swift. A build's own output that must survive (a crash log) goes to a file
   of its own: `xmake build -P . ... > ".cache/scratch/<task>/build.log" 2>&1`.
 
@@ -64,9 +63,9 @@ Each entry: the wrong pattern, the right one, and the mechanical reason.
   Right: `xmake f -P . -p iphoneos -a armv7 ...` first. Reason: a required package is registered with the
   environment of every package it depends on, so installing the runtime alone leaves the records of its dependents
   (`combine`, `swiftui`, `swift-crypto`) naming the runtime they were built against, and the next command stops with
-  `links 2 builds of swift-runtime`, two builds that differ in the recipe digest only. The configure rechecks the
+  `links 2 builds of swift-runtime`, two builds that differ in one config only. The configure rechecks the
   requires when any file of the recipe folder of a required package, or of a package it depends on, differs from the one
-  it was installed from (`port/digest.lua` is one such file), and then installs each package against the current
+  it was installed from (the recipe's `xmake.lua` is one such file), and then installs each package against the current
   build; with no changed file it does nothing.
 
 - **Two libc++ builds in one program.** Wrong: a project that includes `frameworks/Backports` with no `--component` and

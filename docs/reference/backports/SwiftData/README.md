@@ -28,7 +28,7 @@ iOS 6.0; `FetchDescriptor`'s predicate and sort order are `Foundation.Predicate`
 
 `swift-data` is in no `LIBRARIES` list and no gate config, so the backports gate does not build it. No check in the tree verifies it.
 
-The module is built against a swift-runtime whose recipe digest must match the tree's; when the digest changes, the module has to be
+The module is built against a swift-runtime of the same pin as the tree's; when that runtime changes, the module has to be
 checked again against the runtime the tree produces.
 
 ## Where the module is wired
