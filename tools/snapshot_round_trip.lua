@@ -61,7 +61,7 @@ local function parse(...)
     local arguments = {...}
     local options = {
         emulator = path.join(os.projectdir(), "build", "macosx", "arm64", "release", "emulator"),
-        work = path.join(os.projectdir(), ".cache", "scratch", "snapshot-round-trip"),
+        work = import("revenant.workspace", {anonymous = true}).run("snapshot-round-trip"),
         save_ticks = "1048576",
         ticks = "2097152",
         time_scale = "10",
