@@ -16,18 +16,17 @@ package("emulator-guest")
         toolchain:load()
         local root = path.translate(path.join(package:scriptdir(), "..", "..", ".."))
         local recipes = import("revenant.package_recipes", {anonymous = true})
+        local wrapper = import("revenant.apple.wrapper", {anonymous = true})
         local project = path.join(recipes.build_folder(package), "guest")
         os.mkdir(project)
-        io.writefile(path.join(project, "xmake.lua"), table.concat({
-            "add_repositories(\"revenant " .. root .. "\")",
-            "includes(\"" .. path.join(root, "toolchain") .. "\")",
-            "set_config(\"apple_minimum\", \"" .. toolchain:config("deployment") .. "\")",
-            "includes(\"" .. path.join(root, "toolchain", "includes", "apple-ios") .. "\")",
+        local lines = wrapper.preamble(package)
+        table.join2(lines, {
             "option(\"component\", {type = \"string\", default = \"\"})",
             "includes(\"" .. path.join(root, "toolchain", "src", "guest") .. "\")",
             "set_defaultplat(\"iphoneos\")",
             "set_defaultarchs(\"iphoneos|" .. package:arch() .. "\")",
-            ""}, "\n"))
+            ""})
+        io.writefile(path.join(project, "xmake.lua"), table.concat(lines, "\n"))
         os.vrunv(os.programfile(), {"f", "-P", project, "-p", "iphoneos", "-a", package:arch(), "-m", "release", "-y"}, {curdir = project})
         os.vrunv(os.programfile(), {"build", "-P", project, "-y", "revenant-runner", "revenant-sblaunch", "revenant-shot"}, {curdir = project, envs = {REVENANT_RELEASE = "1"}})
         os.vrunv(os.programfile(), {"install", "-P", project, "-y", "-o", package:installdir(), "revenant-runner", "revenant-sblaunch", "revenant-shot"}, {curdir = project})

@@ -374,7 +374,7 @@ local function write_toolchain(directory)
     end
 
     local repository = path.join(directory, "repository")
-    local neon = path.normalize(path.join(os.scriptdir(), "..", "..", "..", "..", "neon", "include"))
+    local neon = path.normalize(path.join(os.scriptdir(), "..", "..", "..", "neon", "include"))
     local copied_neon = path.join(repository, "neon")
     os.cp(neon, copied_neon)
 

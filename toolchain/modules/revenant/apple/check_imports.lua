@@ -45,7 +45,7 @@ function main(...)
     local architecture = path.filename(cache):match("_([^_]+)$")
     local release = path.filename(path.directory(cache))
     if not os.exists(cache) then
-        raise("the imports cannot be checked: there are no libraries of iOS %s at %s; run `xmake firmware --arch=%s fetch %s`",
+        raise("the imports cannot be checked: there are no libraries of iOS %s at %s; the firmware that holds them is required by require_firmware(\"%s\", \"%s\") in toolchain/modules/revenant/apple/firmware_pins.lua, and configuring the project again installs it",
               release, cache, architecture, release)
     end
     local folder = path.absolute(output .. ".images")

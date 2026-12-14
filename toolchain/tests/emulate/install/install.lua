@@ -1,5 +1,5 @@
 local layout = import("revenant.apple.device_layout", {anonymous = true})
-local runs = import("runs", {rootdir = path.join(os.scriptdir(), "..", "..", "common"), anonymous = true})
+local runs = import("revenant.emulate_runs", {anonymous = true})
 
 local PROGRAM = "emulateinstall"
 local PROJECT = "org.revenant.emulateinstall"

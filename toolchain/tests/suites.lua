@@ -2,6 +2,10 @@ local TESTS = os.scriptdir()
 local toolchain = path.directory(TESTS)
 local addon = path.join(TESTS, "addon")
 
+function suites_addon()
+    return addon
+end
+
 local install_hints = {
     ["iphoneos-sdk"] = "configure the project with xmake f -P . first, which installs it",
 }
@@ -31,7 +35,7 @@ function suites(name, list, packages, group, own, folder)
                           install_hints[name] or "install it from the requirement of that name in toolchain/tests/xmake.lua")
                 end
             end
-            local arguments = {modules = path.join(toolchain, "modules", "revenant")}
+            local arguments = {modules = path.join(toolchain, "modules", "revenant"), toolchain = toolchain, addon = addon}
             if #packages > 0 then
                 table.join2(arguments, {
                     ld64 = path.join(target:pkg("ld64"):installdir(), "bin", "ld"),

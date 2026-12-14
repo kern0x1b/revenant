@@ -1,5 +1,5 @@
 import("core.base.json")
-import("bazel_fixture", {rootdir = path.join(os.projectdir(), "toolchain", "tests", "addon")})
+local bazel_fixture
 local layout = import("revenant.apple.device_layout", {anonymous = true})
 
 -- No action runs Xcode's selector or names a developer directory to it. For an action whose environment names an Xcode
@@ -105,6 +105,7 @@ local function host_words(block, recorded)
 end
 
 function failures(opt)
+    bazel_fixture = import("bazel_fixture", {rootdir = opt.addon, anonymous = true})
     local found = {}
     if bazel_fixture.missing() then
         return {bazel_fixture.missing()}
@@ -459,7 +460,7 @@ function failures(opt)
 
     local function check()
         os.cp(fixture, workspace)
-        local assets = path.join(os.projectdir(), "toolchain", "tests", "data", "asset_catalog")
+        local assets = path.join(opt.addon, "..", "data", "asset_catalog")
         for _, name in ipairs({"Fixture.xcassets", "Plain.alticon"}) do
             os.cp(path.join(assets, name), path.join(workspace, "assets", name))
         end

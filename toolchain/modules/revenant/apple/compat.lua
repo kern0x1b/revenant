@@ -200,6 +200,10 @@ function process_wide()
     return table.copy(PROCESS_WIDE)
 end
 
+function sources()
+    return import("revenant.data", {anonymous = true}).src("apple-compat")
+end
+
 function provided(system)
     local found = arrived(system)
     for symbol, releases in pairs(CHANGED) do

@@ -65,6 +65,6 @@ function main()
         end
         device.run(settings, device.uninstall_command(option.get("arguments"), {keep = option.get("keep")}))
     else
-        raise("xmake device takes install, uninstall, runtimes, log, run, where, list, claim or release")
+        raise("xmake device takes install, uninstall, runtimes, log, run, where or list")
     end
 end

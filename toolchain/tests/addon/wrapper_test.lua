@@ -86,6 +86,40 @@ function failures(opt)
     if cache and not (":" .. ceiling .. ":"):find(":" .. cache .. ":", 1, true) then
         table.insert(found, "the wrapper must put its cache in GIT_CEILING_DIRECTORIES, so git apply inside the cache does not find the checkout: got " .. ceiling)
     end
+
+    local data = import("data", {rootdir = opt.modules, anonymous = true})
+    local toolchain_dir = path.join(folder, "toolchain")
+    local fake_toolchain = {config = function (_, key) return key == "deployment" and "6.0" or nil end}
+    local function package_with(sdk)
+        return {name = function () return "fixture" end, toolchains = function () return {fake_toolchain} end,
+                config = function (_, key) return key == "apple_sdk" and sdk or nil end}
+    end
+    local composed = wrapper.preamble(package_with("26.2"), {toolchain = toolchain_dir, lines = {"set_config(\"apple_compat_only\", true)"}})
+    local ordered = {"includes(\"" .. toolchain_dir .. "\")", "set_config(\"apple_minimum\", \"6.0\")", "set_config(\"apple_sdk\", \"26.2\")",
+                     "set_config(\"apple_compat_only\", true)", "includes(\"" .. path.join(toolchain_dir, "includes", "apple-ios") .. "\")"}
+    local tail = {}
+    for index = #composed - #ordered + 1, #composed do
+        table.insert(tail, composed[index])
+    end
+    if table.concat(tail, "\n") ~= table.concat(ordered, "\n") then
+        table.insert(found, "the preamble names the toolchain, its minimum and SDK, then the lines of the caller, then the apple-ios include: " .. table.concat(composed, " | "))
+    end
+    local named = false
+    for _, line in ipairs(composed) do
+        named = named or line:startswith("add_repositories(\"revenant ")
+    end
+    if not named then
+        table.insert(found, "the preamble adds the repositories of the project, the revenant one among them: " .. table.concat(composed, " | "))
+    end
+    for _, line in ipairs(wrapper.preamble(package_with(nil), {toolchain = toolchain_dir})) do
+        if line:startswith("set_config(\"apple_sdk\"") then
+            table.insert(found, "a package with no apple_sdk config leaves the SDK to the apple-ios include: " .. line)
+        end
+    end
+    local default = table.concat(wrapper.preamble(package_with(nil)), "\n")
+    if not default:find("includes(\"" .. data.toolchain() .. "\")", 1, true) then
+        table.insert(found, "by default the preamble includes the toolchain it is loaded from: " .. default)
+    end
     os.tryrm(folder)
     return found
 end

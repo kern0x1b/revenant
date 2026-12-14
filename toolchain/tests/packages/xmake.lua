@@ -4,23 +4,11 @@ end
 
 local here = os.scriptdir()
 
-add_requires("revenant@sdwebimage 5.21.7", {alias = "sdwebimage"})
 add_requires("revenant@libwebp 1.6.0", {alias = "libwebp"})
-add_requires("revenant@sdwebimage-webp 0.14.6", {alias = "sdwebimage-webp"})
-add_requires("revenant@zxingobjc 3.6.4", {alias = "zxingobjc"})
 add_requires("revenant@libsql 0.5.0", {alias = "libsql"})
-includes("rnscreens.lua")
-includes("hermes.lua")
 
 local SUITES = {
-    {name = "sdwebimage", source = "sdwebimage.m", packages = {"sdwebimage"}, mflags = {"-fobjc-arc"},
-     frameworks = {"Foundation", "ImageIO"}},
-    {name = "sdwebimage_webp", source = "sdwebimage_webp.m", packages = {"sdwebimage-webp", "sdwebimage", "libwebp"}, mflags = {"-fobjc-arc"},
-     frameworks = {"Foundation", "UIKit", "ImageIO", "CoreGraphics", "QuartzCore", "CoreImage", "Accelerate", "CoreServices", "MobileCoreServices", "CoreVideo"}},
     {name = "libwebp", source = "libwebp.c", packages = {"libwebp"}, cflags = {}},
-    {name = "zxingobjc", source = "zxingobjc.m", packages = {"zxingobjc"}, mflags = {"-fobjc-arc"},
-     defines = {"ZXINGOBJC_USE_SUBSPECS", "ZXINGOBJC_ONED", "ZXINGOBJC_PDF417"},
-     frameworks = {"Foundation", "AVFoundation", "CoreGraphics", "CoreMedia", "CoreVideo", "ImageIO", "QuartzCore"}},
 }
 
 local names = {}
@@ -37,8 +25,6 @@ for _, suite in ipairs(SUITES) do
         add_frameworks(table.unpack(suite.frameworks or {}))
     target_end()
 end
-
-table.insert(names, "rnscreens")
 
 local addon = path.join(here, "..", "addon")
 

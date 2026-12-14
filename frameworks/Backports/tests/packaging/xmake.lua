@@ -1,6 +1,4 @@
 local here = os.scriptdir()
-local toolchain = path.join(os.projectdir(), "toolchain")
-local addon = path.join(toolchain, "tests", "addon")
 
 if is_plat("iphoneos") then
     target("backports_install")
@@ -8,12 +6,11 @@ if is_plat("iphoneos") then
         set_default(false)
         add_tests("install")
         on_test(function (target, opt)
-            local modules = path.join(toolchain, "modules", "revenant")
-            local packages = import("apple.backports", {rootdir = modules, anonymous = true}).framework_packages()
+            local packages = import("revenant.apple.backports", {anonymous = true}).framework_packages()
             local failures = {}
             for _, framework in ipairs(table.orderkeys(packages)) do
                 local name = packages[framework]
-                local scratch = import("fixtures", {rootdir = addon, anonymous = true}).scratch()
+                local scratch = import("fixtures", {rootdir = suites_addon(), anonymous = true}).scratch()
                 for _, failure in ipairs(import("backports_install", {rootdir = here, anonymous = true}).failures({
                     package = name, xmake = os.programfile(), root = os.projectdir(), scratch = scratch})) do
                     table.insert(failures, failure)
@@ -27,8 +24,6 @@ if is_plat("iphoneos") then
     target_end()
     return
 end
-
-includes(path.join(toolchain, "tests", "suites.lua"))
 
 local packages = {"ld64", "ldid", "iphoneos-sdk", "llvm", "strip"}
 

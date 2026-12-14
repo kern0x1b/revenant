@@ -43,5 +43,6 @@ if os.getenv("RN_DEPS_REPO") and (not os.getenv("RN_ONLY") or os.getenv("RN_EXPO
     end
 end
 
-includes(path.join(revenant, "frameworks", "ReactNative"))
-includes(path.join(revenant, "frameworks", "ReactNative", "src", "host"))
+local reactnative = path.join(os.scriptdir(), "..")
+includes(reactnative)
+includes(path.join(reactnative, "src", "host"))

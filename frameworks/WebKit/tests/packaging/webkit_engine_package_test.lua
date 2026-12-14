@@ -1,4 +1,4 @@
-import("fixtures", {rootdir = path.join(os.projectdir(), "toolchain", "tests", "addon")})
+local fixtures
 local layout = import("revenant.apple.device_layout", {anonymous = true})
 
 local NAME = "org.revenant.webkit-engine"
@@ -23,6 +23,7 @@ local function members(deb)
 end
 
 function failures(opt)
+    fixtures = import("fixtures", {rootdir = opt.addon, anonymous = true})
     local engine = import("apple.webkit_engine_package", {rootdir = opt.modules, anonymous = true})
     import("apple.platform", {rootdir = opt.modules, anonymous = true})
     import("packaging", {rootdir = opt.modules, anonymous = true})

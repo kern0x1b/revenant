@@ -8,6 +8,8 @@ int main(int argc, char **argv) { return hot(argc) == 4 ? 0 : 1; }
 
 local TEXT_BASE = 0x4000
 
+local ORDER_FILE = path.join(os.scriptdir(), "..", "..", "tools", "order_file", "order_file.lua")
+
 local HEADER = "pid\tentry\tthumb\tcycles\truns\tticks\texact_runs\texact_ticks\tchained_runs\tshort_runs\tunknown_runs\timage\toffset\n"
 
 local function row(address, ticks, image)
@@ -47,8 +49,7 @@ function failures(opt)
             local profile = HEADER .. row(hot, 900, "/usr/local/bin/bench") .. row(main, 40, "/usr/local/bin/bench")
                 .. row(0x8000, 500, "/usr/lib/dyld")
             io.writefile(path.join(folder, "block-profile.tsv"), profile)
-            local script = path.join(os.projectdir(), "toolchain", "tools", "order_file", "order_file.lua")
-            fixtures.run(folder, os.programfile(), {"l", "-P", os.projectdir(), script, "--llvm-bin", bin,
+            fixtures.run(folder, os.programfile(), {"l", "-P", os.projectdir(), ORDER_FILE, "--llvm-bin", bin,
                                                    path.join(folder, "block-profile.tsv"), path.join(folder, "bench"),
                                                    path.join(folder, "order.txt")})
             local order = io.readfile(path.join(folder, "order.txt"))

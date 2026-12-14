@@ -1,7 +1,7 @@
 local here = path.absolute(os.scriptdir())
 local revenant = os.projectdir()
 
-import("workspace", {rootdir = path.join(revenant, "toolchain", "modules", "revenant")})
+import("revenant.workspace", {anonymous = true})
 
 local function lines_of(file)
     local lines = {}

@@ -1,4 +1,4 @@
-import("fixtures", {rootdir = path.join(os.projectdir(), "toolchain", "tests", "addon")})
+local fixtures
 
 local PROJECT = [[
 local revenant = "%s"
@@ -19,6 +19,7 @@ target("revenant-callkit-screen")
 ]]
 
 function failures(opt)
+    fixtures = import("fixtures", {rootdir = opt.addon, anonymous = true})
     local found = {}
     local folder = fixtures.scratch()
     local copy = fixtures.repository(folder)

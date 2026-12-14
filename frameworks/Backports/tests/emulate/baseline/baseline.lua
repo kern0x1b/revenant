@@ -1,7 +1,7 @@
 import("core.base.json")
 
 local layout = import("revenant.apple.device_layout", {anonymous = true})
-local runs = import("runs", {rootdir = path.join(os.projectdir(), "toolchain", "tests", "common"), anonymous = true})
+local runs = import("revenant.emulate_runs", {anonymous = true})
 
 local PROGRAM = "emulatebaseline"
 

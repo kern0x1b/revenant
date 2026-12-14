@@ -1,4 +1,4 @@
-import("fixtures", {rootdir = path.join(os.projectdir(), "toolchain", "tests", "addon")})
+local fixtures
 
 -- backports is not named by the target: the import of Foundation attaches it after the runtime packages, which the target
 -- names itself, so only the swift rule can put the Backports ahead of libc++ and libapple-compat.a.
@@ -70,10 +70,11 @@ local PROVIDERS = {
 }
 
 function failures(opt)
+    fixtures = import("fixtures", {rootdir = opt.addon, anonymous = true})
     local found = {}
     local folder = fixtures.scratch()
     local root = path.absolute(path.join(opt.modules, "..", "..", ".."))
-    io.writefile(path.join(folder, "xmake.lua"), string.format(PROJECT, root, path.join(root, "toolchain")))
+    io.writefile(path.join(folder, "xmake.lua"), string.format(PROJECT, root, opt.toolchain))
     io.writefile(path.join(folder, "main.swift"), MAIN)
     io.writefile(path.join(folder, "signpost.h"), HEADER)
     io.writefile(path.join(folder, "signpost.c"), SIGNPOST)
