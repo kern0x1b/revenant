@@ -33,6 +33,17 @@ local function targetfile(name)
     return file
 end
 
+-- The oldest iOS the armv7 guest binaries are built for and the version they declare: the one place it is named.
+local ARMV7_MINIMUM = "6.0"
+
+function armv7_minimum()
+    return ARMV7_MINIMUM
+end
+
+function armv7_triple()
+    return "armv7-apple-ios" .. ARMV7_MINIMUM
+end
+
 local LIFTED_MODES = {
     arm = {"-marm"},
     thumb = {"-mthumb"},

@@ -103,7 +103,7 @@ The documents of revenant, by kind ([Diátaxis](https://diataxis.fr)): tutorials
 | --- | --- |
 | [Build, run and test](guides/swiftui/build-and-test.md) | requirements, the build, the tools and the emulator |
 | [Contributor guide](guides/swiftui/contributing.md) | the layout, the rules that matter, the test limits |
-| [On a phone](guides/swiftui/on-device.md) | the demo's screens, drawn on an iPhone 4S |
+| [On a phone](guides/swiftui/on-device.md) | the demo's screens, drawn on a jailbroken iOS 6 device |
 | [How it works](explanation/swiftui/how-it-works.md) | why the module is built as it is, and its design |
 | [Guest bridge](explanation/swiftui/guest-bridge.md) | the sample app and the slot table of the guest build |
 | [Features](reference/swiftui/features.md) | the areas of the API that are implemented |
@@ -125,7 +125,7 @@ The documents of revenant, by kind ([Diátaxis](https://diataxis.fr)): tutorials
 | [Write and install the Backports package](guides/backports/package.md) | the commands that write `org.revenant.backports` and the Swift runtime, and install them on the phone |
 | [libSystem compatibility calls](reference/backports/libSystem/README.md) | the missing `clock_getres` and `*at` file operations, host comparisons, iOS 6 timestamp precision and path snapshot limitation |
 | [libSystem: memset_s](reference/backports/libSystem/memset_s.md) | the C11 `memset_s` that iOS 6 lacks, its Darwin answers, who gets it and what it costs |
-| [libSystem: os_unfair_lock_lock and os_unfair_lock_unlock](reference/backports/libSystem/os_unfair_lock.md) | the iOS 10 lock on iOS 6: the wait queue behind it, the owner checks, the priority inversion on the 4S, and the per-image queue |
+| [libSystem: os_unfair_lock_lock and os_unfair_lock_unlock](reference/backports/libSystem/os_unfair_lock.md) | the iOS 10 lock on iOS 6: the wait queue behind it, the owner checks, the priority inversion on a jailbroken iOS 6 device, and the per-image queue |
 | [libSystem: clock_gettime_nsec_np](reference/backports/libSystem/clock_gettime_nsec_np.md) | the eight clocks on iOS 6.1.3 and the one that differs from macOS in its absolute value |
 | [libSystem: OS_dispatch_queue and OS_dispatch_source](reference/backports/libSystem/OS_dispatch_classes.md) | the two dispatch classes iOS 6 registers but does not export, the proxies that bind them, and the limit of a bound symbol |
 | [libSystem: DISPATCH_DATA_DESTRUCTOR_MUNMAP](reference/backports/libSystem/dispatch_data_destructor_munmap.md) | the munmap sentinel of iOS 7, the `dispatch_data_create` wrapper and its override marker, who reaches it and who keeps the release's function, why dyld cannot interpose it |
@@ -137,11 +137,11 @@ The documents of revenant, by kind ([Diátaxis](https://diataxis.fr)): tutorials
 | [AVSampleBufferDisplayLayer: the pixel formats it draws](reference/backports/AVFoundation/SampleBufferDisplayLayerFormats.md) | the formats the display layer draws on iOS 6, the CPU conversion of 420v and 420f, the YCbCrMatrix values it accepts (601, 709, absent means 709 as VTPixelTransferSession measures) and refuses, and what the case checks |
 | [AVSampleBufferDisplayLayer: the class iOS 6 already has](reference/backports/AVFoundation/SampleBufferDisplayLayerSystemClass.md) | the system class's members and instance variables in the 6.0 and 6.1.3 inventories and the iOS 6.1 runtime headers, what the SDK has that it lacks, and what is not checked |
 | [Photos on iOS 6](reference/backports/Photos/README.md) | the AssetsLibrary-backed PhotoKit surface, cache bound, and unsupported operations |
-| [MediaPlayer on iOS 6: the remote command center](reference/backports/MediaPlayer/README.md) | which remote control events reach which command, what iOS 6 never sends, and what the iPhone 4S probe shows |
+| [MediaPlayer on iOS 6: the remote command center](reference/backports/MediaPlayer/README.md) | which remote control events reach which command, what iOS 6 never sends, and what the probe on a jailbroken iOS 6 device shows |
 | [StoreKit on iOS 6: manage subscriptions](reference/backports/StoreKit/README.md) | the overlay over the SDK's module, why the call opens the Settings pane, and what is not checked |
 | [Security on iOS 6](reference/backports/Security/README.md) | the access-control rules, Secure Enclave and shared-credential answers checked on macOS, and what the iOS 6 keychain did |
 | [UIKit feedback generators on iOS 6](reference/backports/UIKit/FeedbackGenerators.md) | the impact, notification and selection generators as vibration patterns through AudioServices, by motor presence, and what is not checked |
-| [CoreHaptics on iOS 6](reference/backports/CoreHaptics/README.md) | the Telegram continuous-haptic surface, its vibration-motor mapping, and what the iPhone 4S does not show |
+| [CoreHaptics on iOS 6](reference/backports/CoreHaptics/README.md) | the Telegram continuous-haptic surface, its vibration-motor mapping, and what a jailbroken iOS 6 device does not show |
 | [UserNotifications: attachments on iOS 6](reference/backports/UserNotifications/Attachments.md) | what `UNNotificationAttachment` validates and keeps, and what iOS 6 does not show |
 | [UserNotifications: delegate on iOS 6](reference/backports/UserNotifications/Delegate.md) | which delegate calls a local notification makes, what each presentation option does on iOS 6, and the default delegate that lowers the protocol |
 | [UserNotifications: authorization on iOS 6](reference/backports/UserNotifications/Authorization.md) | how the status is read from the enabled remote notification types, how a request waits for the prompt, and the limits |
@@ -174,12 +174,12 @@ The documents of revenant, by kind ([Diátaxis](https://diataxis.fr)): tutorials
 | [Intents](reference/backports/Intents/README.md) | the responses, message and call intents and resolution results Telegram's extensions name, the Swift module for the key path forms, and what is checked on a device |
 | [Metal: dispatchThreads](reference/backports/Metal/DispatchThreads.md) | compute dispatch by threads per grid, the edge group, and the pipeline limits |
 | [Metal: linear texture alignment](reference/backports/Metal/LinearTextureAlignment.md) | the row alignment a device reports per pixel format, the padded-row readback fix, and the slice forms of getBytes and replaceRegion |
-| [Metal: the background lifecycle](reference/backports/Metal/Lifecycle.md) | why an OpenGL ES context kills the app in the background, the variant table of the device probe, what is restored across the background, and the pixel check on the iPhone 4S |
+| [Metal: the background lifecycle](reference/backports/Metal/Lifecycle.md) | why an OpenGL ES context kills the app in the background, the variant table of the device probe, what is restored across the background, and the pixel check on a jailbroken iOS 6 device |
 | [MusicKit](reference/backports/MusicKit/README.md) | MusicKit for a legacy Apple platform |
 | [NaturalLanguage](reference/backports/NaturalLanguage/README.md) | the Swift forms of the recognizer, tokenizer, tagger, model and embedding members, and their refined Objective-C names |
 | [PassKit](reference/backports/PassKit/README.md) | the `capability3DS`, `capabilityEMV`, `capabilityCredit` and `capabilityDebit` aliases of `PKMerchantCapability` |
 | [RealityFoundation: SceneKit](reference/backports/RealityFoundation/SceneKit.md) | RealityFoundation and RealityKit below iOS 8.0 |
-| [SafariServices](reference/backports/SafariServices/README.md) | `SSReadingList` on top of Safari's Reading List, checked on an iPhone 4S |
+| [SafariServices](reference/backports/SafariServices/README.md) | `SSReadingList` on top of Safari's Reading List, checked on a jailbroken iOS 6 device |
 | [SceneKit](reference/backports/SceneKit/README.md) | the particle system's data model, the Swift module, and what the renderer does not draw |
 | [Spatial](reference/backports/Spatial/README.md) | what is built here, and how it is checked |
 | [Spatial: sources](reference/backports/Spatial/Sources.md) | the files, the Float twin generated from the Double text, and the reasons behind the matrix and geometry code |
@@ -201,7 +201,7 @@ The documents of revenant, by kind ([Diátaxis](https://diataxis.fr)): tutorials
 | [UIKit: UITextView typingAttributes](reference/backports/UIKit/UITextViewTypingAttributes.md) | the WebCore fault of `typingAttributes` on a text view with no selection on iOS 6.1.3, what a later UIKit answers, and the answer the backports give |
 | [UIKit: UICornerConfiguration](reference/backports/UIKit/CornerConfiguration.md) | per-corner radii, concentric corners and how a view is clipped to them on iOS 6 |
 | [CoreText: the font fallback cascade](reference/backports/CoreText/FontFallbackCascade.md) | the whole-database font walk on iOS 6.1.3 for a code point no font covers, the cascade ending in `LastResort` that every font gets, where it is attached (CoreText creators, UIFont), what is not done, and the runtime case |
-| [CoreText: the deleted glyph, the baseline offset and the underline](reference/backports/CoreText/DeletedGlyphs.md) | the 0xFFFF glyph a `morx` delete leaves in a run on iOS 6.1.3, the baseline offset the system's draw and metrics entry points ignore, the underline (single, thick, double, dotted, dashed) drawn by the system's rules on the 4S, the offset flag, what is not covered and the checks |
+| [CoreText: the deleted glyph, the baseline offset and the underline](reference/backports/CoreText/DeletedGlyphs.md) | the 0xFFFF glyph a `morx` delete leaves in a run on iOS 6.1.3, the baseline offset the system's draw and metrics entry points ignore, the underline (single, thick, double, dotted, dashed) drawn by the system's rules on a jailbroken iOS 6 device, the offset flag, what is not covered and the checks |
 | [CoreText: emoji clusters](reference/backports/CoreText/EmojiClusters.md) | the emoji sequences iOS 6 cuts at the joiner and the variation selectors, AppleColorEmoji put over each cluster before the layout, the four creation functions that do it, what is not covered and the cost |
 | [Vision](reference/backports/Vision/README.md) | the Swift forms of the landmark, recognised-text and contour accessors, and the missing landmark detector |
 | [WeatherKit: CompassDirection](reference/backports/WeatherKit/CompassDirection.md) | `Wind.CompassDirection` |
@@ -223,16 +223,16 @@ The documents of revenant, by kind ([Diátaxis](https://diataxis.fr)): tutorials
 | [The icon and launch image](guides/react-native/app-assets.md) | making them from the application's Expo configuration |
 | [An application and its overlay](guides/react-native/app-overlay.md) | the read-only application checkout, the overlay folder that carries our changes to it, and the Paseo example |
 | [Isolated host build](guides/react-native/isolated-build.md) | building the React Native host in your own folder and private cache |
-| [Hermes](reference/react-native/hermes.md) | the Hermes 250829098.0.17 package for armv7 iOS 6.0: its pin, flags and measurements on the iPhone 4S |
+| [Hermes](reference/react-native/hermes.md) | the Hermes 250829098.0.17 package for armv7 iOS 6.0: its pin, flags and measurements on a jailbroken iOS 6 device |
 | [Running Hermes bytecode on the phone](guides/react-native/hermes-probe.md) | building the probe, compiling its bytecode, staging, claiming the phone and running it |
-| [Using Hermes as the engine](guides/react-native/use-hermes.md) | selecting Hermes beside JSC, the bytecode bundle, the Promise check and the first-run numbers on the iPhone 4S |
+| [Using Hermes as the engine](guides/react-native/use-hermes.md) | selecting Hermes beside JSC, the bytecode bundle, the Promise check and the first-run numbers on a jailbroken iOS 6 device |
 | [Why Hermes is built this way](explanation/react-native/hermes-engine.md) | the version, the JSI copy, no Boost.Context on ARM32, and the 32-bit heap encoding |
 | [Build inputs](guides/react-native/build-inputs.md) | making the host's `build/` inputs from the packages, and comparing them with a reference build |
 | [Expo manifest for the host](guides/react-native/app-config.md) | giving the host the application's own `EXConstants.bundle/app.config` |
 | [Expo native modules for iOS 6](guides/react-native/expo-native-modules.md) | what the patches of expo-file-system, expo-image, expo-camera and the others remove, what JavaScript sees instead, and the AVIF and SVG decision |
 | [Installing the host](guides/react-native/install-the-host.md) | staging a built host and putting it on the claimed phone under its own bundle id |
 | [Missing components and stubs](guides/react-native/loud-components.md) | the loud provider for Fabric components and the log line of a stub that is called |
-| [JavaScriptCore startup on the Paseo bundle](explanation/react-native/jsc-startup.md) | where the nine seconds of `evaluateJavaScript` go on the iPhone 4S: parsing first, then lazy parsing, the collector and the compiler |
+| [JavaScriptCore startup on the Paseo bundle](explanation/react-native/jsc-startup.md) | where the nine seconds of `evaluateJavaScript` go on a jailbroken iOS 6 device: parsing first, then lazy parsing, the collector and the compiler |
 
 ## WebKit
 

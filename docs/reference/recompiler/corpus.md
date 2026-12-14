@@ -427,7 +427,7 @@ Weak imports, judged both by what `--strict` says and by what the translated pro
    entries for its stubs says whether each stub is weak in two places. Only an image without bind entries depends on the stub's own symbol-table flag alone; such an
    image is one pulled out of a shared cache, and `macho.unbind` makes one by zeroing the bind, weak-bind and lazy-bind ranges of `LC_DYLD_INFO`. The unbound executable
    is refused for its stub's flag alone.
-2. Device part. The program runs twice on the iPad 2: once built natively for iOS 6, once translated from arm64. Both must print `expected.txt`.
+2. Device part. The program runs twice on a jailbroken iOS 6 device: once built natively for iOS 6, once translated from arm64. Both must print `expected.txt`.
 
 ### classpair
 
@@ -437,7 +437,7 @@ Classes that the Swift runtime lays out, and the calls that hand them to libobjc
 1. Host part. `main.c` is built for macOS, where objc4 is the real thing, and run. Its output must stay `recompiler/tests/data/classpair/expected.txt`.
 2. Host part, from xlate's manifest of the translation itself. `XLPairListedOverClsro` is a `__objc_classlist` class whose immediate superclass is laid out only in
    `__objc_clsrolist`. It must be moved to the guest layout.
-3. Device part. The program is translated from arm64 and run on the iPad 2, and must print what macOS printed. iOS 6's libobjc has none of `objc_readClassPair`,
+3. Device part. The program is translated from arm64 and run on a jailbroken iOS 6 device, and must print what macOS printed. iOS 6's libobjc has none of `objc_readClassPair`,
    `_objc_realizeClassFromSwift` and `objc_setHook_lazyClassNamer`, so the macOS run is the oracle.
 4. Device part, two cases of a callback into the guest while a message is routed: `XLPairClsroLeaf` is laid out only in `__objc_clsrolist` under the guest root class
    `XLPairRoot`, and its first message must return the class, not what `+class` left in `x0`; `XLPairRoot`'s `+initialize` fills `x0` to `x8` and `d0` to `d7`, and the

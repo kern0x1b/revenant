@@ -12,7 +12,7 @@
   `Publishers.CollectByTime` with `collect(_:options:)`, and the equality and
   hashing Apple's interface declares in the open.
 - **Runs where Combine does not exist.** No dependency on any system Combine;
-  verified on an iPhone 4S and an iPad 2 (iOS 6.1.3) and in emulation.
+  verified on jailbroken iOS 6.1.3 devices and in emulation.
 - **Availability-honest on old iOS.** iOS 7-only API (the `CFRunLoopTimer`
   tolerance, `URLSession.dataTaskPublisher`) sits behind `#available` or is
   marked iOS 7, so the module compiles at a 6.0 deployment target with

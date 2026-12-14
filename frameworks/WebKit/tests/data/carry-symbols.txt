@@ -567,8 +567,8 @@ undefined JavaScriptCore __ZNSt3__112__next_primeEm
 undefined JavaScriptCore __ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE21__grow_by_and_replaceEmmmmmmPKc
 # The two basic_string<char> overloads below are bound by JavaScriptCore to the libcxx package's libc++, which the
 #   system variant stages as librev-c++.1.dylib in the rev-fw folder of the device layout, a path iOS 6.0's cache does not hold, so the gate rejects
-#   them. The device resolves them: the carried librev-c++ and the system libc++.1 both export them (checked on an
-#   iPhone 4S running iOS 6.1.3, and in the iOS 6.0 cache's libc++.1, on 2026-10-31).
+#   them. The device resolves them: the carried librev-c++ and the system libc++.1 both export them (checked on a
+#   jailbroken iOS 6.1.3 device, and in the iOS 6.0 cache's libc++.1, on 2026-10-31).
 undefined JavaScriptCore __ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE6appendEmc
 undefined JavaScriptCore __ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE6insertEmmc
 undefined JavaScriptCore __ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE9__grow_byEmmmmmm

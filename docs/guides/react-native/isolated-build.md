@@ -86,7 +86,7 @@ id the build puts into `CFBundleIdentifier`.
 
 * Install and launch your app by that id and by a folder of your own, `/var/stash/<claim holder>/<last part of the id>.app`; never
   remove an app whose id is not yours.
-* Name your id in the claim note and in every window request, so others see whose app is on the phone.
+* Name your id in the claim note and in every window request, so others see whose app is on the device.
 * The host reads its configuration and bundle from its own `.app`, never from `/var/tmp`: `/var/tmp` takes files from any
   process, and a configuration there names the code that runs. `./xmakew l -P . frameworks/ReactNative/tools/host_install.lua deploy
   --bundle FILE --conf KEY=VALUE,...` puts `bundle.js` and `rnhost.conf` inside `<app folder>/`, root-owned and not writable by

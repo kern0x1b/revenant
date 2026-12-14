@@ -2,7 +2,7 @@
 
 ## Requirements
 
-**Device:** an iPhone 4S (armv7), iOS 6.1.3, jailbroken, with MobileSubstrate or CydiaSubstrate
+**Device:** a jailbroken armv7 device on iOS 6.1.3, with MobileSubstrate or CydiaSubstrate
 and OpenSSH. The port's TLS layer is installed on the device with the root package (see
 [network.md](../../explanation/webkit/network.md)).
 

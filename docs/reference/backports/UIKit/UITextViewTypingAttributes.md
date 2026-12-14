@@ -12,7 +12,7 @@ build, the case dies on the first `typingAttributes` of a fresh view with signal
 `frameworks/Backports/src/UIKit/UITextView+TypingAttributes6.m` and run `./xmakew test -P . backports_runtime/uitextview_typing_attributes`
 on a device-tests configuration.
 
-Crash reports from an iPhone 4S show the same fault: `EXC_BAD_ACCESS`, `KERN_INVALID_ADDRESS at 0x4`, in WebCore, with a UIKit frame above it.
+Crash reports from a jailbroken iOS 6 device show the same fault: `EXC_BAD_ACCESS`, `KERN_INVALID_ADDRESS at 0x4`, in WebCore, with a UIKit frame above it.
 
 The frames name `-[UIWebDocumentView typingAttributes]` calling `WebCore::Frame::styleAtSelectionStart()`, which dereferences a null
 selection result. That `-[UITextView typingAttributes]` forwards to the web document view is inferred from the case calling only the

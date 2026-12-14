@@ -4,7 +4,7 @@ The Metal backport runs Metal calls on the iOS 6 GL ES 2.0 driver. This page des
 takes, the limits of each route, and the device facts that bound the design. Open members and refusals are in
 [Open Backports members](../backports-open-members.md).
 
-The device facts below are from an iPhone 4S (iPhone4,1) on iOS 6.1.3. Every other statement is from the sources of this
+The device facts below are from a jailbroken iOS 6.1.3 device. Every other statement is from the sources of this
 tree or the SDK.
 
 ## Routes

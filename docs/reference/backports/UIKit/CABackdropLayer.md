@@ -48,7 +48,7 @@ is injected and no application is patched.
 
 The effect view is the backport's `UIVisualEffectView`, so the cost is that of its capture and blur: it renders the window layer
 with the host view and everything above it hidden, and blurs the result at a quarter of the scale. The capture is the cost, not
-the blur. On the iPhone 4S `renderInContext:` of the window takes a noticeable time per view and runs on the main
+the blur. On a jailbroken iOS 6 device `renderInContext:` of the window takes a noticeable time per view and runs on the main
 thread. Every capture that the rules below do not skip is taken again, so the rules are what keeps the cost down.
 
 Three rules keep it affordable (`CABackdropLayer.m`, `RevenantBackdrop.m`):
@@ -62,6 +62,6 @@ Three rules keep it affordable (`CABackdropLayer.m`, `RevenantBackdrop.m`):
 - A change that is not a layout or a touch (an animation that starts by itself behind a panel that has been still) is seen at the
   next capture, up to 4 seconds later.
 
-On the iPhone 4S, a panel on screen makes the class raise CPU use and lower the frame rate, and the confirmation alert is the
+On a jailbroken iOS 6 device, a panel on screen makes the class raise CPU use and lower the frame rate, and the confirmation alert is the
 case where the increase is largest. Screens without a panel have no effect view. The alert keeps its blur, and each of its
 captures stops the main thread while it runs.

@@ -109,14 +109,14 @@ checked invented inputs or were never run.
 
 ## Device
 
-On the iPhone 4S (iOS 6.1.3, armv7), a probe that creates an `EAGLContext` (`kEAGLRenderingAPIOpenGLES2`) and calls
+On a jailbroken iOS 6.1.3 device (armv7), a probe that creates an `EAGLContext` (`kEAGLRenderingAPIOpenGLES2`) and calls
 `glShaderSource` and `glCompileShader` on each file compiles the six `expected/*.es100` outputs, with `GL_COMPILE_STATUS`
 `TRUE`, `glError` 0 and an empty log. The six raw ES 3.00 corpus sources fail with `version '300' is not supported`. The
 probe calls the driver directly, so the intercept's translation of the corpus is tested on the host only.
 
 ## Open
 
-- The intercept has not run on the device. The ES 1.00 outputs are not yet proven through it on the phone.
+- The intercept has not run on the device. The ES 1.00 outputs are not yet proven through it on a jailbroken iOS 6 device.
 - The rendered result is not checked: the stub renders nothing.
 - The thread-free configuration has not run on the device, and the 74 C library imports of the archives are not yet checked
   against the iOS 6.1.3 dyld shared cache.

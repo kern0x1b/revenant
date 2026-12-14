@@ -103,7 +103,7 @@ A dependency on a library symbol newer than the system's version is refused at l
 on the device, with no crash log and no output, and no build reports it. For example,
 `crc32_z` comes from zlib 1.2.9, and the system's zlib is 1.2.5.
 
-## The test pyramid, and what needs the phone
+## The test pyramid, and what needs a device
 
 | Tier | Needs | Cost | What it catches |
 | --- | --- | --- | --- |
@@ -117,7 +117,7 @@ Tiers 1 to 3 test without a phone. The 32-bit JSValue representation and the ARM
 have no host tier: a 32-bit ARM Linux JSCOnly build aborts during
 `JSGlobalObject::init` under emulation.
 
-The phone is irreplaceable for what the manifest cannot describe and a Linux container
+The device is irreplaceable for what the manifest cannot describe and a Linux container
 does not have: iOS 6 UIKit, this CoreText, this CoreGraphics, the PowerVR driver,
 jetsam, and whether a real page paints. `tests/device/` measures that, and reports
 numbers rather than screenshots.
