@@ -578,7 +578,8 @@ function install(package)
     if variant(ctx.variant).prefixed then
         stage.bundle(package, ctx)
     else
-        import("symbols", {rootdir = os.scriptdir(), anonymous = true}).verify(build)
+        local firmware = import("revenant.apple.firmware", {anonymous = true})
+        import("symbols", {rootdir = os.scriptdir(), anonymous = true}).verify(build, firmware.shared_cache(firmware.rootfs(package:dep("iphoneos-firmware")), "armv7"))
         stage.system(package, ctx)
     end
     stage.materialize(package:installdir(), build)

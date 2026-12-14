@@ -127,7 +127,7 @@ Rules of this build:
 - **Every import has to exist on the phone.** The SDK is newer than the system, so a call can
   link against a function that iOS 6 does not have. The import is bound lazily, so the process
   dies only when the call is made. The toolchain's rules compare every non-weak import with the
-  shared cache of the phone's firmware, once `xmake firmware` has fetched it.
+  shared cache of the phone's firmware, from its `iphoneos-firmware` package.
 - **A change to a WebCore header needs a full engine build.** A partial build leaves WebKit and
   WebKitLegacy compiled against the old class layout. The result loads and then misbehaves. The
   package builds the engine whole every time its identity changes.

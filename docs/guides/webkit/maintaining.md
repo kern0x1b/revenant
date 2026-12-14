@@ -77,8 +77,8 @@ quietly take away".
 ### When the symbol gate fires
 
 The gate is a question, not a verdict. It prints every new undefined import and judges
-each one against the iOS 6.0 armv7 cache (`xmake firmware --arch=armv7 fetch 6.0`
-fetches it). An import is accepted when the library its binary names for it, by the
+each one against the iOS 6.0 armv7 cache (the `iphoneos-firmware` package `6.0+iPod4.1`,
+which the WebKit project requires). An import is accepted when the library its binary names for it, by the
 two-level ordinal, exports the symbol in that cache. It is rejected otherwise, with the
 reason. A flat-namespace import, an ordinal that names no library, or a library the
 cache does not hold is rejected too. Only a rejected import needs a decision: a device

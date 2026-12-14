@@ -36,12 +36,7 @@ function binary(build, framework)
 end
 
 local function cache_source()
-    local dyld = toolchain("apple.dyld")
-    local source = dyld.held_source(path.join(dyld.root(), RELEASE), ARCHITECTURE)
-    if not source then
-        raise("the imports of this %s build cannot be checked without the libraries of iOS %s; run xmake firmware --arch=%s fetch %s", ARCHITECTURE, RELEASE, ARCHITECTURE, RELEASE)
-    end
-    return source
+    return toolchain("apple.firmware").cache_of(ARCHITECTURE, RELEASE)
 end
 
 function judge(build, cachefile)
