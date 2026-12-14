@@ -10,4 +10,6 @@ package("cacert")
 
     on_install(function (package)
         os.cp(package:originfile(), package:installdir("cacert.pem"))
+        os.mkdir(package:installdir("licenses"))
+        io.writefile(path.join(package:installdir("licenses"), "MPL-2.0"), "cacert.pem is Mozilla's trust store as extracted by curl, licensed under the Mozilla Public License 2.0: https://www.mozilla.org/MPL/2.0/\n")
     end)
