@@ -7,7 +7,7 @@ local BACKPORTS = path.absolute(path.join(TESTS, ".."))
 local SRC = path.join(BACKPORTS, "src", "Compression")
 
 local function pinned(name, version, url, sparse)
-    local folder, repo = import("private.action.require.impl.repository").packagedir(name, {name = "revenant"})
+    local folder, repo = import("private.action.require.impl.repository").packagedir(name, {name = "toolchain"})
     local package = import("core.package.package").load_from_repository(name, folder, {repo = repo})
     assert(table.contains(package:versions(), version), name .. " names no version " .. version)
     local commit = package:urls()[1]:match("/archive/(%x+)%.tar%.gz$")
