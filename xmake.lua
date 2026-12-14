@@ -44,7 +44,7 @@ end
 
 includes("frameworks/Backports")
 includes("frameworks/ReactNative")
-includes("emulator", "recompiler", "neon", "frameworks/Combine", "frameworks/SwiftUI", "frameworks/WebKit", "toolchain/src/render-png", "toolchain/tests")
+includes("emulator", "neon", "frameworks/Combine", "frameworks/SwiftUI", "frameworks/WebKit", "toolchain/src/render-png", "toolchain/tests")
 on_config(function () import("revenant.binding", {anonymous = true}).check() end)
 
 if whole or component == "emulator" then

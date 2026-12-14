@@ -12,12 +12,12 @@ top is the only agent file; the layout is spelled out there:
 | `frameworks/SwiftUI/` | SwiftUI for iOS 6, implemented on UIKit for armv7 (module `SwiftUI`) |
 | `frameworks/Combine/` | Combine down to iOS 6, armv7 (module `Combine`) |
 | `frameworks/Backports/` | newer Apple frameworks backported to iOS 6: Objective-C and Swift libraries, each built by its target |
-| `recompiler/` | static recompiler of arm64 iOS applications into armv7 binaries for iOS 6 |
+| [`recompiler`](https://github.com/revenant-ios/recompiler) | static recompiler of arm64 iOS applications into armv7 binaries for iOS 6, in its own repository; the package `packages/r/recompiler` builds it |
 | `agent-skills/` | skills for coding agents that build modern apps for old iOS |
 | `frameworks/WebKit/` | a current WebKit built for armv7 (the engine is `packages/w/webkit`: upstream at a commit plus the port's patches) |
 
 Names: the repository and the platform are revenant; a folder is named for what it holds (`toolchain/`, `emulator/`,
-`recompiler/`, `agent-skills/`); a group of products is named by its role (`frameworks/`); a member that implements
+`agent-skills/`); a group of products is named by its role (`frameworks/`); a member that implements
 an Apple framework is named after that framework (`frameworks/SwiftUI`, `frameworks/Combine`, `frameworks/WebKit`).
 
 Applications built on the platform are not members and are not named here: they live outside it and consume the
