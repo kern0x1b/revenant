@@ -1,6 +1,6 @@
 import("core.base.json")
 
-local USAGE = [[usage: ./xmakew l -P . frameworks/ReactNative/tools/app_assets.lua [--output DIR] APP_DIR
+local USAGE = [[usage: xmake l -P . frameworks/ReactNative/tools/app_assets.lua [--output DIR] APP_DIR
   makes what an iOS 6 application bundle needs from the Expo configuration of the application, so that the host carries nothing of its own:
   DIR/Icon.png (57 pixels), DIR/Icon@2x.png (114) from `icon`, DIR/Default.png (320 by 480), DIR/Default@2x.png (640 by 960) from the
   splash image and background colour of the expo-splash-screen plugin, and DIR/Info.fragment.plist with CFBundleDisplayName and
@@ -42,7 +42,7 @@ local function sips(...)
 end
 
 function main(...)
-    local shared = import("@addon.revenant.member", {anonymous = true})
+    local shared = import("revenant.member", {anonymous = true})
     local given, words = shared.arguments({...}, {output = "value", help = "switch"})
     if given.help or #words ~= 1 then
         print(USAGE)

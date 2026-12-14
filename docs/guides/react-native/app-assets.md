@@ -4,7 +4,7 @@ The host application carries nothing of its own: the name, the icon and the laun
 application being built.
 
 ```
-./xmakew l -P . frameworks/ReactNative/tools/app_assets.lua [--output DIR] APP_DIR
+xmake l -P . frameworks/ReactNative/tools/app_assets.lua [--output DIR] APP_DIR
 ```
 
 APP_DIR is the application's folder with `app.config.js` or `app.json`. The tool reads the configuration with `npx expo config` and

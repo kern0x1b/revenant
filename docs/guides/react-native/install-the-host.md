@@ -3,11 +3,11 @@
 `frameworks/ReactNative/tools/host_install.lua` makes an installable archive of a built host and puts it on the claimed phone.
 
 ```
-./xmakew l -P . frameworks/ReactNative/tools/app_config.lua --output DIR APP_DIR
-./xmakew l -P . frameworks/ReactNative/tools/host_install.lua stage --app BUILT.app --backports DIR --manifest DIR --output OUT [--bundle-id ID]
-./xmakew l -P . frameworks/ReactNative/tools/host_install.lua deploy --archive OUT/host.tgz --bundle-id ID [--bundle FILE] [--conf engine=hermes,...]
-./xmakew l -P . frameworks/ReactNative/tools/host_install.lua launch --bundle-id ID
-./xmakew l -P . frameworks/ReactNative/tools/host_install.lua stop --bundle-id ID
+xmake l -P . frameworks/ReactNative/tools/app_config.lua --output DIR APP_DIR
+xmake l -P . frameworks/ReactNative/tools/host_install.lua stage --app BUILT.app --backports DIR --manifest DIR --output OUT [--bundle-id ID]
+xmake l -P . frameworks/ReactNative/tools/host_install.lua deploy --archive OUT/host.tgz --bundle-id ID [--bundle FILE] [--conf engine=hermes,...]
+xmake l -P . frameworks/ReactNative/tools/host_install.lua launch --bundle-id ID
+xmake l -P . frameworks/ReactNative/tools/host_install.lua stop --bundle-id ID
 ```
 
 ## stage
@@ -27,8 +27,8 @@ A host built against the shared packages (`swift-runtime`, `libcxx`, `backports`
 `--backports` and name the build's package descriptions:
 
 ```
-./xmakew l -P . frameworks/ReactNative/tools/host_install.lua stage --app BUILT.app --packages DIR[,DIR...] --manifest DIR --output OUT --bundle-id ID
-./xmakew l -P . frameworks/ReactNative/tools/host_install.lua deploy --archive OUT/host.tgz --packages OUT/host-packages.json --bundle-id ID ...
+xmake l -P . frameworks/ReactNative/tools/host_install.lua stage --app BUILT.app --packages DIR[,DIR...] --manifest DIR --output OUT --bundle-id ID
+xmake l -P . frameworks/ReactNative/tools/host_install.lua deploy --archive OUT/host.tgz --packages OUT/host-packages.json --bundle-id ID ...
 ```
 
 `--packages` takes the `share/shared-packages` folders of the packages the host was linked against. A host copied with
@@ -78,10 +78,10 @@ the `launchctl` entry `UIKitApplication:<id>[...]` and kills that one process. I
 ## A short window: `window`
 
 `host_install.lua window` is the whole phone window in one command, so that the claim lasts about 20 minutes: claim the device first
-(`./xmakew device -P . --minutes=20 claim`), then
+(`xmake device -P . --minutes=20 claim`), then
 
 ```
-./xmakew l -P . frameworks/ReactNative/tools/host_install.lua window --archive host.tgz --bundle-id <bundleId> \
+xmake l -P . frameworks/ReactNative/tools/host_install.lua window --archive host.tgz --bundle-id <bundleId> \
   --packages host-packages.json --debs DEBS/org.revenant.swift-runtime-KEY_..._iphoneos-arm.deb,... \
   --probe probe.hbc --expect FileSystem,ExpoCamera,ExpoImage,ExpoSecureStore --restore-bundle bundle.hbc --output build/window
 ```
@@ -94,4 +94,4 @@ ones whose behaviour is known (a keychain round trip, the network state, the dev
 with the package's `hermesc` together with the application's own bundle, not alone: `cat modules.js bundle.js > probe-app.js; hermesc -O -emit-binary -out probe.hbc probe-app.js`. A probe bundle without the application never registers it, and the host stops with `RCTFatal` at start. `OUT/window.json` holds the answers, the modules of `--expect` that
 never answered and the steps; `OUT/diagnostics/` holds the crash reports, the log and a screenshot. With `--restore-bundle` the application's own
 bundle goes back, and the app is stopped. A package of `--debs` is skipped when the phone has its version, even if its dylibs link another runtime key; the command then stops with "the phone does not hold the packages this host is linked against" and names them. Remove the named packages (`dpkg -r`, dependants first: cryptokit before swift-crypto) and run it again with `--debs` ordered swift-crypto before cryptokit. The command does not claim, lock or release the phone: the session does, with `revenant-unlock lock`
-and `./xmakew device -P . release` right after it.
+and `xmake device -P . release` right after it.

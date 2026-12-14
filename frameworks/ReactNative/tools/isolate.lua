@@ -1,6 +1,6 @@
-local USAGE = [[usage: ./xmakew l -P . frameworks/ReactNative/tools/isolate.lua copy <project> <folder> --cache <private cache> [--bundle-id org.revenant.rnhost.<name>] [--embed-swift 1]
-       ./xmakew l -P . frameworks/ReactNative/tools/isolate.lua clone <warm copy> <folder> --cache <own clone of the private cache> [--src-cache <its cache>] [--src-checkout <its checkout>] [--bundle-id org.revenant.rnhost.<name>]
-       ./xmakew l -P . frameworks/ReactNative/tools/isolate.lua build <folder> --cache <private cache> [--target RNHost] [--real a,b] [--pods pkg:module,...] [--jobs N] [--log file] [--configure-only 1] [--deb DIR]
+local USAGE = [[usage: xmake l -P . frameworks/ReactNative/tools/isolate.lua copy <project> <folder> --cache <private cache> [--bundle-id org.revenant.rnhost.<name>] [--embed-swift 1]
+       xmake l -P . frameworks/ReactNative/tools/isolate.lua clone <warm copy> <folder> --cache <own clone of the private cache> [--src-cache <its cache>] [--src-checkout <its checkout>] [--bundle-id org.revenant.rnhost.<name>]
+       xmake l -P . frameworks/ReactNative/tools/isolate.lua build <folder> --cache <private cache> [--target RNHost] [--real a,b] [--pods pkg:module,...] [--jobs N] [--log file] [--configure-only 1] [--deb DIR]
   copy   makes a private copy of the host project in <folder>: the hand-made inputs of its build/ with every absolute path rewritten to
          the folder, build/ref linked read only, and the react-native package with all its patches installed into the private cache
          and linked as build/rn-src. The path of <folder> must not contain "test" or "Example". The copy's app gets its own bundle id,
@@ -17,7 +17,7 @@ local USAGE = [[usage: ./xmakew l -P . frameworks/ReactNative/tools/isolate.lua 
 local INPUTS = {"app-assets", "app-components", "app-manifest", "codegen", "expo-core", "expo-jsi", "expo-pods", "expo-src", "keyboard", "lib-headers", "nitro", "rn-codegen", "rn-headers", "screens", "unistyles"}
 
 local json = import("core.base.json")
-local workspace = import("@addon.revenant.workspace", {anonymous = true})
+local workspace = import("revenant.workspace", {anonymous = true})
 
 local PATCH_MARKERS = {
     {"React/Fabric/Mounting/ComponentViews/TextInput/RCTTextInputUtils.mm", 'attributedString.string ?: @""'},
@@ -308,7 +308,7 @@ function reference_gap(project)
         return nil
     end
     local target = try { function () return os.iorunv("readlink", {link}):trim() end } or "nothing"
-    return string.format("%s links to %s, which is not there. The reference application lives in the cache, not in scratch: restore it with `cp -cR <paseo checkout> <cache>/reference/paseo-<version>`, `npm ci --ignore-scripts` in it, `./xmakew l -P . frameworks/ReactNative/tools/overlay.lua apply <that folder> frameworks/ReactNative/examples/paseo <cache>/reference/paseo-<version>-app`, and `ln -sfn <cache>/reference/paseo-<version>-app %s`", link, target, link)
+    return string.format("%s links to %s, which is not there. The reference application lives in the cache, not in scratch: restore it with `cp -cR <paseo checkout> <cache>/reference/paseo-<version>`, `npm ci --ignore-scripts` in it, `xmake l -P . frameworks/ReactNative/tools/overlay.lua apply <that folder> frameworks/ReactNative/examples/paseo <cache>/reference/paseo-<version>-app`, and `ln -sfn <cache>/reference/paseo-<version>-app %s`", link, target, link)
 end
 
 function copy_project(project, folder, bundle_id, embed)
@@ -519,9 +519,9 @@ function probe_header(root)
         'set_xmakever("3.1.2")',
         'add_rules("mode.release")',
         string.format('add_repositories("revenant %s")', root),
-        string.format('add_addons("revenant", {sourcedir = "%s"})', path.join(root, "toolchain")),
+        string.format('includes(%q)', path.join(root, "toolchain")),
         'set_config("apple_minimum", "6.0")',
-        'includes("@addon/revenant/apple-ios")'}
+        string.format('includes(%q)', path.join(root, "toolchain", "includes", "apple-ios"))}
 end
 
 function react_native_probe_text(root)
@@ -566,7 +566,7 @@ function run_probe(probe, text, cache, what)
     local installed = path.join(probe, "installdir.txt")
     os.tryrm(installed)
     io.writefile(path.join(probe, "xmake.lua"), text)
-    os.vrunv(path.join(checkout(), "xmakew"), {"f", "-P", probe, "-p", "iphoneos", "-a", "armv7", "-y"}, {envs = {REVENANT_CACHE = cache}})
+    os.vrunv(os.programfile(), {"f", "-P", probe, "-p", "iphoneos", "-a", "armv7", "-y"}, {envs = {REVENANT_CACHE = cache}})
     if not os.isfile(installed) then
         raise("%s is not installed from its recipe", what)
     end
@@ -807,24 +807,24 @@ function build(folder, cache, options)
     local log = options.log or path.join(folder, "build", "isolated.log")
     install_react_native(folder, path.absolute(cache))
     os.cd(folder)
-    local xmakew = path.join(checkout(), "xmakew")
+    local xmake = os.programfile()
     local key = config_key(folder, env, checkout_state(checkout()))
     local configured = 0
     if configured_before(folder, key) then
         io.writefile(log, "configuration unchanged (key " .. key:sub(1, 12) .. "), not configured again\n")
     else
         os.rm(path.join(folder, "build", "config-key"))
-        configured = command_status({"-c", "\"$1\" f -c -y -p iphoneos -a armv7 -P \"$2\" > \"$3\" 2>&1", "sh", xmakew, folder, log}, {envs = env})
+        configured = command_status({"-c", "\"$1\" f -c -y -p iphoneos -a armv7 -P \"$2\" > \"$3\" 2>&1", "sh", xmake, folder, log}, {envs = env})
         if configured == 0 then
             io.writefile(path.join(folder, "build", "config-key"), key .. "\n")
         end
     end
     local built = configured
     if configured == 0 and not options.configure_only then
-        built = command_status({"-c", "\"$1\" build -P \"$2\" -j \"$5\" -y -v \"$3\" >> \"$4\" 2>&1", "sh", xmakew, folder, options.target or "RNHost", log, options.jobs or "4"}, {envs = env})
+        built = command_status({"-c", "\"$1\" build -P \"$2\" -j \"$5\" -y -v \"$3\" >> \"$4\" 2>&1", "sh", xmake, folder, options.target or "RNHost", log, options.jobs or "4"}, {envs = env})
     end
     if built == 0 and options.deb then
-        built = command_status({"-c", "\"$1\" deb -P \"$2\" -y -o \"$3\" \"$5\" >> \"$4\" 2>&1", "sh", xmakew, folder, path.absolute(options.deb), log, options.target or "RNHost"}, {envs = env})
+        built = command_status({"-c", "\"$1\" deb -P \"$2\" -y -o \"$3\" \"$5\" >> \"$4\" 2>&1", "sh", xmake, folder, path.absolute(options.deb), log, options.target or "RNHost"}, {envs = env})
     end
     return built or 1, log
 end

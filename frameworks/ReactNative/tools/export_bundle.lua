@@ -1,4 +1,4 @@
-local USAGE = [[usage: ./xmakew l -P . frameworks/ReactNative/tools/export_bundle.lua [--output DIR] [--hermes] [--hermesc FILE] APP_DIR
+local USAGE = [[usage: xmake l -P . frameworks/ReactNative/tools/export_bundle.lua [--output DIR] [--hermes] [--hermesc FILE] APP_DIR
   exports the iOS JavaScript bundle of an Expo application as DIR/bundle.js (default DIR is APP_DIR/dist-jsc).
   APP_DIR is the folder with the application's babel.config.js.
   Without --hermes the bundle is for the JavaScriptCore host: babel profile 'default', and frameworks/ReactNative/src/jsc-prelude.js,
@@ -54,7 +54,7 @@ function joined(front, bundle)
 end
 
 function main(...)
-    local shared = import("@addon.revenant.member", {anonymous = true})
+    local shared = import("revenant.member", {anonymous = true})
     local given, words = shared.arguments({...}, {output = "value", hermes = "switch", hermesc = "value", help = "switch"})
     if given.help or #words ~= 1 or (given.hermesc and not given.hermes) then
         print(USAGE)

@@ -1,4 +1,4 @@
-local USAGE = [[usage: ./xmakew l -P . frameworks/ReactNative/tools/patch_wire.lua RECIPE VERSION PATCH_FILE PATCH_NAME
+local USAGE = [[usage: xmake l -P . frameworks/ReactNative/tools/patch_wire.lua RECIPE VERSION PATCH_FILE PATCH_NAME
   Copies PATCH_FILE to packages/<first letter>/RECIPE/patches/PATCH_NAME and registers it in the recipe's xmake.lua with its
   sha256 on the line after add_versions("VERSION", ...); a registration of the same patch is replaced, so it can be run again
   after the patch changed. Make the patch with `diff -ru a/ios b/ios` between an unpacked copy of the package and an edited one.]]

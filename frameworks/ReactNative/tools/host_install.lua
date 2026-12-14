@@ -1,12 +1,12 @@
-local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
+local layout = import("revenant.apple.device_layout", {anonymous = true})
 
-local USAGE = [[usage: ./xmakew l -P . frameworks/ReactNative/tools/host_install.lua stage --app BUILT.app --backports DIR|STORE [--key BUILDHASH] --manifest DIR --output DIR [--bundle-id ID]
-       ./xmakew l -P . frameworks/ReactNative/tools/host_install.lua stage --app BUILT.app --packages DIR[,DIR...] --manifest DIR --output DIR [--bundle-id ID]
-       ./xmakew l -P . frameworks/ReactNative/tools/host_install.lua deploy --archive FILE --bundle-id ID [--bundle FILE] [--conf KEY=VALUE,...] [--packages FILE] [--provided NAME]
-       ./xmakew l -P . frameworks/ReactNative/tools/host_install.lua launch --bundle-id ID [--dyld FOLDER]
-       ./xmakew l -P . frameworks/ReactNative/tools/host_install.lua stop --bundle-id ID
-       ./xmakew l -P . frameworks/ReactNative/tools/host_install.lua diagnostics --bundle-id ID [--output DIR]
-       ./xmakew l -P . frameworks/ReactNative/tools/host_install.lua window --archive FILE --bundle-id ID --output DIR [--debs FILE,...] [--packages FILE] [--provided NAME] [--dyld FOLDER] [--probe FILE] [--expect NAME,...] [--restore-bundle FILE]
+local USAGE = [[usage: xmake l -P . frameworks/ReactNative/tools/host_install.lua stage --app BUILT.app --backports DIR|STORE [--key BUILDHASH] --manifest DIR --output DIR [--bundle-id ID]
+       xmake l -P . frameworks/ReactNative/tools/host_install.lua stage --app BUILT.app --packages DIR[,DIR...] --manifest DIR --output DIR [--bundle-id ID]
+       xmake l -P . frameworks/ReactNative/tools/host_install.lua deploy --archive FILE --bundle-id ID [--bundle FILE] [--conf KEY=VALUE,...] [--packages FILE] [--provided NAME]
+       xmake l -P . frameworks/ReactNative/tools/host_install.lua launch --bundle-id ID [--dyld FOLDER]
+       xmake l -P . frameworks/ReactNative/tools/host_install.lua stop --bundle-id ID
+       xmake l -P . frameworks/ReactNative/tools/host_install.lua diagnostics --bundle-id ID [--output DIR]
+       xmake l -P . frameworks/ReactNative/tools/host_install.lua window --archive FILE --bundle-id ID --output DIR [--debs FILE,...] [--packages FILE] [--provided NAME] [--dyld FOLDER] [--probe FILE] [--expect NAME,...] [--restore-bundle FILE]
   stage  makes DIR/<app name>.app and DIR/host.tgz from a built host: it adds the manifest folder (EXConstants.bundle from app_config.lua),
           the backports libraries in DIR of --backports (with --key, the generation of that store which the key names; no other
           generation is picked), refusing a built host that loads a library DIR lacks and naming each one, retargets the library references from the org.revenant.backports folder of the device root
@@ -357,7 +357,7 @@ function conf_text(bundle_name, extra)
 end
 
 function phone()
-    local device = import("@addon.revenant.device", {anonymous = true})
+    local device = import("revenant.device", {anonymous = true})
     local settings = device.bind(os.curdir())
     local holder = device.holder_name()
     local lease = settings.udid ~= "" and device.lease(settings.udid)
@@ -1021,7 +1021,7 @@ function window(options)
 end
 
 function main(...)
-    local shared = import("@addon.revenant.member", {anonymous = true})
+    local shared = import("revenant.member", {anonymous = true})
     local options, words = shared.arguments({...}, {app = "value", backports = "value", packages = "value", provided = "value", dyld = "value", key = "value", manifest = "value", output = "value", archive = "value", debs = "value", probe = "value", expect = "value", ["restore-bundle"] = "value",
                                                     ["bundle-id"] = "value", bundle = "value", conf = "value", help = "switch"})
     local command = words[1]

@@ -7,7 +7,7 @@ them.
 ## Make inputs
 
 ```sh
-./xmakew l -P . frameworks/ReactNative/tools/inputs.lua make <project> --only codegen,rn-codegen
+xmake l -P . frameworks/ReactNative/tools/inputs.lua make <project> --only codegen,rn-codegen
 ```
 
 `<project>` is the folder whose `build/` receives the inputs. The application is read from `build/ref/app`, a link to the
@@ -32,7 +32,7 @@ The Expo inputs (`expo-pods`, `expo-src`, `expo-core`) take one list of packages
 - With `--real`, the list is `RN_EXPO_REAL` on top of its base:
 
 ```sh
-./xmakew l -P . frameworks/ReactNative/tools/inputs.lua make <project> --real expo-audio,expo-camera,expo-clipboard,expo-document-picker,expo-file-system,expo-font,expo-haptics,expo-image,expo-image-manipulator,expo-image-picker,expo-router,expo-sharing,expo-splash-screen,expo-sqlite,expo-symbols
+xmake l -P . frameworks/ReactNative/tools/inputs.lua make <project> --real expo-audio,expo-camera,expo-clipboard,expo-document-picker,expo-file-system,expo-font,expo-haptics,expo-image,expo-image-manipulator,expo-image-picker,expo-router,expo-sharing,expo-splash-screen,expo-sqlite,expo-symbols
 ```
 
 The first run installs the packages into the revenant store of the checkout, the `REVENANT_CACHE` of the worktree. In a linked
@@ -53,7 +53,7 @@ Every sort in the tool is byte order (`byte_less`), not the locale's.
 ## Compare two builds
 
 ```sh
-./xmakew l -P . frameworks/ReactNative/tools/inputs.lua compare <reference build> <built build> --only codegen
+xmake l -P . frameworks/ReactNative/tools/inputs.lua compare <reference build> <built build> --only codegen
 ```
 
 `compare` lists the entries of each input in both folders and reports the entries present on one side only, the entries of
@@ -65,7 +65,7 @@ A worktree's build reads its packages from its private cache, while the referenc
 The store paths in `expo-jsi` (`jsi.rsp`) then name different folders, so they are rewritten before the comparison:
 
 ```sh
-./xmakew l -P . frameworks/ReactNative/tools/inputs.lua compare <reference build> <project>/build --only expo-jsi \
+xmake l -P . frameworks/ReactNative/tools/inputs.lua compare <reference build> <project>/build --only expo-jsi \
     --rewrite "<worktree>/.cache-private=<checkout>/.cache"
 ```
 

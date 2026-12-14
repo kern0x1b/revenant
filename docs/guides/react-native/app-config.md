@@ -5,7 +5,7 @@ project gets that file from a build phase. The iOS 6 host is not built by Xcode,
 `frameworks/ReactNative/tools/app_config.lua` makes it:
 
 ```
-./xmakew l -P . frameworks/ReactNative/tools/app_config.lua --output DIR APP_DIR
+xmake l -P . frameworks/ReactNative/tools/app_config.lua --output DIR APP_DIR
 ```
 
 APP_DIR is the folder with the application's `app.json` or `app.config.js`. The tool runs `npx expo config --type public --json`

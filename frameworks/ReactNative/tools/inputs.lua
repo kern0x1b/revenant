@@ -1,5 +1,5 @@
-local USAGE = [[usage: ./xmakew l -P . frameworks/ReactNative/tools/inputs.lua make <project> [--build DIR] [--app DIR] [--react-native DIR] [--only name,...] [--real package,...]
-       ./xmakew l -P . frameworks/ReactNative/tools/inputs.lua compare <reference build> <built build> [--only name,...]
+local USAGE = [[usage: xmake l -P . frameworks/ReactNative/tools/inputs.lua make <project> [--build DIR] [--app DIR] [--react-native DIR] [--only name,...] [--real package,...]
+       xmake l -P . frameworks/ReactNative/tools/inputs.lua compare <reference build> <built build> [--only name,...]
   make     writes the hand-made inputs of the React Native host into <project>/build, from the packages of this checkout and
            the application's node_modules: codegen (the application's codegen), rn-codegen (its component specs), rn-src (the
            react-native package with all its patches). <project> is the folder of the host; it holds ref/app, the application,
@@ -86,9 +86,9 @@ function install_packages()
         'set_xmakever("3.1.2")',
         'add_rules("mode.release")',
         string.format('add_repositories("revenant %s")', checkout()),
-        string.format('add_addons("revenant", {sourcedir = "%s"})', path.join(checkout(), "toolchain")),
+        string.format('includes(%q)', path.join(checkout(), "toolchain")),
         'set_config("apple_minimum", "6.0")',
-        'includes("@addon/revenant/apple-ios")'
+        string.format('includes(%q)', path.join(checkout(), "toolchain", "includes", "apple-ios"))
     }
     local names = {}
     for _, item in ipairs(PROBE_REQUIRES) do
@@ -100,7 +100,7 @@ function install_packages()
     table.insert(lines, string.format("    add_packages(%s)", table.concat(names, ", ")))
     table.insert(lines, "")
     io.writefile(path.join(probe, "xmake.lua"), table.concat(lines, "\n"))
-    os.vrunv(path.join(checkout(), "xmakew"), {"f", "-P", probe, "-p", "iphoneos", "-a", "armv7", "-y"})
+    os.vrunv(os.programfile(), {"f", "-P", probe, "-p", "iphoneos", "-a", "armv7", "-y"})
     local found = {}
     local expected = {
         ["react-native-codegen"] = "react-native/scripts/generate-codegen-artifacts.js",
@@ -130,9 +130,9 @@ function swift_header(spec)
         string.format("set_project(%q)", "rninputs-" .. spec.name),
         'set_xmakever("3.1.2")',
         string.format('add_repositories("revenant %s")', checkout()),
-        string.format('add_addons("revenant", {sourcedir = %q})', path.join(checkout(), "toolchain")),
+        string.format('includes(%q)', path.join(checkout(), "toolchain")),
         'set_config("apple_minimum", "6.0")',
-        'includes("@addon/revenant/apple-ios")'
+        string.format('includes(%q)', path.join(checkout(), "toolchain", "includes", "apple-ios"))
     }
     local requires = {}
     for _, target in ipairs(spec.targets) do
@@ -147,7 +147,7 @@ function swift_header(spec)
     for _, target in ipairs(spec.targets) do
         table.insert(lines, string.format("target(%q)", target.name))
         table.insert(lines, '    set_kind("static")')
-        table.insert(lines, '    add_rules("@addon/revenant/apple-ios", "@addon/revenant/swift")')
+        table.insert(lines, '    add_rules("revenant::apple-ios", "revenant::swift")')
         table.insert(lines, '    set_default(false)')
         table.insert(lines, string.format("    set_values(%q, %q)", "swift.module", target.module))
         for _, dependency in ipairs(target.deps or {}) do
@@ -171,8 +171,8 @@ function swift_header(spec)
         table.insert(lines, "")
     end
     io.writefile(path.join(dir, "xmake.lua"), table.concat(lines, "\n"))
-    os.vrunv(path.join(checkout(), "xmakew"), {"f", "-P", dir, "-p", "iphoneos", "-a", "armv7", "-y"})
-    os.vrunv(path.join(checkout(), "xmakew"), {"build", "-P", dir, "-y", "-r", spec.build})
+    os.vrunv(os.programfile(), {"f", "-P", dir, "-p", "iphoneos", "-a", "armv7", "-y"})
+    os.vrunv(os.programfile(), {"build", "-P", dir, "-y", "-r", spec.build})
     if not os.isfile(spec.output) then
         raise("%s: the Swift compile did not write %s", spec.name, spec.output)
     end

@@ -4,7 +4,7 @@ The React Native host of revenant runs the application's JavaScript on JavaScrip
 does not run correctly there, and `frameworks/ReactNative/tools/export_bundle.lua` makes the one that does.
 
 ```
-./xmakew l -P . frameworks/ReactNative/tools/export_bundle.lua [--output DIR] APP_DIR
+xmake l -P . frameworks/ReactNative/tools/export_bundle.lua [--output DIR] APP_DIR
 ```
 
 APP_DIR is the application's folder with its `babel.config.js`. The result is `DIR/bundle.js`, by default

@@ -7,7 +7,7 @@ includes the host and which holds the application's manifest). `isolate.lua` mak
 ## 1. Make the copy
 
 ```sh
-./xmakew l -P . frameworks/ReactNative/tools/isolate.lua copy <project> <folder> --cache <your private cache> [--bundle-id <id>]
+xmake l -P . frameworks/ReactNative/tools/isolate.lua copy <project> <folder> --cache <your private cache> [--bundle-id <id>]
 ```
 
 `<project>` is the application project, whose `build/` holds the inputs that [`inputs.lua make`](build-inputs.md) made.
@@ -41,7 +41,7 @@ The host declares `libcxx` in `app.frameworks`, so that a build without the shar
 `after_load` rule to its `RNHost` target that removes `libcxx` from `app.frameworks`, because the shared `libcxx` package installs
 libc++ and libc++abi, and the host loads them from `/private/var/revenant/lib/org.revenant.libcxx-<hash>`. It is `after_load`: a second `on_load` would replace the host's own, which also holds its weak links.
 
-The private cache is a folder of your own, empty at the start: `./xmakew` links its `xmake` and `xmake-global` to the shared
+The private cache is a folder of your own, empty at the start: `xmake` links its `xmake` and `xmake-global` to the shared
 store ([the machine guide](../machine.md#the-shared-store)).
 
 ### A host that carries its own Swift runtime
@@ -55,7 +55,7 @@ say which runtime its libraries link.
 ## 2. Build
 
 ```sh
-./xmakew l -P . frameworks/ReactNative/tools/isolate.lua build <folder> --cache <your private cache> [--target RNHost] [--real a,b] [--pods pkg:module,...] [--jobs N] [--log file]
+xmake l -P . frameworks/ReactNative/tools/isolate.lua build <folder> --cache <your private cache> [--target RNHost] [--real a,b] [--pods pkg:module,...] [--jobs N] [--log file]
 ```
 
 The build is made against the stubs of the Expo modules. A module you are porting is built as real by naming it:
@@ -88,11 +88,11 @@ id the build puts into `CFBundleIdentifier`.
   remove an app whose id is not yours.
 * Name your id in the claim note and in every window request, so others see whose app is on the device.
 * The host reads its configuration and bundle from its own `.app`, never from `/var/tmp`: `/var/tmp` takes files from any
-  process, and a configuration there names the code that runs. `./xmakew l -P . frameworks/ReactNative/tools/host_install.lua deploy
+  process, and a configuration there names the code that runs. `xmake l -P . frameworks/ReactNative/tools/host_install.lua deploy
   --bundle FILE --conf KEY=VALUE,...` puts `bundle.js` and `rnhost.conf` inside `<app folder>/`, root-owned and not writable by
   others. The host refuses a file that is a symlink, is not owned by root, can be written by others, or resolves outside the
   `.app`, and logs the refusal. It reads only the keys `module`, `bundle`, `engine` and `JSC_*`.
-* Control flags and the command file are in the same `.app`, written as root (`./xmakew device -P . run`): `rnhost.log.on` (log to
+* Control flags and the command file are in the same `.app`, written as root (`xmake device -P . run`): `rnhost.log.on` (log to
   `/var/tmp/<last part of the id>/rnhost.log`), `rnhost.fi` (frame interval), `rnhost.prof`, `rnhost.prof.stacks`, `rnhost.jsprof`.
   `rnhost.cmd` takes one command per line; the host runs each complete line once and only the lines appended after it, so append
   with `>>` and end the line with a newline. A rewrite in place with the same lines runs nothing; a replaced file (another inode) or

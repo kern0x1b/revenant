@@ -1,5 +1,5 @@
-local USAGE = [[usage: ./xmakew l -P . frameworks/ReactNative/tools/overlay.lua update CHECKOUT URL [--main]
-       ./xmakew l -P . frameworks/ReactNative/tools/overlay.lua apply APP_DIR OVERLAY_DIR TARGET_DIR
+local USAGE = [[usage: xmake l -P . frameworks/ReactNative/tools/overlay.lua update CHECKOUT URL [--main]
+       xmake l -P . frameworks/ReactNative/tools/overlay.lua apply APP_DIR OVERLAY_DIR TARGET_DIR
   update  fetches the upstream URL into CHECKOUT (cloned shallow when absent) and checks out, detached, the newest release tag
           (vMAJOR.MINOR.PATCH) or, with --main, the head of the default branch. It prints the tag and the commit. Nothing is
           committed, pushed or edited in CHECKOUT and no process stays behind: run it at the start of every build of the application.

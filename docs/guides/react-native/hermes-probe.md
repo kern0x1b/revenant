@@ -7,8 +7,8 @@ The probe loads a Hermes bytecode file, runs it, and prints the time and memory 
 The commands use a private cache (`docs/guides/machine.md`).
 
 ```sh
-REVENANT_CACHE=$PWD/.cache-private ./xmakew f -P . -p iphoneos -a armv7 --component=packages -y
-REVENANT_CACHE=$PWD/.cache-private ./xmakew require -P . -y revenant@hermes
+REVENANT_CACHE=$PWD/.cache-private xmake f -P . -p iphoneos -a armv7 --component=packages -y
+REVENANT_CACHE=$PWD/.cache-private xmake require -P . -y revenant@hermes
 ```
 
 The install builds the host `hermesc` first, then the armv7 archives.
@@ -16,7 +16,7 @@ The install builds the host `hermesc` first, then the armv7 archives.
 ## 2. Build the probe
 
 ```sh
-REVENANT_CACHE=$PWD/.cache-private ./xmakew build -P . hermes_probe
+REVENANT_CACHE=$PWD/.cache-private xmake build -P . hermes_probe
 ```
 
 The binary is `build/iphoneos/armv7/release/hermes_probe`.
@@ -51,15 +51,15 @@ The device is one shared resource. Claim it under your own name, copy, run, and 
 
 ```sh
 export REVENANT_DEVICE_HOLDER=rn-hermes
-./xmakew device -P . --minutes=15 claim
+xmake device -P . --minutes=15 claim
 SCRATCH=/var/root/revenant-scratch/$REVENANT_DEVICE_HOLDER/hermes-probe
-./xmakew device -P . run "mkdir -p $SCRATCH/lib"
-./xmakew l -P . frameworks/SwiftUI/tools/device.lua copy stage/hermes_probe $SCRATCH/hermes_probe
-./xmakew l -P . frameworks/SwiftUI/tools/device.lua copy stage/bench.hbc $SCRATCH/bench.hbc
-./xmakew l -P . frameworks/SwiftUI/tools/device.lua copy stage/lib/libc++.1.dylib $SCRATCH/lib/libc++.1.dylib
-./xmakew l -P . frameworks/SwiftUI/tools/device.lua copy stage/lib/libc++abi.1.dylib $SCRATCH/lib/libc++abi.1.dylib
-./xmakew device -P . run "chmod 755 $SCRATCH/hermes_probe; cd $SCRATCH; ./hermes_probe bench.hbc; echo EXIT=\$?"
-./xmakew device -P . release
+xmake device -P . run "mkdir -p $SCRATCH/lib"
+xmake l -P . frameworks/SwiftUI/tools/device.lua copy stage/hermes_probe $SCRATCH/hermes_probe
+xmake l -P . frameworks/SwiftUI/tools/device.lua copy stage/bench.hbc $SCRATCH/bench.hbc
+xmake l -P . frameworks/SwiftUI/tools/device.lua copy stage/lib/libc++.1.dylib $SCRATCH/lib/libc++.1.dylib
+xmake l -P . frameworks/SwiftUI/tools/device.lua copy stage/lib/libc++abi.1.dylib $SCRATCH/lib/libc++abi.1.dylib
+xmake device -P . run "chmod 755 $SCRATCH/hermes_probe; cd $SCRATCH; ./hermes_probe bench.hbc; echo EXIT=\$?"
+xmake device -P . release
 ```
 
 The output has one `PROBE` line with the sizes and the timings, and one with the benchmark result. A crash prints `PROBE signal`, the faulting address and the frames, which map to the probe's symbols through the image slide the line also prints.

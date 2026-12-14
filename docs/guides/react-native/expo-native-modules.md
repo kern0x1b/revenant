@@ -98,5 +98,5 @@ zeros with zero level events. Whether the speaker plays the tone is not checked.
 
 ## How to check
 
-`./xmakew l -P . frameworks/ReactNative/tools/coverage.lua` regenerates `docs/reference/react-native/coverage.md`.
+`xmake l -P . frameworks/ReactNative/tools/coverage.lua` regenerates `docs/reference/react-native/coverage.md`.
 On the phone, the probe of `host_install.lua window` reports each module's registration and exports.

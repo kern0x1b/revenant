@@ -37,7 +37,7 @@ The package links `Foundation`, which backs Intl through `PlatformIntlApple.mm`.
 
 ## Configuration
 
-The cross build runs through `@addon.revenant.apple.cmake`. Its flags, from `packages/h/hermes/xmake.lua`:
+The cross build runs through `revenant.apple.cmake`. Its flags, from `packages/h/hermes/xmake.lua`:
 
 | Flag | Value | Reason |
 | --- | --- | --- |

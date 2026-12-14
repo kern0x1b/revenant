@@ -16,8 +16,8 @@ command: the overlay is for another version.
 
 After the overlay, `apply` runs the application's own `scripts/postinstall-patches.mjs` in the clone, with the clone's `node_modules/.bin` first on PATH, as npm does after an install. The application is installed with `npm ci --ignore-scripts`, which skips it, so the script is needed: without its patches the bundle is not the application. The script leaves a patch that is already applied alone, and a patch that does not apply stops `apply`.
 ```sh
-./xmakew l -P . frameworks/ReactNative/tools/overlay.lua apply <checkout> frameworks/ReactNative/examples/<name> <project>/build/ref/app
-./xmakew l -P . frameworks/ReactNative/tools/inputs.lua make <project> --manifest frameworks/ReactNative/examples/<name>/host.json
+xmake l -P . frameworks/ReactNative/tools/overlay.lua apply <checkout> frameworks/ReactNative/examples/<name> <project>/build/ref/app
+xmake l -P . frameworks/ReactNative/tools/inputs.lua make <project> --manifest frameworks/ReactNative/examples/<name>/host.json
 ```
 
 `<project>` is a folder with `xmake.lua` and `packaging/` copied from the overlay folder and the `build/ref/app` link above. Revenant
@@ -29,7 +29,7 @@ names an application only in the folders under `frameworks/ReactNative/examples/
   nothing is committed or pushed there and its push url is unset. Before each build of Paseo run
 
   ```sh
-  ./xmakew l -P . frameworks/ReactNative/tools/overlay.lua update <checkout> https://github.com/getpaseo/paseo [--main]
+  xmake l -P . frameworks/ReactNative/tools/overlay.lua update <checkout> https://github.com/getpaseo/paseo [--main]
   ```
 
   which fetches, checks out the newest release tag detached (`--main`: the head of the default branch) and prints the tag and

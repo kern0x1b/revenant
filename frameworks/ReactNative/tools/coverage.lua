@@ -1,6 +1,6 @@
 import("core.base.json")
 
-local USAGE = [[usage: ./xmakew l -P . frameworks/ReactNative/tools/coverage.lua [--check] [--root DIR]
+local USAGE = [[usage: xmake l -P . frameworks/ReactNative/tools/coverage.lua [--check] [--root DIR]
   writes docs/reference/react-native/coverage.md from frameworks/ReactNative/src/coverage.json, the one place that says what of React Native
   and of the Expo SDK runs on iOS 6.1.3. With --check it writes nothing and fails when the document is not what the data makes.
   Every run also checks the data against frameworks/ReactNative/src/stubs.json, the stubs the build stands in with, and the sources:
@@ -225,7 +225,7 @@ function validate(data, registry, root)
 end
 
 function main(...)
-    local shared = import("@addon.revenant.member", {anonymous = true})
+    local shared = import("revenant.member", {anonymous = true})
     local given = shared.arguments({...}, {check = "switch", help = "switch", root = "value"})
     if given.help then
         print(USAGE)

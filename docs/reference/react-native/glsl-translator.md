@@ -31,7 +31,7 @@ depends on the parameters the scene sets. The scene has three programs:
 
 ## Pipeline
 
-`./xmakew l -P . frameworks/ReactNative/tools/glsl_translator.lua <spirv-cross> <glslang> <outdir>` runs each committed
+`xmake l -P . frameworks/ReactNative/tools/glsl_translator.lua <spirv-cross> <glslang> <outdir>` runs each committed
 stage through:
 
 1. a rename of the user function `average(` to `revenant_average(`, because glslang rejects the name as a redeclaration;
@@ -60,14 +60,14 @@ semantics, so the OpenGL mode (`-G`) is the one used. A source over 1 MiB is rej
   `libglslang-default-resource-limits`, with SPIR-V in `libglslang`. CMake writes `glslang/build_info.h`.
 - `spirv-cross` installs `libspirv-cross-core` and `libspirv-cross-glsl`; its CLI and the other back ends are off.
 - Both packages build for armv7 with the iPhoneOS 26.2 SDK and a 6.0 deployment target, through the `iphoneos` CMake helper
-  (`toolchain/modules/apple/cmake.lua`).
+  (`toolchain/modules/revenant/apple/cmake.lua`).
 - `OpenGLESBackports` (`frameworks/Backports/tools/library_list.lua`) takes the archives `glslang` and `spirv-cross`, which
   `frameworks/Backports/tools/subset.lua` maps to the packages, and the system `gcc_s.1`, which supplies the SjLj unwinder the
   glslang objects use.
 
 ```
-REVENANT_CACHE=<private cache> ./xmakew f -P . -p iphoneos -a armv7 --component=Backports -y
-REVENANT_CACHE=<private cache> ./xmakew build -P . OpenGLESBackports
+REVENANT_CACHE=<private cache> xmake f -P . -p iphoneos -a armv7 --component=Backports -y
+REVENANT_CACHE=<private cache> xmake build -P . OpenGLESBackports
 ```
 
 The private cache must lie outside the checkout (see [Open](#open)).

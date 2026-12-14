@@ -1,4 +1,4 @@
-local USAGE = [[usage: ./xmakew l -P . frameworks/ReactNative/tools/touch.lua --bundle-id ID [--before FILE] [--after FILE] [--wait SECONDS] VERB ARGUMENT...
+local USAGE = [[usage: xmake l -P . frameworks/ReactNative/tools/touch.lua --bundle-id ID [--before FILE] [--after FILE] [--wait SECONDS] VERB ARGUMENT...
   sends one command to the touch injector of the React Native host with bundle id ID on the claimed phone and prints its answer.
   VERB is tap X Y | swipe X1 Y1 X2 Y2 [MS] | text STRING | key delete | scroll X Y DY | taptext LABEL | methods CLASS.
   The command is appended to rnhost.cmd in the host's application folder, and the answer is read from rnhost.cmd.out in its run folder.
@@ -62,7 +62,7 @@ function send(line, holder, bundle_id)
 end
 
 local function shot(device, settings, file)
-    local layout = import("@addon.revenant.apple.device_layout", {anonymous = true})
+    local layout = import("revenant.apple.device_layout", {anonymous = true})
     device.run(settings, layout.libexec() .. "/revenant-shot /tmp/screenshot.png")
     if not device.fetch(settings, "/tmp/screenshot.png", file) then
         raise("the screenshot could not be fetched to %s", file)
@@ -70,7 +70,7 @@ local function shot(device, settings, file)
 end
 
 function main(...)
-    local shared = import("@addon.revenant.member", {anonymous = true})
+    local shared = import("revenant.member", {anonymous = true})
     local given, words = shared.arguments({...}, {["bundle-id"] = "value", before = "value", after = "value", wait = "value", help = "switch"})
     if given.help or #words == 0 then
         print(USAGE)
@@ -80,7 +80,7 @@ function main(...)
         raise("touch needs --bundle-id: %s", USAGE)
     end
     local line = command(words)
-    local device = import("@addon.revenant.device", {anonymous = true})
+    local device = import("revenant.device", {anonymous = true})
     local holder = device.holder_name()
     if not holder then
         raise("export REVENANT_DEVICE_HOLDER, the name the phone is claimed under")
