@@ -179,9 +179,6 @@ struct VStackExample: View {
     }
 }
 
-#Preview {
-    SettingsView()
-}
 extension Bundle {
     static var module: Bundle { .main }
 }
