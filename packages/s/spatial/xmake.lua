@@ -1,5 +1,5 @@
 package("spatial")
-    set_homepage("https://github.com/kern0x1b/revenant/tree/main/frameworks/Backports")
+    set_homepage("https://github.com/revenant-ios/revenant/tree/main/frameworks/Backports")
     set_description("The Spatial framework of iOS 18, as one Swift module and dylib a port writes `import Spatial` for, its value types generated from their templates against the swift package's sources, built against the revenant@swift-runtime a port carries")
     set_license("MIT")
     set_policy("package.strict_compatibility", true)
