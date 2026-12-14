@@ -16,8 +16,6 @@ end
 
 add_requireconfs("**.iphoneos-sdk", {override = true, version = sdk.version})
 
--- strip runs on this machine, as ldid does, and strips every image of the build. The apple-ios toolchain names it as its strip
--- tool when it loads, so every project with this toolchain requires it, the nested apple-compat project included.
 add_requires("revenant@cctools-strip 1030.6.3", {alias = "strip", host = true, system = false})
 
 add_requireconfs("**.m4", {system = false})
@@ -42,5 +40,5 @@ end
 
 if minimum then
     local toolchain = string.format("revenant::apple-ios[minimum=%s,sdk=%s,ld64=%s,llvm=%s,optimize=packages]", minimum, sdk.version, ld64.version, llvm.version)
-    add_requireconfs("*|" .. sdk.name .. "|" .. ld64.name .. "|" .. ldid.name .. "|" .. llvm.name .. "|firmware-tools|iphoneos-firmware|emulator|swiftshader|libplist|openssl-host", {configs = {toolchains = toolchain}})
+    add_requireconfs("*|" .. sdk.name .. "|" .. ld64.name .. "|" .. ldid.name .. "|" .. llvm.name .. "|firmware-tools|iphoneos-firmware|emulator|swiftshader|libplist|openssl-host|strip", {configs = {toolchains = toolchain}})
 end
