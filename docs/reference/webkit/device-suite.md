@@ -60,7 +60,7 @@ that is red. It exits non-zero when the answer is `absent`.
 xmake l -P . frameworks/WebKit/tests/device/gl-present.lua
 ```
 
-The screenshot goes to `.cache/scratch/<task>/webkit-shots/gl-present.png`.
+The screenshot goes to `build/scratch/webkit-shots/gl-present.png`.
 
 ## conformance.lua
 
@@ -96,4 +96,4 @@ xmake l -P . frameworks/WebKit/tests/device/share-sheet.lua
 
 The script prints what the page saw on load and after cancelling. It exits non-zero unless the promise
 rejects with `AbortError`, which the specification requires when the sheet is dismissed. The screenshot
-of the open sheet goes to `.cache/scratch/<task>/webkit-shots/share-sheet.png`.
+of the open sheet goes to `build/scratch/webkit-shots/share-sheet.png`.

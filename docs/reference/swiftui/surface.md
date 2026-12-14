@@ -10,7 +10,7 @@ declares are on the allow-list with that reason.
 
 The walker is a host project of its own, `frameworks/SwiftUI/tests/surface/xmake.lua`, so that the gate stays Lua-only and
 fast. `xmake l -P . frameworks/SwiftUI/tools/api_surface.lua apple` builds it and writes the surface file,
-`apple-26-surface.tsv` in the run folder (`.cache/scratch/<task>/swiftui/api/`), which `api_invented.lua` reads.
+`apple-26-surface.tsv` in the run folder (`build/scratch/swiftui/api/`), which `api_invented.lua` reads.
 
 * `swift-syntax` is the toolchain's package `revenant@swift-syntax` (604.0.0, the tag that matches the 6.4 toolchain),
   Apache-2.0. Nothing from it is vendored: it is a build dependency of this one tool, and it is not linked into SwiftUI.
@@ -56,7 +56,7 @@ it counts.
 
 The copy of Apple's framework is generated run output, and the authority is the SDK that `surface_rows.lua sdk` reads.
 `tools/api_surface.lua prepare` copies the 16.4 SDK's `SwiftUI.framework` into the run folder
-(`.cache/scratch/<task>/swiftui/fw/`), outside the tree. `surface_rows.lua sdk` and `surface_diff.lua` read the iOS 26.2
+(`build/scratch/swiftui/fw/`), outside the tree. `surface_rows.lua sdk` and `surface_diff.lua` read the iOS 26.2
 SDK in the folder `REVENANT_GEN_SDK` names. `surface_diff.lua` reads its `arm64e-apple-ios.swiftinterface` index.
 
 A surface number is only comparable with another taken from the same SDK root, so set `REVENANT_GEN_SDK` rather than
