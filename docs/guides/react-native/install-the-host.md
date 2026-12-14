@@ -1,6 +1,6 @@
 # Installing the React Native host on the phone
 
-`frameworks/ReactNative/tools/host_install.lua` makes an installable archive of a built host and puts it on the claimed phone.
+`frameworks/ReactNative/tools/host_install.lua` makes an installable archive of a built host and puts it on the phone.
 
 ```
 xmake l -P . frameworks/ReactNative/tools/app_config.lua --output DIR APP_DIR
@@ -57,12 +57,12 @@ installed package. Remove the folder when the run is over.
 
 ## deploy
 
-The device must be claimed by your holder name. The app is installed by its bundle id, which `isolate.lua copy` gave your copy
-(see [the isolated build](isolated-build.md)): `/var/stash/<holder>/<last part of the id>/<last part of the id>.app`, linked from
-`/Applications`. Only the app of that id is removed, so another app stays. The app's name is the last part of the id, so two ids with the same last part would take the same link: `deploy` stops, naming where the existing link points, when `/Applications/<name>.app` is not this holder's own link, and the examples' ids end in names of their own. With `--bundle` the JavaScript bundle and the
+Run it inside your device window. The app is installed by its bundle id, which `isolate.lua copy` gave your copy
+(see [the isolated build](isolated-build.md)): `/var/stash/revenant/<last part of the id>/<last part of the id>.app`, linked from
+`/Applications`. Only the app of that id is removed, so another app stays. The app's name is the last part of the id, so two ids with the same last part would take the same link: `deploy` stops, naming where the existing link points, when `/Applications/<name>.app` is not this app's own link, and the examples' ids end in names of their own. With `--bundle` the JavaScript bundle and the
 configuration (`module=main`, that bundle and the `--conf` lines) are written inside the app as root-owned files, which is where the
-host reads them. The host's output goes to `/var/tmp/<last part of the id>/` (it runs as `mobile` and cannot write the claim's scratch folder; the host
-caps each file there at 1 MiB). The archive travels through the claim's scratch folder `/var/root/revenant-scratch/<holder>/` and is removed after unpacking.
+host reads them. The host's output goes to `/var/tmp/<last part of the id>/` (it runs as `mobile` and cannot write under `/var/root`; the host
+caps each file there at 1 MiB). The archive travels through `/var/root/revenant-scratch/` and is removed after unpacking.
 
 ## launch
 
@@ -77,8 +77,7 @@ the `launchctl` entry `UIKitApplication:<id>[...]` and kills that one process. I
 
 ## A short window: `window`
 
-`host_install.lua window` is the whole phone window in one command, so that the claim lasts about 20 minutes: claim the device first
-(`xmake device -P . --minutes=20 claim`), then
+`host_install.lua window` is the whole phone window in one command, about 20 minutes:
 
 ```
 xmake l -P . frameworks/ReactNative/tools/host_install.lua window --archive host.tgz --bundle-id <bundleId> \

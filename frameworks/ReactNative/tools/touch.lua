@@ -48,17 +48,17 @@ function application_name(bundle_id)
     return bundle_id:match("([^%.]+)$")
 end
 
-function command_file(holder, bundle_id)
+function command_file(bundle_id)
     local name = application_name(bundle_id)
-    return "/var/stash/" .. holder .. "/" .. name .. "/" .. name .. ".app/rnhost.cmd"
+    return "/var/stash/revenant/" .. name .. "/" .. name .. ".app/rnhost.cmd"
 end
 
 function answer_file(bundle_id)
     return "/var/tmp/" .. application_name(bundle_id) .. "/rnhost.cmd.out"
 end
 
-function send(line, holder, bundle_id)
-    return "rm -f " .. answer_file(bundle_id) .. " && printf '%s\\n' '" .. line .. "' >> " .. command_file(holder, bundle_id)
+function send(line, bundle_id)
+    return "rm -f " .. answer_file(bundle_id) .. " && printf '%s\\n' '" .. line .. "' >> " .. command_file(bundle_id)
 end
 
 local function shot(device, settings, file)
@@ -81,15 +81,11 @@ function main(...)
     end
     local line = command(words)
     local device = import("revenant.device", {anonymous = true})
-    local holder = device.holder_name()
-    if not holder then
-        raise("export REVENANT_DEVICE_HOLDER, the name the phone is claimed under")
-    end
     local settings = device.bind(os.curdir())
     if given.before then
         shot(device, settings, path.absolute(given.before))
     end
-    device.run(settings, send(line, holder, given["bundle-id"]))
+    device.run(settings, send(line, given["bundle-id"]))
     os.sleep(tonumber(given.wait or "4") * 1000)
     if given.after then
         shot(device, settings, path.absolute(given.after))

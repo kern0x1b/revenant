@@ -84,9 +84,9 @@ application's manifest, then `org.revenant.rnhost.<the folder's name>` with anyt
 a dash. The id is printed when the copy is made, written as `bundleId` into the copy's `build/app-manifest/host.json`, and it is the
 id the build puts into `CFBundleIdentifier`.
 
-* Install and launch your app by that id and by a folder of your own, `/var/stash/<claim holder>/<last part of the id>.app`; never
+* Install and launch your app by that id and by a folder of your own, `/var/stash/revenant/<last part of the id>.app`; never
   remove an app whose id is not yours.
-* Name your id in the claim note and in every window request, so others see whose app is on the device.
+* Name your id in every window request, so others see whose app is on the device.
 * The host reads its configuration and bundle from its own `.app`, never from `/var/tmp`: `/var/tmp` takes files from any
   process, and a configuration there names the code that runs. `xmake l -P . frameworks/ReactNative/tools/host_install.lua deploy
   --bundle FILE --conf KEY=VALUE,...` puts `bundle.js` and `rnhost.conf` inside `<app folder>/`, root-owned and not writable by
@@ -99,7 +99,7 @@ id the build puts into `CFBundleIdentifier`.
   one that no longer starts with the lines already run runs from its first line.
 * The host writes its output to `/var/tmp/<last part of the id>/` (the log, `rnhost.cmd.out`, `rnhost.stack`, `rnhost.prof.out`,
   `rnhost.jsprof.out`). That folder belongs to the app's user, mode 700, and nothing the host writes there is read back. It is
-  the one place on the phone that is not the claim's scratch folder, because the host runs as `mobile`, which cannot write
+  the one place on the phone outside `/var/root/revenant-scratch/`, because the host runs as `mobile`, which cannot write
   under `/var/root`. The host limits it itself: the log and every appended file (`rnhost.cmd.out`, `rnhost.stack`,
   `rnhost.prof.out`) are truncated when they pass 1 MiB, and the log is truncated at each start. `host_install.lua deploy` is the
   only tool that writes into the scratch folder (the archive, removed after unpacking); `release` erases the rest.

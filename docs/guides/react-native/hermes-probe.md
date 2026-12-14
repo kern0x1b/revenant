@@ -45,21 +45,19 @@ LDID_BINARY -S stage/lib/libc++abi.1.dylib
 
 `LIBCXX_INSTALLDIR` is the installed `libcxx` package of the private cache, and `LDID_BINARY` is the `ldid` of the `ldid` package; both are under `.cache-private/xmake-global/.xmake/packages/`. The signature is applied after the runpath is added, because the runpath changes the binary.
 
-## 5. Claim the device and run
+## 5. Run on the device
 
-The device is one shared resource. Claim it under your own name, copy, run, and release it. The files go into the claim's scratch folder `/var/root/revenant-scratch/<holder>/`, which `release` erases.
+The device is one shared resource: use it inside the window the coordinator gave you. The files go into `/var/root/revenant-scratch/hermes-probe/`, removed at the end.
 
 ```sh
-export REVENANT_DEVICE_HOLDER=rn-hermes
-xmake device -P . --minutes=15 claim
-SCRATCH=/var/root/revenant-scratch/$REVENANT_DEVICE_HOLDER/hermes-probe
+SCRATCH=/var/root/revenant-scratch/hermes-probe
 xmake device -P . run "mkdir -p $SCRATCH/lib"
 xmake l -P . frameworks/SwiftUI/tools/device.lua copy stage/hermes_probe $SCRATCH/hermes_probe
 xmake l -P . frameworks/SwiftUI/tools/device.lua copy stage/bench.hbc $SCRATCH/bench.hbc
 xmake l -P . frameworks/SwiftUI/tools/device.lua copy stage/lib/libc++.1.dylib $SCRATCH/lib/libc++.1.dylib
 xmake l -P . frameworks/SwiftUI/tools/device.lua copy stage/lib/libc++abi.1.dylib $SCRATCH/lib/libc++abi.1.dylib
 xmake device -P . run "chmod 755 $SCRATCH/hermes_probe; cd $SCRATCH; ./hermes_probe bench.hbc; echo EXIT=\$?"
-xmake device -P . release
+xmake device -P . run "rm -rf $SCRATCH"
 ```
 
 The output has one `PROBE` line with the sizes and the timings, and one with the benchmark result. A crash prints `PROBE signal`, the faulting address and the frames, which map to the probe's symbols through the image slide the line also prints.

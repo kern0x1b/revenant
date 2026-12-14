@@ -43,7 +43,7 @@ answers as the platform would without the service (an unavailable result, not a 
 ## 4. Check it on the phone
 
 The check is a probe: a small Expo application that calls the module and prints what it got. Export it with
-`frameworks/ReactNative/tools/export_bundle.lua`, and deploy it to the claimed phone with `host_install.lua deploy --bundle FILE` on the host built with the
+`frameworks/ReactNative/tools/export_bundle.lua`, and deploy it to the phone with `host_install.lua deploy --bundle FILE` on the host built with the
 module. The probe prints one line per call with the prefix `CHECK`, which shows in `/var/tmp/<last part of the id>/rnhost.log` (enabled by
 an empty `rnhost.log.on` in the app folder):
 
