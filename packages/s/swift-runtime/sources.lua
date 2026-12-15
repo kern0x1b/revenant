@@ -13,7 +13,6 @@ function overlays()
     return {
         "stdlib/public/Platform/Platform.swift",
         "stdlib/public/Platform/TiocConstants.swift",
-        "stdlib/public/Platform/POSIXError.swift",
         "stdlib/public/Platform/MachError.swift",
         "stdlib/public/Platform/tgmath.swift.gyb",
         "stdlib/public/Platform/Darwin.swift.gyb",
