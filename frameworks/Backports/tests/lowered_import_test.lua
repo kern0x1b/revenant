@@ -1,5 +1,5 @@
 local workspace = import("revenant.workspace", {anonymous = true})
-local lowered = import("revenant.apple.lowered", {anonymous = true})
+local lowered = import("@addon.toolchain.revenant.apple.lowered", {anonymous = true})
 
 local PROBE = table.concat({
     "#import <Foundation/Foundation.h>",

@@ -312,7 +312,7 @@ local function overlay(name, folder, opt)
             if opt.scenekit then
                 local overlay = scenekit_overlay(target, {semver = import("core.base.semver"),
                                                           apinotes = import("apinotes", {rootdir = TOOLS, anonymous = true}),
-                                                          lowered = import("revenant.apple.lowered", {anonymous = true}),
+                                                          lowered = import("@addon.toolchain.revenant.apple.lowered", {anonymous = true}),
                                                           swift = import("revenant.apple.swift", {anonymous = true})})
                 if overlay then
                     -- The Clang importer reads the overlay as its own -ivfsoverlay, joined to its path and passed through

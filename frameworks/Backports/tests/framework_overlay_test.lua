@@ -1,5 +1,5 @@
 local swift = import("revenant.apple.swift", {anonymous = true})
-local lowered = import("revenant.apple.lowered", {anonymous = true})
+local lowered = import("@addon.toolchain.revenant.apple.lowered", {anonymous = true})
 local workspace = import("revenant.workspace", {anonymous = true})
 local backports = path.absolute(path.join(os.scriptdir(), ".."))
 
@@ -29,9 +29,9 @@ local OVERLAYS = {
 }
 
 local function flags_for(module, runtime, sdk, vfs, include, cache)
-    local flags = swift.runtime_flags({architecture = "armv7", deployment = "6.0", sdk = sdk,
+    local flags = swift.runtime_flags({architecture = "armv7", deployment = "6.0", availability = "26.2", sdk = sdk,
                                        resources = path.join(runtime, "lib", "swift"), module = module, optimize = "none"})
-    table.join2(flags, {"-module-cache-path", cache, "-vfsoverlay", vfs, "-Xcc", "-I" .. include, "-Xfrontend", "-application-availability-floor", "-Xfrontend", "15"})
+    table.join2(flags, {"-module-cache-path", cache, "-vfsoverlay", vfs, "-Xcc", "-I" .. include})
     return flags
 end
 

@@ -22,7 +22,7 @@ package("ffmpeg")
     end
 
     on_install("macosx", function (package)
-        local parallel = import("revenant.parallel", {anonymous = true})
+        local parallel = import("@addon.toolchain.revenant.parallel", {anonymous = true})
         local build = path.absolute("build-ffmpeg")
         os.mkdir(build)
         os.vrunv(path.absolute("configure"), {"--prefix=" .. package:installdir(), "--disable-programs", "--disable-doc",
@@ -36,13 +36,13 @@ package("ffmpeg")
     end)
 
     on_install("iphoneos", function (package)
-        local parallel = import("revenant.parallel", {anonymous = true})
-        local cmake = import("revenant.apple.cmake", {anonymous = true})
+        local parallel = import("@addon.toolchain.revenant.parallel", {anonymous = true})
+        local cmake = import("@addon.toolchain.revenant.apple.cmake", {anonymous = true})
         local chosen = cmake.toolchain(package)
         local deployment = chosen:config("deployment")
         local target = table.concat({"-target", package:arch() .. "-apple-ios" .. deployment, "-isysroot", chosen:config("sdkdir")}, " ")
         local cc = chosen:tool("cc") .. " " .. target
-        local libcxx = import("revenant.apple.deps", {anonymous = true}).flags(package, "libcxx")
+        local libcxx = import("@addon.toolchain.revenant.apple.deps", {anonymous = true}).flags(package, "libcxx")
         local pc = path.absolute("pc")
         os.mkdir(pc)
         for _, item in ipairs({
@@ -93,6 +93,6 @@ package("ffmpeg")
             os.vrunv("make", {"-j" .. width}, {curdir = build, envs = envs})
         end)
         os.vrunv("make", {"install"}, {curdir = build, envs = envs})
-        import("revenant.apple.install", {anonymous = true}).finish(package, {
+        import("@addon.toolchain.revenant.apple.install", {anonymous = true}).finish(package, {
             licenses = "LICENSE.md", prune = {"lib/pkgconfig", "share", "bin"}})
     end)

@@ -43,7 +43,7 @@ package("combine")
             return
         end
 
-        local swift = import("revenant.apple.swift", {anonymous = true})
+        local swift = import("@addon.toolchain.revenant.apple.swift", {anonymous = true})
         local toolchain = assert(package:toolchains(), "Combine is built with the apple-ios toolchain")[1]
         toolchain:load()
         local runtime = assert(package:dep("swift-runtime"), "Combine is compiled against revenant@swift-runtime")
@@ -69,7 +69,7 @@ package("combine")
         local swiftmodule = path.join(swiftdir, "Combine.swiftmodule")
         os.mkdir(swiftmodule)
         local argv = table.join(swift.runtime_flags({
-            architecture = package:arch(), deployment = minimum, sdk = sdk,
+            architecture = package:arch(), deployment = minimum, availability = toolchain:config("availability"), sdk = sdk,
             resources = path.join(runtime:installdir(), "lib", "swift"),
             plugins = table.wrap((runtime:envs() or {}).SWIFT_PLUGIN_PATH)[1],
             module = "Combine", optimize = "fastest", prefix_map = src .. "=/combine"}),

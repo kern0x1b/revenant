@@ -25,7 +25,7 @@ package("swift-crypto")
     end)
 
     on_install("iphoneos", function (package)
-        local swift = import("revenant.apple.swift", {anonymous = true})
+        local swift = import("@addon.toolchain.revenant.apple.swift", {anonymous = true})
         local toolchain = assert(package:toolchains(), "swift-crypto is built with the apple-ios toolchain")[1]
         toolchain:load()
         local runtime = assert(package:dep("swift-runtime"), "swift-crypto is compiled against revenant@swift-runtime")
@@ -99,13 +99,13 @@ package("swift-crypto")
             os.vrunv(toolchain:tool("cc"), table.join(common, kcpflags, {"-c", file, "-o", path.join(objects, "kcp_" .. path.filename(file) .. ".o")}))
         end
         os.vrunv(toolchain:tool("cc"), table.join(common, {"-Os", "-Wall", "-fvisibility=hidden",
-                 "-I", path.join(compat:installdir("include")), "-c", import("revenant.data", {anonymous = true}).src("apple-compat", "src", "memset_s.c"),
+                 "-I", path.join(compat:installdir("include")), "-c", import("@addon.toolchain.revenant.data", {anonymous = true}).src("apple-compat", "src", "memset_s.c"),
                  "-o", path.join(objects, "memset_s.o")}))
         os.vrunv(toolchain:tool("cc"), table.join(common, {"-Os", "-Wall", "-fvisibility=hidden", "-c",
-                 import("revenant.data", {anonymous = true}).src("apple-compat", "src", "objc_opt_self.c"),
+                 import("@addon.toolchain.revenant.data", {anonymous = true}).src("apple-compat", "src", "objc_opt_self.c"),
                  "-o", path.join(objects, "objc_opt_self.o")}))
         os.vrunv(toolchain:tool("cc"), table.join(common, {"-Os", "-Wall", "-fvisibility=hidden", "-c",
-                 import("revenant.data", {anonymous = true}).src("apple-compat", "src", "objc_allocWithZone.c"),
+                 import("@addon.toolchain.revenant.data", {anonymous = true}).src("apple-compat", "src", "objc_allocWithZone.c"),
                  "-o", path.join(objects, "objc_allocWithZone.o")}))
 
         if evolution then
@@ -132,7 +132,7 @@ package("swift-crypto")
             os.mkdir(path.join(swiftmods, name .. ".swiftmodule"))
             return path.join(swiftmods, name .. ".swiftmodule", package:arch() .. "-apple-ios.swiftmodule")
         end
-        local swiftargv = swift.runtime_flags({architecture = package:arch(), deployment = minimum, sdk = sdk, resources = resources,
+        local swiftargv = swift.runtime_flags({architecture = package:arch(), deployment = minimum, availability = toolchain:config("availability"), sdk = sdk, resources = resources,
                                                module = "CryptoBoringWrapper"})
         table.join2(swiftargv, swiftflags)
         local wrapper = {}
@@ -149,14 +149,14 @@ package("swift-crypto")
             table.insert(crypto, file)
         end
         table.sort(crypto)
-        local cargv = swift.runtime_flags({architecture = package:arch(), deployment = minimum, sdk = sdk, resources = resources,
+        local cargv = swift.runtime_flags({architecture = package:arch(), deployment = minimum, availability = toolchain:config("availability"), sdk = sdk, resources = resources,
                                            module = main})
         table.join2(cargv, swiftflags, evolution and {"-enable-library-evolution"} or {})
         table.join2(cargv, {"-module-name", main, "-I", swiftmods, "-emit-module", "-emit-module-path",
                             swiftmodule_path(main)}, crypto, {"-o", path.join(objects, main .. ".o")})
         os.vrunv(swiftc, cargv)
 
-        local recipes = import("revenant.package_recipes", {anonymous = true})
+        local recipes = import("@addon.toolchain.revenant.package_recipes", {anonymous = true})
         local asn1tree = assert(os.dirs(path.join(recipes.take_resource(package, "swift-asn1"), "swift-asn1-*"))[1], "swift-asn1 is not fetched")
         local function swiftfiles(dir)
             local files = {}
@@ -169,7 +169,7 @@ package("swift-crypto")
         local asn1flags = {"-enable-upcoming-feature", "MemberImportVisibility", "-enable-upcoming-feature", "ExistentialAny",
                            "-package-name", "swift-asn1", "-swift-version", "6", "-O", "-module-cache-path", path.join(objects, "modulecache")}
         table.join2(asn1flags, overlays)
-        local asn1argv = swift.runtime_flags({architecture = package:arch(), deployment = minimum, sdk = sdk, resources = resources,
+        local asn1argv = swift.runtime_flags({architecture = package:arch(), deployment = minimum, availability = toolchain:config("availability"), sdk = sdk, resources = resources,
                                               module = "SwiftASN1"})
         table.join2(asn1argv, asn1flags, {"-c", "-module-name", "SwiftASN1", "-emit-module", "-emit-module-path",
                     swiftmodule_path("SwiftASN1")}, swiftfiles(path.join(asn1tree, "Sources", "SwiftASN1")),
@@ -182,7 +182,7 @@ package("swift-crypto")
                         "-o", path.join(objects, "SwiftASN1.o"), path.join(swiftmods, "SwiftASN1.raw.o")})
 
         for _, module in ipairs(evolution and {} or {"CryptoExtras", "_CryptoExtras"}) do
-            local argv = swift.runtime_flags({architecture = package:arch(), deployment = minimum, sdk = sdk, resources = resources,
+            local argv = swift.runtime_flags({architecture = package:arch(), deployment = minimum, availability = toolchain:config("availability"), sdk = sdk, resources = resources,
                                               module = module})
             table.join2(argv, swiftflags)
             table.join2(argv, {"-module-name", module, "-I", swiftmods, "-emit-module", "-emit-module-path",
@@ -191,7 +191,7 @@ package("swift-crypto")
             os.vrunv(swiftc, argv)
         end
 
-        local shared = import("revenant.apple.shared_runtime", {anonymous = true})
+        local shared = import("@addon.toolchain.revenant.apple.shared_runtime", {anonymous = true})
         local libdir = path.join(runtime:installdir("share"), "root", shared.folder_of(shared.package_name("swift-runtime", shared.identity(runtime))))
         local lib = path.join(objects, "libswift" .. main .. ".dylib")
         os.vrunv(toolchain:tool("cc"), table.join(common, {"-fuse-ld=" .. ld64, "-dynamiclib", "-install_name", "@rpath/libswift" .. main .. ".dylib",
@@ -201,7 +201,7 @@ package("swift-crypto")
                   "-lswiftFoundation", "-framework", "Security"}))
         os.cp(lib, package:installdir("lib"))
         if package:config("shared") then
-            import("revenant.apple.shared_library", {anonymous = true}).publish(package, {kind = "swift-crypto",
+            import("@addon.toolchain.revenant.apple.shared_library", {anonymous = true}).publish(package, {kind = "swift-crypto",
                 library = path.join(package:installdir("lib"), path.filename(lib)), title = "swift-crypto",
                 description = "libswift" .. main .. ".dylib of one build of Revenant's revenant@swift-crypto,",
                 needs = {kind = "swift-runtime", package = runtime}})

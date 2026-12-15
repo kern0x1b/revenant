@@ -1,20 +1,17 @@
 local override = os.getenv("REVENANT_TOOLCHAIN")
-local pinned = "d5807edd44be56b1f9a91d5d881b80d27db15b48"
-local installed = path.join(os.getenv("XMAKE_GLOBALDIR") or os.getenv("HOME"), ".xmake", "addons", "toolchain", pinned)
-local root = override and path.absolute(override) or installed
-local ready = override ~= nil
+local pinned = "c79cd7ce2a5fc20c7aff867cf231583c135d7f08"
 
 if override then
-    add_repositories("toolchain-index " .. root)
-    includes(path.join(root, "includes", "toolchain"))
+    add_repositories("toolchain-index " .. path.absolute(override))
+    includes(path.join(path.absolute(override), "includes", "toolchain"))
 else
-    add_repositories("toolchain-index https://github.com/revenant-ios/toolchain.git addon-index-0.8.21")
+    add_repositories("toolchain-index https://github.com/revenant-ios/toolchain.git main")
     add_addons("toolchain " .. pinned)
-    ready = os.isdir(installed)
-    if ready then
-        includes("@addon/toolchain/toolchain")
-    end
+    includes("@addon/toolchain/toolchain")
 end
+
+local ready = revenant_toolchain_root ~= nil
+local root = ready and revenant_toolchain_root() or nil
 
 add_repositories("revenant " .. os.scriptdir())
 

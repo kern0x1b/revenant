@@ -16,7 +16,7 @@ package("libxml2")
     add_defines("LIBXML_STATIC")
 
     on_install("iphoneos", function (package)
-        local cmake = import("revenant.apple.cmake", {anonymous = true})
+        local cmake = import("@addon.toolchain.revenant.apple.cmake", {anonymous = true})
         cmake.install(package, {"-DLIBXML2_WITH_PROGRAMS=OFF", "-DLIBXML2_WITH_TESTS=OFF", "-DLIBXML2_WITH_PYTHON=OFF",
                                 "-DLIBXML2_WITH_DOCS=OFF", "-DLIBXML2_WITH_ICU=ON", "-DLIBXML2_WITH_ICONV=OFF",
                                 "-DICU_INCLUDE_DIR=" .. path.join(package:dep("icu"):installdir(), "include"),

@@ -17,10 +17,10 @@ package("ffmpeg-hevc")
     end
 
     on_install("iphoneos", function (package)
-        local parallel = import("revenant.parallel", {anonymous = true})
-        local cmake = import("revenant.apple.cmake", {anonymous = true})
-        local shared = import("revenant.apple.shared_runtime", {anonymous = true})
-        local macho = import("revenant.apple.macho", {anonymous = true})
+        local parallel = import("@addon.toolchain.revenant.parallel", {anonymous = true})
+        local cmake = import("@addon.toolchain.revenant.apple.cmake", {anonymous = true})
+        local shared = import("@addon.toolchain.revenant.apple.shared_runtime", {anonymous = true})
+        local macho = import("@addon.toolchain.revenant.apple.macho", {anonymous = true})
         local chosen = cmake.toolchain(package)
         local deployment = chosen:config("deployment")
         local target = table.concat({"-target", package:arch() .. "-apple-ios" .. deployment, "-isysroot", chosen:config("sdkdir")}, " ")
@@ -48,7 +48,7 @@ package("ffmpeg-hevc")
             os.vrunv("make", {"-j" .. width}, {curdir = build, envs = envs})
         end)
         os.vrunv("make", {"install"}, {curdir = build, envs = envs})
-        import("revenant.apple.install", {anonymous = true}).finish(package, {
+        import("@addon.toolchain.revenant.apple.install", {anonymous = true}).finish(package, {
             licenses = "LICENSE.md", prune = {"lib/pkgconfig", "share", "bin"}})
         local held = {}
         for _, file in ipairs(os.files(path.join(package:installdir("lib"), "*.dylib"))) do
@@ -68,7 +68,7 @@ package("ffmpeg-hevc")
     end)
 
     on_test(function (package)
-        local shared = import("revenant.apple.shared_runtime", {anonymous = true})
+        local shared = import("@addon.toolchain.revenant.apple.shared_runtime", {anonymous = true})
         local name = shared.package_name("ffmpeg-hevc", shared.identity(package))
         for _, library in ipairs({"avcodec", "avutil"}) do
             assert(os.isfile(path.join(package:installdir("lib"), "lib" .. library .. ".dylib")), "lib" .. library .. ".dylib is not installed")
