@@ -23,7 +23,7 @@ Rules that the writer applies:
 - **Control file.** `Package: org.revenant.backports`, `Architecture: iphoneos-arm`, and the maintainer the other packages of the
   platform name. The `Description` names the Vision models only when they are carried, and the FFmpeg decoder only when a library
   links one.
-- **Version.** The release in `toolchain/VERSION`, then `+` and eight characters of a hash. The hash covers the sha256 of each library and each model, the destination of
+- **Version.** The release in `toolchain:VERSION`, then `+` and eight characters of a hash. The hash covers the sha256 of each library and each model, the destination of
   each model, the `Depends` list and the device root of the layout. A changed library, model or
   dependency is therefore a new version, and an application that depends on the package names that version exactly.
 - **Depends.** Only the shared package of each library that names a path outside its own folder (the Swift runtime, libc++, the
@@ -35,7 +35,7 @@ Rules that the writer applies:
 - **Application targets.** A target that links a Backports library makes the package a `Depends` of its own package, and the package
   is copied into the outputs once.
 
-The writer's tests are `frameworks/Backports/tests/packaging/backports_package_test.lua`; [the tests reference](../../reference/toolchain/tests.md) says which suite
+The writer's tests are `frameworks/Backports/tests/packaging/backports_package_test.lua`; [the tests reference](https://github.com/revenant-ios/toolchain/blob/main/docs/reference/toolchain/tests.md) says which suite
 runs them. Nothing checks that an application packaged with the package installs and runs on a device.
 
 ## Sequence

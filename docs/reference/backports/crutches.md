@@ -39,7 +39,7 @@ No test in the tree covers the iOS 6 device path of an entry unless its Checked 
 
 - Stands in for: a compile-time check of the members of `NSDateInterval`. The class keeps its class-level guard by design (the guard table
   records it as a weak import), so the IMPLEMENTED probe refers to it through an `id` receiver. `NSURLComponents` has no guard: its alias
-  exports the class (`toolchain/modules/revenant/apple/flat_classes.lua`, the `EXPORTED` list), and the apple-ios rule links every binary against the
+  exports the class (`toolchain:modules/revenant/apple/flat_classes.lua`, the `EXPORTED` list), and the apple-ios rule links every binary against the
   flat-class stubs, so its reference is strong.
 - Checked: the rest of the probe checks typed receivers and the lowered headers at armv7 iOS 6.0.
 - Removal: the export dependency for `NSDateInterval` (a Backports library that exports it, linked into the runtime); the probe then returns to

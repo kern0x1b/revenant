@@ -36,7 +36,7 @@ and why, so it is not rediscovered later.
   filter is emulated, see "Clamp-to-zero samples" below. A plain sample does
   not read the compare function, so a constexpr compare is not refused.
 - The generator needs the toolchain's `metal` and `metallib`, from the package
-  `revenant@metal-toolchain`, which pins the image. Set `REVENANT_METAL_TOOLCHAIN_DMG` to
+  `toolchain@metal-toolchain`, which pins the image. Set `REVENANT_METAL_TOOLCHAIN_DMG` to
   the exported image, configure with `xmake f --metal_toolchain=y`, then run it with
   `xmake l frameworks/Backports/tools/metal_sampler_table.lua build/macosx/arm64/release/air2es src/air2es/samplers.inc WORKDIR`.
 - The table's rows are checked against the Telegram constants 0x807bff0000080a49 and
@@ -193,7 +193,7 @@ and why, so it is not rediscovered later.
 - Half-precision vertex attributes are refused, because the loader reads anything but
   float and i8 as a short.
 - `BranchInst` is deprecated in LLVM 23.1.4, as in `air2cpu.cpp`. It is kept because the
-  pinned revenant@llvm 21.1.6 cannot be checked on this machine.
+  pinned toolchain@llvm 21.1.6 cannot be checked on this machine.
 
 ## Checks
 

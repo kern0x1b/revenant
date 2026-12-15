@@ -6,7 +6,7 @@ package("webkit-device-tools")
     set_license("MIT")
     set_policy("package.strict_compatibility", true)
 
-    add_deps("revenant@ldid 2.1.5-procursus7+23.gaf86971", {alias = "ldid", host = true})
+    add_deps("toolchain@ldid 2.1.5-procursus7+23.gaf86971", {alias = "ldid", host = true})
 
     local TOOLS = {"revmem", "revpid", "revtouch", "raise-memory-limit"}
 

@@ -150,7 +150,7 @@ not public is counted and does not fail the check, and each class that is not pu
 
 - `__NSConcreteUUID` is the one class the report lists as not public among the Foundation keys of the objects. The
   iOS 26.2 SDK's `Foundation.tbd` exports `_OBJC_CLASS_$___NSConcreteUUID`, but no Foundation header declares it. The
-  iOS 6.1.3 shared cache, read with `toolchain/modules/revenant/apple/dyld.lua` (`exported_by`), does not export it from
+  iOS 6.1.3 shared cache, read with `toolchain:modules/revenant/apple/dyld.lua` (`exported_by`), does not export it from
   Foundation. The backport owes no export for it.
 - `CABackdropLayer` is the one private class the backports define. No SDK header declares it and no `.tbd` exports it, so
   the report has no key for it. `frameworks/Backports/src/UIKit/CABackdropLayer.m` provides it because consumer code looks it up by name
@@ -170,7 +170,7 @@ not public is counted and does not fail the check, and each class that is not pu
   fails installs the wrapper for that bit only, and the wrapper hands every other option to the system method. A probe
   answers yes when the system method is absent, because the category method is then the implementation.
 
-Methods are read from the libraries with `toolchain/modules/revenant/apple/objc.lua` (`binary_inventory`), which folds categories
+Methods are read from the libraries with `toolchain:modules/revenant/apple/objc.lua` (`binary_inventory`), which folds categories
 into their class, and from the objects with `nm`, which lists each method implementation as `-[Class sel]` or `+[Class sel]`.
 
 ## Limits
@@ -225,31 +225,31 @@ it fails to compile against the backport rather than running with a fake:
   has shown. `frameworks/Backports/tests/uikit_test.lua` checks the members, and
   `frameworks/Backports/tests/user_notifications_test.lua` compares the value classes with the host framework and checks
   the trigger-to-date conversion.
-- `PresentationIntent` (the swift-runtime Foundation overlay, `toolchain/src/swift-runtime/overlay/Foundation/PresentationIntent.swift`):
+- `PresentationIntent` (the swift-runtime Foundation overlay, `toolchain:src/swift-runtime/overlay/Foundation/PresentationIntent.swift`):
   the iOS 15 Swift view of `NSPresentationIntent`: the kinds, the components, equality, hashing and Codable. `as? PresentationIntent`
   reads the Backports object, and a value bridges back to it. The SDK declares only `intentKind` and `parentIntent` on the
   class, so the other properties are read by key; the Backports class implements them. Decoding rejects an empty
   `components` array, so untrusted JSON cannot reach the bridge; a value built with no components traps when it is
-  bridged. `toolchain/tests/swift-runtime/presentation_intent_test.lua` compares every chain of depth three with the host's Foundation. The file
+  bridged. `toolchain:tests/swift-runtime/presentation_intent_test.lua` compares every chain of depth three with the host's Foundation. The file
   typechecks at an iOS 7 target against the lowered headers.
-- `Locale.Language` (the swift-runtime Foundation overlay, `toolchain/src/swift-runtime/overlay/Foundation/LocaleLanguage.swift`):
+- `Locale.Language` (the swift-runtime Foundation overlay, `toolchain:src/swift-runtime/overlay/Foundation/LocaleLanguage.swift`):
   the iOS 16 Swift view of a locale's language: `Locale.Language` and its `Components`, `Locale.LanguageCode`,
   `Locale.Script`, `Locale.Region` and `Locale.MeasurementSystem`, and `Locale.language`, `region` and
   `measurementSystem`. A script that the identifier leaves out is inferred with ICU's `uloc_addLikelySubtags`, which the
   overlay opens from `/usr/lib/libicucore.dylib` with `dlopen`. Missing: `parent`, `hasCommonParent(with:)` and
   `systemLanguages`, and the rest of the iOS 16 `Locale` surface (`Collation`, `Currency`, `NumberingSystem` and the other
-  members), which are not declared, so a use of them fails to compile. `toolchain/tests/swift-runtime/locale_language_test.lua` compares the
-  output with the host for the identifiers in `toolchain/tests/swift-runtime/Foundation/locale_language/main.swift`, leaving out the `x-private`
+  members), which are not declared, so a use of them fails to compile. `toolchain:tests/swift-runtime/locale_language_test.lua` compares the
+  output with the host for the identifiers in `toolchain:tests/swift-runtime/Foundation/locale_language/main.swift`, leaving out the `x-private`
   identifier, where the host and the overlay differ. The `uloc_addLikelySubtags` symbol is not yet checked on a device.
 - `Date.formatted(date:time:)` and `Date.FormatStyle` (the swift-runtime Foundation overlay, `DateFormatStyle.swift`): the
   iOS 15 date and time styles, the `FormatStyle` protocol, `FormatStyleCapitalizationContext`, `formatted()` and
   `FormatStyle.dateTime`. The pattern is the best one for the style's skeleton in the locale and its calendar, asked from
   ICU's `udatpg_*`, which the overlay opens from `/usr/lib/libicucore.dylib`; `DateFormatter.dateFormat(fromTemplate:)` is
-  the fallback. `toolchain/tests/swift-runtime/date_format_style_test.lua` compares the output with the host's. Not declared: the field-by-field
+  the fallback. `toolchain:tests/swift-runtime/date_format_style_test.lua` compares the output with the host's. Not declared: the field-by-field
   builders (`year()`, `month()` and the others) and `Date.VerbatimFormatStyle`.
 - `AttributedString` markdown (the Foundation overlay, `AttributedStringMarkdown.swift`, over
   `frameworks/Backports/src/Foundation/NSAttributedStringMarkdown15.m`): `AttributedString(markdown:options:)`, `AttributedString.MarkdownParsingOptions`
-  and `NSAttributedString(markdown:options:baseURL:)`. `toolchain/tests/swift-runtime/attributed_string_markdown_test.lua` compares the Swift side
+  and `NSAttributedString(markdown:options:baseURL:)`. `toolchain:tests/swift-runtime/attributed_string_markdown_test.lua` compares the Swift side
   with the host's; on the host that Swift side calls the host's own parser, so it does not test
   `NSAttributedStringMarkdown15.m`. The parser is `frameworks/Backports/src/Foundation/RevenantMarkdownParser.m`, a port of the cmark-gfm 0.29
   block and inline parser (tables, strikethrough, extended autolinks, the `^[...]` attribute group, and the HTML entity

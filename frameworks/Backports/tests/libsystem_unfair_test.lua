@@ -4,7 +4,7 @@ local backports = path.absolute(path.join(os.scriptdir(), ".."))
 function main()
     local out = workspace.run("backports-tests", "LibSystemUnfair")
     local source = path.join(backports, "src", "libSystem")
-    local compat = import("revenant.apple.compat", {anonymous = true}).sources()
+    local compat = path.join(os.projectdir(), "frameworks", "AppleCompat", "src", "apple-compat")
     local flags = {"-std=gnu11", "-Wall", "-Werror", "-I", path.join(backports, "src"), "-I", source,
                    "-I", path.join(compat, "src"), "-I", path.join(compat, "include")}
     local objects = {}

@@ -14,7 +14,7 @@
   `xmake device -P . <action>` (skill `device-session`).
 
 Run output (logs, pictures, API dumps, the copy of Apple's framework) goes under `build/scratch/swiftui/`,
-never into the tree; `toolchain/modules/revenant/workspace.lua` places it, and the SDK the tools read is the folder
+never into the tree; `toolchain:modules/revenant/workspace.lua` places it, and the SDK the tools read is the folder
 that `REVENANT_GEN_SDK` names.
 
 ## Build

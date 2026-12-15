@@ -1,7 +1,7 @@
 import("core.project.config")
 import("core.project.project")
 
--- The folder of metal and metallib in revenant@metal-toolchain, which the configure installs from the pinned image.
+-- The folder of metal and metallib in toolchain@metal-toolchain, which the configure installs from the pinned image.
 function bin()
     config.load()
     local package = project.required_package("metal-toolchain")

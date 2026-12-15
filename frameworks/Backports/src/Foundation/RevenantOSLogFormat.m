@@ -1,6 +1,6 @@
 #import "RevenantOSLog.h"
 #include <limits.h>
-#include "../../../../toolchain/src/swift-runtime/overlay/os/RevenantOSLogRender.h"
+#include "../../../../frameworks/SwiftRuntime/src/swift-runtime/overlay/os/RevenantOSLogRender.h"
 
 char *revenant_os_log_format(const char *format, va_list arguments, int error)
 {

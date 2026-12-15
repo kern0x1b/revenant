@@ -60,7 +60,7 @@ semantics, so the OpenGL mode (`-G`) is the one used. A source over 1 MiB is rej
   `libglslang-default-resource-limits`, with SPIR-V in `libglslang`. CMake writes `glslang/build_info.h`.
 - `spirv-cross` installs `libspirv-cross-core` and `libspirv-cross-glsl`; its CLI and the other back ends are off.
 - Both packages build for armv7 with the iPhoneOS 26.2 SDK and a 6.0 deployment target, through the `iphoneos` CMake helper
-  (`toolchain/modules/revenant/apple/cmake.lua`).
+  (`toolchain:modules/revenant/apple/cmake.lua`).
 - `OpenGLESBackports` (`frameworks/Backports/tools/library_list.lua`) takes the archives `glslang` and `spirv-cross`, which
   `frameworks/Backports/tools/subset.lua` maps to the packages, and the system `gcc_s.1`, which supplies the SjLj unwinder the
   glslang objects use.

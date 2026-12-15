@@ -24,36 +24,38 @@ The documents of revenant, by kind ([Diátaxis](https://diataxis.fr)): tutorials
 
 ## Toolchain
 
+The toolchain is its own repository, [revenant-ios/toolchain](https://github.com/revenant-ios/toolchain), and its documents are in its `docs/` folder. The links below open them there; a path written `toolchain:<path>` is in that repository.
+
 | Document | About |
 | --- | --- |
-| [Write a port](tutorials/toolchain/port.md) | a tutorial: an xmake project from an empty directory to a `.deb` |
-| [Checks and waivers](guides/toolchain/checks.md) | the checks a port runs, the waivers it states, and the release's libraries |
-| [Rebind a prebuilt image's imports](guides/toolchain/rebind.md) | `revenant.rebind`: moving a prebuilt armv7 image's imports to the Backports library that exports them, its limits, and the lines for Classicgram |
-| [Carry a framework and order the Backports](guides/toolchain/frameworks-and-link-order.md) | a framework from a package in the bundle, and the Backports libraries ahead of the other libraries in an application's link line |
-| [Run a port on an emulated device](guides/toolchain/emulate.md) | the emulator, for a port |
-| [Build a Rust crate for iOS 6](guides/toolchain/rust.md) | a Rust staticlib for armv7 on iOS 6.0, built by the `rust` rule |
-| [Build libsql for iOS 6](guides/toolchain/libsql.md) | the libsql package for armv7 iOS 6.0: its Rust build with the pinned nightly, the link checks and the test |
-| [Write a package](guides/toolchain/packages.md) | a package in the repository's package store |
-| [Swift C++ interoperability on iOS 6](guides/toolchain/swift-cxx-interop.md) | the armv7 iOS 6.0 interop mode against the bundled libc++, and the thread-local and std checks |
-| [Working on the toolchain](guides/toolchain/contributing.md) | the contributor guide |
-| [The toolchain's tests](reference/toolchain/tests.md) | the suites, and what runs where |
-| [Rules, values and checks](reference/toolchain/rules.md) | the target rules and the values each one reads |
-| [Commands](reference/toolchain/commands.md) | the xmake commands and the environment |
-| [Packages](reference/toolchain/packages.md) | the packages and their versions |
-| [The package store](reference/toolchain/store.md) | what the store keeps and for how long, the records of the projects that use an install, and `roots/` |
-| [ld64](reference/toolchain/ld64.md) | the linker package: Apple's ld64 from cctools-port, its patches and why the port needs it |
-| [Tools](reference/toolchain/tools.md) | the developer tools |
-| [Optimisation measurements](reference/toolchain/optimisation.md) | the prototypes' numbers: emulator instructions, page misses and text size, and the codegen reproducers |
-| [Third-party code](reference/toolchain/third-party.md) | the third-party code, and where each piece stands |
-| [Guest memory](reference/toolchain/guest-memory.md) | the helper that reads a task's virtual, resident and peak size, and what the emulator answers for it |
-| [Device codegen](reference/toolchain/codegen.md) | what the toolchain sets for the device's code generation, the bench workloads, and what is held |
-| [Why the toolchain is built this way](explanation/toolchain/design.md) | the design and its decisions |
-| [How the toolchain reaches an app's own build](explanation/toolchain/delivery.md) | the Swift SDK bundle, the Xcode toolchain and the Bazel repository, and what each one needs |
-| [Runtimes and backports](explanation/toolchain/runtimes.md) | why the runtimes and backports are built as they are |
-| [The os_log fallback](explanation/toolchain/os-log.md) | how a message prints without the Backports runtime: the buffer layout, the privacy rules, and what is still provisional |
-| [Rust on iOS 6](explanation/toolchain/rust.md) | the armv7 target, the pinned nightly, what iOS 6 lacks for std, and the 10.0 minimum in the objects |
-| [libsql on iOS 6](explanation/toolchain/libsql.md) | why libsql builds the way it does for armv7 iOS 6.0: its shims, its imports and its limits |
-| [Optimisation beyond flags](explanation/toolchain/optimisation.md) | the ranked candidates for the A5 that the flags do not reach: PGO, order files, LLVM codegen, launch cost |
+| [Write a port](https://github.com/revenant-ios/toolchain/blob/main/docs/tutorials/toolchain/port.md) | a tutorial: an xmake project from an empty directory to a `.deb` |
+| [Checks and waivers](https://github.com/revenant-ios/toolchain/blob/main/docs/guides/toolchain/checks.md) | the checks a port runs, the waivers it states, and the release's libraries |
+| [Rebind a prebuilt image's imports](https://github.com/revenant-ios/toolchain/blob/main/docs/guides/toolchain/rebind.md) | `revenant.rebind`: moving a prebuilt armv7 image's imports to the Backports library that exports them, its limits, and the lines for Classicgram |
+| [Carry a framework and order the Backports](https://github.com/revenant-ios/toolchain/blob/main/docs/guides/toolchain/frameworks-and-link-order.md) | a framework from a package in the bundle, and the Backports libraries ahead of the other libraries in an application's link line |
+| [Run a port on an emulated device](https://github.com/revenant-ios/toolchain/blob/main/docs/guides/toolchain/emulate.md) | the emulator, for a port |
+| [Build a Rust crate for iOS 6](https://github.com/revenant-ios/toolchain/blob/main/docs/guides/toolchain/rust.md) | a Rust staticlib for armv7 on iOS 6.0, built by the `rust` rule |
+| [Build libsql for iOS 6](https://github.com/revenant-ios/toolchain/blob/main/docs/guides/toolchain/libsql.md) | the libsql package for armv7 iOS 6.0: its Rust build with the pinned nightly, the link checks and the test |
+| [Write a package](https://github.com/revenant-ios/toolchain/blob/main/docs/guides/toolchain/packages.md) | a package in the repository's package store |
+| [Swift C++ interoperability on iOS 6](https://github.com/revenant-ios/toolchain/blob/main/docs/guides/toolchain/swift-cxx-interop.md) | the armv7 iOS 6.0 interop mode against the bundled libc++, and the thread-local and std checks |
+| [Working on the toolchain](https://github.com/revenant-ios/toolchain/blob/main/docs/guides/toolchain/contributing.md) | the contributor guide |
+| [The toolchain's tests](https://github.com/revenant-ios/toolchain/blob/main/docs/reference/toolchain/tests.md) | the suites, and what runs where |
+| [Rules, values and checks](https://github.com/revenant-ios/toolchain/blob/main/docs/reference/toolchain/rules.md) | the target rules and the values each one reads |
+| [Commands](https://github.com/revenant-ios/toolchain/blob/main/docs/reference/toolchain/commands.md) | the xmake commands and the environment |
+| [Packages](https://github.com/revenant-ios/toolchain/blob/main/docs/reference/toolchain/packages.md) | the packages and their versions |
+| [The package store](https://github.com/revenant-ios/toolchain/blob/main/docs/reference/toolchain/store.md) | what the store keeps and for how long, the records of the projects that use an install, and `roots/` |
+| [ld64](https://github.com/revenant-ios/toolchain/blob/main/docs/reference/toolchain/ld64.md) | the linker package: Apple's ld64 from cctools-port, its patches and why the port needs it |
+| [Tools](https://github.com/revenant-ios/toolchain/blob/main/docs/reference/toolchain/tools.md) | the developer tools |
+| [Optimisation measurements](https://github.com/revenant-ios/toolchain/blob/main/docs/reference/toolchain/optimisation.md) | the prototypes' numbers: emulator instructions, page misses and text size, and the codegen reproducers |
+| [Third-party code](https://github.com/revenant-ios/toolchain/blob/main/docs/reference/toolchain/third-party.md) | the third-party code, and where each piece stands |
+| [Guest memory](https://github.com/revenant-ios/toolchain/blob/main/docs/reference/toolchain/guest-memory.md) | the helper that reads a task's virtual, resident and peak size, and what the emulator answers for it |
+| [Device codegen](https://github.com/revenant-ios/toolchain/blob/main/docs/reference/toolchain/codegen.md) | what the toolchain sets for the device's code generation, the bench workloads, and what is held |
+| [Why the toolchain is built this way](https://github.com/revenant-ios/toolchain/blob/main/docs/explanation/toolchain/design.md) | the design and its decisions |
+| [How the toolchain reaches an app's own build](https://github.com/revenant-ios/toolchain/blob/main/docs/explanation/toolchain/delivery.md) | the Swift SDK bundle, the Xcode toolchain and the Bazel repository, and what each one needs |
+| [Runtimes and backports](https://github.com/revenant-ios/toolchain/blob/main/docs/explanation/toolchain/runtimes.md) | why the runtimes and backports are built as they are |
+| [The os_log fallback](https://github.com/revenant-ios/toolchain/blob/main/docs/explanation/toolchain/os-log.md) | how a message prints without the Backports runtime: the buffer layout, the privacy rules, and what is still provisional |
+| [Rust on iOS 6](https://github.com/revenant-ios/toolchain/blob/main/docs/explanation/toolchain/rust.md) | the armv7 target, the pinned nightly, what iOS 6 lacks for std, and the 10.0 minimum in the objects |
+| [libsql on iOS 6](https://github.com/revenant-ios/toolchain/blob/main/docs/explanation/toolchain/libsql.md) | why libsql builds the way it does for armv7 iOS 6.0: its shims, its imports and its limits |
+| [Optimisation beyond flags](https://github.com/revenant-ios/toolchain/blob/main/docs/explanation/toolchain/optimisation.md) | the ranked candidates for the A5 that the flags do not reach: PGO, order files, LLVM codegen, launch cost |
 
 ## Emulator
 
