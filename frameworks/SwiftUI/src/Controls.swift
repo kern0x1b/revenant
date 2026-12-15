@@ -481,22 +481,34 @@ extension _TaggedView: TaggedViewLike {
 }
 
 public protocol TextFieldStyle {
-    var _borderStyle: UITextField.BorderStyle { get }
+    associatedtype _Body: View
+    @ViewBuilder func _body(configuration: TextField<_TextFieldStyleLabel>) -> _Body
+}
+
+public struct _TextFieldStyleLabel: View {
+    let content: any View
+    public var body: some View { AnyView(content) }
 }
 
 public struct RoundedBorderTextFieldStyle: TextFieldStyle {
     public init() {}
-    public var _borderStyle: UITextField.BorderStyle { .roundedRect }
+    public func _body(configuration: TextField<_TextFieldStyleLabel>) -> some View {
+        configuration.applyingToViews { ($0 as? UITextField)?.borderStyle = .roundedRect }
+    }
 }
 
 public struct PlainTextFieldStyle: TextFieldStyle {
     public init() {}
-    public var _borderStyle: UITextField.BorderStyle { .none }
+    public func _body(configuration: TextField<_TextFieldStyleLabel>) -> some View {
+        configuration.applyingToViews { ($0 as? UITextField)?.borderStyle = .none }
+    }
 }
 
 public struct DefaultTextFieldStyle: TextFieldStyle {
     public init() {}
-    public var _borderStyle: UITextField.BorderStyle { .roundedRect }
+    public func _body(configuration: TextField<_TextFieldStyleLabel>) -> some View {
+        configuration.applyingToViews { ($0 as? UITextField)?.borderStyle = .roundedRect }
+    }
 }
 
 extension TextFieldStyle where Self == RoundedBorderTextFieldStyle {
@@ -541,10 +553,7 @@ extension View {
     public func tag<V: Hashable>(_ tag: V) -> some View { _TaggedView(content: self, tag: tag) }
 
     public func textFieldStyle<S: TextFieldStyle>(_ style: S) -> some View {
-        let border = style._borderStyle
-        return applyingToViews { view in
-            if let field = view as? UITextField { field.borderStyle = border }
-        }
+        _ModifiedView(content: self, modifier: EnvironmentModifier(apply: { $0.textFieldStyle = { AnyView(style._body(configuration: $0)) } }, onUpdate: nil))
     }
 
     public func pickerStyle<S: PickerStyle>(_ style: S) -> some View {

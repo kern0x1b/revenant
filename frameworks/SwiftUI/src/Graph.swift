@@ -32,6 +32,7 @@ public struct EnvironmentValues {
     var searchComplete: ((String) -> Void)?
     var toggleStyle: ((ToggleStyleConfiguration) -> any View)?
     var labelStyle: ((LabelStyleConfiguration) -> any View)?
+    var textFieldStyle: ((TextField<_TextFieldStyleLabel>) -> any View)?
     var progressViewStyle: ((ProgressViewStyleConfiguration) -> any View)?
     var menuStyle: ((MenuStyleConfiguration) -> any View)?
     var styles: [ObjectIdentifier: Any] = [:]

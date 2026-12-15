@@ -61,7 +61,13 @@ public struct TextField<Label: View>: View, PrimitiveView {
         self.onCommit = onCommit
     }
 
-    func makeNode(_ env: EnvironmentValues) -> Node { let n = TextFieldNode(); n.update(self, env); return n }
+    func makeNode(_ env: EnvironmentValues) -> Node {
+        guard let style = env.textFieldStyle else { let n = TextFieldNode(); n.update(self, env); return n }
+        var inner = env
+        inner.textFieldStyle = nil
+        let configuration = TextField<_TextFieldStyleLabel>(label: _TextFieldStyleLabel(content: label), model: model, prompt: prompt, axis: axis, onEditingChanged: onEditingChanged, onCommit: onCommit)
+        return SwiftUI.makeNode(style(configuration), inner)
+    }
 }
 
 extension TextField: TextFieldLike {
