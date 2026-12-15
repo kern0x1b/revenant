@@ -7,11 +7,10 @@ package("swift-runtime")
     end
     set_policy("package.strict_compatibility", true)
 
-    -- The version names the Swift of the runtime, whose sources come installed with
-    -- revenant@swift. The archive is patched/swift-6.2-RELEASE, the last to carry the
-    -- Platform overlay; patched/swift-5.4.3-RELEASE and 5.2.5-RELEASE are resources.
-    add_urls("https://github.com/revenant-ios/swift/archive/fe26ad06b5690d1eee43b46af77d1cbab022d2c4.tar.gz")
-    add_versions("6.4.0", "b4aa689d1797c724c4d5b9729d03872357102259d7b471b8d0c1bab4d58c0978")
+    -- The version names the Swift of the runtime: the archive is the commit 6db9ed1 of the fork,
+    -- the one the 6.4.0 release was built from. patched/swift-5.4.3-RELEASE and 5.2.5-RELEASE are resources.
+    add_urls("https://github.com/revenant-ios/swift/archive/6db9ed140f7e8ae36c22e4f46daecb7b54a838d1.tar.gz")
+    add_versions("6.4.0", "b76f5c24934e630d53f0dada463338c5a30f68df2ae85f22fc5b626b770e43e7")
     add_resources("6.4.0", "overlays", "https://github.com/revenant-ios/swift/archive/6378e9214549c96539a0667950beab78c505a668.tar.gz",
                   "ce2fc6ce04517d06b7abb73d1672e3ab36850a92f6ae7f814b9584d375bb85b1")
     add_resources("6.4.0", "uikit", "https://github.com/revenant-ios/swift/archive/2747f783c253cafd3ceec914a4e91c809f093e36.tar.gz",
@@ -78,6 +77,25 @@ for position in [-margin, -1, 0, 1, 2, 3, 4, payload.count + margin - 1] {
             package:add("linkdirs", layout.within(path.join("share", "root"), layout.lib(runtime.package_name(kind, runtime.identity(package)))))
         end
         package:data_set("mark", "revenant_swift_runtime_" .. package:buildhash())
+    end)
+
+    add_components("core", {default = true})
+    add_components("ui", {deps = "core"})
+
+    on_component(function (package, component)
+        local ui = component:name() == "ui"
+        local kind = ui and "swift-runtime-ui" or "swift-runtime"
+        if package:config("shared") then
+            local runtime = import("revenant.apple.shared_runtime", {anonymous = true})
+            local layout = import("revenant.apple.device_layout", {anonymous = true})
+            local staged = layout.within(path.join("share", "root"), layout.lib(runtime.package_name(kind, runtime.identity(package))))
+            component:add("linkdirs", path.join(package:installdir(), staged))
+        else
+            component:add("linkdirs", path.join(package:installdir(), "lib", "swift", "iphoneos"))
+        end
+        if not ui then
+            component:add("links", "swiftCore")
+        end
     end)
 
     on_install("iphoneos", function (package)
@@ -197,13 +215,12 @@ for position in [-margin, -1, 0, 1, 2, 3, 4, payload.count + margin - 1] {
         end
         local install = path.join(package:installdir("lib"), "swift")
 
-        local source = path.absolute("swift-source")
+        local source = path.absolute(os.curdir())
         local pointer_size = "CMAKE_SIZEOF_VOID_P=" .. (package:arch() == "arm64" and "8" or "4")
         local function expand(template, output)
             gyb.expand(source, template, output, pointer_size)
             return output
         end
-        os.vcp(path.join(compiler:installdir("share"), "swift-source"), source)
 
         io.writefile(path.join(source, "utils", "availability-macros.def"), swift.current_availability(source))
 
