@@ -332,7 +332,7 @@ for position in [-margin, -1, 0, 1, 2, 3, 4, payload.count + margin - 1] {
         offer(path.join(install, "*.swiftmodule"))
         offer(path.join(install, "*.dylib"))
 
-        local platform_source = path.join(platform_root, "stdlib", "public", "Platform")
+        local platform_source = path.join(overlays, "stdlib", "public", "Platform")
         local generated = path.absolute(path.join("build", "overlay"))
         local module_cache = path.join(generated, "module-cache")
         os.mkdir(module_cache)
@@ -346,6 +346,7 @@ for position in [-margin, -1, 0, 1, 2, 3, 4, payload.count + margin - 1] {
             table.insert(overlay_sources, path.join(platform_source, name))
         end
         local overlay_flags = table.join({"-target", triple, "-resource-dir", resources, "-module-name", "Darwin", "-module-cache-path", module_cache,
+                                          "-D", "SWIFT_STDLIB_HAS_ENVIRON", "-Xcc", "-DSWIFT_STDLIB_HAS_ENVIRON",
                                           "-parse-as-library", "-swift-version", "5", "-O", "-wmo",
                                           "-Xfrontend", "-disable-implicit-concurrency-module-import",
                                           "-Xfrontend", "-disable-implicit-string-processing-module-import",
