@@ -1,28 +1,10 @@
 #import <Foundation/Foundation.h>
+#include "../Release/RevenantRelease.h"
 
-static NSOperatingSystemVersion revenant_parse_version(NSString *string)
+static NSOperatingSystemVersion revenant_current_version(void)
 {
-    NSOperatingSystemVersion version = {0, 0, 0};
-    NSArray *parts = [string componentsSeparatedByString:@"."];
-    if (parts.count > 0)
-        version.majorVersion = [parts[0] integerValue];
-    if (parts.count > 1)
-        version.minorVersion = [parts[1] integerValue];
-    if (parts.count > 2)
-        version.patchVersion = [parts[2] integerValue];
-    return version;
-}
-
-static NSOperatingSystemVersion revenant_system_version(void)
-{
-    static NSOperatingSystemVersion version;
-    static dispatch_once_t once;
-    dispatch_once(&once, ^{
-        NSDictionary *system = [NSDictionary dictionaryWithContentsOfFile:@"/System/Library/CoreServices/SystemVersion.plist"];
-        id product = system[@"ProductVersion"];
-        if ([product isKindOfClass:[NSString class]])
-            version = revenant_parse_version(product);
-    });
+    uint32_t encoded = revenant_process_version();
+    NSOperatingSystemVersion version = {(encoded >> 16) & 0xffff, (encoded >> 8) & 0xff, encoded & 0xff};
     return version;
 }
 
@@ -30,17 +12,18 @@ static NSOperatingSystemVersion revenant_system_version(void)
 
 - (NSOperatingSystemVersion)operatingSystemVersion
 {
-    return revenant_system_version();
+    return revenant_current_version();
+}
+
+- (NSString *)operatingSystemVersionString
+{
+    return [NSString stringWithFormat:@"Version %s (Build %s)", revenant_process_product(), revenant_process_build()];
 }
 
 - (BOOL)isOperatingSystemAtLeastVersion:(NSOperatingSystemVersion)version
 {
-    NSOperatingSystemVersion current = revenant_system_version();
-    if (current.majorVersion != version.majorVersion)
-        return current.majorVersion > version.majorVersion;
-    if (current.minorVersion != version.minorVersion)
-        return current.minorVersion > version.minorVersion;
-    return current.patchVersion >= version.patchVersion;
+    uint32_t required = revenant_encode_version((unsigned)version.majorVersion, (unsigned)version.minorVersion, (unsigned)version.patchVersion);
+    return revenant_process_version() >= required;
 }
 
 @end
