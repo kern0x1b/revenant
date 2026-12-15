@@ -14,5 +14,6 @@ uint32_t revenant_process_version(void);
 int revenant_process_uses_release(void);
 const char *revenant_process_product(void);
 const char *revenant_process_build(void);
+const char *revenant_release_product(void);
 
 #endif

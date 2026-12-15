@@ -166,3 +166,8 @@ const char *revenant_process_build(void)
     pthread_once(&process_once, choose_process);
     return process_build;
 }
+
+const char *revenant_release_product(void)
+{
+    return REVENANT_RELEASE;
+}
