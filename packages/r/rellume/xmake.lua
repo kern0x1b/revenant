@@ -6,11 +6,12 @@ package("rellume")
     add_urls("https://github.com/revenant-ios/rellume/archive/758e01de5b5c7c26290e511ca87a25e12adff692.tar.gz")
     add_versions("2026.09.10", "37717c9941373988af647ffe08200547982b5c6c9b6209e37d8a4fbe9b9c047a")
 
-    add_configs("llvm", {description = "The version of revenant's llvm package, with its libraries, that rellume is built against.", default = "21.1.6", type = "string"})
+    add_configs("llvm", {description = "The version of revenant's llvm package, with its libraries, that rellume is built against.", default = "23.1.4", type = "string"})
 
     add_deps("revenant@farmdec 2022.02.08", {alias = "farmdec"})
+    add_deps("xmake-repo@zstd v1.5.7", {alias = "zstd", configs = {shared = false}})
     on_load(function (package)
-        package:add("deps", "toolchain@llvm " .. package:config("llvm"), {alias = "llvm"})
+        package:add("deps", "xmake-repo@llvm " .. package:config("llvm"), {alias = "llvm"})
     end)
     add_configs("shared", {description = "Build rellume as a shared library, which its licence asks of a program that links it.", default = true, type = "boolean", readonly = true})
     add_links("rellume")
@@ -60,7 +61,22 @@ package("rellume")
         cpustruct("data/rellume/cpustruct-aarch64.json", path.join(generated, "cpustruct-aarch64.inc"), false)
         cpustruct("data/rellume/cpustruct-aarch64.json", path.join(generated, "cpustruct-aarch64-private.inc"), true)
 
-        io.writefile("xmake.lua", [[
+        local llvm_config = path.join(llvm, "bin", "llvm-config")
+        local archives = {}
+        for _, file in ipairs(os.iorunv(llvm_config, {"--link-static", "--libfiles", "core", "support", "analysis", "transformutils", "aarch64disassembler", "aarch64utils"}):trim():split("%s+")) do
+            table.insert(archives, '"' .. file .. '"')
+        end
+        local system_links = {}
+        for _, flag in ipairs(os.iorunv(llvm_config, {"--link-static", "--system-libs"}):trim():split("%s+")) do
+            if flag:startswith("-l") then
+                table.insert(system_links, '"' .. flag:sub(3) .. '"')
+            elseif path.filename(flag) == "libzstd.a" then
+                table.insert(archives, '"' .. package:dep("zstd"):installdir("lib", "libzstd.a") .. '"')
+            else
+                raise("unexpected llvm-config system library %s", flag)
+            end
+        end
+        local generated_xmake = [[
 add_rules("mode.release")
 option("llvm")
     set_default("")
@@ -77,13 +93,18 @@ target("rellume")
               "src/lifter-base.cc", "src/regfile.cc", "src/rellume.cc", "src/a64/main.cc", "src/a64/simd.cc")
     add_includedirs("include", "generated", "src")
     add_sysincludedirs("$(llvm)/include", "$(farmdec)/include")
-    add_linkdirs("$(llvm)/lib", "$(farmdec)/lib")
-    add_links("farmdec", "LLVM")
+    add_linkdirs("$(farmdec)/lib")
+    add_links("farmdec")
+    add_ldflags("-fuse-ld=lld")
+    add_shflags("-fuse-ld=lld")
+    add_shflags(ARCHIVES)
+    add_syslinks(SYSTEM_LINKS)
     add_defines("RELLUME_WITH_AARCH64")
     add_cxflags("-fvisibility=hidden", "-fno-exceptions", "-fno-unwind-tables", "-fno-rtti")
     add_headerfiles("include/rellume/rellume.h", "generated/rellume/cpustruct-aarch64.inc", {prefixdir = "rellume"})
-]])
-        import("package.tools.xmake").install(package, {llvm = llvm, farmdec = package:dep("farmdec"):installdir()})
+]]
+        io.writefile("xmake.lua", (generated_xmake:gsub("ARCHIVES", table.concat(archives, ", ")):gsub("SYSTEM_LINKS", table.concat(system_links, ", "))))
+        import("package.tools.xmake").install(package, {"--cc=" .. path.join(llvm, "bin", "clang"), "--cxx=" .. path.join(llvm, "bin", "clang++"), "--ld=" .. path.join(llvm, "bin", "clang++"), "--sh=" .. path.join(llvm, "bin", "clang++"), llvm = llvm, farmdec = package:dep("farmdec"):installdir()})
         os.cp("LICENSE", package:installdir("licenses") .. "/")
     end)
 
