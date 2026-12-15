@@ -802,7 +802,7 @@ for position in [-margin, -1, 0, 1, 2, 3, 4, payload.count + margin - 1] {
 
         local minimum = toolchain:config("deployment")
         local firmware = import("revenant.apple.firmware", {anonymous = true})
-        local pinned = package:dep("iphoneos-firmware") or raise("the imports of the %s runtime for iOS %s are checked against the libraries of that release, and no %s firmware of iOS %s is pinned in toolchain/modules/revenant/apple/firmware_pins.lua", package:arch(), minimum, package:arch(), minimum)
+        local pinned = package:dep("iphoneos-firmware") or raise("the imports of the %s runtime for iOS %s are checked against the libraries of that release, and no %s firmware of iOS %s is pinned in the toolchain's firmware pins (module revenant.apple.firmware_pins)", package:arch(), minimum, package:arch(), minimum)
         local cachefile = firmware.shared_cache(firmware.rootfs(pinned), package:arch())
         local cache = dyld.load(cachefile)
         local differs = import("revenant.apple.runtime_guards", {anonymous = true}).compare(found, {
