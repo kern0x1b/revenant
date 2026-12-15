@@ -351,7 +351,7 @@ end
 
 backports_tests("vimage_scale", {vimage_scale = "vimage_scale_test.lua"})
 
-if (get_config("component") or "") == "" then
+if path.absolute(os.projectdir()) == ROOT and (get_config("component") or "") == "" then
     includes("tests/packaging")
 end
 
