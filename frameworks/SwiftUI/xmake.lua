@@ -212,18 +212,17 @@ if is_plat("iphoneos") then
 end
 
 if is_plat("macosx") then
-    add_requires("toolchain@iphoneos-sdk 26.2", {alias = "swiftui-abi-sdk", host = true})
     add_requires("toolchain@swift 6.4.0", {alias = "swiftui-abi-swift", host = true})
     target("SwiftUIABIHost")
         set_kind("phony")
         set_default(false)
-        add_packages("swiftui-abi-sdk", "swiftui-abi-swift")
+        add_packages("iphoneos-sdk", "swiftui-abi-swift")
         add_tests("host-interface")
         on_test(function (target, opt)
             local abi = import("check", {rootdir = path.join(os.scriptdir(), "tests", "abi"), anonymous = true})
             local workspace = import("revenant.workspace", {anonymous = true})
             local swiftc = path.join(target:pkg("swiftui-abi-swift"):installdir(), "bin", "swiftc")
-            local sdk = path.join(target:pkg("swiftui-abi-sdk"):installdir(), "Developer.app", "Contents", "Developer", "Platforms", "iPhoneOS.platform", "Developer", "SDKs", "iPhoneOS26.2.sdk")
+            local sdk = path.join(target:pkg("iphoneos-sdk"):installdir(), "Developer.app", "Contents", "Developer", "Platforms", "iPhoneOS.platform", "Developer", "SDKs", "iPhoneOS26.2.sdk")
             local triple = "arm64e-apple-ios26.2"
             local output = workspace.run("swiftui", "abi", "module")
             os.mkdir(output)
