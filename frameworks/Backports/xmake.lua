@@ -119,6 +119,19 @@ if is_plat("iphoneos") then
         set_values("revenant.control", path.join(ALTICON, "control"))
         set_values("revenant.version", "1.0.0")
 
+    local INSTALLD = path.join(SRC, "Installd")
+
+    target("revenant-installd")
+        set_default(false)
+        add_rules("revenant::tweak")
+        add_files(path.join(INSTALLD, "tweak", "RevenantInstalldTweak.c"), path.join(INSTALLD, "RevenantInstalld.c"))
+        add_includedirs(INSTALLD)
+        add_deps("RevenantRelease")
+        add_frameworks("CoreFoundation")
+        set_values("tweak.filter", path.join(INSTALLD, "tweak", "installd.plist"))
+        set_values("revenant.control", path.join(INSTALLD, "tweak", "control"))
+        set_values("revenant.version", "1.0.0")
+
     for _, library in ipairs(LIBRARIES) do
         target(library.name)
             set_kind("shared")
@@ -751,6 +764,7 @@ if not is_plat("iphoneos") then
     host_tests("Foundation", FOUNDATION_TESTS, nil, {"Foundation"}, {syslinks = {"sqlite3"}})
     host_tests("Foundation", {session_configuration = {"NSURLSessionConfiguration.m", "RevenantCookieStorage.m"}}, nil, {"Foundation"}, {prefix = "session_configuration_prefix.h"})
     host_tests("Release", {release = {"RevenantRelease.c"}}, nil, {}, {extension = "c", defines = {'REVENANT_RELEASE="26.2"', 'REVENANT_RELEASE_BUILD="23C53"'}})
+    host_tests("Installd", {version = {"RevenantInstalld.c"}}, nil, {"CoreFoundation"}, {extension = "c"})
     host_tests("AVFoundation", {qr_decoder ={"RevenantQRCode.c", "RevenantQRECI.c"}, audio_preset = {"RevenantAudioUnitPreset.m"}}, nil, {"Foundation", "CoreImage", "CoreGraphics", "AudioToolbox"})
     host_tests("AVFoundation", {track_frame_duration = {"AVAssetTrackFrameDuration7.m"}}, nil, {"Foundation", "AVFoundation", "CoreMedia", "CoreVideo"})
     if is_arch("arm64", "x86_64") then

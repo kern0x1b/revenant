@@ -1,0 +1,8 @@
+Package: org.revenant.installd-version
+Name: Revenant installd version
+Architecture: iphoneos-arm
+Description: the installd side of the MinimumOSVersion check: installd compares an app's MinimumOSVersion with the revenant version, not the iOS of the phone
+Maintainer: kern0x1b
+Author: kern0x1b
+Section: System
+Depends: mobilesubstrate
