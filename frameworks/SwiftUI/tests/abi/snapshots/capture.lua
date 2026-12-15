@@ -3,7 +3,8 @@ local DEVICE_TYPE = "com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generat
 local RUNTIME = "com.apple.CoreSimulator.SimRuntime.iOS-27-2"
 local SCREENS = {"buttonStyle", "primitiveButtonStyle", "toggleStyle", "textFieldStyle", "labelStyle",
                  "progressViewStyle", "toolbar", "listRow", "image", "scrollView"}
-local CROP = {x = 55, y = 158, width = 640, height = 960}
+
+local json = import("core.base.json")
 
 local function simctl(args, options)
     return os.iorunv("xcrun", table.join({"simctl"}, args), options)
@@ -48,12 +49,16 @@ function main(out)
             simctl({"launch", "--terminate-running-process", udid, BUNDLE}, {envs = {SIMCTL_CHILD_SCREEN = name}})
             wait_until(running, 300, "the snapshot app did not start for " .. name)
             os.sleep(4000)
+            local container = simctl({"get_app_container", udid, BUNDLE, "data"}):trim()
+            local frame = json.decode(io.readfile(path.join(container, "Documents", name .. "-frame.json")))
+            local crop = {x = math.floor(frame.x * frame.scale + 0.5), y = math.floor(frame.y * frame.scale + 0.5),
+                          width = math.floor(frame.width * frame.scale + 0.5), height = math.floor(frame.height * frame.scale + 0.5)}
             local full = path.join(out, name .. "-full.png")
             simctl({"io", udid, "screenshot", full})
             local cropped = path.join(out, name .. ".png")
-            os.vrunv("sips", {"-c", tostring(CROP.height), tostring(CROP.width), "--cropOffset", tostring(CROP.y), tostring(CROP.x), full, "--out", cropped})
-            table.insert(manifest, string.format("%-22s %dx%d px, 320x480 pt at 2x, crop x=%d y=%d, %s",
-                name, CROP.width, CROP.height, CROP.x, CROP.y, RUNTIME))
+            os.vrunv("sips", {"-c", tostring(crop.height), tostring(crop.width), "--cropOffset", tostring(crop.y), tostring(crop.x), full, "--out", cropped})
+            table.insert(manifest, string.format("%-22s %dx%d px at scale %g, container %gx%g pt at x=%g y=%g, %s",
+                name, crop.width, crop.height, frame.scale, frame.width, frame.height, frame.x, frame.y, RUNTIME))
         end
         io.writefile(path.join(out, "manifest.txt"), table.concat(manifest, "\n") .. "\n")
         print(table.concat(manifest, "\n"))
