@@ -189,7 +189,7 @@ its history.
 | `toolchain:src/apple-compat` | `revenant/` (`frameworks/Backports` libSystem) | one definition, reached through the gateway |
 | `toolchain:src/swift-runtime` (overlays) | `revenant/` | the Swift runtime is a system library |
 | `toolchain:src/iphoneos-sdk`, `bazel`, `rust`, `assets-extract`, `render-png` | `rewind/` | `iphoneos-sdk` keeps only the start files; Apple's SDK is not rewritten |
-| `firmware-tools/` (already gone) | its own repository, `revenant-ios/firmware-tools` | the package `packages/f/firmware-tools` builds it at a pinned commit |
+| `firmware-tools/` (already gone) | its own repository, `revenant-ios/firmware-tools` | the package `firmware-tools` of the toolchain builds it at a pinned commit |
 | `toolchain:src/guest-memory` | `relic/` | a guest helper |
 | `toolchain:src/swift-embedded` | `revenant/` if a framework uses it, else deleted | decided by its users at the move |
 | `toolchain:tests` | `rewind/`, minus the tests of deleted modules | |
