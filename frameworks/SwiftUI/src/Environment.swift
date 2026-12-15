@@ -19,17 +19,14 @@ public struct Environment<Value>: DynamicProperty, DynamicPropertyInstaller {
     @frozen internal enum Content {
         case keyPath(KeyPath<EnvironmentValues, Value>)
         case value(Value)
-        case read((EnvironmentValues) -> Value)
     }
     @usableFromInline internal var content: Environment<Value>.Content
     var resolved: Value?
     public init(_ keyPath: KeyPath<EnvironmentValues, Value>) { content = .keyPath(keyPath) }
-    init(read: @escaping (EnvironmentValues) -> Value) { content = .read(read) }
     func value(in env: EnvironmentValues) -> Value {
         switch content {
         case .keyPath(let keyPath): return env[keyPath: keyPath]
         case .value(let value): return value
-        case .read(let read): return read(env)
         }
     }
     public var wrappedValue: Value {

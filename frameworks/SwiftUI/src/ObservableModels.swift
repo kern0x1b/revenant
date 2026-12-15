@@ -23,9 +23,20 @@ struct ObservableObjectKey<T: AnyObject & Observable>: EnvironmentKey {
     static var defaultValue: T? { nil }
 }
 
+extension EnvironmentValues {
+    public subscript<T: AnyObject & Observable>(objectType: T.Type) -> T? {
+        get { self[ObservableObjectKey<T>.self] }
+        set { self[ObservableObjectKey<T>.self] = newValue }
+    }
+    subscript<T: AnyObject & Observable>(observed identity: ObjectIdentifier) -> T? {
+        get { self[ObservableObjectKey<T>.self] }
+        set { self[ObservableObjectKey<T>.self] = newValue }
+    }
+}
+
 extension Environment {
     public init<T: AnyObject & Observable>(_ objectType: T.Type) where Value == T? {
-        self.init(read: { $0[ObservableObjectKey<T>.self] })
+        self.init(\EnvironmentValues.[observed: ObjectIdentifier(objectType)])
     }
 }
 
