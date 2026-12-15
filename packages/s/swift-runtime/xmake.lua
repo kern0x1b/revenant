@@ -216,8 +216,13 @@ for position in [-margin, -1, 0, 1, 2, 3, 4, payload.count + margin - 1] {
             gyb.expand(source, template, output, pointer_size)
             return output
         end
-        os.vrunv("cp", {"-R", path.join(os.curdir(), "."), source})
-        os.vrunv("cp", {"-R", path.join(compiler:installdir("share"), "swift-source", "."), source})
+        os.vcp(path.join(compiler:installdir("share"), "swift-source"), source)
+        for _, entry in ipairs(os.filedirs(path.join(os.curdir(), "stdlib", "*"))) do
+            local target = path.join(source, "stdlib", path.filename(entry))
+            if not os.exists(target) then
+                os.vcp(entry, target)
+            end
+        end
 
         io.writefile(path.join(source, "utils", "availability-macros.def"), swift.current_availability(source))
 
