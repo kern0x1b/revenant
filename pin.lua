@@ -1,5 +1,5 @@
 local override = os.getenv("REVENANT_TOOLCHAIN")
-local pinned = "d5807edd44be56b1f9a91d5d881b80d27db15b48"
+local pinned = "431a26d9dd52824c123d2a6a5a5f56fefded905f"
 local installed = path.join(os.getenv("XMAKE_GLOBALDIR") or os.getenv("HOME"), ".xmake", "addons", "toolchain", pinned)
 local root = override and path.absolute(override) or installed
 local ready = override ~= nil

@@ -4,11 +4,11 @@
     },
     toolchain = {
         repo = {
-            branch = "addon-index-0.8.18",
-            commit = "493d83a5bb6ca8b2deeeee00aec0c5896e293641",
+            branch = "availability-minimum",
+            commit = "431a26d9dd52824c123d2a6a5a5f56fefded905f",
             url = "https://github.com/revenant-ios/toolchain.git"
         },
-        version = "d5807edd44be56b1f9a91d5d881b80d27db15b48"
+        version = "431a26d9dd52824c123d2a6a5a5f56fefded905f"
     },
     ["xmake-luals"] = {
         repo = {
