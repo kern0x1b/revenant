@@ -30,9 +30,9 @@ function failures(opt)
         table.insert(found, "bazel --version must print bazel " .. opt.bazel_version .. ", and printed " .. version)
     end
 
-    local last
+    local servers = {}
     local function info(startup)
-        last = startup
+        table.insert(servers, startup)
         local values = {}
         for line in run(table.join(startup, {"info", "--registry=file://" .. registry}, KEYS)):gmatch("[^\n]+") do
             local key, value = line:match("^([%w_-]+): (.*)$")
@@ -71,8 +71,16 @@ function failures(opt)
     end
 
     local function shutdown()
-        if last then
-            run(table.join(last, {"shutdown"}))
+        for _, startup in ipairs(servers) do
+            run(table.join(startup, {"shutdown"}))
+        end
+        servers = {}
+    end
+
+    local function survivors()
+        local status = os.execv("pgrep", {"-f", "--output_user_root=" .. root}, {try = true, stdout = os.nuldev(), stderr = os.nuldev()})
+        if status == 0 then
+            table.insert(found, "a bazel server of " .. root .. " outlives the test after bazel shutdown")
         end
     end
 
@@ -81,11 +89,13 @@ function failures(opt)
         catch {
             function (errors)
                 shutdown()
+                survivors()
                 raise(errors)
             end
         }
     }
     shutdown()
+    survivors()
     os.vrunv("chmod", {"-R", "u+w", folder})
     os.tryrm(folder)
     return found
