@@ -1,4 +1,4 @@
-local LOWERING = import("revenant.apple.lowered", {anonymous = true}).lowering_folder()
+local LOWERING = import("@addon.toolchain.revenant.apple.lowered", {anonymous = true}).lowering_folder()
 local SRC = path.absolute(path.join(os.scriptdir(), "..", "src"))
 local ROOT = path.absolute(path.join(os.scriptdir(), "..", "..", ".."))
 local LIBRARIES = os.getenv("REVENANT_BACKPORT_LIBRARIES") or path.join(ROOT, "build", "iphoneos", "armv7", "release")

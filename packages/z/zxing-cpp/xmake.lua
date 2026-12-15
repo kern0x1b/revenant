@@ -32,7 +32,7 @@ package("zxing-cpp")
     }
 
     on_install("iphoneos", function (package)
-        local cmake = import("revenant.apple.cmake", {anonymous = true})
+        local cmake = import("@addon.toolchain.revenant.apple.cmake", {anonymous = true})
         cmake.install(package, table.join(configs, {"-DCMAKE_CXX_STANDARD=20"}), {deps = {"libcxx"}, licenses = "LICENSE"})
     end)
 

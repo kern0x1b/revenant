@@ -19,8 +19,8 @@ package("icu")
     end)
 
     on_install("iphoneos", "macosx", function (package)
-        local parallel = import("revenant.parallel", {anonymous = true})
-        local icu_data = import("revenant.icu_data", {anonymous = true})
+        local parallel = import("@addon.toolchain.revenant.parallel", {anonymous = true})
+        local icu_data = import("@addon.toolchain.revenant.icu_data", {anonymous = true})
         local function make(dir, targets)
             parallel.hold(nil, function (width)
                 os.vrunv("make", table.join({"-j" .. width}, targets or {}), {curdir = dir})
@@ -48,7 +48,7 @@ package("icu")
             make(host)
             make(host, {"install"})
         else
-            local cmake = import("revenant.apple.cmake", {anonymous = true})
+            local cmake = import("@addon.toolchain.revenant.apple.cmake", {anonymous = true})
             local chosen = cmake.toolchain(package)
             local target = {"-target", package:arch() .. "-apple-ios" .. chosen:config("deployment"), "-isysroot", chosen:config("sdkdir")}
             if chosen:config("linker_version") then
@@ -61,7 +61,7 @@ package("icu")
                     table.insert(linked, flag)
                 end
             end
-            local libcxx = import("revenant.apple.deps", {anonymous = true}).flags(package, "libcxx")
+            local libcxx = import("@addon.toolchain.revenant.apple.deps", {anonymous = true}).flags(package, "libcxx")
             local hosts = {armv7 = "arm-apple-darwin", armv7s = "arm-apple-darwin", arm64 = "aarch64-apple-darwin"}
             local cross = path.absolute("build-cross")
             os.mkdir(cross)
@@ -80,7 +80,7 @@ package("icu")
             make(cross)
             make(cross, {"install"})
         end
-        import("revenant.apple.install", {anonymous = true}).finish(package, {
+        import("@addon.toolchain.revenant.apple.install", {anonymous = true}).finish(package, {
             licenses = "LICENSE", prune = {"lib/icu", "share", "bin", "sbin"}})
     end)
 

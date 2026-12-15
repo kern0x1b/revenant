@@ -14,7 +14,7 @@ package("spirv-cross")
     add_links("spirv-cross-glsl", "spirv-cross-core")
 
     on_install("iphoneos", function (package)
-        local cmake = import("revenant.apple.cmake", {anonymous = true})
+        local cmake = import("@addon.toolchain.revenant.apple.cmake", {anonymous = true})
         local configs = {"-DCMAKE_POLICY_VERSION_MINIMUM=3.5", "-DSPIRV_CROSS_SHARED=OFF", "-DSPIRV_CROSS_STATIC=ON",
                          "-DSPIRV_CROSS_CLI=OFF", "-DSPIRV_CROSS_ENABLE_TESTS=OFF", "-DSPIRV_CROSS_ENABLE_GLSL=ON",
                          "-DSPIRV_CROSS_ENABLE_HLSL=OFF", "-DSPIRV_CROSS_ENABLE_MSL=OFF", "-DSPIRV_CROSS_ENABLE_CPP=OFF",
