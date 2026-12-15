@@ -36,7 +36,8 @@ extension View {
     public func task<ID: Equatable>(id: ID, priority: TaskPriority = .userInitiated, _ action: @escaping @Sendable () async -> Void) -> some View {
         _ModifiedView(content: self, modifier: _TaskModifier(id: id, same: { ($0 as? ID) == ($1 as? ID) }, priority: priority, action: action))
     }
-    public func task(priority: TaskPriority = .userInitiated, @_inheritActorContext _ action: @escaping @Sendable () async -> Void) -> some View {
+    @_disfavoredOverload
+    nonisolated public func task(priority: TaskPriority = .userInitiated, @_inheritActorContext _ action: @escaping @Sendable () async -> Void) -> some View {
         _ModifiedView(content: self, modifier: _TaskModifier(id: 0, same: { _, _ in true }, priority: priority, action: action))
     }
 

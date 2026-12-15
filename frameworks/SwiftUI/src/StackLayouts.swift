@@ -118,3 +118,17 @@ public protocol PreviewContextKey {
 public protocol PreviewContext {
     subscript<Key: PreviewContextKey>(key: Key.Type) -> Key.Value { get }
 }
+
+public struct _ZStackLayout: _VariadicView_UnaryViewRoot, Animatable {
+    public var alignment: Alignment
+    public init(alignment: Alignment = .center) { self.alignment = alignment }
+    public func body(children: _VariadicView_Children) -> some View {
+        ZStack(alignment: alignment) {
+            ForEach(children.indices, id: \.self) { children[$0] }
+        }
+    }
+    public var animatableData: EmptyAnimatableData {
+        get { EmptyAnimatableData() }
+        set {}
+    }
+}
