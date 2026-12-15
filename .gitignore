@@ -4,7 +4,6 @@
 build/
 /.cache/
 /.claude/worktrees/
-!/frameworks/ReactNative/tests/data/**/build/
 xcuserdata/
 DerivedData/
 *.log
