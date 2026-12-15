@@ -58,6 +58,25 @@ if is_plat("iphoneos") then
     local WEBAUTH = path.join(SRC, "CloudKit", "webauth")
     local TWEAK = path.join(SRC, "CallKit", "tweak")
 
+    local RELEASE = path.join(SRC, "Release")
+
+    target("RevenantRelease")
+        set_kind("static")
+        add_rules("revenant::apple-ios")
+        set_values("apple.lowered_objc", "false")
+        set_optimize("smallest")
+        add_cflags("-Os", "-fvisibility=hidden")
+        add_files(path.join(RELEASE, "RevenantRelease.c"))
+        add_headerfiles(path.join(RELEASE, "*.h"))
+        add_includedirs(RELEASE, {public = true})
+        before_build(function (target)
+            local toolchain = target:toolchain("apple-ios")
+            toolchain:load()
+            local plist = path.join(toolchain:config("sdkdir"), "System", "Library", "CoreServices", "SystemVersion.plist")
+            local build = os.iorunv("plutil", {"-extract", "ProductBuildVersion", "raw", "-o", "-", plist}):trim()
+            target:add("defines", 'REVENANT_RELEASE="' .. toolchain:config("sdk") .. '"', 'REVENANT_RELEASE_BUILD="' .. build .. '"')
+        end)
+
     target("RevenantCoding")
         set_kind("static")
         add_rules("revenant::apple-ios")
@@ -209,6 +228,9 @@ if is_plat("iphoneos") then
                     end
                 end)
             end
+            if library.name == "SystemBackports" or library.name == "FoundationBackports" or library.name == "UIKitBackports" then
+                add_deps("RevenantRelease")
+            end
             for _, name in ipairs(library.libraries) do
                 if name:endswith("Backports") then
                     add_deps(name)
@@ -329,7 +351,7 @@ end
 
 backports_tests("vimage_scale", {vimage_scale = "vimage_scale_test.lua"})
 
-if (get_config("component") or "") == "" then
+if path.absolute(os.projectdir()) == ROOT and (get_config("component") or "") == "" then
     includes("tests/packaging")
 end
 
@@ -728,7 +750,8 @@ if not is_plat("iphoneos") then
     add_requires("revenant@ffmpeg", {alias = "ffmpeg"})
     host_tests("Foundation", FOUNDATION_TESTS, nil, {"Foundation"}, {syslinks = {"sqlite3"}})
     host_tests("Foundation", {session_configuration = {"NSURLSessionConfiguration.m", "RevenantCookieStorage.m"}}, nil, {"Foundation"}, {prefix = "session_configuration_prefix.h"})
-    host_tests("AVFoundation", {qr_decoder = {"RevenantQRCode.c", "RevenantQRECI.c"}, audio_preset = {"RevenantAudioUnitPreset.m"}}, nil, {"Foundation", "CoreImage", "CoreGraphics", "AudioToolbox"})
+    host_tests("Release", {release = {"RevenantRelease.c"}}, nil, {}, {extension = "c", defines = {'REVENANT_RELEASE="26.2"', 'REVENANT_RELEASE_BUILD="23C53"'}})
+    host_tests("AVFoundation", {qr_decoder ={"RevenantQRCode.c", "RevenantQRECI.c"}, audio_preset = {"RevenantAudioUnitPreset.m"}}, nil, {"Foundation", "CoreImage", "CoreGraphics", "AudioToolbox"})
     host_tests("AVFoundation", {track_frame_duration = {"AVAssetTrackFrameDuration7.m"}}, nil, {"Foundation", "AVFoundation", "CoreMedia", "CoreVideo"})
     if is_arch("arm64", "x86_64") then
         host_tests("Vision", {barcode = {"VNBarcodeDecoderCore.cpp", "VNBarcodeDecoder.mm", "VNGrayscale.m"}}, nil, {"Foundation", "CoreImage", "CoreGraphics", "CoreVideo"}, {extension = "mm", packages = {"zxing-cpp"}, cxxflags = {"-std=c++20", "-Wno-deprecated-declarations"}})
