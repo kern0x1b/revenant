@@ -58,6 +58,12 @@ public struct DefaultDateProgressLabel: View {
     }
 }
 
+extension ProgressView {
+    public init<V: BinaryFloatingPoint>(value: V?, total: V = 1.0) where Label == EmptyView, CurrentValueLabel == EmptyView {
+        self.init(value: value.map(Double.init), total: Double(total))
+    }
+}
+
 extension ProgressView where CurrentValueLabel == EmptyView {
     public init(@ViewBuilder label: () -> Label) {
         self.init(value: nil, total: 1); self.label = label()
@@ -121,9 +127,6 @@ extension ProgressView where Label == EmptyView, CurrentValueLabel == EmptyView 
 
 extension ProgressView where Label == EmptyView, CurrentValueLabel == EmptyView {
     public init() { self.init(value: nil, total: 1) }
-    public init<V: BinaryFloatingPoint>(value: V?, total: V = 1.0) {
-        self.init(value: value.map(Double.init), total: Double(total))
-    }
 }
 
 protocol ProgressLike {
