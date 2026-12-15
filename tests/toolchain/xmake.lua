@@ -16,7 +16,7 @@ add_requires("toolchain@resvg 0.50.0", {alias = "resvg", system = false})
 
 local packages = {"ld64", "ldid", "iphoneos-sdk", "llvm", "strip"}
 
-suites("revenant_toolchain_light", {"os_log_fallback_test", "host_load_test", "package_imports_test"}, {}, nil, {}, here)
+suites("revenant_toolchain_light", {"os_log_fallback_test", "host_load_test", "package_imports_test", "swift_runtime_sources_test"}, {}, nil, {}, here)
 suites("revenant_toolchain_packages", {"application_test", "dyld_test", "operators_test", "shared_runtime_test"}, packages, nil, {}, here)
 suites("revenant_toolchain_bazel", {"bazel_test"}, packages, nil, {bazel_test = {"bazel"}}, here)
 suites("revenant_toolchain_asset_catalog", {"asset_catalog_test"}, {}, nil, {asset_catalog_test = {"render-png", "resvg"}}, here)
