@@ -38,19 +38,14 @@ extension ShapeStyle where Self == Color {
 }
 
 extension Shape {
-    public func fill<S: ShapeStyle>(_ style: S) -> some View {
-        var view = _ShapeView(shape: self, fill: style._uiColor.map { Color($0) } ?? Color.black, stroke: nil, style: StrokeStyle(lineWidth: 0))
-        view.fillPaint = style._gradientPaint
-        view.shadow = style._shadowStyle
-        return view
+    public func fill<S: ShapeStyle>(_ content: S, style: FillStyle = FillStyle()) -> some View {
+        _ShapeView(shape: self, style: content, fillStyle: style)
     }
-    public func stroke<S: ShapeStyle>(_ style: S, lineWidth: CGFloat = 1) -> some View {
-        stroke(style, style: StrokeStyle(lineWidth: lineWidth))
+    public func stroke<S: ShapeStyle>(_ content: S, lineWidth: CGFloat = 1) -> some View {
+        stroke(content, style: StrokeStyle(lineWidth: lineWidth))
     }
     public func stroke<S: ShapeStyle>(_ content: S, style: StrokeStyle) -> some View {
-        var view = _ShapeView(shape: self, fill: Color.clear, stroke: content._uiColor.map { Color($0) } ?? Color.black, style: style)
-        view.strokePaint = content._gradientPaint
-        return view
+        StrokeShapeView(shape: self, style: content, strokeStyle: style, fill: Color.clear)
     }
     public func offset(x: CGFloat = 0, y: CGFloat = 0) -> OffsetShape<Self> {
         OffsetShape(shape: self, offset: CGSize(width: x, height: y))
@@ -164,4 +159,13 @@ public struct EquatableView<Content: View & Equatable>: View, PrimitiveView, Gro
 
 extension View where Self: Equatable {
     public func equatable() -> EquatableView<Self> { EquatableView(content: self) }
+}
+
+extension InsettableShape {
+    public func strokeBorder<S: ShapeStyle>(_ content: S, lineWidth: CGFloat = 1) -> some View {
+        inset(by: lineWidth / 2).stroke(content, lineWidth: lineWidth)
+    }
+    public func strokeBorder<S: ShapeStyle>(_ content: S, style: StrokeStyle) -> some View {
+        inset(by: style.lineWidth / 2).stroke(content, style: style)
+    }
 }

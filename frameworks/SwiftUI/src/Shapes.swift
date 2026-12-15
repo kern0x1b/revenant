@@ -134,35 +134,37 @@ extension Shape {
     public typealias Body = Never
     public var body: Never { neverBody(Self.self) }
 
-    public func fill(_ color: Color) -> some View { _ShapeView(shape: self, fill: color, stroke: nil, style: StrokeStyle(lineWidth: 0)) }
-    public func fill() -> some View { _ShapeView(shape: self, fill: nil, stroke: nil, style: StrokeStyle(lineWidth: 0)) }
-    public func stroke(_ color: Color, lineWidth: CGFloat = 1) -> some View {
-        _ShapeView(shape: self, fill: Color.clear, stroke: color, style: StrokeStyle(lineWidth: lineWidth))
-    }
-    public func stroke(_ color: Color, style: StrokeStyle) -> some View {
-        _ShapeView(shape: self, fill: Color.clear, stroke: color, style: style)
-    }
-    public func strokeBorder(_ color: Color, lineWidth: CGFloat = 1) -> some View {
-        _ShapeView(shape: self, fill: Color.clear, stroke: color, style: StrokeStyle(lineWidth: lineWidth), inside: true)
-    }
-    public func strokeBorder(_ color: Color, style: StrokeStyle) -> some View {
-        _ShapeView(shape: self, fill: Color.clear, stroke: color, style: style, inside: true)
-    }
 }
 
-public struct _ShapeView<Content: Shape>: View, PrimitiveView {
+public struct _ShapeView<Content: Shape, Style: ShapeStyle>: View, PrimitiveView {
     public typealias Body = Never
     public var body: Never { neverBody(Self.self) }
     let shape: Content
-    let fill: Color?
-    let stroke: Color?
-    let style: StrokeStyle
-    var inside = false
-    var fillPaint: _GradientPaint?
-    var strokePaint: _GradientPaint?
-    var shadow: ShadowStyle?
-    var lineWidth: CGFloat { style.lineWidth }
+    let style: Style
+    let fillStyle: FillStyle
     func makeNode(_ env: EnvironmentValues) -> Node { let n = ShapeNode(); n.update(self, env); return n }
+}
+
+public struct _StrokedShape<Content: Shape>: Shape {
+    let shape: Content
+    let style: StrokeStyle
+    public func path(in rect: CGRect) -> Path { shape.path(in: rect).strokedPath(style) }
+    public func sizeThatFits(_ proposal: ProposedViewSize) -> CGSize { shape.sizeThatFits(proposal) }
+}
+
+public struct StrokeShapeView<Content: Shape, Style: ShapeStyle, Fill: ShapeStyle>: View, PrimitiveView {
+    public typealias Body = Never
+    public var body: Never { neverBody(Self.self) }
+    let shape: Content
+    let style: Style
+    let strokeStyle: StrokeStyle
+    let fill: Fill
+    func makeNode(_ env: EnvironmentValues) -> Node {
+        SwiftUI.makeNode(ZStack {
+            _ShapeView(shape: shape, style: fill, fillStyle: FillStyle())
+            _ShapeView(shape: _StrokedShape(shape: shape, style: strokeStyle), style: style, fillStyle: FillStyle())
+        }, env)
+    }
 }
 
 protocol ShapeViewLike {
@@ -174,17 +176,19 @@ protocol ShapeViewLike {
     var strokeInside: Bool { get }
     var paints: (_GradientPaint?, _GradientPaint?) { get }
     var shapeShadow: ShadowStyle? { get }
+    var fillsEvenOdd: Bool { get }
 }
 
 extension _ShapeView: ShapeViewLike {
     var shapeValue: any Shape { shape }
-    var fillColor: Color? { fill }
-    var strokeColor: Color? { stroke }
-    var strokeWidth: CGFloat { lineWidth }
-    var strokeStyle: StrokeStyle { style }
-    var strokeInside: Bool { inside }
-    var paints: (_GradientPaint?, _GradientPaint?) { (fillPaint, strokePaint) }
-    var shapeShadow: ShadowStyle? { shadow }
+    var fillColor: Color? { style._uiColor.map { Color($0) } ?? (style._gradientPaint == nil ? Color.black : nil) }
+    var strokeColor: Color? { nil }
+    var strokeWidth: CGFloat { 0 }
+    var strokeStyle: StrokeStyle { StrokeStyle(lineWidth: 0) }
+    var strokeInside: Bool { false }
+    var paints: (_GradientPaint?, _GradientPaint?) { (style._gradientPaint, nil) }
+    var shapeShadow: ShadowStyle? { style._shadowStyle }
+    var fillsEvenOdd: Bool { fillStyle.isEOFilled }
 }
 
 final class ShapeNode: LayoutNode {
@@ -227,6 +231,7 @@ final class ShapeNode: LayoutNode {
             lineWidth = 0
         }
         shapeLayer.fillColor = fill?.cgColor
+        shapeLayer.fillRule = (view as? ShapeViewLike)?.fillsEvenOdd == true ? .evenOdd : .nonZero
         shapeLayer.strokeColor = stroke?.cgColor
         shapeLayer.lineWidth = lineWidth
         let style = (view as? ShapeViewLike)?.strokeStyle ?? StrokeStyle(lineWidth: lineWidth)
