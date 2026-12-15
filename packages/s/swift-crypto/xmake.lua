@@ -132,7 +132,7 @@ package("swift-crypto")
             os.mkdir(path.join(swiftmods, name .. ".swiftmodule"))
             return path.join(swiftmods, name .. ".swiftmodule", package:arch() .. "-apple-ios.swiftmodule")
         end
-        local swiftargv = swift.runtime_flags({architecture = package:arch(), deployment = minimum, sdk = sdk, resources = resources,
+        local swiftargv = swift.runtime_flags({architecture = package:arch(), deployment = minimum, availability = toolchain:config("availability"), sdk = sdk, resources = resources,
                                                module = "CryptoBoringWrapper"})
         table.join2(swiftargv, swiftflags)
         local wrapper = {}
@@ -149,7 +149,7 @@ package("swift-crypto")
             table.insert(crypto, file)
         end
         table.sort(crypto)
-        local cargv = swift.runtime_flags({architecture = package:arch(), deployment = minimum, sdk = sdk, resources = resources,
+        local cargv = swift.runtime_flags({architecture = package:arch(), deployment = minimum, availability = toolchain:config("availability"), sdk = sdk, resources = resources,
                                            module = main})
         table.join2(cargv, swiftflags, evolution and {"-enable-library-evolution"} or {})
         table.join2(cargv, {"-module-name", main, "-I", swiftmods, "-emit-module", "-emit-module-path",
@@ -169,7 +169,7 @@ package("swift-crypto")
         local asn1flags = {"-enable-upcoming-feature", "MemberImportVisibility", "-enable-upcoming-feature", "ExistentialAny",
                            "-package-name", "swift-asn1", "-swift-version", "6", "-O", "-module-cache-path", path.join(objects, "modulecache")}
         table.join2(asn1flags, overlays)
-        local asn1argv = swift.runtime_flags({architecture = package:arch(), deployment = minimum, sdk = sdk, resources = resources,
+        local asn1argv = swift.runtime_flags({architecture = package:arch(), deployment = minimum, availability = toolchain:config("availability"), sdk = sdk, resources = resources,
                                               module = "SwiftASN1"})
         table.join2(asn1argv, asn1flags, {"-c", "-module-name", "SwiftASN1", "-emit-module", "-emit-module-path",
                     swiftmodule_path("SwiftASN1")}, swiftfiles(path.join(asn1tree, "Sources", "SwiftASN1")),
@@ -182,7 +182,7 @@ package("swift-crypto")
                         "-o", path.join(objects, "SwiftASN1.o"), path.join(swiftmods, "SwiftASN1.raw.o")})
 
         for _, module in ipairs(evolution and {} or {"CryptoExtras", "_CryptoExtras"}) do
-            local argv = swift.runtime_flags({architecture = package:arch(), deployment = minimum, sdk = sdk, resources = resources,
+            local argv = swift.runtime_flags({architecture = package:arch(), deployment = minimum, availability = toolchain:config("availability"), sdk = sdk, resources = resources,
                                               module = module})
             table.join2(argv, swiftflags)
             table.join2(argv, {"-module-name", module, "-I", swiftmods, "-emit-module", "-emit-module-path",

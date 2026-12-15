@@ -279,7 +279,7 @@ it fails to compile against the backport rather than running with a fake:
 - `CoreText` `CTFontManagerCreateFontDescriptorsFromURL` (iOS 7; `revenant_CTFontManagerCreateFontDescriptorsFromURL` in
   `frameworks/Backports/src/CoreText/RevenantFontDescriptors.m`): the descriptor of the first font in the file at the URL, as one retained
   array, or NULL when the file is not a font. Swift reaches it through `@_silgen_name` in
-  `frameworks/ReactNative/src/expo/RevenantFontBackport.swift`. Host test `CoreTextBackports_font_descriptors_test`.
+  `react-native:src/expo/RevenantFontBackport.swift`. Host test `CoreTextBackports_font_descriptors_test`.
 - `Network` (`swiftNetwork`, wrapper `revenant@network`): `NWConnection` over TCP and UDP POSIX sockets on the queue it
   starts on, `NWPathMonitor` over `SCNetworkReachability`, and `NWEndpoint` with the address types. A refused TCP connect
   goes to `waiting`, as on iOS. `NWListener` accepts over BSD sockets and a dispatch source, and `NWProtocolTCP.Options`
