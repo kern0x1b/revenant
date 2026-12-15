@@ -17,7 +17,7 @@ package("libsql")
         local TRIPLE = "armv7-apple-ios6"
 
         local function spec()
-            return path.join(import("revenant.data", {anonymous = true}).src("rust"), TRIPLE .. ".json")
+            return path.join(import("@addon.toolchain.revenant.data", {anonymous = true}).src("rust"), TRIPLE .. ".json")
         end
 
         local function cflags(toolchain)
@@ -88,7 +88,7 @@ package("libsql")
             raise("libsql package requires armv7 iOS 6.0 toolchain configuration")
         end
 
-        local own_home = import("revenant.rust", {anonymous = true}).home(cargo_home, path.join(package:builddir(), "cargo-home"))
+        local own_home = import("@addon.toolchain.revenant.rust", {anonymous = true}).home(cargo_home, path.join(package:builddir(), "cargo-home"))
         local env = environment(bin, own_home, toolchain, {})
         os.vrunv(path.join(bin, "cargo"), args, {envs = env, curdir = crate_path})
 

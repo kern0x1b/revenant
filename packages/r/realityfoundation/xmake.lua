@@ -7,7 +7,7 @@ package("realityfoundation")
 
 
     on_load("iphoneos", function (package)
-        local deployment = import("revenant.apple.architectures", {anonymous = true}).package_deployment(package)
+        local deployment = import("@addon.toolchain.revenant.apple.architectures", {anonymous = true}).package_deployment(package)
         if tonumber(deployment:match("^(%d+)")) < 8 then
             raise("realityfoundation is not yet backported to iOS below 8, and this build targets iOS %s: its SceneKit part is open, see the open gaps in frameworks/Backports/README.md", deployment)
         end
@@ -18,6 +18,6 @@ package("realityfoundation")
 
     on_install("iphoneos", function (package)
         local root = path.translate(path.join(package:scriptdir(), "..", "..", ".."))
-        import("revenant.apple.wrapper", {anonymous = true}).install(package, {root = root,
+        import("@addon.toolchain.revenant.apple.wrapper", {anonymous = true}).install(package, {root = root,
             includes = {path.join(root, "frameworks", "Backports", "src", "Swift")}, targets = {"swiftRealityFoundation"}, modules = true})
     end)

@@ -1,5 +1,5 @@
 local override = os.getenv("REVENANT_TOOLCHAIN")
-local pinned = "2b60eb769aa61e286d88893e7472c7849e7bca35"
+local pinned = "c79cd7ce2a5fc20c7aff867cf231583c135d7f08"
 
 if override then
     add_repositories("toolchain-index " .. path.absolute(override))

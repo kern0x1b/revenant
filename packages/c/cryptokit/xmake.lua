@@ -23,11 +23,11 @@ package("cryptokit")
             "    add_values(\"swift.flags\", \"-module-cache-path\", \"" .. modules .. "\")",
             "target_end()",
             ""}, "\n"))
-        local lines = package:config("shared") and import("revenant.apple.shared_requires", {anonymous = true}).lines(package:config("apple_sdk")) or nil
-        import("revenant.apple.wrapper", {anonymous = true}).install(package, {root = root, lines = lines,
+        local lines = package:config("shared") and import("@addon.toolchain.revenant.apple.shared_requires", {anonymous = true}).lines(package:config("apple_sdk")) or nil
+        import("@addon.toolchain.revenant.apple.wrapper", {anonymous = true}).install(package, {root = root, lines = lines,
             includes = {path.join(root, "frameworks", "Backports", "src", "Swift"), extra}, targets = {"swiftCryptoKit"}, modules = true})
         if package:config("shared") then
-            import("revenant.apple.shared_library", {anonymous = true}).publish(package, {kind = "cryptokit",
+            import("@addon.toolchain.revenant.apple.shared_library", {anonymous = true}).publish(package, {kind = "cryptokit",
                 library = path.join(package:installdir("lib"), "libswiftCryptoKit.dylib"), title = "CryptoKit",
                 description = "libswiftCryptoKit.dylib of one build of Revenant's revenant@cryptokit,",
                 needs = {kind = "swift-crypto", package = package:dep("swift-crypto")}})

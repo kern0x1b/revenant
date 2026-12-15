@@ -14,7 +14,7 @@ package("libwebp")
     add_configs("revision", {description = "Raised when the install script changes, since the script is not part of the install path.", default = "1", readonly = true})
 
     on_install("iphoneos", function (package)
-        local cmake = import("revenant.apple.cmake", {anonymous = true})
+        local cmake = import("@addon.toolchain.revenant.apple.cmake", {anonymous = true})
         local configs = {}
         for _, tool in ipairs({"ANIM_UTILS", "CWEBP", "DWEBP", "GIF2WEBP", "IMG2WEBP", "VWEBP", "WEBPINFO", "WEBPMUX", "EXTRAS"}) do
             table.insert(configs, "-DWEBP_BUILD_" .. tool .. "=OFF")
