@@ -84,7 +84,7 @@ reason. A flat-namespace import, an ordinal that names no library, or a library 
 cache does not hold is rejected too. Only a rejected import needs a decision: a device
 check that shows the device resolves it, then `frameworks/WebKit/tools/symbol_check.lua --pin`,
 so the baseline records it. The judgement is `import_verdicts` in
-`toolchain/modules/revenant/apple/dyld.lua`. `xmake l -P . frameworks/WebKit/tests/gate/symbols_test.lua`
+`toolchain:modules/revenant/apple/dyld.lua`. `xmake l -P . frameworks/WebKit/tests/gate/symbols_test.lua`
 tests it on fixtures and needs `REVENANT_LD64` set to the `bin/ld` of the
 `revenant@ld64` package.
 

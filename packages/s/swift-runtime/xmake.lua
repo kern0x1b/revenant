@@ -17,7 +17,7 @@ package("swift-runtime")
     add_resources("6.4.0", "uikit", "https://github.com/revenant-ios/swift/archive/2747f783c253cafd3ceec914a4e91c809f093e36.tar.gz",
                   "fa740dc578ff9bbcec7b592b57f0e573fb3e07a051ca5155e649be9b2e7e2952")
 
-    add_deps("revenant@swift 6.4.0", {alias = "swift", host = true, private = true, system = false})
+    add_deps("toolchain@swift 6.4.0", {alias = "swift", host = true, private = true, system = false})
 
     local renamed = {"clock_gettime", "clock_getres", "dispatch_get_global_queue", "memset_s", "os_system_version_get_current_version"}
 
@@ -67,7 +67,7 @@ for position in [-margin, -1, 0, 1, 2, 3, 4, payload.count + margin - 1] {
         local minimum = import("revenant.apple.architectures", {anonymous = true}).deployment(package:arch(), toolchain:config("minimum"))
         local imports = import("revenant.apple.firmware_pins", {anonymous = true}).pinned_firmware(package:arch(), minimum)
         if imports then
-            package:add("deps", "revenant@iphoneos-firmware " .. imports, {alias = "iphoneos-firmware", host = true, private = true})
+            package:add("deps", "toolchain@iphoneos-firmware " .. imports, {alias = "iphoneos-firmware", host = true, private = true})
         end
         package:add("deps", "revenant@apple-compat", {alias = "apple-compat", configs = {apple_sdk = sdk}})
         package:add("deps", "revenant@libcxx", {alias = "libcxx"})
@@ -99,7 +99,7 @@ for position in [-margin, -1, 0, 1, 2, 3, 4, payload.count + margin - 1] {
         local gyb = import("revenant.apple.gyb", {anonymous = true})
         local cmake = import("revenant.apple.cmake", {anonymous = true})
         local compat = import("revenant.apple.compat", {anonymous = true})
-        local compiler = assert(package:dep("swift"), "the runtime is built with revenant@swift")
+        local compiler = assert(package:dep("swift"), "the runtime is built with toolchain@swift")
         if compiler:version_str() ~= package:version_str() then
             raise("swift-runtime %s is built with the compiler of Swift %s: a runtime and the compiler it is built with name one Swift version", package:version_str(), compiler:version_str())
         end
@@ -419,7 +419,7 @@ for position in [-margin, -1, 0, 1, 2, 3, 4, payload.count + margin - 1] {
                 os.vcp(header, installed_shims .. "/")
             end
             os.vcp(path.join(overlays, "stdlib", "public", "SwiftShims", "FoundationShimSupport.h"), installed_shims .. "/")
-            local revenant_overlay = path.join(package:scriptdir(), "..", "..", "..", "toolchain", "src", "swift-runtime", "overlay")
+            local revenant_overlay = path.join(package:scriptdir(), "..", "..", "..", "frameworks", "SwiftRuntime", "src", "swift-runtime", "overlay")
             if not arm64 then
                 import("revenant.apple.lowered", {anonymous = true}).lower_swift_overlay_folder(uikit, "AVFoundation", nil, lookup_check.note)
                 os.vcp(path.join(uikit, "stdlib", "public", "SwiftShims", "UIKitOverlayShims.h"), installed_shims .. "/")
@@ -514,16 +514,16 @@ for position in [-margin, -1, 0, 1, 2, 3, 4, payload.count + margin - 1] {
             end
 
             local foundation = path.join(overlays, "stdlib", "public", "Darwin", "Foundation")
-            local presentation_intent = path.join(package:scriptdir(), "..", "..", "..", "toolchain", "src", "swift-runtime", "overlay", "Foundation", "PresentationIntent.swift")
-            local locale_language = path.join(package:scriptdir(), "..", "..", "..", "toolchain", "src", "swift-runtime", "overlay", "Foundation", "LocaleLanguage.swift")
-            local attributed_string_markdown = path.join(package:scriptdir(), "..", "..", "..", "toolchain", "src", "swift-runtime", "overlay", "Foundation", "AttributedStringMarkdown.swift")
-            local date_format_style = path.join(package:scriptdir(), "..", "..", "..", "toolchain", "src", "swift-runtime", "overlay", "Foundation", "DateFormatStyle.swift")
-            local url_session_web_socket_task = path.join(package:scriptdir(), "..", "..", "..", "toolchain", "src", "swift-runtime", "overlay", "Foundation", "URLSessionWebSocketTask.swift")
-            local url_percent_encoded = path.join(package:scriptdir(), "..", "..", "..", "toolchain", "src", "swift-runtime", "overlay", "Foundation", "URLPercentEncoded.swift")
-            local url_components_encoded = path.join(package:scriptdir(), "..", "..", "..", "toolchain", "src", "swift-runtime", "overlay", "Foundation", "URLComponentsEncoded.swift")
-            local url_directories = path.join(package:scriptdir(), "..", "..", "..", "toolchain", "src", "swift-runtime", "overlay", "Foundation", "URLDirectories.swift")
-            local url_invalid_characters = path.join(package:scriptdir(), "..", "..", "..", "toolchain", "src", "swift-runtime", "overlay", "Foundation", "URLInvalidCharacters.swift")
-            local file_handle = path.join(package:scriptdir(), "..", "..", "..", "toolchain", "src", "swift-runtime", "overlay", "Foundation", "FileHandle.swift")
+            local presentation_intent = path.join(package:scriptdir(), "..", "..", "..", "frameworks", "SwiftRuntime", "src", "swift-runtime", "overlay", "Foundation", "PresentationIntent.swift")
+            local locale_language = path.join(package:scriptdir(), "..", "..", "..", "frameworks", "SwiftRuntime", "src", "swift-runtime", "overlay", "Foundation", "LocaleLanguage.swift")
+            local attributed_string_markdown = path.join(package:scriptdir(), "..", "..", "..", "frameworks", "SwiftRuntime", "src", "swift-runtime", "overlay", "Foundation", "AttributedStringMarkdown.swift")
+            local date_format_style = path.join(package:scriptdir(), "..", "..", "..", "frameworks", "SwiftRuntime", "src", "swift-runtime", "overlay", "Foundation", "DateFormatStyle.swift")
+            local url_session_web_socket_task = path.join(package:scriptdir(), "..", "..", "..", "frameworks", "SwiftRuntime", "src", "swift-runtime", "overlay", "Foundation", "URLSessionWebSocketTask.swift")
+            local url_percent_encoded = path.join(package:scriptdir(), "..", "..", "..", "frameworks", "SwiftRuntime", "src", "swift-runtime", "overlay", "Foundation", "URLPercentEncoded.swift")
+            local url_components_encoded = path.join(package:scriptdir(), "..", "..", "..", "frameworks", "SwiftRuntime", "src", "swift-runtime", "overlay", "Foundation", "URLComponentsEncoded.swift")
+            local url_directories = path.join(package:scriptdir(), "..", "..", "..", "frameworks", "SwiftRuntime", "src", "swift-runtime", "overlay", "Foundation", "URLDirectories.swift")
+            local url_invalid_characters = path.join(package:scriptdir(), "..", "..", "..", "frameworks", "SwiftRuntime", "src", "swift-runtime", "overlay", "Foundation", "URLInvalidCharacters.swift")
+            local file_handle = path.join(package:scriptdir(), "..", "..", "..", "frameworks", "SwiftRuntime", "src", "swift-runtime", "overlay", "Foundation", "FileHandle.swift")
             local values = expand(path.join(foundation, "NSValue.swift.gyb"), path.join(generated, "NSValue.swift"))
             local foundation_objects = {}
             for _, file in ipairs({"DataThunks.m", "BundleLookup.mm"}) do
@@ -815,7 +815,7 @@ for position in [-margin, -1, 0, 1, 2, 3, 4, payload.count + margin - 1] {
 
         local minimum = toolchain:config("deployment")
         local firmware = import("revenant.apple.firmware", {anonymous = true})
-        local pinned = package:dep("iphoneos-firmware") or raise("the imports of the %s runtime for iOS %s are checked against the libraries of that release, and no %s firmware of iOS %s is pinned in toolchain/modules/revenant/apple/firmware_pins.lua", package:arch(), minimum, package:arch(), minimum)
+        local pinned = package:dep("iphoneos-firmware") or raise("the imports of the %s runtime for iOS %s are checked against the libraries of that release, and no %s firmware of iOS %s is pinned in the toolchain's firmware pins (module revenant.apple.firmware_pins)", package:arch(), minimum, package:arch(), minimum)
         local cachefile = firmware.shared_cache(firmware.rootfs(pinned), package:arch())
         local cache = dyld.load(cachefile)
         local differs = import("revenant.apple.runtime_guards", {anonymous = true}).compare(found, {
@@ -836,7 +836,7 @@ for position in [-margin, -1, 0, 1, 2, 3, 4, payload.count + margin - 1] {
         assert(exported:find("%s_" .. package:data("mark") .. "%s"),
                "libswiftCore.dylib does not carry the mark of the build it is, so a program could be linked against another")
 
-        local compiler = assert(package:dep("swift"), "the runtime is built with revenant@swift")
+        local compiler = assert(package:dep("swift"), "the runtime is built with toolchain@swift")
         local source = os.tmpfile() .. ".swift"
         io.writefile(source, "import Darwin\nimport Synchronization\npublic func held() -> Int32 { return Darwin.getpid() }\n")
         local _, loaded = os.iorunv(path.join(compiler:installdir("bin"), "swiftc"),

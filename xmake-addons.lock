@@ -2,6 +2,14 @@
     __meta__ = {
         version = "1.0"
     },
+    toolchain = {
+        repo = {
+            branch = "addon-index-0.8.23",
+            commit = "e3f15ead6c991cc4c5e0893964573c377eeb9d9e",
+            url = "https://github.com/revenant-ios/toolchain.git"
+        },
+        version = "58a38f9032bc0732cdd5dbff5d3ca57ded362f8e"
+    },
     ["xmake-luals"] = {
         repo = {
             commit = "03564d0a12829965317ce34ada021518531b2e5b",

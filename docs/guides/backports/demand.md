@@ -52,7 +52,7 @@ of `--objects` add what the first two do not name. A component whose sources are
 (`frameworks/SwiftUI/src`), and its framework and types are counted as `component`.
 
 The iOS 6.1.3 system is the dyld shared cache of the `iphoneos-firmware` package for 6.1.3 (`firmware.cache_of` in
-`toolchain/modules/revenant/apple/firmware.lua`), read through `apple.dyld`. Classes, C
+`toolchain:modules/revenant/apple/firmware.lua`), read through `apple.dyld`. Classes, C
 functions and global variables are checked there, by the cache's export table, which holds the exports of every library
 in it: a symbol counts as present when some library on iOS 6.1.3 exports it, whichever framework the SDK names as its
 owner. The cache wins over the SDK's annotation: a class the cache exports is present even when its SDK declaration says

@@ -10,7 +10,7 @@ package("rellume")
 
     add_deps("revenant@farmdec 2022.02.08", {alias = "farmdec"})
     on_load(function (package)
-        package:add("deps", "revenant@llvm " .. package:config("llvm"), {alias = "llvm"})
+        package:add("deps", "toolchain@llvm " .. package:config("llvm"), {alias = "llvm"})
     end)
     add_configs("shared", {description = "Build rellume as a shared library, which its licence asks of a program that links it.", default = true, type = "boolean", readonly = true})
     add_links("rellume")

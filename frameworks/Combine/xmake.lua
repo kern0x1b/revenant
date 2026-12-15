@@ -9,7 +9,7 @@ if is_plat("iphoneos") then
         add_requires("revenant@libcxx", {alias = "libcxx"})
     end
     add_requires("revenant@combine", {alias = "combine"})
-    add_requires("revenant@swift 6.4.0", {alias = "swift", host = true, system = false})
+    add_requires("toolchain@swift 6.4.0", {alias = "swift", host = true, system = false})
 
     local function sources(target, ...)
         return path.join(target:pkg("combine"):installdir(), "src", ...)

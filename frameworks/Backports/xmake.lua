@@ -24,8 +24,8 @@ includes("tools/library_list.lua")
 includes("tools/subset.lua")
 local LIBRARIES = backports_subset(backports_libraries(), SELECTED)
 
-add_requires("revenant@iphoneos-firmware 6.0+iPod4.1", {alias = "iphoneos-firmware-armv7-6.0", host = true})
-add_requires("revenant@iphoneos-firmware 6.1.3+iPhone4.1", {alias = "iphoneos-firmware-armv7-6.1.3", host = true})
+add_requires("toolchain@iphoneos-firmware 6.0+iPod4.1", {alias = "iphoneos-firmware-armv7-6.0", host = true})
+add_requires("toolchain@iphoneos-firmware 6.1.3+iPhone4.1", {alias = "iphoneos-firmware-armv7-6.1.3", host = true})
 
 if is_plat("iphoneos") then
     for _, package in ipairs(backports_requires(LIBRARIES)) do
@@ -295,7 +295,7 @@ if not is_plat("iphoneos") and is_arch("arm64", "x86_64") then
 end
 
 if not is_plat("iphoneos") then
-    add_requires("revenant@iphoneos-sdk 26.2", {alias = "iphoneos-sdk", system = false})
+    add_requires("toolchain@iphoneos-sdk 26.2", {alias = "iphoneos-sdk", system = false})
     add_requires("revenant@boringssl", {alias = "boringssl", system = false})
 end
 
@@ -387,7 +387,7 @@ if get_config("tests") == "device" and not is_plat("iphoneos") then
     backports_tests("backports_firmware", {devicereads = "device_reads_test.lua"})
 end
 
--- air2es needs revenant@llvm with its libraries, so its check is declared where `--air2es=y` builds it.
+-- air2es needs toolchain@llvm with its libraries, so its check is declared where `--air2es=y` builds it.
 if not is_plat("iphoneos") and has_config("air2es") then
     backports_tests("backports_air2es", {air2es = "air2es_test.lua"})
 end
@@ -402,7 +402,7 @@ local RUNTIME_LINKS = table.join(RUNTIME_DIRECT, {"CoreFoundationBackports", "Co
 
 if is_plat("iphoneos") and get_config("tests") == "device" and not SELECTED then
     add_requires("revenant@emulator-guest", {alias = "emulator-guest"})
-    add_requires("revenant@emulator", {alias = "emulator"})
+    add_requires("toolchain@emulator", {alias = "emulator"})
 
     target("backports_runtime_app")
         set_kind("binary")
@@ -573,13 +573,13 @@ if is_plat("iphoneos") and not SELECTED then
 end
 
 option("air2cpu", {default = false, showmenu = true,
-    description = "Build air2cpu, the host tool that turns the AIR of a Metal compute kernel into the C kernel table the Metal port reads. It reads LLVM IR, so it needs revenant@llvm with its libraries; the configure is not for iphoneos."})
+    description = "Build air2cpu, the host tool that turns the AIR of a Metal compute kernel into the C kernel table the Metal port reads. It reads LLVM IR, so it needs toolchain@llvm with its libraries; the configure is not for iphoneos."})
 
 option("air2es", {default = false, showmenu = true,
-    description = "Build air2es, the host tool that turns the AIR of a Metal render library into the OpenGL ES 2 folder (`<metallib>.es2/`) the Metal port loads. It reads LLVM IR, so it needs revenant@llvm with its libraries; the configure is not for iphoneos."})
+    description = "Build air2es, the host tool that turns the AIR of a Metal render library into the OpenGL ES 2 folder (`<metallib>.es2/`) the Metal port loads. It reads LLVM IR, so it needs toolchain@llvm with its libraries; the configure is not for iphoneos."})
 
 option("metal_toolchain", {default = false, showmenu = true,
-    description = "Install revenant@metal-toolchain, Apple's metal and metallib, which tools/metal_sampler_table.lua and tools/metal_corpus.lua run. REVENANT_METAL_TOOLCHAIN_DMG must name the exported MetalToolchain .dmg; the configure is not for iphoneos."})
+    description = "Install toolchain@metal-toolchain, Apple's metal and metallib, which tools/metal_sampler_table.lua and tools/metal_corpus.lua run. REVENANT_METAL_TOOLCHAIN_DMG must name the exported MetalToolchain .dmg; the configure is not for iphoneos."})
 
 option("shader_harness", {default = false, showmenu = true,
     description = "Build metal_shader_harness, which runs each shader of a metallib on the Mac's own Metal and its air2es GLSL on ANGLE, then compares the pixels. REVENANT_ANGLE_CEF must name the Libraries folder of the official Chromium Embedded Framework 144.0.15.0 minimal macOS arm64 bundle; its four ANGLE files are checked against ANGLE_PINS before the build copies them; the configure is not for iphoneos."})
@@ -592,7 +592,7 @@ local ANGLE_PINS = {
 }
 
 if not is_plat("iphoneos") and (has_config("air2cpu") or has_config("air2es")) then
-    add_requires("revenant@llvm 21.1.6", {alias = "llvm"})
+    add_requires("toolchain@llvm 21.1.6", {alias = "llvm"})
 end
 
 if not is_plat("iphoneos") and has_config("air2cpu") then
@@ -605,7 +605,7 @@ if not is_plat("iphoneos") and has_config("air2cpu") then
 end
 
 if not is_plat("iphoneos") and has_config("metal_toolchain") then
-    add_requires("revenant@metal-toolchain", {alias = "metal-toolchain", system = false})
+    add_requires("toolchain@metal-toolchain", {alias = "metal-toolchain", system = false})
 end
 
 if not is_plat("iphoneos") and has_config("air2es") then

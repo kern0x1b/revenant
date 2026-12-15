@@ -43,7 +43,7 @@ re-exported, whatever 6.1.3 holds: the deb writer refuses a re-export its framew
 
 ## The device import check
 
-The deb writer (`toolchain/modules/revenant/packaging.lua`, through `dyld.check`) judges every image it packs against the system
+The deb writer (`toolchain:modules/revenant/packaging.lua`, through `dyld.check`) judges every image it packs against the system
 libraries of the oldest release the target runs on. It refuses an image that imports a symbol that release does not
 export, or re-exports one from a framework that does not export it. The Backports libraries are packed by every deb that
 depends on them, so a fault in one of them stops the deb of an unrelated app. The error names the library, the symbol, the

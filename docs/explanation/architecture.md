@@ -4,11 +4,11 @@ revenant has three layers. Every top-level folder belongs to one of them, and ev
 
 ## The three layers
 
-**Components** are our code. Each component is a folder with its own `xmake.lua`, which defines its targets and its tests: `frameworks/<Framework>` (Backports, Combine, SwiftUI, WebKit), and the `src/` of `toolchain/`. The emulator, the recompiler and the firmware tools are components of the same kind in their own repositories, [revenant-ios/emulator](https://github.com/revenant-ios/emulator), [revenant-ios/recompiler](https://github.com/revenant-ios/recompiler) and [revenant-ios/firmware-tools](https://github.com/revenant-ios/firmware-tools): revenant takes each as a package pinned to one of its commits. A component builds its own sources and uses another component only through the build graph: `add_deps` for a target of the same checkout, or `add_packages` for a package. It never reaches into another component's folder by a path.
+**Components** are our code. Each component is a folder with its own `xmake.lua`, which defines its targets and its tests: `frameworks/<Framework>` (Backports, Combine, SwiftUI, WebKit), and the `src/` of `toolchain:`. The emulator, the recompiler and the firmware tools are components of the same kind in their own repositories, [revenant-ios/emulator](https://github.com/revenant-ios/emulator), [revenant-ios/recompiler](https://github.com/revenant-ios/recompiler) and [revenant-ios/firmware-tools](https://github.com/revenant-ios/firmware-tools): revenant takes each as a package pinned to one of its commits. A component builds its own sources and uses another component only through the build graph: `add_deps` for a target of the same checkout, or `add_packages` for a package. It never reaches into another component's folder by a path.
 
 **The package repository** holds external code and nothing else. A package is `packages/<letter>/<name>/`: the upstream by url and version or commit, our changes as `patches/` applied in order, and the build glue of an upstream that has no build files of its own (`port/`). The toolchain's inputs are packages too: llvm, swift, the iPhoneOS SDK, ld64 and the rest. 
 
-**The addon and the toolchain** are `toolchain/`, the xmake addon `revenant`. It holds the `apple-ios` toolchain, the rules that build an app, a daemon, a tweak, a library or Swift code, the checks that run against a built binary, and the `deb` and `emulate` plugins. Stock xmake installs it from the toolchain's own addon, made at extraction; inside the checkout, the root `pin.lua` includes `toolchain/` directly, and `REVENANT_TOOLCHAIN` names another location for it. Nested projects (the frameworks, the tools and the packages) take the toolchain through `pin.lua` too.
+**The addon and the toolchain** are `toolchain:`, the xmake addon `revenant`. It holds the `apple-ios` toolchain, the rules that build an app, a daemon, a tweak, a library or Swift code, the checks that run against a built binary, and the `deb` and `emulate` plugins. Stock xmake installs it from the toolchain's own addon, made at extraction; inside the checkout, the root `pin.lua` includes `toolchain:` directly, and `REVENANT_TOOLCHAIN` names another location for it. Nested projects (the frameworks, the tools and the packages) take the toolchain through `pin.lua` too.
 
 ## What each top-level folder is
 
@@ -19,13 +19,13 @@ revenant has three layers. Every top-level folder belongs to one of them, and ev
 | `xmake.lua`, `pin.lua` | | the one build graph, and the pin that takes the toolchain into it |
 | `docs/` | | all documentation, by kind and then by component |
 | `frameworks/` | components | our code |
-| `toolchain/` | addon | the addon `revenant`, and the `src/` of the tools and shims it builds |
+| `toolchain:` | addon | the addon `revenant`, and the `src/` of the tools and shims it builds |
 | `packages/` | package repository | external code, by letter and name |
 
 ## How it fits together
 
 ```
-  components (our code)     frameworks/*  toolchain/src/*
+  components (our code)     frameworks/*  toolchain:src/*
         |                   each folder: xmake.lua defines its targets
         |  add_deps (a target of this checkout)
         |  add_packages (a package, by name)
@@ -34,7 +34,7 @@ revenant has three layers. Every top-level folder belongs to one of them, and ev
         |
         |  add_requires("revenant@<name>")
         v
-  addon and toolchain       toolchain/: apple-ios toolchain, rules, checks, plugins
+  addon and toolchain       toolchain:: apple-ios toolchain, rules, checks, plugins
 ```
 
 ## How an outside project gets our libraries
@@ -56,7 +56,7 @@ add_packages("swiftui")
 
 The Backports libraries come as one package, `org.revenant.backports`, which `xmake deb -P .` writes; [the package guide](../guides/backports/package.md#what-the-package-holds) says what it holds.
 
-The toolchain does not attach the Backports to a project. An app built outside the checkout takes them by requiring the package itself, `add_requires("revenant@backports", {alias = "backports"})`, as `packages/s/swiftui/xmake.lua` and `frameworks/ReactNative/xmake.lua` do, and links the libraries it uses (for example `FoundationBackports`) from the package's links and link directories. The package is a shared package: packaging writes `org.revenant.backports` as a `Depends` of the app's deb when the binary records the library's path. The package builds only the libraries named by `REVENANT_BACKPORTS_LIBRARIES`, with the libraries they link from the same package. Packaging does not refuse the flat-namespace `NSURLComponents` and `NSURLQueryItem` references of the Swift Foundation overlay, so on iOS 6 an app that uses them needs FoundationBackports loaded at launch.
+The toolchain does not attach the Backports to a project. An app built outside the checkout takes them by requiring the package itself, `add_requires("revenant@backports", {alias = "backports"})`, as `packages/s/swiftui/xmake.lua` and `react-native:xmake.lua` do, and links the libraries it uses (for example `FoundationBackports`) from the package's links and link directories. The package is a shared package: packaging writes `org.revenant.backports` as a `Depends` of the app's deb when the binary records the library's path. The package builds only the libraries named by `REVENANT_BACKPORTS_LIBRARIES`, with the libraries they link from the same package. Packaging does not refuse the flat-namespace `NSURLComponents` and `NSURLQueryItem` references of the Swift Foundation overlay, so on iOS 6 an app that uses them needs FoundationBackports loaded at launch.
 
 ## Targets and packages
 
@@ -82,19 +82,19 @@ No tool checks these rules; review holds a change to them.
 - **Recipes.** `packages/<letter>/<name>/` holds `xmake.lua`, `patches/` (`.patch` files only) and `port/` (build files only: `project.lua`, `config.h`, Lua files and `.exp` lists, no folders).
 - **Scripts.** No tracked file ends in `.py`, and there is no shell script or `Makefile`. A file that starts with `#!` is not kept, and a maintainer script under a `DEBIAN/` folder is exempt.
 - **Tools and tests** are Lua, run as `xmake l -P . <script>` and `xmake test -P .`. A script that needs a system program calls it with `os.iorunv` or `os.execv`. No check reads this rule.
-- **Addon modules.** Outside `toolchain/`, a file imports an addon module as `import("revenant.<module>")`. Code inside `toolchain/` imports its own modules by path.
-- **Member helpers.** `toolchain/modules/revenant/member.lua`, imported as `revenant.member`, holds `root(folder, ...)`, `checkout(member_root, ...)` and `arguments(argv, flags)`. The `tools/lib/tree.lua` of a member (SwiftUI and WebKit have one) imports it as `shared`, keeps its own bindings and its member-specific functions, and delegates `arguments` to it. The helpers take the calling tool's folder as an argument, because a module under `toolchain/modules` cannot tell which member imported it. Every member uses these names, so they stay stable.
+- **Addon modules.** Outside `toolchain:`, a file imports an addon module as `import("revenant.<module>")`. Code inside `toolchain:` imports its own modules by path.
+- **Member helpers.** `toolchain:modules/revenant/member.lua`, imported as `revenant.member`, holds `root(folder, ...)`, `checkout(member_root, ...)` and `arguments(argv, flags)`. The `tools/lib/tree.lua` of a member (SwiftUI and WebKit have one) imports it as `shared`, keeps its own bindings and its member-specific functions, and delegates `arguments` to it. The helpers take the calling tool's folder as an argument, because a module under `toolchain:modules` cannot tell which member imported it. Every member uses these names, so they stay stable.
 
 ## Upstream builds
 
-A package builds an upstream with what the upstream ships for its own build: its build system (meson, autotools, cmake), its scripts in any language (Python, shell, perl) and the helper tools it documents. The package runs them through xmake's package tools, with the interpreters they need. `packages/d/dav1d` is a meson build (`package.tools.meson`), and Swift's `.gyb` templates are expanded by Swift's own `utils/gyb.py`, which `toolchain/modules/revenant/apple/gyb.lua` runs with python3.
+A package builds an upstream with what the upstream ships for its own build: its build system (meson, autotools, cmake), its scripts in any language (Python, shell, perl) and the helper tools it documents. The package runs them through xmake's package tools, with the interpreters they need. `packages/d/dav1d` is a meson build (`package.tools.meson`), and Swift's `.gyb` templates are expanded by Swift's own `utils/gyb.py`, which `toolchain:modules/revenant/apple/gyb.lua` runs with python3.
 
 The placement rules above still hold for what this repository writes itself: its tools, tests, build logic and local overlays are Lua, with no shell script and no Python of its own. A script of an upstream is not ported to Lua. An upstream that needs Python, perl or a shell needs it on the build machine, as it needs its other build tools.
 ## What is not converted yet
 
-- `webkit-engine` is the one recipe with no url that is not a thin wrapper of a component. Every other such recipe is one: `apple-compat`, the Swift backports, `swift-embedded` (its Swift module and Unicode tables are built by a target of `toolchain/src/swift-embedded`). The `webkit-engine` recipe in `packages/w/webkit-engine` builds the engine with CMake and reads `frameworks/WebKit/src/modules` and `src/compat` by path. It stays so until WebKit owns the engine build as a target and the recipe becomes a thin wrapper of it.
+- `webkit-engine` is the one recipe with no url that is not a thin wrapper of a component. Every other such recipe is one: `apple-compat`, the Swift backports, `swift-embedded` (its Swift module and Unicode tables are built by a target of `toolchain:src/swift-embedded`). The `webkit-engine` recipe in `packages/w/webkit-engine` builds the engine with CMake and reads `frameworks/WebKit/src/modules` and `src/compat` by path. It stays so until WebKit owns the engine build as a target and the recipe becomes a thin wrapper of it.
 - `metal-toolchain` installs Apple's `metal` and `metallib` from the exported toolchain image that `REVENANT_METAL_TOOLCHAIN_DMG` names, a file the user supplies.
-- `swift-runtime` is the one recipe that reaches into a component folder: it reads the Foundation overlays in `toolchain/src/swift-runtime/overlay` by a relative path. No other recipe does. The RealityFoundation, RealityKit, Spatial, CloudKit, WeatherKit, UniformTypeIdentifiers, CryptoKit and Network overlays are Swift targets of the Backports component, shared libraries built against the runtime with the runtime's own resource dir, and each has a thin wrapper package. The SceneKit apinotes merge the overlays need lives in `frameworks/Backports/tools/apinotes.lua`, and the Spatial `Float` twins are generated by the component's target from the Double sources.
+- `swift-runtime` is the one recipe that reaches into a component folder: it reads the Foundation overlays in `toolchain:src/swift-runtime/overlay` by a relative path. No other recipe does. The RealityFoundation, RealityKit, Spatial, CloudKit, WeatherKit, UniformTypeIdentifiers, CryptoKit and Network overlays are Swift targets of the Backports component, shared libraries built against the runtime with the runtime's own resource dir, and each has a thin wrapper package. The SceneKit apinotes merge the overlays need lives in `frameworks/Backports/tools/apinotes.lua`, and the Spatial `Float` twins are generated by the component's target from the Double sources.
 
 
 The swift rule installs the `.swiftmodule` of a static or a shared Swift target into `lib/swift/iphoneos`, so a wrapper of a Swift target hands its module to a consumer.

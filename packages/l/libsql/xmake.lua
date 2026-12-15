@@ -17,7 +17,7 @@ package("libsql")
         local TRIPLE = "armv7-apple-ios6"
 
         local function spec()
-            return path.join(os.projectdir(), "toolchain", "src", "rust", TRIPLE .. ".json")
+            return path.join(import("revenant.data", {anonymous = true}).src("rust"), TRIPLE .. ".json")
         end
 
         local function cflags(toolchain)
@@ -47,8 +47,8 @@ package("libsql")
 
         local rust_pkg = package:dep("rust")
         local envs = rust_pkg:envs() or {}
-        local bin = table.wrap(envs.REVENANT_RUST_BIN)[1] or raise("revenant@rust names no toolchain folder; reinstall it")
-        local cargo_home = table.wrap(envs.REVENANT_RUST_CARGO_HOME)[1] or raise("revenant@rust names no cargo home; reinstall it")
+        local bin = table.wrap(envs.REVENANT_RUST_BIN)[1] or raise("toolchain@rust names no toolchain folder; reinstall it")
+        local cargo_home = table.wrap(envs.REVENANT_RUST_CARGO_HOME)[1] or raise("toolchain@rust names no cargo home; reinstall it")
 
         local crate_name = package:config("crate")
         local crate_path = path.join(os.curdir(), crate_name)

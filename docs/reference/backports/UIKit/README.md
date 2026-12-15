@@ -30,7 +30,7 @@ not part of it, and neither are the types its payloads point at (`UITextFormatti
 `git diff` against the commit before it, because the series applies in order, and a diff taken against a base the
 branch has already changed would apply at an offset.
 
-**Availability of `UIPointerEffect`.** The Swift declarations in `toolchain/src/swift-runtime/overlay/UIKit/UIKitPointer.swift`
+**Availability of `UIPointerEffect`.** The Swift declarations in `toolchain:src/swift-runtime/overlay/UIKit/UIKitPointer.swift`
 carry `@available(iOS 13.4, *)`. The Objective-C header of the SDK marks the type `API_AVAILABLE(ios(13.0))`, and the
 Objective-C side is rewritten by the header rules in `frameworks/Backports/modules/revenant/apple/lowered.lua` (the `UIPointerEffect` entries add
 the `automatic`, `highlight`, `lift` and `hover` constructors and drop the availability mark on the enum). Without that rewrite a
@@ -40,7 +40,7 @@ program built for iOS 6 cannot name the type.
 implemented by the backports, and the lowered headers carry no release mark for them, so the Swift files name their
 types freely. They never name the classes themselves: a message to the class, an array of its instances or a cast to its
 type makes Swift emit a strong reference to `_OBJC_CLASS_$_<name>`, and iOS 6's UIKit does not export it, so the overlay
-library would not load in a program that does not link the backports. `toolchain/src/swift-runtime/overlay/UIKit/RevenantUIKitOverlayShims.h`
+library would not load in a program that does not link the backports. `toolchain:src/swift-runtime/overlay/UIKit/RevenantUIKitOverlayShims.h`
 looks each class up with `NSClassFromString`; the slider's ticks cross as untyped objects with accessor functions. A program
 that builds one of them without the backports stops with a message that says so. `apple.runtime_guards` records no row for
 them, because the library imports no such symbol, weak or strong. To check a change to these files, compile them with

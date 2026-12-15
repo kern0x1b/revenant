@@ -14,7 +14,7 @@ package("network")
         assert(not package:config("evolution") or package:is_arch("arm64"), "network with evolution is an arm64 guest build")
         package:add("deps", "revenant@swift-runtime", {alias = "swift-runtime", configs = {library_evolution = package:config("evolution") or nil}})
         if package:config("evolution") then
-            package:add("deps", "revenant@ld64", {alias = "ld64"})
+            package:add("deps", "toolchain@ld64", {alias = "ld64"})
             package:add("linkdirs", "lib")
         end
         package:add("links", "swiftNetwork")
@@ -40,7 +40,7 @@ package("network")
             for _, name in ipairs(EVOLUTION_SOURCES) do
                 table.insert(sources, path.join(root, "frameworks", "Backports", "src", "Network", name .. ".swift"))
             end
-            local argv = swift.runtime_flags({architecture = package:arch(), deployment = "7.0", sdk = sdk, resources = resources, module = "Network"})
+            local argv = swift.runtime_flags({architecture = package:arch(), deployment = "7.0", availability = toolchain:config("availability"), sdk = sdk, resources = resources, module = "Network"})
             table.join2(argv, {"-swift-version", "5", "-parse-as-library", "-O", "-wmo", "-c", "-enable-library-evolution",
                                "-module-name", "Network", "-I", path.join(resources, "iphoneos"),
                                "-module-cache-path", path.join(objects, "modulecache"),

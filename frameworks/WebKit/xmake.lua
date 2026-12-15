@@ -11,7 +11,7 @@ includes("tests/packaging")
 local stubs = path.join(os.scriptdir(), "src", "compat", "stubs")
 local version = "0.1.0"
 
-add_requires("revenant@iphoneos-firmware 6.0+iPod4.1", {alias = "iphoneos-firmware-armv7-6.0", host = true})
+add_requires("toolchain@iphoneos-firmware 6.0+iPod4.1", {alias = "iphoneos-firmware-armv7-6.0", host = true})
 
 if is_plat("iphoneos") then
     add_requires("webkit-engine", {alias = "webkit-engine-prefixed", configs = {variant = "prefixed"}})
@@ -19,7 +19,7 @@ if is_plat("iphoneos") then
     add_requires("revenant@wasm3", {alias = "wasm3"})
     add_requires("revenant@openssl", {alias = "openssl"})
     add_requires("revenant@cacert", {alias = "cacert"})
-    add_requires("revenant@openssl-host 4.0.2", {alias = "openssl-host", host = true})
+    add_requires("toolchain@openssl-host 4.0.2", {alias = "openssl-host", host = true})
 
     add_cxflags("-mcpu=cortex-a9", "-mfpu=neon")
     add_defines("WEBKIT_IOS6_NO_READLINE")

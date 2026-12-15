@@ -5,5 +5,5 @@
     },
     "runtime.plugin": ".xmake/luals/plugin.lua",
     "runtime.pluginArgs": ["."],
-    "workspace.library": [".xmake/luals/library", "toolchain/modules"]
+    "workspace.library": [".xmake/luals/library"]
 }
