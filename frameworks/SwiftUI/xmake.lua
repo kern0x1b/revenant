@@ -222,7 +222,7 @@ if is_plat("macosx") then
         on_test(function (target, opt)
             local abi = import("check", {rootdir = path.join(os.scriptdir(), "tests", "abi"), anonymous = true})
             local workspace = import("revenant.workspace", {anonymous = true})
-            local swiftc = path.join(target:pkg("swiftui-abi-swift"):installdir(), "usr", "bin", "swiftc")
+            local swiftc = path.join(target:pkg("swiftui-abi-swift"):installdir("bin"), "swiftc")
             local sdk = path.join(target:pkg("swiftui-abi-sdk"):installdir(), "Developer.app", "Contents", "Developer", "Platforms", "iPhoneOS.platform", "Developer", "SDKs", "iPhoneOS26.2.sdk")
             local triple = "arm64e-apple-ios26.2"
             local output = workspace.run("swiftui", "abi", "module")
