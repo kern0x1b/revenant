@@ -216,9 +216,7 @@ for position in [-margin, -1, 0, 1, 2, 3, 4, payload.count + margin - 1] {
             gyb.expand(source, template, output, pointer_size)
             return output
         end
-        local archive = package:sourcedir()
-        os.mkdir(source)
-        os.vrunv("cp", {"-R", path.join(archive, "."), source})
+        os.vrunv("cp", {"-R", path.join(os.curdir(), "."), source})
         os.vrunv("cp", {"-R", path.join(compiler:installdir("share"), "swift-source", "."), source})
 
         io.writefile(path.join(source, "utils", "availability-macros.def"), swift.current_availability(source))
