@@ -1,5 +1,5 @@
 local USAGE = [==[usage: xmake l frameworks/SwiftUI/tests/abi/check.lua <swiftc> <triple> <sdk> <provider.a|.dylib|.tbd>...
-  Compiles probe.swift against the SDK's SwiftUI interface for the triple, lists the undefined SwiftUI, Observation,
+  Compiles probe.swift and styling.swift against the SDK's SwiftUI interface for the triple, lists the undefined SwiftUI, Observation,
   Foundation, os and Swift stdlib symbols it needs, and fails naming every one that no provider exports.]==]
 
 local workspace = import("revenant.workspace", {anonymous = true})
@@ -53,11 +53,15 @@ end
 function check(swiftc, triple, sdk, providers, output)
     local here = os.scriptdir()
     os.mkdir(output)
-    local object = path.join(output, "probe.o")
-    os.vrunv(swiftc, {"-target", triple, "-sdk", sdk, "-parse-as-library", "-emit-object", "-module-name", "ABIProbe",
-                      path.join(here, "probe.swift"), "-o", object})
-
-    local needed = names(os.iorunv("xcrun", {"nm", "-u", object}))
+    local needed = {}
+    for _, probe in ipairs({"probe.swift", "styling.swift"}) do
+        local object = path.join(output, path.basename(probe) .. ".o")
+        os.vrunv(swiftc, {"-target", triple, "-sdk", sdk, "-parse-as-library", "-emit-object", "-module-name", "ABIProbe",
+                          path.join(here, probe), "-o", object})
+        for name in pairs(names(os.iorunv("xcrun", {"nm", "-u", object}))) do
+            needed[name] = true
+        end
+    end
     local provided = {}
     for _, provider in ipairs(providers) do
         for name in pairs(exports(provider)) do
