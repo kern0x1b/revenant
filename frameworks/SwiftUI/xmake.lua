@@ -210,3 +210,32 @@ if is_plat("iphoneos") then
             return true
         end)
 end
+
+if is_plat("macosx") then
+    add_requires("toolchain@iphoneos-sdk 26.2", {alias = "swiftui-abi-sdk", host = true})
+    add_requires("toolchain@swift 6.4.0", {alias = "swiftui-abi-swift", host = true})
+    target("SwiftUIABIHost")
+        set_kind("phony")
+        set_default(false)
+        add_packages("swiftui-abi-sdk", "swiftui-abi-swift")
+        add_tests("host-interface")
+        on_test(function (target, opt)
+            local abi = import("check", {rootdir = path.join(os.scriptdir(), "tests", "abi"), anonymous = true})
+            local workspace = import("revenant.workspace", {anonymous = true})
+            local swiftc = path.join(target:pkg("swiftui-abi-swift"):installdir(), "usr", "bin", "swiftc")
+            local sdk = path.join(target:pkg("swiftui-abi-sdk"):installdir(), "Developer.app", "Contents", "Developer", "Platforms", "iPhoneOS.platform", "Developer", "SDKs", "iPhoneOS26.2.sdk")
+            local triple = "arm64e-apple-ios26.2"
+            local output = workspace.run("swiftui", "abi", "module")
+            os.mkdir(output)
+            local object = path.join(output, "SwiftUI.o")
+            os.vrunv(swiftc, table.join({"-c", "-wmo", "-target", triple, "-sdk", sdk, "-parse-as-library", "-enable-library-evolution", "-module-name", "SwiftUI", "-suppress-warnings", "-o", object}, os.files(path.join(os.scriptdir(), "src", "*.swift"))))
+            local providers = {object, path.join(sdk, "System", "Library", "Frameworks", "SwiftUI.framework", "SwiftUI.tbd"),
+                                path.join(sdk, "System", "Library", "Frameworks", "SwiftUICore.framework", "SwiftUICore.tbd"),
+                                path.join(sdk, "System", "Library", "Frameworks", "Foundation.framework", "Foundation.tbd")}
+            table.join2(providers, os.files(path.join(sdk, "usr", "lib", "swift", "*.tbd")))
+            table.join2(providers, os.files(path.join(sdk, "usr", "lib", "libobjc.tbd")))
+            table.join2(providers, os.files(path.join(sdk, "usr", "lib", "libSystem.tbd")))
+            abi.main(swiftc, triple, sdk, table.unpack(providers))
+            return true
+        end)
+end
