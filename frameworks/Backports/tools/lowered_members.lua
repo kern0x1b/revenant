@@ -1,4 +1,4 @@
-local lowered = import("revenant.apple.lowered", {anonymous = true})
+local lowered = import("@addon.toolchain.revenant.apple.lowered", {anonymous = true})
 local workspace = import("revenant.workspace", {anonymous = true})
 local byteorder = import("revenant.byteorder", {anonymous = true})
 local facts = import("facts", {rootdir = os.scriptdir(), anonymous = true})
