@@ -26,6 +26,17 @@ func stackSizes(_ axis: Axis, _ spacing: CGFloat, _ proposal: ProposedViewSize, 
     return sizes
 }
 
+public struct _HStackLayout: _VariadicView_UnaryViewRoot {
+    public var alignment: VerticalAlignment
+    public var spacing: CGFloat?
+    public init(alignment: VerticalAlignment = .center, spacing: CGFloat? = nil) { self.alignment = alignment; self.spacing = spacing }
+    public func body(children: _VariadicView_Children) -> some View {
+        HStack(alignment: alignment, spacing: spacing) {
+            ForEach(children.indices, id: \.self) { children[$0] }
+        }
+    }
+}
+
 public struct HStackLayout: Layout {
     public var alignment: VerticalAlignment
     public var spacing: CGFloat?
