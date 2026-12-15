@@ -210,19 +210,13 @@ for position in [-margin, -1, 0, 1, 2, 3, 4, payload.count + margin - 1] {
         end
         local install = path.join(package:installdir("lib"), "swift")
 
-        local source = path.absolute("swift-source")
+        local source = path.absolute(os.curdir())
         local pointer_size = "CMAKE_SIZEOF_VOID_P=" .. (package:arch() == "arm64" and "8" or "4")
         local function expand(template, output)
             gyb.expand(source, template, output, pointer_size)
             return output
         end
-        os.vcp(path.join(compiler:installdir("share"), "swift-source"), source)
-        for _, entry in ipairs(os.filedirs(path.join(os.curdir(), "stdlib", "*"))) do
-            local target = path.join(source, "stdlib", path.filename(entry))
-            if not os.exists(target) then
-                os.vcp(entry, target)
-            end
-        end
+        os.vrunv("cp", {"-R", path.join(compiler:installdir("share"), "swift-source", "."), source})
 
         io.writefile(path.join(source, "utils", "availability-macros.def"), swift.current_availability(source))
 
