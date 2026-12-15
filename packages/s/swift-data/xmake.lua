@@ -7,7 +7,7 @@ package("swift-data")
 
 
     on_load("iphoneos", function (package)
-        local deployment = import("revenant.apple.architectures", {anonymous = true}).package_deployment(package)
+        local deployment = import("@addon.toolchain.revenant.apple.architectures", {anonymous = true}).package_deployment(package)
         raise("swift-data is not yet backported to iOS %s: DefaultStore.swift imports FoundationEssentials, which the iOS 6 SDK does not provide; see the open gaps in frameworks/Backports/README.md", deployment)
         package:add("deps", "revenant@swift-runtime", {alias = "swift-runtime"})
         package:add("links", "SwiftData")
@@ -16,6 +16,6 @@ package("swift-data")
 
     on_install("iphoneos", function (package)
         local root = path.translate(path.join(package:scriptdir(), "..", "..", ".."))
-        import("revenant.apple.wrapper", {anonymous = true}).install(package, {root = root,
+        import("@addon.toolchain.revenant.apple.wrapper", {anonymous = true}).install(package, {root = root,
             includes = {path.join(root, "frameworks", "Backports", "src", "Swift")}, targets = {"SwiftData"}, modules = true})
     end)

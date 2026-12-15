@@ -32,7 +32,7 @@ package("openssl")
             end
         end
         os.vrunv("./Configure", options, {envs = envs})
-        import("revenant.parallel", {anonymous = true}).hold(nil, function (width)
+        import("@addon.toolchain.revenant.parallel", {anonymous = true}).hold(nil, function (width)
             os.vrunv("make", {"-j" .. width, "build_libs"}, {envs = envs})
         end)
         os.cp("libcrypto.a", package:installdir("lib"))

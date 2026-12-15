@@ -43,7 +43,7 @@ package("combine")
             return
         end
 
-        local swift = import("revenant.apple.swift", {anonymous = true})
+        local swift = import("@addon.toolchain.revenant.apple.swift", {anonymous = true})
         local toolchain = assert(package:toolchains(), "Combine is built with the apple-ios toolchain")[1]
         toolchain:load()
         local runtime = assert(package:dep("swift-runtime"), "Combine is compiled against revenant@swift-runtime")
