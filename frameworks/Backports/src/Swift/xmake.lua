@@ -10,7 +10,7 @@ local TOOLS = path.join(SRC, "..", "tools")
 add_requires("revenant@swift-runtime", {alias = "swift-runtime"})
 add_requires("revenant@libcxx", {alias = "libcxx"})
 add_requires("revenant@micro-ecc", {alias = "micro-ecc"})
-add_requires("revenant@swift 6.4.0", {alias = "swift", host = true, system = false})
+add_requires("toolchain@swift 6.4.0", {alias = "swift", host = true, system = false})
 add_requires("revenant@swiftui", {alias = "swiftui"})
 add_requires("revenant@swift-crypto", {alias = "swift-crypto"})
 

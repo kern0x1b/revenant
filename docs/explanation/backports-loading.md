@@ -39,8 +39,8 @@ How a symbol that iOS 6 lacks resolves to a backports library, and how one `.deb
   A library translated against an earlier build binds that symbol strongly and fails at load; it has to be translated again.
   `alias_adoption_test.lua` checks that the built library exports no such symbol.
 - **Consumers.** Native apps link the Backports libraries of their build (`backport_libraries` and `provided_libraries` in
-  `toolchain/modules/revenant/apple/platform.lua`) and require the package `org.revenant.backports`, which `xmake deb -P .` writes
-  (`toolchain/modules/revenant/apple/backports_package.lua`). Recompiled apps are relinked against `BACKPORTS_DIR` with
+  `toolchain:modules/revenant/apple/platform.lua`) and require the package `org.revenant.backports`, which `xmake deb -P .` writes
+  (`toolchain:modules/revenant/apple/backports_package.lua`). Recompiled apps are relinked against `BACKPORTS_DIR` with
   `-Wl,-dead_strip_dylibs` ([`recompiler/tools/translate.lua`](https://github.com/revenant-ios/recompiler/blob/main/tools/translate.lua)). The Backports come before the stock frameworks, so iOS 7+ classes
   bind from them, and dead stripping keeps only the libraries an image uses. The relink is gated on `BACKPORTS_DIR`. A framework the
   target lacks, such as WebKit for `WKWebView`, is linked weakly, so the image loads and faults only when that API is called.
@@ -71,14 +71,13 @@ library it was linked with, so the two modules do not collide.
 ## What is built and what is not
 
 - Built: the proxies and wrappers above, the translator's binds of classes the cache has, the `attach.c` runtime attachments, and
-  the rebind tool for a prebuilt image ([rebind guide](../guides/toolchain/rebind.md)), which rewrites the ordinals of an image and adds
+  the rebind tool for a prebuilt image ([rebind guide](https://github.com/revenant-ios/toolchain/blob/main/docs/guides/toolchain/rebind.md)), which rewrites the ordinals of an image and adds
   the load command of the Backports library that exports the symbol.
 - Deferral to the system's definition at run time: built for generated C functions and globals. A typed forwarder tail-calls the
   system's symbol, looked up in the system image's handle (`dlsym`), and a global takes the system's value at load. It is tested on a
   host with a fake system image, not on a device. A C function or global that `src/` implements links from `src/` and shadows the
   system's; a Swift stub has no forwarder.
-- Not built: a Swift forwarder, and a real-path install of an absent framework (Metal in
-  [open members](backports-open-members.md)).
+- Not built: a Swift forwarder, and a real-path install of an absent framework (Metal).
 - Not measured on a device: the load order and the failure of a missing non-weak symbol at launch or at first call, the native load
   set and its resident size, C shadowing on iOS 7 and later, and whether a Metal load command is left in a translated binary built
   with a weak Metal framework.

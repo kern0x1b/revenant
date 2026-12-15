@@ -35,7 +35,7 @@ iOS, including applications this toolchain did not build. No device run covers t
   there through the recompiler, which binds its imports to the backports libraries when it translates it.
   An application this toolchain builds links them directly.
 - The libraries live in `/private/var/revenant/lib/org.revenant.backports/`, never over a system file, so the same package stays correct on a
-  later iOS that has the real framework. Every device path is written by one rule, [`device_layout.lua`](../../toolchain/modules/revenant/apple/device_layout.lua):
+  later iOS that has the real framework. Every device path is written by one rule, [`device_layout.lua`](https://github.com/revenant-ios/toolchain/blob/main/modules/revenant/apple/device_layout.lua):
   the root, the `lib/<name>` folder of a package and the Applications folder. The system's own folders (tweaks, preference bundles,
   launch daemons) are the only ones a package may fill under `/usr`, `/Library` or `/System`, and a deb that puts more than 1 MB there is refused.
   Only an application that links a library loads it.
@@ -55,4 +55,4 @@ Nothing in the repository refuses a tracked path that contains the application's
 ## What is worked on
 
 The toolchain and the backports. The emulator and the recompiler are in their own repositories, taken as packages pinned to a commit. SwiftUI, Combine,
-WebKit and the agent skills are frozen: their code stays and builds, and only the shared layout is applied to them.
+WebKit is frozen: its code stays and builds, and only the shared layout is applied to it.

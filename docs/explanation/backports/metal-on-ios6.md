@@ -1,8 +1,7 @@
 # Metal on iOS 6
 
 The Metal backport runs Metal calls on the iOS 6 GL ES 2.0 driver. This page describes which route each part of Metal
-takes, the limits of each route, and the device facts that bound the design. Open members and refusals are in
-[Open Backports members](../backports-open-members.md).
+takes, the limits of each route, and the device facts that bound the design.
 
 The device facts below are from a jailbroken iOS 6.1.3 device. Every other statement is from the sources of this
 tree or the SDK.
@@ -19,7 +18,7 @@ tree or the SDK.
 | `MPSImageBilinearScale` | Implemented in `frameworks/Backports/src/MetalPerformanceShaders/MPSImageBilinearScale11.m` | Edge modes other than zero and clamp are refused by name. |
 | `MPSImageHistogram` | Implemented in `frameworks/Backports/src/MetalPerformanceShaders/MPSImageHistogram13.m` | Calls the backport does not carry are refused by name. |
 | `CIContext` on a Metal device | CoreImage's GL path draws into the framebuffer of the `RevenantMetalTexture` | The case without a colour space is C54 in [crutches](../../reference/backports/crutches.md). |
-| `MTLBinaryArchive` | Stores pipeline descriptors in a property list | No compiled programs are stored; see [open members](../backports-open-members.md#metal). |
+| `MTLBinaryArchive` | Stores pipeline descriptors in a property list | No compiled programs are stored. |
 
 `MTLCreateSystemDefaultDevice` returns a device backed by an `EAGLContext` created with
 `kEAGLRenderingAPIOpenGLES2` (`frameworks/Backports/src/Metal/RevenantMetalDevice.m`).
@@ -28,8 +27,8 @@ tree or the SDK.
 
 - air2es reads AIR from a precompiled metallib. It reads no MSL text. Code that builds MSL at run time has no route:
   `RevenantMetalLibrary` keeps the source, and `RevenantMetalPipeline.m` passes it to `glShaderSource` unchanged.
-- The Telegram 13.0.0 corpus has 89 entry points. 66 translate and 23 are refused by name. The refusals and their reasons
-  are in [open members](../backports-open-members.md#air2es-refusals-in-the-telegram-corpus).
+- The Telegram 13.0.0 corpus has 89 entry points. 66 translate and 23 are refused by name. The refusals are named by the
+  corpus run, `frameworks/Backports/tools/metal_corpus.lua`, with their reasons.
 - A refusal is named at pipeline creation. A kernel that cannot be expressed is never run on a silent fallback.
 - Translated fragment shaders declare `precision mediump float;`, or `highp` for sample coordinates, size queries and the
   flip uniform (`frameworks/Backports/src/air2es/translate.cpp`).

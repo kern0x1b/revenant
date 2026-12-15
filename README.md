@@ -7,17 +7,15 @@ top is the only agent file; the layout is spelled out there:
 
 | Folder | What it is |
 | --- | --- |
-| `toolchain/` | the `apple-ios` toolchain, the rules and plugins that build an app, and the sources of the tools they use |
+| [`toolchain`](https://github.com/revenant-ios/toolchain) | the `apple-ios` toolchain, the rules and plugins that build an app, and the sources of the tools they use: an xmake addon in its own repository, pinned here by commit |
 | [`emulator`](https://github.com/revenant-ios/emulator) | Revenant's emulator, in its own repository, as the package `emulator`: boots a firmware's own userland on macOS arm64 |
 | `frameworks/SwiftUI/` | SwiftUI for iOS 6, implemented on UIKit for armv7 (module `SwiftUI`) |
 | `frameworks/Combine/` | Combine down to iOS 6, armv7 (module `Combine`) |
 | `frameworks/Backports/` | newer Apple frameworks backported to iOS 6: Objective-C and Swift libraries, each built by its target |
 | [`recompiler`](https://github.com/revenant-ios/recompiler) | static recompiler of arm64 iOS applications into armv7 binaries for iOS 6, in its own repository; the package `packages/r/recompiler` builds it |
-| `agent-skills/` | skills for coding agents that build modern apps for old iOS |
 | `frameworks/WebKit/` | a current WebKit built for armv7 (the engine is `packages/w/webkit`: upstream at a commit plus the port's patches) |
 
-Names: the repository and the platform are revenant; a folder is named for what it holds (`toolchain/`,
-`agent-skills/`); a group of products is named by its role (`frameworks/`); a member that implements
+Names: the repository and the platform are revenant; a folder is named for what it holds (`docs/`); a group of products is named by its role (`frameworks/`); a member that implements
 an Apple framework is named after that framework (`frameworks/SwiftUI`, `frameworks/Combine`, `frameworks/WebKit`).
 
 Applications built on the platform are not members and are not named here: they live outside it and consume the
@@ -34,10 +32,8 @@ xmake test -P .
 ```
 
 `xmake show -P .` must print `plat: macosx` before the host tests run. Packages are built on this machine and kept in
-xmake's global folder. The first configure on a machine downloads LLVM and builds Swift and ld64 from source, which takes hours. `xmake test -P .` runs every host test. The repository checks run in
-seconds; the light toolchain suites need no package builds. `xmake test -P . 'repository/*'` runs the
-copied-text and credential checks. The suites and what runs where:
-[the toolchain's tests](docs/reference/toolchain/tests.md). The same steps, from a clean clone to a built Backports library, are in [the getting-started guide](docs/guides/getting-started.md).
+xmake's global folder. The first configure on a machine downloads LLVM and builds Swift and ld64 from source, which takes hours. `xmake test -P .` runs every host test. The light toolchain suites need no package builds. The suites and what runs where:
+[the toolchain's tests](https://github.com/revenant-ios/toolchain/blob/main/docs/reference/toolchain/tests.md). The same steps, from a clean clone to a built Backports library, are in [the getting-started guide](docs/guides/getting-started.md).
 
 ## One xmake project
 
@@ -62,14 +58,16 @@ archive by its checksum, and `combine` is a revenant-ios fork of OpenCombine at 
 
 `SwiftUI`, the SwiftUI demo, snapshot bundle, engine tests, probe and typechecks are targets of the graph for iphoneos,
 and Combine is the package `combine` they take; Revenant's other packages are third-party code to them (the Swift
-runtime, libc++, the SDK and the tools). The components' targets are described in [the architecture](docs/explanation/architecture.md). They are built with `xmake f -P . -p iphoneos -a armv7`. A configure of the whole iOS graph also requires `swift-runtime` and `libcxx`, and builds them from source when xmake's package folder does not hold them. To build less, configure one component at a time (`--component=Backports`, `--component=Swift`); see [the packages reference](docs/reference/toolchain/packages.md). The option
+runtime, libc++, the SDK and the tools). The components' targets are described in [the architecture](docs/explanation/architecture.md). They are built with `xmake f -P . -p iphoneos -a armv7`. A configure of the whole iOS graph also requires `swift-runtime` and `libcxx`, and builds them from source when xmake's package folder does not hold them. To build less, configure one component at a time (`--component=Backports`, `--component=Swift`); see [the packages reference](https://github.com/revenant-ios/toolchain/blob/main/docs/reference/toolchain/packages.md). The option
 `--emulate=y` also requires the emulator, so that `xmake emulate -P .` installs their packages into an emulated
 device and runs them there.
 
-The toolchain is the `toolchain/` folder, an ordinary part of the project: the root `pin.lua`, which `xmake.lua` includes,
-includes it, which adds its modules (`add_moduledirs`), its plugins (`add_plugindirs`) and its rules and toolchain under
-the namespace `revenant` (`revenant::app`, `revenant::apple-ios`). `REVENANT_TOOLCHAIN` names another location for it. Modules
-are imported as `revenant.<module>`. `pin.lua` also declares the checkout's root as the package repository, `revenant`.
+The toolchain is [revenant-ios/toolchain](https://github.com/revenant-ios/toolchain), an xmake addon. The root `pin.lua`, which
+`xmake.lua` includes, adds it by its commit (`add_addons("toolchain <commit>")`), includes its entry (`includes("@addon/toolchain/toolchain")`)
+and so registers the package repository `toolchain`; its modules, plugins and rules come under the namespace `revenant`
+(`revenant::app`, `revenant::apple-ios`). Requests of toolchain packages are `toolchain@<name>`, and the checkout's own
+packages are `revenant@<name>`. `REVENANT_TOOLCHAIN` names a local checkout of the toolchain instead of the addon. `pin.lua`
+also declares the checkout's root as the package repository, `revenant`.
 
 `REVENANT_REPO` names the checkout that some tests and the WebKit port read; it defaults to this checkout.
 `revenant@combine` is the package of OpenCombine with our patches, the one member that is third-party code. Combine's

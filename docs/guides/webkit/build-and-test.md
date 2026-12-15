@@ -71,7 +71,7 @@ Each is an xmake package in `packages/`, built for armv7 and iOS 6 by its recipe
 | `brotli` | 1.2.0 |
 | `wasm3` | 0.9.1-beta.1 |
 
-ICU is built with its data trimmed to the languages listed in `toolchain/modules/revenant/icu_data.lua`, which the
+ICU is built with its data trimmed to the languages listed in `toolchain:modules/revenant/icu_data.lua`, which the
 install step of `packages/i/icu/xmake.lua` runs.
 
 `libios6compat.a` holds the port's own compatibility code from `frameworks/WebKit/src/compat/`,
@@ -79,8 +79,8 @@ built by the engine package before the engine itself. The shims are listed in
 [compatibility.md](../../reference/webkit/compatibility.md). The engine links OpenSSL and libpsl
 from their packages.
 
-`frameworks/WebKit/tools/check_cacert.lua` builds nothing. It verifies the trust store that the
-standalone application carries against the hash this project reviewed. The check is `xmake check -P . webkit-cacert`.
+The trust store of the standalone application is the pinned package `cacert`, which the application
+links as a resource; its sha256 is the package's own.
 
 ## 3. The engine
 

@@ -82,7 +82,7 @@ module map and flags into `build/expo-core/implicit.rsp`.
 ## The application's own modules
 
 An application that has an Expo module of its own, outside the SDK, names its package in the `modules` list of its
-`host.json` (`frameworks/ReactNative/examples/paseo/host.json` for Paseo). The host compiles it as published, from the
+`host.json`. The host compiles it as published, from the
 application's `node_modules`. The module's `expo-module.config.json` may name its Swift classes under `apple` or under
 `ios`; the provider reads both.
 

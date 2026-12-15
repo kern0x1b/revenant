@@ -137,11 +137,11 @@ What each needs to work with no step of ours, and what is not yet known:
 
 **Today's two plugins, checked:**
 
-- `toolchain/plugins/swift-sdk` writes an SE-0387 bundle, which is the stock format, but the documented use needs
+- `toolchain:plugins/swift-sdk` writes an SE-0387 bundle, which is the stock format, but the documented use needs
   `swift build --build-system native`, the old build system SwiftPM is moving away from. In the target the bundle
   works with SwiftPM's default build system, and it is a release file installed with `swift sdk install`, not made by
   a plugin in the user's tree.
-- `toolchain/plugins/bazel-toolchain` is not stock: it patches `apple_support` twice (adds an `ios_armv7`
+- `toolchain:plugins/bazel-toolchain` is not stock: it patches `apple_support` twice (adds an `ios_armv7`
   platform, drops the SDK version) and `rules_apple` ten times (its `actool`, `codesign`, Metal, PNG copying, Swift
   library copying, `lipo`, provisioning profile and environment plist replaced by commands we give), and writes an
   `.bazelrc` and a repository into the user's tree. In the target it is replaced by the `rewind` Bazel module above,
@@ -178,29 +178,27 @@ its history.
 | `xmake.lua` (root) | deleted; each product folder has its own `xmake.lua` | the `component` option and `tree_clone` target are deleted |
 | `tools/prepush.lua`, `tools/clean.lua`, `tools/analysis_cache.lua`, `tools/dyld_caches.lua`, `tools/publish.lua` | deleted (the root `tools/` folder is already absent on this branch) | `xmake test`, `xmake require --clean`, firmware packages, `git filter-repo` |
 | `tools/snapshot/`, `tools/snapshot_ledger.lua`, `tools/snapshot_round_trip.lua`, `tools/booted_members.lua` | `relic/` (`tools/`, or `add_tests` where they check) | they read only emulator sources |
-| `toolchain/toolchains`, `toolchain/rules`, `toolchain/includes` | `rewind/` | the rules no longer attach backports (done on this branch: a consumer adds `revenant@backports` itself) |
-| `toolchain/plugins/deb`, `device`, `firmware`, `swift-sdk`, `bazel-toolchain`, `compile-commands`, `where`, `check` | `rewind/` | |
-| `toolchain/plugins/emulate`, `toolchain/includes/emulate`, `toolchain/modules/emulator.lua` | `relic/` | its addon |
-| `toolchain/modules`: `macho`, `dyld`, `sdkstubs`, `platform`, `firmware`, `bundle`, `asset_catalog`, `compile_metal`, `debian`, `packaging`, `swift`, `rust`, `device` | `rewind/` | |
-| `toolchain/modules`: `digest`, `memo`, `cache`, `analysis_cache`, `heavy`, `retention`, `store_retention`, `cleaning`, `generations`, `workspace` (scratch part), `package_recipes`, `apple/wrapper`, `apple/backports_package`, `apple/overlay_stubs`, `apple/flat_classes` | deleted | digests, memos, caches and the parts that made the compiler know the backports |
-| `toolchain/modules/revenant/apple/lowered.lua`, `apple/runtime_reads.lua`, `toolchain/src/lowering`, `toolchain/src/swift-runtime/reads` | `frameworks/Backports/modules/revenant/apple/` (`lowered.lua`, `runtime_reads.lua`, `lowering/`, `lowering/reads/`) | the lowering is the Backports' own, used by the Swift runtime's overlays through the module names |
-| `toolchain/tools/cache_index`, `tree_clone`, `pin_repository.lua`, `recipe_digests.lua` | deleted | the first three were already absent on this branch; `recipe_digests.lua` is deleted on this branch |
-| `toolchain/tools/deb_check.lua`, `order_file`, `assets_extract`, `sdk_inventory.lua`, `library_versions.lua` | `rewind/` | `sdk_inventory` reads the firmware package |
-| `toolchain/src/apple-compat` | `revenant/` (`frameworks/Backports` libSystem) | one definition, reached through the gateway |
-| `toolchain/src/swift-runtime` (overlays) | `revenant/` | the Swift runtime is a system library |
-| `toolchain/src/iphoneos-sdk`, `bazel`, `rust`, `assets-extract`, `render-png` | `rewind/` | `iphoneos-sdk` keeps only the start files; Apple's SDK is not rewritten |
+| `toolchain:toolchains`, `toolchain:rules`, `toolchain:includes` | `rewind/` | the rules no longer attach backports (done on this branch: a consumer adds `revenant@backports` itself) |
+| `toolchain:plugins/deb`, `device`, `firmware`, `swift-sdk`, `bazel-toolchain`, `compile-commands`, `where`, `check` | `rewind/` | |
+| `toolchain:plugins/emulate`, `toolchain:includes/emulate`, `toolchain:modules/emulator.lua` | `relic/` | its addon |
+| `toolchain:modules`: `macho`, `dyld`, `sdkstubs`, `platform`, `firmware`, `bundle`, `asset_catalog`, `compile_metal`, `debian`, `packaging`, `swift`, `rust`, `device` | `rewind/` | |
+| `toolchain:modules`: `digest`, `memo`, `cache`, `analysis_cache`, `heavy`, `retention`, `store_retention`, `cleaning`, `generations`, `workspace` (scratch part), `package_recipes`, `apple/wrapper`, `apple/backports_package`, `apple/overlay_stubs`, `apple/flat_classes` | deleted | digests, memos, caches and the parts that made the compiler know the backports |
+| `toolchain:modules/revenant/apple/lowered.lua`, `apple/runtime_reads.lua`, `toolchain:src/lowering`, `toolchain:src/swift-runtime/reads` | `frameworks/Backports/modules/revenant/apple/` (`lowered.lua`, `runtime_reads.lua`, `lowering/`, `lowering/reads/`) | the lowering is the Backports' own, used by the Swift runtime's overlays through the module names |
+| `toolchain:tools/cache_index`, `tree_clone`, `pin_repository.lua`, `recipe_digests.lua` | deleted | the first three were already absent on this branch; `recipe_digests.lua` is deleted on this branch |
+| `toolchain:tools/deb_check.lua`, `order_file`, `assets_extract`, `sdk_inventory.lua`, `library_versions.lua` | `rewind/` | `sdk_inventory` reads the firmware package |
+| `toolchain:src/apple-compat` | `revenant/` (`frameworks/Backports` libSystem) | one definition, reached through the gateway |
+| `toolchain:src/swift-runtime` (overlays) | `revenant/` | the Swift runtime is a system library |
+| `toolchain:src/iphoneos-sdk`, `bazel`, `rust`, `assets-extract`, `render-png` | `rewind/` | `iphoneos-sdk` keeps only the start files; Apple's SDK is not rewritten |
 | `firmware-tools/` (already gone) | its own repository, `revenant-ios/firmware-tools` | the package `packages/f/firmware-tools` builds it at a pinned commit |
-| `toolchain/src/guest-memory` | `relic/` | a guest helper |
-| `toolchain/src/swift-embedded` | `revenant/` if a framework uses it, else deleted | decided by its users at the move |
-| `toolchain/tests` | `rewind/`, minus the tests of deleted modules | |
+| `toolchain:src/guest-memory` | `relic/` | a guest helper |
+| `toolchain:src/swift-embedded` | `revenant/` if a framework uses it, else deleted | decided by its users at the move |
+| `toolchain:tests` | `rewind/`, minus the tests of deleted modules | |
 | `emulator/` (already gone: revenant-ios/emulator, taken as the package `packages/e/emulator` at a pinned commit) | `relic/` | the emulator's repository moves with it |
 | [`recompiler`](https://github.com/revenant-ios/recompiler) | `downshift/` | minus `tools/recaptcha_build.lua` (one SDK of one app) and the relink against `BACKPORTS_DIR` |
-| `toolchain/neon/` | `rewind/` | the AArch64 intrinsics on armv7 are a compiler header |
+| `toolchain:neon/` | `rewind/` | the AArch64 intrinsics on armv7 are a compiler header |
 | `frameworks/Backports`, `SwiftUI`, `Combine`, `WebKit` | `revenant/` | `src/air2es` goes to `rewind/` (a Metal shader compiler step) |
 | `frameworks/ReactNative` | `retronative/` (the build side); what is a system API goes to revenant | see [React Native](#retronative) |
 | `packages/` | `<product>/packages/` of the product whose code requires each package; a package nothing requires is deleted | decided by the `add_requires` graph, not by hand |
-| `addons/r/revenant` | `rewind/` | the addon is Rewind's own project | |
-| `agent-skills/`, `.claude/skills/` | `.claude/skills/` at the top, one skill per product task | AGENTS.md keeps agent files at the top |
 | `docs/` | each product folder's own `docs/`, by the same Diátaxis kinds | the documents about one application (Telegram surveys) are deleted |
 | `LICENSES/`, `REUSE.toml`, `AGENTS.md`, `README.md`, `CONTRIBUTING.md`, `SECURITY.md` | stay at the top; each product folder adds its own `README.md` and `AGENTS.md` | |
 | `private/tmp`, `device.iphone.env`, `device.ipad.env` | deleted; device settings are the user's, outside git | |
@@ -213,13 +211,12 @@ The packages by owner, as their users stand today (the `add_requires` graph deci
 - **emulator:** `dynarmic`, `glslang`, `spirv-cross`, `swiftshader` (until Metal replaces it).
 - **recompiler:** `rellume`.
 - **React Native:** `react-native*`, `expo-*`, `hermes`, `folly`, `glog`, `fmt`, `double-conversion`,
-  `fast_float`, `boost`, `yoga`, `node`, `lottie-react-native`, `socketrocket`, `sdwebimage*`,
-  `unimodules-app-loader`.
+  `fast_float`, `boost`, `yoga`, `node`, `lottie-react-native`, `socketrocket`, `sdwebimage*`.
 - **revenant:** `swift-runtime`, `webkit`, `icu`, `boringssl`, `combine`, `swift-crypto`, `swift-system`,
   `tesseract`, `tessdata`, `leptonica`, `ggml`, `zxing-cpp`, `zxingobjc`, `dav1d`, `ffmpeg`, `ffmpeg-hevc`,
   `libwebp`, `woff2`, `brotli`, `lz4`, `libxml2`, `libxslt`, `libpsl`, `micro-ecc`, `monocypher`, `box2d`,
   `wasm3`, and the rest whose only users are frameworks.
-- **an application's own, not ours:** `td`, `vpx`, `opus`, `mozjpeg` and any package only one application uses.
+- **an application's own, not ours:** `vpx`, `opus` and any package only one application uses.
   They leave for that application or for xmake-repo.
 - **deleted:** the 28 recipes with no url (our own code as packages), `libcxx`, `xmake`.
 
@@ -485,7 +482,7 @@ The sections below list what goes from today's code, whichever product it lands 
 
 Removed: `xmakew`, `packages/x/xmake` and its 26 patches, the store under `~/.revenant/store`, `REVENANT_CACHE`,
 `REVENANT_STORE`, the links from `.cache` into the store, the lock check of `revenant@` entries, the scratch sweep,
-`toolchain/tools/pin_repository.lua`, `toolchain/modules/generations.lua`. Every patch of the fork serves one of
+`toolchain:tools/pin_repository.lua`, `toolchain:modules/generations.lua`. Every patch of the fork serves one of
 three needs: pinning an addon taken from a folder (gone: revenant takes the build tools as a stock addon at a
 release), sharing installs of our own packages between processes and generations (gone: our code is not a package),
 and keying a buildhash by our recipes (gone: no digests). The commands are `xmake f`, `xmake build`, `xmake test`.
@@ -515,7 +512,7 @@ the rule that compiles Metal.
   joins the Backports' libSystem library, so each definition exists once.
 - `swift` and `swift-runtime` are at Swift's latest release. What a newer Swift removed that iOS 6 needs is carried
   from Swift's git history onto that release, as deployment-target support.
-- The Foundation overlays in `toolchain/src/swift-runtime/overlay`, which the `swift-runtime` recipe reads by path,
+- The Foundation overlays in `toolchain:src/swift-runtime/overlay`, which the `swift-runtime` recipe reads by path,
   become a target built against the installed runtime.
 - `webkit-engine`, which reads `frameworks/WebKit` by path, becomes the upstream `webkit` package at the latest
   commit that can be made to work. Its patches are deployment-target support only (the 32-bit armv7 build, the
@@ -545,7 +542,7 @@ rebuilds them when an input changes. The headers are read through clang (`-extra
 #### Infrastructure of our own
 
 Removed: `memo.lua`, `cache.lua`, `analysis_cache.lua`, `heavy.lua`, `retention.lua`, `store_retention.lua`,
-`cleaning.lua`, the scratch helpers of `workspace.lua`, `toolchain/tools/cache_index`, `toolchain/tools/tree_clone`
+`cleaning.lua`, the scratch helpers of `workspace.lua`, `toolchain:tools/cache_index`, `toolchain:tools/tree_clone`
 and its root target, `tools/prepush.lua`, `tools/clean.lua`, `tools/analysis_cache.lua`, `tools/dyld_caches.lua`,
 `tools/publish.lua`, and the device claim folders under `~/.revenant/devices` (a lock of our own). The checks a
 product has are its `add_tests`; `xmake test` runs them, with groups for the ones that need a device, an emulator

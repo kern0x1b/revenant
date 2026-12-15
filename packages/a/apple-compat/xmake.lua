@@ -28,7 +28,7 @@ package("apple-compat")
         local lines = wrapper.preamble(package, {lines = {"set_config(\"apple_compat_only\", true)"}})
         table.join2(lines, {
             "option(\"component\", {type = \"string\", default = \"\"})",
-            "includes(\"" .. data.src("apple-compat") .. "\")",
+            "includes(\"" .. path.join(package:scriptdir(), "..", "..", "..", "frameworks", "AppleCompat", "src", "apple-compat") .. "\")",
             "set_defaultplat(\"iphoneos\")",
             "set_defaultarchs(\"iphoneos|" .. package:arch() .. "\")",
             ""})

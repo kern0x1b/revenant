@@ -1,10 +1,10 @@
 local TARGETS = {RevenantCoding = true, RevenantCKWebAuth = true}
 
 local PACKAGES = {
-    ["lzfse"] = {"revenant@lzfse lzfse-1.0"},
+    ["lzfse"] = {"toolchain@lzfse lzfse-1.0"},
     ["zlib"] = {"revenant@zlib v1.3.2"},
     ["lz4"] = {"revenant@lz4 v1.9.2"},
-    ["xz"] = {"revenant@xz v5.8.4"},
+    ["xz"] = {"toolchain@xz v5.8.4"},
     ["box2d"] = {"revenant@box2d 2.2.1"},
     ["micro-ecc"] = {"revenant@micro-ecc"},
     ["boringssl"] = {"revenant@boringssl"},

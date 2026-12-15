@@ -9,7 +9,7 @@ end)
 
 if not is_plat("iphoneos") then
     if component == "" then
-        add_requires("revenant@ldid 2.1.5-procursus7+23.gaf86971", {alias = "ldid"})
+        add_requires("toolchain@ldid 2.1.5-procursus7+23.gaf86971", {alias = "ldid"})
         includes("tests/codegen")
     end
     return

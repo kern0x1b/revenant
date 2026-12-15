@@ -6,8 +6,8 @@ sees only the Objective-C members the SDK headers declare. The later Swift surfa
 | Layer | File | What it does |
 | --- | --- | --- |
 | Objective-C | `frameworks/Backports/src/Foundation/NSFileHandle+Errors13.m` | the iOS 13 refined members over the iOS 6 descriptor calls, with `NSFileHandleOperationException` translated to `NSError` |
-| Swift | `toolchain/src/swift-runtime/overlay/Foundation/FileHandle.swift` | `readToEnd()`, `read(upToCount:)`, `write(contentsOf:)`, `offset()`, `seekToEnd()`, `seek(toOffset:)`, `truncate(atOffset:)`, `synchronize()` and `close()`, with the null device's no-op results |
-| Adapter | `toolchain/src/swift-runtime/overlay/Foundation/RevenantFileHandleShims.h` | a Clang shim that lets the Swift overlay call the refined Objective-C members |
+| Swift | `toolchain:src/swift-runtime/overlay/Foundation/FileHandle.swift` | `readToEnd()`, `read(upToCount:)`, `write(contentsOf:)`, `offset()`, `seekToEnd()`, `seek(toOffset:)`, `truncate(atOffset:)`, `synchronize()` and `close()`, with the null device's no-op results |
+| Adapter | `toolchain:src/swift-runtime/overlay/Foundation/RevenantFileHandleShims.h` | a Clang shim that lets the Swift overlay call the refined Objective-C members |
 
 `read(upToCount:)` returns nil when the count is not positive, on the null device, and when no byte is read. The
 Objective-C layer returns an empty `NSData` at the end of a regular file. `write(contentsOf:)` writes every `DataProtocol`

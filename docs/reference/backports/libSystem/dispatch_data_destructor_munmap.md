@@ -25,7 +25,7 @@ Exporting the symbol alone would turn a visible failure into a silent leak.
   is NULL or the length zero.
 - `___revenant_override_dispatch_data_create` is the override marker (`BACKPORT_OVERRIDES(dispatch_data_create)`). `dispatch_data_create` exists
   in the release, so no import of it would move to the library without the marker; with it, `revenant.rebind` moves the import of a named image
-  to the wrapper (`docs/guides/toolchain/rebind.md`).
+  to the wrapper (`toolchain:docs/guides/toolchain/rebind.md`).
 
 ## Scope: who is affected, and who still leaks
 
@@ -61,6 +61,6 @@ over the middle page of three mapped pages with the library's sentinel is mapped
 once it is released, with the pages before and after untouched; the empty data (NULL buffer, zero size) is returned; a custom destructor runs
 once; the free destructor and a NULL destructor pass through; and the macOS libdispatch's own sentinel passes through the wrapper and unmaps the
 same way. The device variant links the same fixture against the built library and uses the public symbols, so
-`&_dispatch_data_destructor_munmap` is bound and not NULL, which is what makes the overlay's check pass. `toolchain/tests/addon/rebind_test.lua`
+`&_dispatch_data_destructor_munmap` is bound and not NULL, which is what makes the overlay's check pass. `toolchain:tests/addon/rebind_test.lua`
 checks the marker: an import the release exports moves to a provider that carries the marker, stays when the provider has no marker or the
 marker of another symbol, and the rebound image passes the import check.

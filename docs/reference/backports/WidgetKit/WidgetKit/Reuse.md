@@ -1,6 +1,6 @@
 # Reuse: what this module takes from other packages
 
-- **`revenant@swift-runtime`**: the runtime a port carries. The recipe declares it, and `toolchain/modules/revenant/apple/swift.lua` supplies the
+- **`revenant@swift-runtime`**: the runtime a port carries. The recipe declares it, and `toolchain:modules/revenant/apple/swift.lua` supplies the
   compile flags.
 - **`revenant@appintents`**: for `WidgetConfigurationIntent`, `AppIntent` and the other AppIntents types that the configurations and the
   two intent providers name. Nothing here re-declares them.

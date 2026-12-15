@@ -272,7 +272,7 @@ function reference_gap(project)
         return nil
     end
     local target = try { function () return os.iorunv("readlink", {link}):trim() end } or "nothing"
-    return string.format("%s links to %s, which is not there. The reference application lives in the cache, not in scratch: restore it with `cp -cR <paseo checkout> <cache>/reference/paseo-<version>`, `npm ci --ignore-scripts` in it, `xmake l -P . frameworks/ReactNative/tools/overlay.lua apply <that folder> frameworks/ReactNative/examples/paseo <cache>/reference/paseo-<version>-app`, and `ln -sfn <cache>/reference/paseo-<version>-app %s`", link, target, link)
+    return string.format("%s links to %s, which is not there. The reference application lives in the cache, not in scratch: restore it with `cp -cR <application checkout> <cache>/reference/<name>`, `npm ci --ignore-scripts` in it, `xmake l -P . frameworks/ReactNative/tools/overlay.lua apply <that folder> <overlay folder> <cache>/reference/<name>-app`, and `ln -sfn <cache>/reference/<name>-app %s`", link, target, link)
 end
 
 function copy_project(project, folder, bundle_id)

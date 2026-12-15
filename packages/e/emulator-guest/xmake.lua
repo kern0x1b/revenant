@@ -14,7 +14,7 @@ package("emulator-guest")
         local lines = wrapper.preamble(package)
         table.join2(lines, {
             "option(\"component\", {type = \"string\", default = \"\"})",
-            "includes(\"" .. path.join(root, "toolchain", "src", "guest") .. "\")",
+            "includes(\"" .. path.join(root, "frameworks", "EmulatorGuest", "src", "guest") .. "\")",
             "set_defaultplat(\"iphoneos\")",
             "set_defaultarchs(\"iphoneos|" .. package:arch() .. "\")",
             ""})

@@ -22,7 +22,7 @@ toolchain's copy exports the macro protocols but no `CompilerPlugin`, which sits
 | `AssistantEntity`, `AssistantEnum`, `AssistantIntent<T>(schema:)` | memberAttribute and extension | not started |
 | `UnionValue()` | expression | not started |
 
-The plugin is a host package, and the rule that builds it is `toolchain/rules/macro/xmake.lua`, not the Swift rule: a plugin
+The plugin is a host package, and the rule that builds it is `toolchain:rules/macro/xmake.lua`, not the Swift rule: a plugin
 is compiled for the machine running the compiler and loaded with `-load-plugin-executable`.
 
 ## Building it

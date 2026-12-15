@@ -27,7 +27,7 @@ function failures(opt)
     local engine = import("apple.webkit_engine_package", {rootdir = opt.modules, anonymous = true})
     import("apple.platform", {rootdir = opt.modules, anonymous = true})
     import("packaging", {rootdir = opt.modules, anonymous = true})
-    import("stage", {rootdir = path.join(path.directory(path.directory(path.directory(opt.modules))), "frameworks", "WebKit", "src", "modules"), anonymous = true})
+    import("stage", {rootdir = path.join(os.projectdir(), "frameworks", "WebKit", "src", "modules"), anonymous = true})
     local found = {}
     local folder = fixtures.scratch()
     io.writefile(path.join(folder, "libSystem.tbd"), fixtures.system_stub())
