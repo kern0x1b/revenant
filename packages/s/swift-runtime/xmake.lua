@@ -86,8 +86,8 @@ for position in [-margin, -1, 0, 1, 2, 3, 4, payload.count + margin - 1] {
         local ui = component:name() == "ui"
         local kind = ui and "swift-runtime-ui" or "swift-runtime"
         if package:config("shared") then
-            local runtime = import("revenant.apple.shared_runtime", {anonymous = true})
-            local layout = import("revenant.apple.device_layout", {anonymous = true})
+            local runtime = import("@addon.toolchain.revenant.apple.shared_runtime", {anonymous = true})
+            local layout = import("@addon.toolchain.revenant.apple.device_layout", {anonymous = true})
             local staged = layout.within(path.join("share", "root"), layout.lib(runtime.package_name(kind, runtime.identity(package))))
             component:add("linkdirs", path.join(package:installdir(), staged))
         else
