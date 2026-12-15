@@ -173,7 +173,8 @@ function flags(ctx)
     local cflags = table.join({"-flto=thin", "-mllvm", "-hot-cold-split=false"}, tuning,
                               {"-isystem", ctx.stubs, "-include", path.join(ctx.stubs, chosen.prefix)}, defines)
     local cxxflags = {"-nostdinc++", "-isystem", path.join(ctx.libcxx, "include", "c++", "v1"),
-                      "-include", path.join(ctx.stubs, "ios6_dispatch_compat.h"), "-D_LIBCPP_DISABLE_AVAILABILITY"}
+                      "-include", path.join(ctx.stubs, "ios6_dispatch_compat.h"), "-D_LIBCPP_DISABLE_AVAILABILITY",
+                      "-fno-cxx-modules"}
     local shflags = {"-flto=thin", "-Wl,-compatibility_version,1.0.0", "-Wl,-current_version,1.0.0",
                      "-L" .. path.join(ctx.libxslt, "lib"), "-L" .. path.join(ctx.woff2, "lib"),
                      library(ctx.brotli, "brotlidec"), library(ctx.brotli, "brotlicommon")}
@@ -418,6 +419,9 @@ function verify_configured(ctx)
         if not (values[name] and values[name].value:find(prefix, 1, true)) then
             table.insert(problems, string.format("%s does not include %s, so the build directory was configured for another variant", name, prefix))
         end
+    end
+    if not (values.CMAKE_CXX_FLAGS and values.CMAKE_CXX_FLAGS.value:find("-fno-cxx-modules", 1, true)) then
+        table.insert(problems, "CMAKE_CXX_FLAGS does not disable C++ modules, so clang reports __has_feature(modules) from C++20 and the PAL drops its CoreMedia declarations")
     end
     if not values.WEBKIT_IOS6_EXPORTS or values.WEBKIT_IOS6_EXPORTS.value ~= ctx.exports then
         table.insert(problems, string.format("WEBKIT_IOS6_EXPORTS is not %s", ctx.exports))
