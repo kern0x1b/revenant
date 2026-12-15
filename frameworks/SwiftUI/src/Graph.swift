@@ -1,7 +1,6 @@
 import UIKit
 import CoreGraphics
 #if !REV_NO_FIELD_REFLECTION
-@_spi(Reflection) import Swift
 import Observation
 #endif
 
@@ -304,9 +303,36 @@ func propertyFields(_ type: Any.Type, sample: Any? = nil) -> [PropertyField] {
     return fields
 }
 
+struct RuntimeFieldMetadata {
+    var name: UnsafePointer<CChar>? = nil
+    var freeFunc: (@convention(c) (UnsafePointer<CChar>?) -> Void)? = nil
+    var isStrong = false
+    var isVar = false
+}
+
+@_silgen_name("swift_reflectionMirror_recursiveCount")
+func runtimeRecursiveCount(_: Any.Type) -> Int
+
+@_silgen_name("swift_reflectionMirror_recursiveChildOffset")
+func runtimeChildOffset(_: Any.Type, index: Int) -> Int
+
+@_silgen_name("swift_reflectionMirror_recursiveChildMetadata")
+func runtimeChildMetadata(_: Any.Type, index: Int, fieldMetadata: UnsafeMutablePointer<RuntimeFieldMetadata>) -> Any.Type
+
+func forEachRuntimeField(of type: Any.Type, _ body: (Int, Any.Type) -> Bool) -> Bool {
+    for index in 0..<runtimeRecursiveCount(type) {
+        let offset = runtimeChildOffset(type, index: index)
+        var field = RuntimeFieldMetadata()
+        let childType = runtimeChildMetadata(type, index: index, fieldMetadata: &field)
+        defer { field.freeFunc?(field.name) }
+        if !body(offset, childType) { return false }
+    }
+    return true
+}
+
 func runtimeFields(_ type: Any.Type) -> [PropertyField] {
     var fields: [PropertyField] = []
-    _ = _forEachField(of: type) { _, offset, fieldType, _ in
+    _ = forEachRuntimeField(of: type) { offset, fieldType in
         if let field = classifyField(fieldType, offset) { fields.append(field) }
         return true
     }
@@ -323,7 +349,7 @@ enum FieldReflection {
 
     static func selfCheck() -> Bool {
         var seen: [(Int, Any.Type)] = []
-        _ = _forEachField(of: Sample.self) { _, offset, type, _ in seen.append((offset, type)); return true }
+        _ = forEachRuntimeField(of: Sample.self) { offset, type in seen.append((offset, type)); return true }
         let expected: [(Int?, Any.Type)] = [
             (MemoryLayout<Sample>.offset(of: \Sample.flag), UInt8.self), (MemoryLayout<Sample>.offset(of: \Sample.number), Int.self),
             (MemoryLayout<Sample>.offset(of: \Sample.real), Double.self), (MemoryLayout<Sample>.offset(of: \Sample.pair), (UInt8, Int16).self),
