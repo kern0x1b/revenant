@@ -6,6 +6,8 @@ function fork()
         "Runtimes/Supplemental/StringProcessing/_RegexParser",
         "stdlib/public/Cxx",
         "stdlib/public/SwiftShims/swift/shims/LibcOverlayShims.h",
+        "stdlib/toolchain/legacy_layouts/iphoneos/layouts-arm64.yaml",
+        "stdlib/toolchain/legacy_layouts/iphoneos/layouts-armv7.yaml",
     }
 end
 

@@ -258,7 +258,7 @@ for position in [-margin, -1, 0, 1, 2, 3, 4, payload.count + margin - 1] {
         local includes = compat.force_includes(shims, renamed)
         local shim_library = os.isfile(path.join(shims:installdir("lib"), "libapple-compat.a")) and
                              {"-L" .. shims:installdir("lib"), "-lapple-compat"} or {}
-        local runtime_flags = table.join({"-clang-target", triple, "-Xfrontend", "-current-swift-runtime",
+        local runtime_flags = table.join({"-clang-target", triple, "-availability-target-version", "26.2", "-Xfrontend", "-current-swift-runtime",
                                           "-runtime-compatibility-version", "none",
                                           "-disable-autolinking-runtime-compatibility-dynamic-replacements",
                                           "-Xfrontend", "-disable-autolinking-runtime-compatibility-concurrency",
@@ -331,6 +331,10 @@ for position in [-margin, -1, 0, 1, 2, 3, 4, payload.count + margin - 1] {
         end
         offer(path.join(install, "*.swiftmodule"))
         offer(path.join(install, "*.dylib"))
+        local legacy_layouts = path.join(source, "stdlib", "toolchain", "legacy_layouts", "iphoneos", "layouts-" .. package:arch() .. ".yaml")
+        os.vcp(legacy_layouts, platform .. "/")
+        os.mkdir(path.join(install, "iphoneos"))
+        os.vcp(legacy_layouts, path.join(install, "iphoneos") .. "/")
 
         for _, library in ipairs({"Synchronization", "Observation"}) do
             local core_include = path.absolute(path.join("build", "core", "include"))
