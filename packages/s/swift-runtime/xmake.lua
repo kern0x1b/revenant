@@ -7,10 +7,10 @@ package("swift-runtime")
     end
     set_policy("package.strict_compatibility", true)
 
-    -- The version names the Swift of the runtime: the archive is the commit 6db9ed1 of the fork,
+    -- The version names the Swift of the runtime: the archive is the commit 57d0c18 of the fork, the 6.4.0 release with the inlining fix,
     -- the one the 6.4.0 release was built from. patched/swift-5.4.3-RELEASE and 5.2.5-RELEASE are resources.
-    add_urls("https://github.com/revenant-ios/swift/archive/6db9ed140f7e8ae36c22e4f46daecb7b54a838d1.tar.gz")
-    add_versions("6.4.0", "b76f5c24934e630d53f0dada463338c5a30f68df2ae85f22fc5b626b770e43e7")
+    add_urls("https://github.com/revenant-ios/swift/archive/57d0c181e82479265f74b0b1afafee1ff7ff3ebc.tar.gz")
+    add_versions("6.4.0", "28e1545fc32098af6f226e3e9ca4e9a4ba6408a28aacaf6eba5391f5045a644a")
     add_resources("6.4.0", "overlays", "https://github.com/revenant-ios/swift/archive/6378e9214549c96539a0667950beab78c505a668.tar.gz",
                   "ce2fc6ce04517d06b7abb73d1672e3ab36850a92f6ae7f814b9584d375bb85b1")
     add_resources("6.4.0", "uikit", "https://github.com/revenant-ios/swift/archive/2747f783c253cafd3ceec914a4e91c809f093e36.tar.gz",
