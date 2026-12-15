@@ -88,9 +88,17 @@ extension View {
             environment.host?.navigationItem.prompt = String(subtitle)
         }))
     }
-    public func toolbarBackground(_ color: Color, for bars: ToolbarPlacement = .automatic) -> some View {
+    public func toolbarBackground<S: ShapeStyle>(_ style: S, for bars: ToolbarPlacement...) -> some View {
+        let color = style._uiColor
+        return _ModifiedView(content: self, modifier: EnvironmentModifier(apply: { _ in }, onUpdate: { environment in
+            guard bars.isEmpty || bars.contains(.navigationBar) else { return }
+            environment.host?.navigationController?.navigationBar.tintColor = color
+        }))
+    }
+    public func toolbarBackground(_ visibility: Visibility, for bars: ToolbarPlacement...) -> some View {
         _ModifiedView(content: self, modifier: EnvironmentModifier(apply: { _ in }, onUpdate: { environment in
-            environment.host?.navigationController?.navigationBar.tintColor = color.uiColor
+            guard bars.isEmpty || bars.contains(.navigationBar) else { return }
+            environment.host?.navigationController?.navigationBar.setBackgroundImage(visibility == .hidden ? UIImage() : nil, for: .default)
         }))
     }
     public func defaultAppStorage(_ store: UserDefaults) -> some View {
