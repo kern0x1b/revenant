@@ -40,7 +40,7 @@ location and call the plain method. An unknown impact style plays nothing.
 
 `expo-haptics` (`packages/e/expo-haptics`) calls `impactAsync` and `notificationAsync` on these generators, so an impact
 or notification vibrates and a selection does nothing. Its status and what it is missing are in
-[the React Native coverage table](../../react-native/coverage.md).
+[the React Native coverage table](https://github.com/revenant-ios/react-native/blob/main/docs/reference/react-native/coverage.md).
 
 ## Limits
 
